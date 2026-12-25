@@ -252,20 +252,7 @@ public partial class NotificationsTests
         const string Anns = "Ann and Bob are still in Summer Ladder";
         const string Cats = "Cat and Dan are still in Summer Ladder";
         // Ann had asked to join, alone: that yes still holds, but isn't what she's told of last.
-        await using (var scope = factory.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-            db.LeagueJoinRequests.Add(new LeagueJoinRequest
-            {
-                LeagueId = game.LeagueId,
-                PlayerId = ann.PlayerId,
-                RequestedAt = factory.Clock.Now,
-                DecidedAt = factory.Clock.Now,
-                Status = LeagueJoinRequestStatus.Approved,
-            });
-            await db.SaveChangesAsync();
-        }
-
+        await ApprovedAsync(factory, game, ann);
         await DecideAsync(game, ann, accept: false);
         await DecideAsync(game, cat, accept: false);
         await SeesAsync(ann.Client, Anns);
@@ -282,6 +269,50 @@ public partial class NotificationsTests
 
         await WithdrawAsync(factory, game, cat);
         Assert.Equal(0, await CountAsync(cat.Client, Cats));
+    }
+
+    /// <summary>The Player asked to join, with a partner or alone, and was let in.</summary>
+    private static async Task ApprovedAsync(Factory factory, Arranged game, Member asker, Member? partner = null)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        db.LeagueJoinRequests.Add(new LeagueJoinRequest
+        {
+            LeagueId = game.LeagueId,
+            PlayerId = asker.PlayerId,
+            PartnerId = partner?.PlayerId,
+            RequestedAt = factory.Clock.Now,
+            DecidedAt = factory.Clock.Now,
+            Status = LeagueJoinRequestStatus.Approved,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_partner_who_runs_the_League_stops_seeing_that_a_request_waits_once_its_answered_or_taken_back(bool answered)
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory, doubles: true);
+        var (ann, bob) = (game.Members[0], game.Members[1]);
+        await MakeLeagueManagerAsync(game.Manager, game.ClubId, bob);
+        (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{bob.UserId}", null)).EnsureSuccessStatusCode();
+        await ApprovedAsync(factory, game, ann, partner: bob);
+        // An old no, which stands again once the next request is cancelled.
+        await DecideAsync(game, ann, accept: false);
+        await SeesAsync(ann.Client, "Ann and Bob are still in Summer Ladder");
+        const string Asking = "Ann is asking to withdraw from Summer Ladder";
+
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+        var requestId = await AskToWithdrawAsync(game, ann);
+        await SeesAsync(bob.Client, Asking);
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+        (await (answered
+            ? bob.Client.PutAsJsonAsync($"/leagues/{game.LeagueId}/withdrawals/{requestId}", new { accept = false })
+            : ann.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{ann.PlayerId}/withdrawal"))).EnsureSuccessStatusCode();
+
+        Assert.Equal(0, await CountAsync(bob.Client, Asking));
     }
 
     /// <summary>The League ends: its last Stage has closed.</summary>

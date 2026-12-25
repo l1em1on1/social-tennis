@@ -22,6 +22,10 @@ internal static class Withdrawals
             .Select(s => (Guid?)s.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    /// <summary>The Teams' requests to withdraw, but those from before a new partner came in: they're the old pair's.</summary>
+    public static IQueryable<WithdrawalRequest> OfCurrentPair(TennisDbContext db) =>
+        db.WithdrawalRequests.Where(r => r.Team.PartnerSwappedAt == null || r.RequestedAt > r.Team.PartnerSwappedAt);
+
     /// <summary>
     /// The answers to a request to withdraw that still stand: a yes while the Team is out, and a no while it's in, both
     /// until the League ends, the Team changes partner or there's a later request about it, waiting or settled.
@@ -29,22 +33,23 @@ internal static class Withdrawals
     public static IQueryable<WithdrawalRequest> AnswersStanding(TennisDbContext db)
     {
         var ended = LeagueEnd.Ended(db);
-        return db.WithdrawalRequests.Where(r =>
+        return OfCurrentPair(db).Where(r =>
             ((r.Status == WithdrawalStatus.Accepted && r.Team.WithdrawnAt != null)
                 || (r.Status == WithdrawalStatus.Declined && r.Team.WithdrawnAt == null))
-            && (r.Team.PartnerSwappedAt == null || r.RequestedAt > r.Team.PartnerSwappedAt)
             && !db.WithdrawalRequests.Any(later => later.TeamId == r.TeamId && later.RequestedAt > r.RequestedAt)
             && !ended.Any(l => l.Id == r.LeagueId));
     }
 
     /// <summary>
-    /// Takes back what the Team's Players were told of a no, for one of them asking again. While the new request waits the
-    /// old no doesn't stand, but it would show again if they cancelled it.
+    /// Takes back what anyone was told of the Team's requests to withdraw: that one waits, or its answer. Call it as one is
+    /// made, answered or taken back, before it changes, and tell of the change after. All of it is kept as news of the asker
+    /// (<see cref="NotificationSubject.LeagueEntry"/>), so a partner who runs the League could go on seeing that it waits, and
+    /// an old no would show again once a later request is cancelled.
     /// </summary>
-    public static Task TakeBackNoAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken) =>
+    public static Task TakeBackNewsAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken) =>
         db.UserNotifications
-            .Where(n => db.WithdrawalRequests.Any(r => r.TeamId == teamId && r.Status == WithdrawalStatus.Declined
-                && r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt))
+            .Where(n => db.WithdrawalRequests.Any(r => r.TeamId == teamId
+                && r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.RequestedAt <= n.SentAt))
             .ExecuteDeleteAsync(cancellationToken);
 
     /// <summary>Who hears the answer to a Team's request to withdraw: the Users holding its Players, but the one who gave it.</summary>

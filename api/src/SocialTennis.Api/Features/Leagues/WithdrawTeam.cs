@@ -69,6 +69,7 @@ public static class WithdrawTeam
         }
         team.WithdrawnAt = now;
         await db.SaveChangesAsync(cancellationToken);
+        await Withdrawals.TakeBackNewsAsync(db, teamId, cancellationToken);
         var askers = await Withdrawals.AskersAsync(db, teamId, user.UserId(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (asked is not null)

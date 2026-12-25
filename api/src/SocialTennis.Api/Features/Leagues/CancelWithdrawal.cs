@@ -28,9 +28,15 @@ public static class CancelWithdrawal
             return TypedResults.NotFound();
         }
 
-        await db.WithdrawalRequests
-            .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending && asPlayer.Any(p => p.TeamId == r.TeamId))
-            .ExecuteDeleteAsync(cancellationToken);
+        // One waits per Team at most.
+        var waiting = db.WithdrawalRequests
+            .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending && asPlayer.Any(p => p.TeamId == r.TeamId));
+        if (await waiting.Select(r => (Guid?)r.TeamId).SingleOrDefaultAsync(cancellationToken) is { } teamId)
+        {
+            await Withdrawals.TakeBackNewsAsync(db, teamId, cancellationToken);
+            await waiting.ExecuteDeleteAsync(cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }

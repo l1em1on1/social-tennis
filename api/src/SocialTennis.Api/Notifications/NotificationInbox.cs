@@ -34,7 +34,8 @@ internal static class NotificationInbox
     /// Who has a place in a week's draw is taken back by what changes it (<see cref="Features.Socials.DrawnPlaces"/>).
     /// A no from a Club or a League goes as the Player later leaves it (<see cref="ClubMembers.RemoveAsync"/>,
     /// <see cref="LeagueEntry.ForgetEntryAsync"/>), or it would show again.
-    /// A no to withdrawing goes as they ask again (<see cref="Withdrawals.TakeBackNoAsync"/>), for the same reason.
+    /// What was told of a request to withdraw goes as the next is made, or this one is answered or taken back
+    /// (<see cref="Withdrawals.TakeBackNewsAsync"/>), for the same reason.
     /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
