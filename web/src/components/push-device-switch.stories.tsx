@@ -15,7 +15,7 @@ const meta = {
     on: false,
     publicKey: "key",
     userId: "00000000-0000-4000-8000-000000000001",
-    groups: { games: true, socials: true, managing: null },
+    groups: { games: true, socials: true, managing: null, managingPushed: false },
   },
   beforeEach: () => browser("default"),
   // As Profiles shows it, on its card.
@@ -36,7 +36,7 @@ export const On: Story = { args: { on: true }, beforeEach: () => browser("grante
 
 /** Only what's on above comes here, so that's all it says. */
 export const GamesOff: Story = {
-  args: { on: true, groups: { games: false, socials: true, managing: null } },
+  args: { on: true, groups: { games: false, socials: true, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
@@ -46,7 +46,7 @@ export const GamesOff: Story = {
 };
 
 export const SocialsOff: Story = {
-  args: { groups: { games: true, socials: false, managing: null } },
+  args: { groups: { games: true, socials: false, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription("Hear when there's news of your games, even with the app closed.");
   },
@@ -54,7 +54,7 @@ export const SocialsOff: Story = {
 
 /** What would come here is all turned off above. */
 export const BothOff: Story = {
-  args: { on: true, groups: { games: false, socials: false, managing: null } },
+  args: { on: true, groups: { games: false, socials: false, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(

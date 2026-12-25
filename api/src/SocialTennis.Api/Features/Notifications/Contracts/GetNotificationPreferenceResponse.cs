@@ -6,4 +6,8 @@ namespace SocialTennis.Api.Features.Notifications.Contracts;
 /// <param name="Socials">The group for Socials is on.</param>
 /// <param name="Leagues">The group for Clubs and Leagues is on.</param>
 /// <param name="Managing">The group for those who run a Club, its Leagues or its Socials is on; none for a User who runs none, who isn't offered it.</param>
-public record GetNotificationPreferenceResponse(bool On, bool Games, bool Socials, bool Leagues, bool? Managing);
+/// <param name="ManagingPushed">
+/// That group has news for this User which goes to their devices too: someone asking to join a Club, or a Social short of
+/// players. False for one who only runs Leagues, whose news stays in the app.
+/// </param>
+public record GetNotificationPreferenceResponse(bool On, bool Games, bool Socials, bool Leagues, bool? Managing, bool ManagingPushed);

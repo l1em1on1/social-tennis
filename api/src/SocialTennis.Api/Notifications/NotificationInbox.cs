@@ -4,6 +4,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Notifications;
@@ -18,8 +19,8 @@ internal static class NotificationInbox
     /// when it says they were taken off it; that a week is open for replies, or needs players, until its date is over, for a Social a Player of
     /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
     /// Player still asking to join a Club or a League, or to withdraw from one, for those who run it now; the answer, for
-    /// whoever asked, until they leave, are removed or ask again, or are added after a no; a League's Stage, while one is
-    /// open, for a User with a Player in the League; a week still short of players, for those who run its Social now. Decided as they're
+    /// whoever asked, until they leave, are removed, withdraw or ask again, or are added after a no, or the League they're in
+    /// ends; a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
@@ -48,6 +49,9 @@ internal static class NotificationInbox
             && r.Session.Social.EndedAt == null
             && ClubMembers.Active(db).Any(m => m.PlayerId == r.PlayerId && m.Player.UserId == userId && m.ClubId == r.Session.Social.ClubId));
         var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
+        var ended = LeagueEnd.Ended(db);
+        // In a League still: one whose Team withdrew keeps their row, and one not paired yet has no Team.
+        var playing = db.LeagueParticipants.Where(p => p.Team!.WithdrawnAt == null);
         // Which of the two a Substitute was told last is the one kept (Substitutions.TakeBackNewsAsync).
         var standIns = standing.SelectMany(
             g => ClubMembers.Active(db).Where(m => m.Player.UserId == userId && m.ClubId == g.Stage.League.ClubId),
@@ -61,8 +65,10 @@ internal static class NotificationInbox
                 || (n.ClubId != null && n.TakenOffPlayerId != null
                     && !db.ClubMemberships.Any(m => m.ClubId == n.ClubId && m.PlayerId == n.TakenOffPlayerId))
                 || (n.League != null && n.PlayerId == null
-                    && db.Stages.Any(s => s.LeagueId == n.LeagueId && s.ClosedAt == null)
-                    && db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId
+                    && !ended.Any(l => l.Id == n.LeagueId)
+                    // Told as a Stage opens, so any closed since is that one: its games are over.
+                    && !db.Stages.Any(s => s.LeagueId == n.LeagueId && s.ClosedAt > n.SentAt)
+                    && playing.Any(p => p.LeagueId == n.LeagueId
                         && members.Any(m => m.PlayerId == p.PlayerId && m.ClubId == n.League.ClubId)))
                 || (n.League != null && n.PlayerId != null
                     && (managed.Contains(n.League.ClubId) || given.Any(m => m.LeagueId == n.LeagueId))
@@ -75,8 +81,11 @@ internal static class NotificationInbox
                                 && r.RequestedAt <= n.SentAt)))
                 || (n.League != null && n.PlayerId != null
                     && members.Any(m => m.PlayerId == n.PlayerId && m.ClubId == n.League.ClubId)
-                    && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId
-                        && (r.Status == LeagueJoinRequestStatus.Approved
+                    // The answer it told of: one given later isn't it.
+                    && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
+                        && ((r.Status == LeagueJoinRequestStatus.Approved
+                                && playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)
+                                && !ended.Any(l => l.Id == n.LeagueId))
                             || (r.Status == LeagueJoinRequestStatus.Rejected
                                 && !db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)))))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)

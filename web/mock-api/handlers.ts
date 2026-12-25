@@ -568,9 +568,12 @@ export const handlers = [
   // Everyone's notifications are on, as a new User's are.
   http.get("/notifications/preference", ({ request, response }) => {
     const email = emailOf(request);
-    const runs = email && (rolesOf(email).managesAny || rolesOf(email).managesSocials);
+    const roles = email && rolesOf(email);
+    const runs = roles && (roles.managesAny || roles.managesSocials);
+    // `managesSocials` covers Club managers and Admins.
+    const managingPushed = Boolean(roles && roles.managesSocials);
     return email
-      ? response(200).json({ on: true, games: true, socials: true, leagues: true, managing: runs ? true : null })
+      ? response(200).json({ on: true, games: true, socials: true, leagues: true, managing: runs ? true : null, managingPushed })
       : response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
   }),
 

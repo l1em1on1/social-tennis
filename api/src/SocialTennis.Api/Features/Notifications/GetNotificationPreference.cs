@@ -20,7 +20,14 @@ public static class GetNotificationPreference
         var runs = db.ClubRoles.Where(r => r.UserId == userId);
         var off = await db.Users
             .Where(u => u.Id == userId)
-            .Select(u => new { All = u.NotificationsOff, Groups = u.NotificationGroupsOff, Manages = isAdmin || runs.Any() })
+            .Select(u => new
+            {
+                All = u.NotificationsOff,
+                Groups = u.NotificationGroupsOff,
+                Manages = isAdmin || runs.Any(),
+                // A League's requests (LeagueRequestWaiting) aren't pushed; what the others hear of is (Notifications:Routes).
+                Pushed = isAdmin || runs.Any(r => r.Kind != ClubRoleKind.LeagueManager),
+            })
             .SingleOrDefaultAsync(cancellationToken);
         return off is null
             ? TypedResults.NotFound()
@@ -29,6 +36,7 @@ public static class GetNotificationPreference
                 !off.Groups.HasFlag(NotificationGroups.Games),
                 !off.Groups.HasFlag(NotificationGroups.Socials),
                 !off.Groups.HasFlag(NotificationGroups.Leagues),
-                off.Manages ? !off.Groups.HasFlag(NotificationGroups.Managing) : null));
+                off.Manages ? !off.Groups.HasFlag(NotificationGroups.Managing) : null,
+                off.Pushed));
     }
 }

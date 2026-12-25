@@ -676,19 +676,19 @@ public partial class NotificationsTests
         await using var factory = new Factory(true, new RecordingChannel());
         var game = await GameAsync(factory);
         var (ann, bob) = (game.Members[0], game.Members[1]);
-        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
 
         await SwitchGroupAsync(bob, "Socials", on: false);
         // Off again changes nothing, and so does on for one that is.
         await SwitchGroupAsync(bob, "Socials", on: false);
         await SwitchGroupAsync(bob, "Games", on: true);
-        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null), await SwitchesAsync(bob));
-        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null), await SwitchesAsync(ann));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(ann));
 
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = false })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: false, Games: true, Socials: false, Leagues: true, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: false, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
 
         // A switch left out is refused, not read as off, and a group there isn't is no page.
         Assert.Equal(HttpStatusCode.BadRequest, (await bob.Client.PutAsJsonAsync("/notifications/preference/groups/Games", new { })).StatusCode);

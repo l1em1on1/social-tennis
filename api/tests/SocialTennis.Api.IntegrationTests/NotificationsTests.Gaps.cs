@@ -148,7 +148,7 @@ public partial class NotificationsTests
         var sam = await RunnerAsync(factory, week, "Sam");
         var ann = await ListedAsync(factory, week, "Ann");
         Assert.Null((await PreferenceAsync(ann)).Managing);
-        Assert.True((await PreferenceAsync(sam)).Managing);
+        Assert.True((await PreferenceAsync(sam)) is { Managing: true, ManagingPushed: true });
         (await sam.Client.PutAsJsonAsync("/notifications/preference/groups/Managing", new { on = false })).EnsureSuccessStatusCode();
         var managerId = await UserIdAsync(week.Manager);
 

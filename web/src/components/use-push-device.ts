@@ -15,19 +15,21 @@ export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
 export interface PushGroups {
   games: boolean;
   socials: boolean;
-  /** For those who run a Club, a League or a Social; null for anyone else. A League's news stays under the bell. */
+  /** For those who run a Club, a League or a Social; null for anyone else. */
   managing: boolean | null;
+  /** Whether that group has anything to push for them: not for a League manager alone, whose news stays under the bell. */
+  managingPushed: boolean;
 }
 
 /**
  * What would come to a device, to follow "when": only news in a group that's on, so none with them all off. What counts as
  * news, the groups' own switches say (`notification-switch.tsx`).
  */
-export function pushedNews({ games, socials, managing }: PushGroups): string | null {
+export function pushedNews({ games, socials, managing, managingPushed }: PushGroups): string | null {
   const news = [...(games ? ["your games"] : []), ...(socials ? ["your socials"] : [])];
   const whens = [
     ...(news.length > 0 ? [`there's news of ${news.join(", or of ")}`] : []),
-    ...(managing ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),
+    ...(managing && managingPushed ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),
   ];
   return whens.length > 0 ? whens.join(", or ") : null;
 }

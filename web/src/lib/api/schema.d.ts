@@ -2216,6 +2216,7 @@ export interface components {
             socials: boolean;
             leagues: boolean;
             managing: null | boolean;
+            managingPushed: boolean;
         };
         GetNotificationsResponse: {
             notifications: components["schemas"]["NotificationSummary"][];
