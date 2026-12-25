@@ -21,7 +21,7 @@ public static class NotificationsEndpoints
             .WithName(nameof(SetNotificationPreference));
 
         // The groups Domain/NotificationGroups.cs has.
-        group.MapPut("/preference/groups/{group:regex(^(Games|Socials|Managing)$)}", SetNotificationGroup.HandleAsync)
+        group.MapPut("/preference/groups/{group:regex(^(Games|Socials|Leagues|Managing)$)}", SetNotificationGroup.HandleAsync)
             .ValidatesBody<SetNotificationGroupRequest, SetNotificationGroupRequest.Validator>()
             .WithName(nameof(SetNotificationGroup));
 

@@ -16,8 +16,8 @@ public static class GetNotificationPreference
     {
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
-        // Anyone who runs a Club or its Socials: a League manager is told of nothing yet.
-        var runs = db.ClubRoles.Where(r => r.UserId == userId && (r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.SocialManager));
+        // Anyone who runs a Club, its Leagues or its Socials: every role there is.
+        var runs = db.ClubRoles.Where(r => r.UserId == userId);
         var off = await db.Users
             .Where(u => u.Id == userId)
             .Select(u => new { All = u.NotificationsOff, Groups = u.NotificationGroupsOff, Manages = isAdmin || runs.Any() })
@@ -28,6 +28,7 @@ public static class GetNotificationPreference
                 !off.All,
                 !off.Groups.HasFlag(NotificationGroups.Games),
                 !off.Groups.HasFlag(NotificationGroups.Socials),
+                !off.Groups.HasFlag(NotificationGroups.Leagues),
                 off.Manages ? !off.Groups.HasFlag(NotificationGroups.Managing) : null));
     }
 }

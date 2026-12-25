@@ -8,6 +8,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -39,6 +40,7 @@ public static class AskToJoinLeague
         AskToJoinLeagueRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -150,6 +152,7 @@ public static class AskToJoinLeague
         });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        notifier.Raise(new LeagueRequestWaiting(leagueId, playerId), NotificationAudience.LeagueRunnersOf(leagueId, league.ClubId, userId));
         return TypedResults.NoContent();
     }
 }

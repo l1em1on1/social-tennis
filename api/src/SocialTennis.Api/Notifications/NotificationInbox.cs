@@ -17,7 +17,9 @@ internal static class NotificationInbox
     /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on, or isn't,
     /// when it says they were taken off it; that a week is open for replies, or needs players, until its date is over, for a Social a Player of
     /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
-    /// Player still asking to join a Club, for those who run it now; a week still short of players, for those who run its Social now. Decided as they're
+    /// Player still asking to join a Club or a League, or to withdraw from one, for those who run it now; the answer, for
+    /// whoever asked, until they leave, are removed or ask again, or are added after a no; a League's Stage, while one is
+    /// open, for a User with a Player in the League; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
@@ -36,6 +38,7 @@ internal static class NotificationInbox
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
         var managed = ClubManagers.ManagedBy(db, userId);
+        var given = LeagueRunners.Given(db).Where(m => m.UserId == userId);
         var utcNow = clock.GetUtcNow().UtcDateTime;
         var gaps = GapsStanding(db, userId, managed, utcNow);
         var standing = GameNews.Standing(db);
@@ -54,6 +57,26 @@ internal static class NotificationInbox
                 || standIns.Any(x => x.GameId == n.GameId && x.PlayerId == n.PlayerId)
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
                     && (isAdmin || managed.Contains(n.Membership.ClubId)))
+                || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Active && n.Membership.Player.UserId == userId)
+                || (n.ClubId != null && n.PlayerId == null && n.SocialId == null
+                    && !db.ClubMemberships.Any(m => m.ClubId == n.ClubId && m.Player.UserId == userId
+                        && (m.Status == ClubMembershipStatus.Active || m.RequestedAt > n.SentAt)))
+                || (n.League != null && n.PlayerId == null
+                    && db.Stages.Any(s => s.LeagueId == n.LeagueId && s.ClosedAt == null)
+                    && db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId
+                        && members.Any(m => m.PlayerId == p.PlayerId && m.ClubId == n.League.ClubId)))
+                || (n.League != null && n.PlayerId != null
+                    && (managed.Contains(n.League.ClubId) || given.Any(m => m.LeagueId == n.LeagueId))
+                    && (db.LeagueJoinRequests.Any(
+                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == LeagueJoinRequestStatus.Pending)
+                        || db.WithdrawalRequests.Any(
+                            r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == WithdrawalStatus.Pending)))
+                || (n.League != null && n.PlayerId != null
+                    && members.Any(m => m.PlayerId == n.PlayerId && m.ClubId == n.League.ClubId)
+                    && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId
+                        && (r.Status == LeagueJoinRequestStatus.Approved
+                            || (r.Status == LeagueJoinRequestStatus.Rejected
+                                && !db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)))))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
                 || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))

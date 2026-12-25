@@ -31,6 +31,10 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, SubstituteNamedComposer>();
         services.AddScoped<INotificationComposer, SubstituteNotNeededComposer>();
         services.AddScoped<INotificationComposer, ApprovalWaitingComposer>();
+        services.AddScoped<INotificationComposer, ClubJoinAnsweredComposer>();
+        services.AddScoped<INotificationComposer, LeagueRequestWaitingComposer>();
+        services.AddScoped<INotificationComposer, LeagueJoinAnsweredComposer>();
+        services.AddScoped<INotificationComposer, LeagueStageOpenedComposer>();
         services.AddScoped<INotificationComposer, SocialInvitedComposer>();
         services.AddScoped<INotificationComposer, SocialWeekOpenedComposer>();
         services.AddScoped<INotificationComposer, SocialPlayersWantedComposer>();

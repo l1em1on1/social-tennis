@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Notifications;
 
 /// <summary>
 /// What a <see cref="NotificationMessage"/> is news of: a Game's Date or Score, a Player standing in for one, a Player's
-/// invitation to a Social, one week of a Social, or a Player's request to join a Club. A channel that keeps messages keeps one per User for each, linked to
+/// invitation to a Social, one week of a Social, a Player's request to join a Club or a League, or a League's Stage. A channel that keeps messages keeps one per User for each, linked to
 /// the thing itself, so it goes when that does.
 /// </summary>
 public sealed record NotificationSubject
@@ -15,8 +15,11 @@ public sealed record NotificationSubject
 
     public Guid? SocialId { get; private init; }
 
+    /// <summary>On its own, the League, whose Stage opened. With <see cref="PlayerId"/>, that Player's request to join it, or to withdraw, waiting or answered.</summary>
+    public Guid? LeagueId { get; private init; }
+
     /// <summary>
-    /// With <see cref="PlayerId"/>, the Club that Player asks to join. With <see cref="WeekDate"/>, the Social's own: the
+    /// With <see cref="PlayerId"/>, the Club that Player asks to join, or is in now. On its own, one that declined them. With <see cref="WeekDate"/>, the Social's own: the
     /// news is for those who run it, apart from what they hear as a Player on its list.
     /// </summary>
     public Guid? ClubId { get; private init; }
@@ -50,6 +53,15 @@ public sealed record NotificationSubject
     public static NotificationSubject Invitation(Guid socialId, Guid playerId) => new() { SocialId = socialId, PlayerId = playerId };
 
     public static NotificationSubject Membership(Guid clubId, Guid playerId) => new() { ClubId = clubId, PlayerId = playerId };
+
+    /// <summary>A Club that declined a User's request. Their membership has gone with it, so it isn't linked to one.</summary>
+    public static NotificationSubject Declined(Guid clubId) => new() { ClubId = clubId };
+
+    /// <summary>The League's Stage: the next one's news replaces it.</summary>
+    public static NotificationSubject League(Guid leagueId) => new() { LeagueId = leagueId };
+
+    /// <summary>A Player's request to join the League, or to withdraw from it: its answer, and for those who run it, that it waits.</summary>
+    public static NotificationSubject LeagueEntry(Guid leagueId, Guid playerId) => new() { LeagueId = leagueId, PlayerId = playerId };
 
     public static NotificationSubject Week(Guid socialId, DateOnly date) => new() { SocialId = socialId, WeekDate = date };
 

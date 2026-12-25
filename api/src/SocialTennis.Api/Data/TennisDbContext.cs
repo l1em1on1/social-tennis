@@ -623,10 +623,11 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
             // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
-            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId }).IsUnique().AreNullsDistinct(false);
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId }).IsUnique().AreNullsDistinct(false);
             // Hold nothing to a rule of their own. The upserts of the versions before each of the rest came name these
             // columns, and those versions still run for a moment on this schema (docs/architecture.md, "Release flow"). A
             // later release drops them.
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId }).IsUnique();
@@ -637,6 +638,9 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             notification.HasOne(n => n.Game).WithMany().HasForeignKey(n => n.GameId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Invitation).WithMany().HasForeignKey(n => new { n.SocialId, n.PlayerId }).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Membership).WithMany().HasForeignKey(n => new { n.PlayerId, n.ClubId }).OnDelete(DeleteBehavior.Cascade);
+            // A membership declined has gone, so only its Club is left to go with.
+            notification.HasOne(n => n.Club).WithMany().HasForeignKey(n => n.ClubId).OnDelete(DeleteBehavior.Cascade);
+            notification.HasOne(n => n.League).WithMany().HasForeignKey(n => n.LeagueId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Week).WithMany().HasForeignKey(n => new { n.SocialId, n.WeekDate }).OnDelete(DeleteBehavior.Cascade);
         });
 

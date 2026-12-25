@@ -11,11 +11,11 @@ export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
   none: "This browser can't show notifications. Try your phone.",
 };
 
-/** Which of the member's own groups are on, of those with news that goes to a device. */
+/** Which of the member's own groups are on, of those with news that goes to a device: not Clubs and leagues. */
 export interface PushGroups {
   games: boolean;
   socials: boolean;
-  /** For those who run a Club or a Social; null for anyone else. */
+  /** For those who run a Club, a League or a Social; null for anyone else. A League's news stays under the bell. */
   managing: boolean | null;
 }
 

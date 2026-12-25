@@ -2214,6 +2214,7 @@ export interface components {
             on: boolean;
             games: boolean;
             socials: boolean;
+            leagues: boolean;
             managing: null | boolean;
         };
         GetNotificationsResponse: {

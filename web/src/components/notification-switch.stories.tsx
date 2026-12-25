@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 const withGroups = (on: { Games: boolean; Socials: boolean; Managing?: boolean }): ReactElement => (
   <div className="flex flex-col gap-4">
     <NotificationSwitch on />
-    <NotificationGroupSwitches on={{ Managing: null, ...on }} />
+    <NotificationGroupSwitches on={{ Leagues: true, Managing: null, ...on }} />
   </div>
 );
 
@@ -36,7 +36,7 @@ export const On: Story = { render: () => withGroups({ Games: true, Socials: true
 
 export const Off: Story = { args: { on: false } };
 
-/** Someone who runs a Club has a switch of their own. */
+/** Someone who runs a Club, a League or a Social has a switch of their own. */
 export const ForManagers: Story = { render: () => withGroups({ Games: true, Socials: true, Managing: true }) };
 
 export const OneGroupOff: Story = {

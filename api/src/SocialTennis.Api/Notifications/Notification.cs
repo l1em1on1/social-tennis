@@ -35,16 +35,22 @@ public abstract record Notification
 /// <param name="Managers">It's for the Club's managers and every Admin.</param>
 /// <param name="SocialId">It's for those who run this Social of the Club's.</param>
 public sealed record NotificationAudience(
-    IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false, Guid? SocialId = null)
+    IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false, Guid? SocialId = null, Guid? LeagueId = null, Guid? UserId = null)
 {
     /// <summary>There's nobody it could be for.</summary>
-    public bool IsEmpty => PlayerIds.Count == 0 && !Managers && SocialId is null;
+    public bool IsEmpty => PlayerIds.Count == 0 && !Managers && SocialId is null && LeagueId is null && UserId is null;
 
     /// <summary>The Club's managers and every Admin, but the one who raised it.</summary>
     public static NotificationAudience ManagersOf(Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, Managers: true);
 
     /// <summary>Those who run the Social, but the one who raised it.</summary>
     public static NotificationAudience RunnersOf(Guid socialId, Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, SocialId: socialId);
+
+    /// <summary>Those who run the League, but the one who raised it.</summary>
+    public static NotificationAudience LeagueRunnersOf(Guid leagueId, Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, LeagueId: leagueId);
+
+    /// <summary>One User, who needn't be in the Club: they asked to be, and the answer was no.</summary>
+    public static NotificationAudience Asker(Guid userId, Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, UserId: userId);
 
     /// <summary>The Users holding these Players while they're in the Club, but the one who raised it.</summary>
     public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid clubId, Guid? raisedBy) =>

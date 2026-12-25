@@ -1,8 +1,11 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Clubs;
 
@@ -17,7 +20,9 @@ public static class ApproveClubMember
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
         Guid clubId,
         Guid playerId,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         CancellationToken cancellationToken)
     {
         var holder = await db.Players
@@ -33,6 +38,9 @@ public static class ApproveClubMember
         // Serialized with that User asking, adding a Player and being invited.
         await using var transaction = await ClubAdmission.LockEmailAsync(db, holder.Email, cancellationToken);
 
+        var waited = await db.ClubMemberships.AnyAsync(
+            m => m.ClubId == clubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Pending, cancellationToken);
+
         // Conditional updates: a request withdrawn (or a member removed) at the
         // same moment is a 404 or skipped, not a concurrency failure.
         var approved = await db.ClubMemberships
@@ -44,6 +52,11 @@ public static class ApproveClubMember
         }
 
         await transaction.CommitAsync(cancellationToken);
+        if (waited && approved > 0)
+        {
+            notifier.Raise(new ClubJoinAnswered(clubId, playerId, LetIn: true), NotificationAudience.HoldersOf([playerId], clubId, user.UserId()));
+        }
+
         return approved == 0 ? TypedResults.NotFound() : TypedResults.NoContent();
     }
 }

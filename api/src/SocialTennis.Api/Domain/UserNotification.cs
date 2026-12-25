@@ -3,7 +3,7 @@ namespace SocialTennis.Api.Domain;
 /// <summary>
 /// A Notification kept for a User to read in the app (CONTEXT.md, Notification; ADR-0040), as it was worded when it was
 /// sent. One per User for each thing it's about: news of the same thing replaces it, unread again. Deleted with the
-/// User, or with the Game, invitation, week or membership, and <see cref="DaysKept"/> days after it was sent (<see cref="Jobs.PurgeInactiveAccountsJob"/>).
+/// User, or with the Game, invitation, week, membership, League or Club, and <see cref="DaysKept"/> days after it was sent (<see cref="Jobs.PurgeInactiveAccountsJob"/>).
 /// </summary>
 public class UserNotification
 {
@@ -52,10 +52,17 @@ public class UserNotification
     /// <summary>It says the <see cref="Week"/> is open for replies, or needs players, so it's for those not on its list too, until it's played.</summary>
     public bool Opening { get; set; }
 
-    /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join.</summary>
+    /// <summary>With <see cref="PlayerId"/>, the Club that Player asks to join, or was let into. On its own, one that declined them.</summary>
     public Guid? ClubId { get; set; }
 
+    public Club? Club { get; set; }
+
     public ClubMembership? Membership { get; set; }
+
+    /// <summary>The League whose Stage opened; with <see cref="PlayerId"/>, the one that Player asked to join, or to withdraw from.</summary>
+    public Guid? LeagueId { get; set; }
+
+    public League? League { get; set; }
 
     public required string Title { get; set; }
 

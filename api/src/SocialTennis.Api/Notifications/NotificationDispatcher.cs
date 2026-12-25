@@ -80,17 +80,19 @@ public sealed class NotificationDispatcher(
     /// <summary>
     /// The Users the audience names, each once. Those holding its Players: a User holding two of them (a parent and a
     /// child in one Game) is told once, and only for a Player still in the audience's Club, read as it's delivered; not
-    /// a Former player's (held by nobody). Or those who run the Club, or the Social, as they are then. Not the User who raised it, and
+    /// a Former player's (held by nobody). Or those who run the Club, the Social or the League, as they are then, or the one User it's for. Not the User who raised it, and
     /// not a User who turned notifications off, or this group, or this Social's own.
     /// </summary>
     private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(
         NotificationAudience audience, Notification notification, CancellationToken cancellationToken)
     {
-        var (playerIds, clubId, raisedBy, managers, socialId) = audience;
+        var (playerIds, clubId, raisedBy, managers, socialId, leagueId, userId) = audience;
         var (group, mutedWith) = (notification.Group, notification.MutedWithSocial);
         var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId && playerIds.Contains(m.PlayerId));
         var concerned = managers ? ClubManagers.Of(db, authOptions.Value.ConfiguredAdminEmails, clubId)
-            : socialId is { } id ? SocialRunners.Of(db, clubId, id)
+            : socialId is { } social ? SocialRunners.Of(db, clubId, social)
+            : leagueId is { } league ? LeagueRunners.Of(db, clubId, league)
+            : userId is { } asker ? db.Users.Where(u => u.Id == asker)
             : db.Users.Where(u => members.Any(m => m.Player.UserId == u.Id));
         var users = await concerned
             .Where(u => u.Id != raisedBy && !u.NotificationsOff && (u.NotificationGroupsOff & group) == 0)

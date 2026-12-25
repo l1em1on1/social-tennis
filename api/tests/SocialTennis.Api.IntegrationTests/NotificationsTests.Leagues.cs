@@ -1,0 +1,229 @@
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Features.Notifications.Contracts;
+using SocialTennis.Api.Jobs;
+using SocialTennis.Api.Notifications;
+
+namespace SocialTennis.Api.IntegrationTests;
+
+/// <summary>Clubs and Leagues, under the bell only: who asks, the answer they get, and a League starting or moving on.</summary>
+public partial class NotificationsTests
+{
+    private static async Task AskForLeagueAsync(Member player, Guid leagueId, Member? partner = null) =>
+        (await player.Client.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{player.PlayerId}", new { partnerId = partner?.PlayerId }))
+            .EnsureSuccessStatusCode();
+
+    private static async Task AnswerAsync(HttpClient manager, Guid leagueId, Member player, string answer) =>
+        (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{player.PlayerId}/{answer}", null)).EnsureSuccessStatusCode();
+
+    /// <summary>The one Notification of this title, once it's there.</summary>
+    private static async Task<NotificationSummary> SeesAsync(HttpClient client, string title) =>
+        (await InboxAsync(client, i => i.Notifications.Any(n => n.Title == title))).Notifications.Single(n => n.Title == title);
+
+    /// <summary>Waits until this has gone, since what's told is read as it's sent, and answers who heard.</summary>
+    private static async Task<Guid[]> ToldAsync(RecordingChannel channel, string title)
+    {
+        var until = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (!channel.Deliveries.Any(d => d.Message.Title == title))
+        {
+            Assert.True(DateTimeOffset.UtcNow < until, $"Nobody was told: {title}");
+            await Task.Delay(TimeSpan.FromMilliseconds(20));
+        }
+
+        return UsersOf(channel.Deliveries.Single(d => d.Message.Title == title).Recipients);
+    }
+
+    /// <summary>The User as a League manager of the Club, who runs only the Leagues they're given.</summary>
+    private static async Task MakeLeagueManagerAsync(HttpClient manager, Guid clubId, Member member) =>
+        (await manager.PutAsync($"/clubs/{clubId}/league-managers/{member.UserId}", null)).EnsureSuccessStatusCode();
+
+    [Fact]
+    public async Task Asking_to_join_a_League_tells_those_who_run_it_and_the_answer_tells_whoever_asked_and_neither_is_pushed()
+    {
+        var (inbox, push) = (new RecordingChannel(), new RecordingChannel(DeliveryChannel.Push));
+        await using var factory = new Factory(true, inbox, push) { Leagues = true };
+        var game = await GameAsync(factory, doubles: true);
+        var ann = await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
+        var bob = await MemberAsync(factory, game.Manager, game.ClubId, "Bob");
+        var cat = await MemberAsync(factory, game.Manager, game.ClubId, "Cat");
+        // Lil runs this League; Max is a League manager too, but isn't given it.
+        var lil = await MemberAsync(factory, game.Manager, game.ClubId, "Lil");
+        var max = await MemberAsync(factory, game.Manager, game.ClubId, "Max");
+        await MakeLeagueManagerAsync(game.Manager, game.ClubId, lil);
+        await MakeLeagueManagerAsync(game.Manager, game.ClubId, max);
+        (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{lil.UserId}", null)).EnsureSuccessStatusCode();
+        Guid[] running = [.. new[] { await UserIdAsync(game.Manager), lil.UserId }.Order()];
+
+        await AskForLeagueAsync(ann, game.LeagueId, partner: bob);
+        Assert.Equal(running, await ToldAsync(inbox, "Ann is asking to join Summer Ladder with Bob"));
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
+        Assert.Equal([ann.UserId], await ToldAsync(inbox, "Ann and Bob are in Summer Ladder"));
+        // Again changes nothing, and tells nobody.
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
+
+        await AskForLeagueAsync(cat, game.LeagueId);
+        Assert.Equal(running, await ToldAsync(inbox, "Cat is asking to join Summer Ladder"));
+        await AnswerAsync(lil.Client, game.LeagueId, cat, "rejection");
+        await factory.DisposeAsync();
+
+        Assert.Equal([cat.UserId], await ToldAsync(inbox, "Cat didn't get into Summer Ladder"));
+        // These four, and that it started.
+        Assert.Equal(5, inbox.Deliveries.Count(d => d.Message.Subject.LeagueId == game.LeagueId));
+        Assert.Empty(push.Deliveries);
+    }
+
+    [Fact]
+    public async Task In_the_app_a_request_to_join_a_League_goes_once_answered_and_the_answer_while_it_holds()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory);
+        var ann = await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
+        const string Asking = "Ann is asking to join Summer Ladder";
+        const string No = "Ann didn't get into Summer Ladder";
+
+        await AskForLeagueAsync(ann, game.LeagueId);
+        await SeesAsync(game.Manager, Asking);
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "rejection");
+        Assert.Equal(0, await CountAsync(game.Manager, Asking));
+        Assert.Equal($"/leagues/{game.LeagueId}", (await SeesAsync(ann.Client, No)).Link!.Path);
+
+        // Added after all, so the no doesn't hold.
+        (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/participants/{ann.PlayerId}", null)).EnsureSuccessStatusCode();
+        Assert.Equal(0, await CountAsync(ann.Client, No));
+    }
+
+    [Fact]
+    public async Task Asking_to_withdraw_tells_those_who_run_the_League_until_its_answered_or_taken_back()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory);
+        var una = game.Members[0];
+        var path = $"/leagues/{game.LeagueId}/players/{una.PlayerId}/withdrawal";
+
+        (await una.Client.PostAsync(path, null)).EnsureSuccessStatusCode();
+        var waiting = await SeesAsync(game.Manager, "Una is asking to withdraw from Summer Ladder");
+        Assert.Equal($"/manage/leagues/{game.LeagueId}", waiting.Link!.Path);
+        Assert.Equal("They're still in it until you answer.", waiting.Lines[0]);
+
+        (await una.Client.DeleteAsync(path)).EnsureSuccessStatusCode();
+        Assert.Equal(0, await CountAsync(game.Manager, waiting.Title));
+    }
+
+    [Fact]
+    public async Task A_League_starting_and_each_new_Stage_tell_its_players_whoever_or_whatever_opens_it()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel) { Leagues = true };
+        var game = await GameAsync(factory);
+        var players = Users([.. game.Members]);
+        // In the Club, but not on the ladder.
+        await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
+
+        await ToldAsync(channel, "Summer Ladder has started");
+        await CloseAsync(1);
+        await ToldAsync(channel, "Summer Ladder is on to stage 2");
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TennisDbContext>().Leagues
+                .Where(l => l.Id == game.LeagueId)
+                .ExecuteUpdateAsync(set => set.SetProperty(l => l.StageRoll, StageRoll.Automatic));
+        }
+
+        await VoidAllAsync();
+        factory.Clock.Now = new DateTimeOffset(Year, 9, 5, 12, 0, 0, TimeSpan.Zero);
+        Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "auto-roll", CancellationToken.None));
+        await factory.DisposeAsync();
+
+        var stages = channel.Deliveries.Where(d => d.Message.Subject.LeagueId == game.LeagueId).ToList();
+        Assert.Equal(
+            ["Summer Ladder has started", "Summer Ladder is on to stage 2", "Summer Ladder is on to stage 3"], stages.Select(d => d.Message.Title));
+        Assert.All(stages, stage => Assert.Equal(players, UsersOf(stage.Recipients)));
+        Assert.Equal($"Stage 1: {When(7, 1)} to {When(7, 31)}", stages[0].Message.Lines[1]);
+        Assert.Equal(new NotificationLink("See the league", $"/leagues/{game.LeagueId}"), stages[0].Message.Link);
+
+        async Task VoidAllAsync()
+        {
+            var ladder = (await game.Manager.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{game.LeagueId}/ladder"))!;
+            foreach (var open in ladder.Divisions.SelectMany(d => d.Games))
+            {
+                (await game.Manager.PutAsync($"/games/{open.Id}/not-played", null)).EnsureSuccessStatusCode();
+            }
+        }
+
+        async Task CloseAsync(int stage)
+        {
+            await VoidAllAsync();
+            var ladder = (await game.Manager.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{game.LeagueId}/ladder"))!;
+            var divisions = ladder.Divisions.Select(d => d.Standings.Select(s => s.TeamId).ToArray()).ToArray();
+            (await game.Manager.PostAsJsonAsync(
+                $"/leagues/{game.LeagueId}/close",
+                new { divisions, joining = Array.Empty<Guid>(), nextStartDate = Day(7 + stage, 1), nextEndDate = Day(7 + stage, 31) }))
+                .EnsureSuccessStatusCode();
+        }
+    }
+
+    [Fact]
+    public async Task A_Club_tells_whoever_asked_that_theyre_in_or_not_until_they_ask_again()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var club = await JoiningAsync(factory);
+        var (ann, annId) = await AskAsync(factory, club.Id, "Ann");
+        var (bob, bobId) = await AskAsync(factory, club.Id, "Bob");
+
+        var no = $"Bob wasn't let into {club.Club.ClubName}";
+
+        (await ApproveAsync(club, annId)).EnsureSuccessStatusCode();
+        await SeesAsync(ann, $"Ann is in {club.Club.ClubName}");
+        (await club.Manager.DeleteAsync($"/clubs/{club.Id}/members/{bobId}")).EnsureSuccessStatusCode();
+        await SeesAsync(bob, no);
+
+        // Asked again, so the no is no news.
+        factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
+        (await factory.AskToJoinAsync(bob, club.Id, bobId)).EnsureSuccessStatusCode();
+        Assert.Equal(0, await CountAsync(bob, no));
+    }
+
+    [Fact]
+    public async Task A_member_removed_from_a_Club_is_told_nothing_since_they_asked_for_nothing()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel) { Leagues = true };
+        var club = await JoiningAsync(factory);
+        var (_, annId) = await AskAsync(factory, club.Id, "Ann");
+        (await ApproveAsync(club, annId)).EnsureSuccessStatusCode();
+        var letIn = $"Ann is in {club.Club.ClubName}";
+        await ToldAsync(channel, letIn);
+
+        // Approved again, then removed.
+        (await ApproveAsync(club, annId)).EnsureSuccessStatusCode();
+        (await club.Manager.DeleteAsync($"/clubs/{club.Id}/members/{annId}")).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Equal(letIn, Assert.Single(channel.Deliveries).Message.Title);
+    }
+
+    [Fact]
+    public async Task A_League_manager_has_the_managers_switch_and_the_Leagues_group_turns_its_news_off()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel) { Leagues = true };
+        var game = await GameAsync(factory);
+        var ann = await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
+
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null), await SwitchesAsync(ann));
+        (await ann.Client.PutAsJsonAsync("/notifications/preference/groups/Leagues", new { on = false })).EnsureSuccessStatusCode();
+        await MakeLeagueManagerAsync(game.Manager, game.ClubId, ann);
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: false, Managing: true), await SwitchesAsync(ann));
+
+        await AskForLeagueAsync(ann, game.LeagueId);
+        await ToldAsync(channel, "Ann is asking to join Summer Ladder");
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
+        await factory.DisposeAsync();
+
+        Assert.DoesNotContain(channel.Deliveries, d => d.Message.Title == "Ann is in Summer Ladder");
+    }
+}

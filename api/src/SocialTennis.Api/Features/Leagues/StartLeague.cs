@@ -1,9 +1,12 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -36,7 +39,9 @@ public static class StartLeague
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
         StartLeagueRequest request,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -101,7 +106,9 @@ public static class StartLeague
 
         StageLadder.Place(stage, leagueId, league.Type, divisions);
         await db.SaveChangesAsync(cancellationToken);
+        var news = await StageNews.OfAsync(db, leagueId, stage.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        news.Raise(notifier, user.UserId());
         return TypedResults.NoContent();
     }
 }

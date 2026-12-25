@@ -1,7 +1,11 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Clubs;
 
@@ -26,7 +30,9 @@ public static class RemoveClubMember
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
         Guid clubId,
         Guid playerId,
+        ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         CancellationToken cancellationToken)
     {
         if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
@@ -36,7 +42,7 @@ public static class RemoveClubMember
 
         var player = await db.Players
             .Where(p => p.Id == playerId)
-            .Select(p => new { Email = p.User != null ? p.User.Email : null })
+            .Select(p => new { p.UserId, Email = p.User != null ? p.User.Email : null })
             .SingleOrDefaultAsync(cancellationToken);
         if (player is null)
         {
@@ -51,11 +57,18 @@ public static class RemoveClubMember
         }
 
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
+        var waited = await db.ClubMemberships.AnyAsync(
+            m => m.ClubId == clubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Pending, cancellationToken);
         await ClubMembers.RemoveAsync(db, clubId, playerId, cancellationToken);
         await db.ClubInvites
             .Where(i => i.ClubId == clubId && i.Email == email)
             .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        // A member removed isn't told: only a request is waiting for an answer.
+        if (waited && player.UserId is { } asker)
+        {
+            notifier.Raise(new ClubJoinAnswered(clubId, playerId, LetIn: false), NotificationAudience.Asker(asker, clubId, user.UserId()));
+        }
 
         return TypedResults.NoContent();
     }

@@ -78,7 +78,9 @@ test("a manager can stop hearing who asks to join, on Profiles", async ({ page }
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await page.reload();
   await expect(managing).not.toBeChecked();
-  await expect(managing).toHaveAccessibleDescription("You won't hear when someone asks to join, or a social is short of players.");
+  await expect(managing).toHaveAccessibleDescription(
+    "You won't hear when someone asks to join or withdraw, or a social is short of players.",
+  );
 });
 
 test("one group of updates can be turned off on Profiles, and the others stay on", async ({ page }, testInfo) => {
