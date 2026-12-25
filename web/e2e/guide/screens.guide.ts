@@ -1072,8 +1072,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-28-switch", { ring: alex.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Carter" }) });
 
   // ---- Social manager: Morning Squad, invitation only. The club's manager creates it, which no guide shows, and
-  // gives it to Nia, who makes it invitation only and invites Priya and Alex. After Sam, so Alex's login holds a player
-  // who isn't invited.
+  // gives it to Nia, who makes it invitation only and invites members.
   const squad = (
     await admin.POST("/clubs/{clubId}/socials", {
       params: clubPath,
@@ -1116,6 +1115,4 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(niaPage.getByRole("status").filter({ hasText: `All set! ${priya} is invited.` })).toBeVisible();
   await inviteMember.selectOption({ label: people.alex.name });
   await shot(niaPage, "social-24-invite", { top: invitations, ring: [inviteMember, inviteThem] });
-  await inviteThem.click();
-  await expect(niaPage.getByRole("status").filter({ hasText: `All set! ${people.alex.name} is invited.` })).toBeVisible();
 });
