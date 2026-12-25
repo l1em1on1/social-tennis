@@ -111,24 +111,35 @@ public partial class NotificationsTests
     }
 
     [Fact]
-    public async Task After_the_draw_a_call_says_the_place_is_the_managers_to_give()
+    public async Task A_full_week_calls_for_nobody_until_its_draw_has_an_empty_place_which_the_manager_gives()
     {
         await using var factory = new Factory();
         var weekly = await WeeklyAsync(factory);
-        foreach (var number in Enumerable.Range(1, 4))
+        await ChangeSocialAsync(weekly, settings => settings["singles"] = "Allowed");
+        var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
+        var bob = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Bob");
+        var cat = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Cat");
+        var dan = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Dan");
+        var eve = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Eve");
+        foreach (var member in new[] { ann, bob, cat, dan })
         {
-            (await weekly.Social.Manager.PostAsJsonAsync($"{weekly.Path}/list/guests", new { name = $"Guest {number}" })).EnsureSuccessStatusCode();
+            (await member.Client.PutAsJsonAsync($"{weekly.Path}/replies/{member.PlayerId}", new { answer = "In", happyToPlaySingles = true }))
+                .EnsureSuccessStatusCode();
         }
 
+        await AssertCallRefusedAsync(await CallAsync(weekly), RefusalCode.WeekFull);
         (await weekly.Social.Manager.PutAsync($"{weekly.Path}/draw", null)).EnsureSuccessStatusCode();
-        var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
+        await AssertCallRefusedAsync(await CallAsync(weekly), RefusalCode.WeekFull);
 
+        // The two left fill the court with singles, but the draw has two empty places.
+        (await ReplyAsync(weekly, cat, "Out")).EnsureSuccessStatusCode();
+        (await ReplyAsync(weekly, dan, "Out")).EnsureSuccessStatusCode();
         (await CallAsync(weekly)).EnsureSuccessStatusCode();
 
         // Not on its list, she sees it.
-        var told = Assert.Single((await InboxAsync(ann.Client, i => i.Notifications.Count == 1)).Notifications);
+        var told = Assert.Single((await InboxAsync(eve.Client, i => i.Notifications.Count == 1)).Notifications);
         Assert.Equal(WantedTitle(weekly.Date), told.Title);
-        Assert.Equal("The draw's made, so you wait until whoever runs it gives you a place.", told.Lines[^1]);
+        Assert.Equal("While there's a draw, you wait until whoever runs it gives you a place.", told.Lines[^1]);
     }
 
     [Fact]

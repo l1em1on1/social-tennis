@@ -87,6 +87,7 @@ public enum RefusalCode
     TeamHasResults,
     TeamWithdrawn,
     TooFewToDraw,
+    WeekFull,
 }
 
 public static class RefusalCodeExtensions

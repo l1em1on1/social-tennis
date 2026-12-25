@@ -33,6 +33,7 @@ export const callNotices = notices("call", {
     "session-off": nobodyAsked("This week's social is off. Bring it back first."),
     "session-started": nobodyAsked("This week has started, so replies are closed."),
     "social-ended": nobodyAsked(SOCIAL_ENDED),
+    "week-full": nobodyAsked("This week has all the players it needs now."),
     changed: nobodyAsked(THINGS_MOVED),
   },
   done: { called: "Done! We've asked everyone who could play. They'll say In if they can." },

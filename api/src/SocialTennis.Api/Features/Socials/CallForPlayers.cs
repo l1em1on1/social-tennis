@@ -18,7 +18,8 @@ namespace SocialTennis.Api.Features.Socials;
 /// <remarks>
 /// Replies closed: the 409s of <see cref="ReplyToSocialSession"/>. Called in the last
 /// <see cref="SocialSession.HoursBetweenCalls"/> hours, by anyone: 409 <c>called-lately</c>, so a second tap, or a second
-/// manager, tells nobody twice. A week called for has been told of, so its opening isn't news any more
+/// manager, tells nobody twice. No room (<see cref="HasRoomAsync"/>): 409 <c>week-full</c>, for a page loaded before the
+/// last place went. A week called for has been told of, so its opening isn't news any more
 /// (<see cref="WeekOpening"/>).
 /// </remarks>
 public static class CallForPlayers
@@ -50,6 +51,11 @@ public static class CallForPlayers
             return Refusals.Conflict(RefusalCode.CalledLately, "Members were asked in the last few hours. Give them time to answer.");
         }
 
+        if (!await HasRoomAsync(db, socialId, week, cancellationToken))
+        {
+            return Refusals.Conflict(RefusalCode.WeekFull, "This week has all the players it needs.");
+        }
+
         schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.CalledAt = now;
@@ -62,5 +68,20 @@ public static class CallForPlayers
         notifier.Raise(
             new SocialPlayersWanted(socialId, date), NotificationAudience.HoldersOf(toTell, schedule.Social.ClubId, user.UserId()));
         return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// Whether the week has room nobody is waiting for: a court its list doesn't fill, or fewer In than its draw has
+    /// places. The web shows the button by the same rule (<c>needsPlayers</c>, web/src/components/social-call.tsx).
+    /// </summary>
+    private static async Task<bool> HasRoomAsync(TennisDbContext db, Guid socialId, SocialWeek week, CancellationToken cancellationToken)
+    {
+        var ticks = await db.SocialReplies
+            .Where(r => r.SocialId == socialId && r.Date == week.Date && r.Answer == SocialAnswer.In)
+            .Select(r => r.HappyToPlaySingles)
+            .ToListAsync(cancellationToken);
+        var filled = SocialPlaces.Of(week.Settings.Singles, week.Courts.Count, ticks);
+        return filled.DoublesCourts + filled.SinglesCourts < week.Courts.Count
+            || ticks.Count < await db.SocialDrawPlaces.CountAsync(p => p.SocialId == socialId && p.Date == week.Date, cancellationToken);
     }
 }

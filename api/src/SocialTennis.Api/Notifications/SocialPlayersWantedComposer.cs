@@ -8,7 +8,8 @@ namespace SocialTennis.Api.Notifications;
 /// <summary>
 /// What a <see cref="SocialPlayersWanted"/> says, on any channel: which week of which Social needs players, at which Club,
 /// that a place comes from its manager once there's a draw, and a link to it. Read as it's sent: nothing when the week
-/// has started, is off, or has gone with its Social's end. Not its times, as <see cref="SocialWeekOpenedComposer"/>.
+/// has started, is off, or has gone with its Social's end. It's kept as worded, so what it says of the draw holds once
+/// that's removed too. Not its times, as <see cref="SocialWeekOpenedComposer"/>.
 /// </summary>
 public sealed class SocialPlayersWantedComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialPlayersWanted>
 {
@@ -30,7 +31,7 @@ public sealed class SocialPlayersWantedComposer(TennisDbContext db, TimeProvider
             "A social needs players",
             [
                 $"Can you play? It's at {social.Club.Name}. See the times, and say if you're in.",
-                .. drawn ? ["The draw's made, so you wait until whoever runs it gives you a place."] : Array.Empty<string>(),
+                .. drawn ? ["While there's a draw, you wait until whoever runs it gives you a place."] : Array.Empty<string>(),
             ],
             new NotificationLink("See the week", $"/socials/{socialId}/weeks/{date:yyyy-MM-dd}"),
             []);

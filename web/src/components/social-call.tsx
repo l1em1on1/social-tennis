@@ -7,7 +7,10 @@ import { drawPlaces, waitingForDraw } from "@/lib/social";
 
 type Week = components["schemas"]["GetSocialSessionResponse"];
 
-/** Whether a week has room nobody is waiting for: a court its list doesn't fill, or an empty place in its draw. */
+/**
+ * Whether a week has room nobody is waiting for: a court its list doesn't fill, or an empty place in its draw. The API
+ * refuses a call by the same rule (`CallForPlayers.HasRoomAsync`).
+ */
 function needsPlayers({ list, draw, courts }: Pick<Week, "list" | "draw" | "courts">): boolean {
   return (
     list.doublesCourts + list.singlesCourts < courts.length || (draw !== null && drawPlaces(draw).empty > waitingForDraw(list, draw).length)
