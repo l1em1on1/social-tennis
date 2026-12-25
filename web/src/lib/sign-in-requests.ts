@@ -18,7 +18,7 @@ export async function signInRequestKeys(): Promise<string[]> {
 }
 
 /** Keeps the key as long as its code lasts, so the page still asks for the code if the phone closed the app meanwhile. */
-export async function keepSignInRequest({ requestKey, expiresAt }: components["schemas"]["MagicLinkResponse"]) {
+export async function keepSignInRequest({ requestKey, expiresAt }: components["schemas"]["MagicLinkResponse"]): Promise<void> {
   const keys = [requestKey, ...(await signInRequestKeys())].slice(0, MAX_REQUESTS);
   (await cookies()).set(signInRequestsCookie(), keys.join("."), { ...cookieOptions(), expires: new Date(expiresAt) });
 }

@@ -23,7 +23,7 @@ interface ComboboxProps extends FieldControlProps {
   pickMessage?: string;
 }
 
-const matches = (option: ComboboxOption, text: string) => option.label.toLowerCase().includes(text.trim().toLowerCase());
+const matches = (option: ComboboxOption, text: string): boolean => option.label.toLowerCase().includes(text.trim().toLowerCase());
 
 /**
  * A text box that suggests options as you type, and submits the chosen
@@ -48,7 +48,7 @@ export function Combobox({
   ...described
 }: ComboboxProps): ReactNode {
   const listId = `${useId()}-options`;
-  const optionId = (index: number) => `${listId}-${index}`;
+  const optionId = (index: number): string => `${listId}-${index}`;
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [text, setText] = useState("");
@@ -74,14 +74,14 @@ export function Combobox({
     if (expanded) list.current?.scrollIntoView({ block: "nearest" });
   }, [expanded]);
 
-  function choose(option: ComboboxOption) {
+  function choose(option: ComboboxOption): void {
     setChosen(option);
     setText(option.label);
     setOpen(false);
     setActive(-1);
   }
 
-  function type(value: string) {
+  function type(value: string): void {
     setText(value);
     setOpen(true);
     setActive(-1);
@@ -89,7 +89,7 @@ export function Combobox({
     setChosen(exact.length === 1 ? exact[0] : null);
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();

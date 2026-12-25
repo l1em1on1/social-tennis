@@ -5,6 +5,7 @@ import { SocialInvitations } from "@/components/social-invitations";
 import { SocialManagers } from "@/components/social-managers";
 import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
+import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
@@ -38,7 +39,11 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   }
 
   const past = weeksOffset(query.past);
-  const weeks = (pastWeeks: boolean, offset: number, limit: number) =>
+  const weeks = (
+    pastWeeks: boolean,
+    offset: number,
+    limit: number,
+  ): Promise<{ data?: components["schemas"]["GetSocialSessionsResponse"] }> =>
     api.GET("/socials/{socialId}/sessions", { params: { path: { socialId }, query: { past: pastWeeks, offset, limit } } });
   const [{ data: toCome }, { data: played }, { data: addable }, { data: invitations }] = await Promise.all([
     weeks(false, 0, WEEKS_TO_COME),

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -44,7 +45,7 @@ export const Refused: Story = {
 const CREATED = "00000000-0000-4000-8000-000000000002";
 
 /** Where the real `createLeague` landed (ADR-0042): the new League's page, reading the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice =
     typeof landed === "string" ? leagueNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams)) : undefined;

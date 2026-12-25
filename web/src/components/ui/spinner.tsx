@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 /**
@@ -5,7 +6,7 @@ import { cx } from "@/lib/cx";
  * `aria-busy`. Spins unless the person asked for reduced motion, where it
  * pulses instead.
  */
-export function Spinner({ className }: { className?: string }) {
+export function Spinner({ className }: { className?: string }): ReactNode {
   return (
     <svg
       aria-hidden="true"

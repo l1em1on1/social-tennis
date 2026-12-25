@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -65,7 +66,7 @@ const OPEN = "PUT /socials/{socialId}/sessions/{date}/open";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the week's page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -82,7 +83,7 @@ const landing: Story["render"] = (args) => (
 );
 
 /** The whole app refreshed, and the week's page says this. */
-async function landedOn(canvas: Play["canvas"], query: string, says: RegExp) {
+async function landedOn(canvas: Play["canvas"], query: string, says: RegExp): Promise<void> {
   await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(`${PAGE}${query}`);
   await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");

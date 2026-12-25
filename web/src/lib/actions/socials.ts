@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
+import type { components } from "@/lib/api/schema";
 import { SOCIAL_FORMATS, SOCIAL_RATING_WEIGHTS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeCall, writeForm, type Reply, type Triage, type Written } from "@/lib/writes";
@@ -23,6 +24,11 @@ export interface SocialFormState {
   errors: Record<string, string[]>;
 }
 
+/** A Social's settings, as the API takes them: all but its weekday, which only a new one gives. */
+type SocialSettings = Omit<components["schemas"]["CreateSocialRequest"], "weekday">;
+/** The settings of one week: its times, courts and format. */
+type WeekSettings = Pick<SocialSettings, "startTime" | "endTime" | "courtIds" | "format" | "riverStart" | "singles">;
+
 const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const RATING_WEIGHTS = SOCIAL_RATING_WEIGHTS.map((option) => option.value);
@@ -30,7 +36,7 @@ const offered = <T extends string>(options: readonly T[], value: unknown): value
 const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
 
 /** A whole number from a form field, or null when it's blank; NaN when it isn't one. */
-const wholeOrBlank = (value: FormDataEntryValue | null) =>
+const wholeOrBlank = (value: FormDataEntryValue | null): number | null =>
   typeof value !== "string" || value.trim() === "" ? null : /^\d{1,5}$/.test(value.trim()) ? Number(value) : Number.NaN;
 
 /**
@@ -38,13 +44,13 @@ const wholeOrBlank = (value: FormDataEntryValue | null) =>
  * own words beside the field ("A round lasts from 5 to 180 minutes."). JSON has no NaN, and a null it can't bind says
  * nothing about which field.
  */
-const wholeForApi = (value: FormDataEntryValue | null) => {
+const wholeForApi = (value: FormDataEntryValue | null): number => {
   const number = wholeOrBlank(value);
   return number === null || Number.isNaN(number) ? 0 : number;
 };
 
 /** A Level from a form's select: blank is any level; one that isn't whole goes as 0, which the API refuses. */
-const levelForApi = (value: FormDataEntryValue | null) => {
+const levelForApi = (value: FormDataEntryValue | null): number | null => {
   const level = wholeOrBlank(value);
   return level === null ? null : Number.isNaN(level) ? 0 : level;
 };
@@ -53,7 +59,7 @@ const levelForApi = (value: FormDataEntryValue | null) => {
  * What a week can set for itself, from a Social's or a week's form: its times, courts, format with the river's round-1
  * start (only for the river), and singles. Null if a value isn't one the form offers.
  */
-function weekSettingsFromForm(formData: FormData) {
+function weekSettingsFromForm(formData: FormData): WeekSettings | null {
   const startTime = formData.get("startTime");
   const endTime = formData.get("endTime");
   const format = formData.get("format");
@@ -82,7 +88,7 @@ function weekSettingsFromForm(formData: FormData) {
  * A Social's settings from its form: the week's, and its name, round, limits, Invitation only, Keep scores, how much its
  * games count, and whether its draws go by its own ratings.
  */
-function socialSettingsFromForm(formData: FormData) {
+function socialSettingsFromForm(formData: FormData): SocialSettings | null {
   const week = weekSettingsFromForm(formData);
   const name = formData.get("name");
   const gender = formData.get("gender") ?? "";
@@ -113,13 +119,14 @@ function socialSettingsFromForm(formData: FormData) {
 }
 
 /** A 400 with no messages of the API's own: the form says what it says of a choice it doesn't offer. */
-const badInForm = ({ status }: Reply) => (status === 400 ? NOT_OFFERED.errors : undefined);
+const badInForm = ({ status }: Reply): Record<string, string[]> | undefined => (status === 400 ? NOT_OFFERED.errors : undefined);
 
 /** The same, or why a Social, or a week, can't change now (a 409), on top of the form, which keeps what was typed. */
-const refusedInForm = (reply: Reply) => badInForm(reply) ?? (reply.status === 409 ? { form: [socialFormRefusal(reply.type)] } : undefined);
+const refusedInForm = (reply: Reply): Record<string, string[]> | undefined =>
+  badInForm(reply) ?? (reply.status === 409 ? { form: [socialFormRefusal(reply.type)] } : undefined);
 
 /** A Social's page for its managers. */
-const socialPage = (socialId: string) => `/manage/socials/${socialId}`;
+const socialPage = (socialId: string): string => `/manage/socials/${socialId}`;
 
 /** A week of a Social, as a form names it: a week is its date. */
 interface SocialWeek {
@@ -134,7 +141,7 @@ function socialAndWeek(formData: FormData): SocialWeek | null {
 }
 
 /** A week's page for its managers. */
-const weekPage = ({ socialId, date }: SocialWeek) => `${socialPage(socialId)}/weeks/${date}`;
+const weekPage = ({ socialId, date }: SocialWeek): string => `${socialPage(socialId)}/weeks/${date}`;
 
 /**
  * A Club's manager, or a Social manager there, creates a Social. It runs weekly from the first date on its weekday
@@ -195,7 +202,7 @@ export async function updateSocialWeek(_previous: SocialFormState, formData: For
 }
 
 /** Its manager ends a Social: the weeks not started go, with their lists. There's no undoing it. */
-export async function endSocial(formData: FormData) {
+export async function endSocial(formData: FormData): Promise<void> {
   const path = ids(formData, "socialId");
   if (!path) return;
   await write((api) => api.POST("/socials/{socialId}/end", { params: { path } }), {
@@ -218,7 +225,7 @@ const backFromSocialManagers = (socialId: string): Triage => ({
  * Someone who runs a Social gives it to a Social manager of its Club, who runs it beside them: a manager of
  * the Club, or one of its own managers. One who isn't a Social manager any more is refused (`not-a-social-manager`).
  */
-export async function assignSocialManager(formData: FormData) {
+export async function assignSocialManager(formData: FormData): Promise<void> {
   const path = ids(formData, "socialId", "userId");
   if (!path) return;
   await write((api) => api.PUT("/socials/{socialId}/managers/{userId}", { params: { path } }), backFromSocialManagers(path.socialId));
@@ -228,14 +235,17 @@ export async function assignSocialManager(formData: FormData) {
  * Someone who runs a Social takes it from another who does. The Club's managers still run it. Its own
  * managers can't take it from themselves, and aren't offered it; a refusal (`self-removal`) says so all the same.
  */
-export async function unassignSocialManager(formData: FormData) {
+export async function unassignSocialManager(formData: FormData): Promise<void> {
   const path = ids(formData, "socialId", "userId");
   if (!path) return;
   await write((api) => api.DELETE("/socials/{socialId}/managers/{userId}", { params: { path } }), backFromSocialManagers(path.socialId));
 }
 
 /** Back to a Social's page after a change to its invitations, naming whom by the Player: the page has their name. */
-function backFromInvitations(formData: FormData, done: "invited" | "uninvited") {
+function backFromInvitations(
+  formData: FormData,
+  done: "invited" | "uninvited",
+): { path: { socialId: string; playerId: string }; triage: Triage } | null {
   const path = ids(formData, "socialId");
   if (!path) return null;
   const player = ids(formData, "playerId");
@@ -246,7 +256,7 @@ function backFromInvitations(formData: FormData, done: "invited" | "uninvited") 
 }
 
 /** Someone who runs a Social invites a member of its Club to it: they're told, unless they've turned their emails off. */
-export async function inviteToSocial(formData: FormData) {
+export async function inviteToSocial(formData: FormData): Promise<void> {
   const back = backFromInvitations(formData, "invited");
   if (!back) return;
   await write((api) => api.PUT("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), back.triage);
@@ -256,7 +266,7 @@ export async function inviteToSocial(formData: FormData) {
  * Someone who runs a Social takes a member off its invitations. While it's invitation only, they come off the weeks
  * still to come, and no longer see it. Nobody's told.
  */
-export async function uninviteFromSocial(formData: FormData) {
+export async function uninviteFromSocial(formData: FormData): Promise<void> {
   const back = backFromInvitations(formData, "uninvited");
   if (!back) return;
   await write((api) => api.DELETE("/socials/{socialId}/invitations/{playerId}", { params: { path: back.path } }), back.triage);
@@ -272,21 +282,21 @@ function backFromWeek(path: SocialWeek, done: "opened" | "cancelled" | "back"): 
 }
 
 /** Its manager opens a week early: it takes replies from now until it starts, and its list can change until it ends. */
-export async function openSocialWeek(formData: FormData) {
+export async function openSocialWeek(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/open", { params: { path } }), backFromWeek(path, "opened"));
 }
 
 /** Its manager cancels a week. It counts as ended, so the week after it opens when the last one played ends. */
-export async function cancelSocialWeek(formData: FormData) {
+export async function cancelSocialWeek(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   await write((api) => api.PUT("/socials/{socialId}/sessions/{date}/cancelled", { params: { path } }), backFromWeek(path, "cancelled"));
 }
 
 /** Its manager brings a cancelled week back, list and all, as it was. */
-export async function uncancelSocialWeek(formData: FormData) {
+export async function uncancelSocialWeek(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   await write((api) => api.DELETE("/socials/{socialId}/sessions/{date}/cancelled", { params: { path } }), backFromWeek(path, "back"));
@@ -317,7 +327,7 @@ const backFromList = (path: SocialWeek, land: Triage["land"]): Triage => ({
 });
 
 /** Its manager adds a member to a week's list, In at the end, whatever the Social's limits. */
-export async function addPlayerToSocialList(formData: FormData) {
+export async function addPlayerToSocialList(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   const page = weekPage(path);
@@ -331,7 +341,7 @@ export async function addPlayerToSocialList(formData: FormData) {
 }
 
 /** Its manager adds a guest to a week's list: someone with no account, by name, In at the end, with a Level if given. */
-export async function addGuestToSocialList(formData: FormData) {
+export async function addGuestToSocialList(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   const name = formData.get("name");
   const level = wholeOrBlank(formData.get("level"));
@@ -347,7 +357,7 @@ export async function addGuestToSocialList(formData: FormData) {
 }
 
 /** A week's page for members, where they reply. */
-const memberWeekPage = ({ socialId, date }: SocialWeek) => `/socials/${socialId}/weeks/${date}`;
+const memberWeekPage = ({ socialId, date }: SocialWeek): string => `/socials/${socialId}/weeks/${date}`;
 
 /**
  * A member replies to a week of a Social for one of their Players: In, Maybe or Out, with "Happy to play
@@ -355,7 +365,7 @@ const memberWeekPage = ({ socialId, date }: SocialWeek) => `/socials/${socialId}
  * the API checks again, and the limits. Back to the week's page, which shows where they stand, or why the reply didn't
  * save, by the API's 409 type. A 400 (the week dropped singles meanwhile) reloads it as it is now.
  */
-export async function replyToSocialWeek(formData: FormData) {
+export async function replyToSocialWeek(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   const player = ids(formData, "playerId");
   const answer = formData.get("answer");
@@ -379,7 +389,7 @@ export async function replyToSocialWeek(formData: FormData) {
  * Its manager takes anyone off a week's list, on the night too: the rest keep their order, and a Player may reply
  * again while the week takes replies, until it starts.
  */
-export async function removeFromSocialList(formData: FormData) {
+export async function removeFromSocialList(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   const entry = ids(formData, "entryId");
   const name = formData.get("name");
@@ -395,7 +405,7 @@ export async function removeFromSocialList(formData: FormData) {
  * Its manager makes a week's draw, or makes it again, from the list's places as they are, while the week is
  * open, until it starts. Made again, it starts over from the list: names swapped in the draw go back.
  */
-export async function makeSocialDraw(formData: FormData) {
+export async function makeSocialDraw(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   const draw = drawNotices.at(weekPage(path));
@@ -406,7 +416,7 @@ export async function makeSocialDraw(formData: FormData) {
 }
 
 /** Its manager takes a week's draw away, in the same window as making it. The list stays as it is. */
-export async function removeSocialDraw(formData: FormData) {
+export async function removeSocialDraw(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   const removal = drawRemovalNotices.at(weekPage(path));
@@ -466,7 +476,8 @@ function gamesOf(value: FormDataEntryValue | null): number | null {
 }
 
 /** The week's page a score came from: its managers', or its members'. */
-const scorePage = (formData: FormData, path: SocialWeek) => (formData.get("from") === "manage" ? weekPage(path) : memberWeekPage(path));
+const scorePage = (formData: FormData, path: SocialWeek): string =>
+  formData.get("from") === "manage" ? weekPage(path) : memberWeekPage(path);
 
 /** The statuses of a score, or a game added, that came too late: a game the draw no longer has (404), say. */
 const MOVED_IN_DRAW = [403, 404, 409];
@@ -477,7 +488,7 @@ const MOVED_IN_DRAW = [403, 404, 409];
  * (ADR-0018), so two at once can't overwrite each other unseen. Back to the week's page it came from: what went in, or
  * why not, by the API's type, with everything refreshed either way.
  */
-export async function scoreSocialGame(formData: FormData) {
+export async function scoreSocialGame(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   const game = ids(formData, "gameId");
   if (!path || !game) return;
@@ -507,13 +518,13 @@ export async function scoreSocialGame(formData: FormData) {
  * for scores put in after the night. Its managers add any game. The players are the draw's places, as their holders
  * held them in that round. Back to the week's page, as a score comes back.
  */
-export async function addSocialGame(formData: FormData) {
+export async function addSocialGame(formData: FormData): Promise<void> {
   const path = socialAndWeek(formData);
   if (!path) return;
   const added = socialGameNotices.at(scorePage(formData, path));
   const round = wholeOrBlank(formData.get("round"));
   const court = wholeOrBlank(formData.get("court"));
-  const side = (name: string) =>
+  const side = (name: string): number[] =>
     formData
       .getAll(name)
       .map((value) => wholeOrBlank(value))
@@ -552,4 +563,4 @@ export async function addSocialGame(formData: FormData) {
 }
 
 /** Whether a game added is on a court of the river, by the form's count of its courts. */
-const inTheRiverForm = (formData: FormData, court: number) => court <= Number(formData.get("riverCourts") ?? 0);
+const inTheRiverForm = (formData: FormData, court: number): boolean => court <= Number(formData.get("riverCourts") ?? 0);

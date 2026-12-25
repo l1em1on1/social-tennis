@@ -11,7 +11,7 @@ import { cspViolations, recordCspViolations } from "./support/csp";
  * here: they are sent only when PUBLIC_BASE_URL is https.
  */
 
-function expectSecurityHeaders(response: Response | null) {
+function expectSecurityHeaders(response: Response | null): string {
   expect(response, "the page answered").not.toBeNull();
   const headers = response!.headers();
 

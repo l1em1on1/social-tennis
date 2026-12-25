@@ -22,7 +22,7 @@ const PUBLIC_PATH = /^\/(login|auth\/verify|health|privacy)(\/|$)/;
  *    the browser would post it to /login, which has no such action, and the
  *    person would be left where they were.
  */
-export function proxy(request: NextRequest) {
+export function proxy(request: NextRequest): NextResponse {
   const https = secureCookies();
   const nonce = newNonce();
   // The one place the app asks what it runs as: React's tools in `next dev`

@@ -8,7 +8,8 @@ import { Section } from "@/components/ui/section";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { unpairTeam } from "@/lib/actions/leagues";
 import { isDoubles } from "@/lib/league";
-import { type League, type PartnerSwap, PlaceBadge, PlaceMark, type Roster } from "./roster";
+import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
+import type { PartnerSwap } from "@/components/partner-messages";
 
 /** A doubles League's Teams, and the Players without a partner, to pair. */
 export function TeamsCard({ league, roster, swap }: { league: League; roster: Roster; swap: PartnerSwap }): ReactNode {
@@ -86,7 +87,7 @@ export function WithdrawalRequestsCard({
   stageNumber: number;
   roster: Roster;
   swap: PartnerSwap;
-}) {
+}): ReactNode {
   return (
     <WithdrawalRequests
       leagueId={league.id}

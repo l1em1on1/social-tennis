@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>;
  * A game's scoreboard, as heard: the table by its round and court, then each side's names (the winner's with "won")
  * and its games.
  */
-async function expectBoard(table: HTMLElement, name: string, sides: [string, string][]) {
+async function expectBoard(table: HTMLElement, name: string, sides: [string, string][]): Promise<void> {
   await expect(table).toHaveAccessibleName(name);
   const heard = within(table).getAllByRole("rowheader");
   const games = within(table).getAllByRole("cell");

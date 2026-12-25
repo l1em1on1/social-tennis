@@ -15,7 +15,8 @@ import { moveTeam } from "@/lib/actions/leagues";
 import { sideNames } from "@/lib/league";
 import type { Notice, Query } from "@/lib/writes/core";
 import { moveNotices } from "./notices";
-import type { Ladder, League, PartnerSwap } from "./roster";
+import type { Ladder, League } from "./roster";
+import type { PartnerSwap } from "@/components/partner-messages";
 
 /** The Stage under way: when it runs, what holds its close up, and moving a Team. */
 export function CurrentStage({
@@ -69,7 +70,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
   }
 
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
-  const name = (teamId: string) =>
+  const name = (teamId: string): string =>
     competitors
       .find((competitor) => competitor.teamId === teamId)
       ?.players.map((player) => player.name)
@@ -143,7 +144,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
  * Division it's moved to and plays everyone there still playing, and its Games in the one it leaves are dropped. A move sends the
  * page back with its notice, and the Team it moved beside it.
  */
-function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Notice<typeof moveNotices.words>; moved?: string }) {
+function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Notice<typeof moveNotices.words>; moved?: string }): ReactNode {
   const teams = ladder.divisions.flatMap((division) =>
     division.competitors.map((competitor) => ({
       teamId: competitor.teamId,

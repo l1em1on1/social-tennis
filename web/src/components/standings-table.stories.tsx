@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
+import type { components } from "@/lib/api/schema";
 import { StandingsTable } from "./standings-table";
 import { Card } from "./ui/card";
 
@@ -15,7 +16,7 @@ const row = (
   move: "Up" | "Down" | "Stays" | null,
   tied = false,
   points?: number,
-) => ({
+): components["schemas"]["LadderStanding"] => ({
   teamId,
   rank,
   played: won + lost,
@@ -46,7 +47,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]) =>
+const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]): HTMLElement[] =>
   within(canvas.getByRole("table", { name: "Division 2 standings" }))
     .getAllByRole("row")
     .slice(1);
@@ -59,7 +60,7 @@ export const MidStage: Story = {
     await expect(first).toHaveTextContent("1Omar Ali220+7▲ up");
     await expect(last).toHaveTextContent("4Ravi Rao202-6▼ down");
     // The name too, not only the numbers: a th is bold unless told otherwise.
-    const weight = (name: string) => getComputedStyle(canvas.getByRole("rowheader", { name })).fontWeight;
+    const weight = (name: string): string => getComputedStyle(canvas.getByRole("rowheader", { name })).fontWeight;
     await expect(weight("Josh Lee")).toBe("700");
     await expect(weight("Omar Ali")).toBe("500");
   },
@@ -96,7 +97,7 @@ export const NoScoresYet: Story = {
 };
 
 /** Whether a word sits on one line. Its text node's boxes: one per line it is broken over. */
-function onOneLine(cell: HTMLElement, word: string) {
+function onOneLine(cell: HTMLElement, word: string): boolean {
   const text = [...cell.childNodes].find((node) => node.textContent?.includes(word))!;
   const range = document.createRange();
   range.setStart(text, text.textContent!.indexOf(word));

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { RetryButton } from "@/components/ui/retry-button";
 import { ErrorState } from "@/components/ui/states";
 import { PageTitle } from "@/components/shell/page-title";
@@ -10,7 +11,7 @@ import { PageTitle } from "@/components/shell/page-title";
  * skips `(app)/error.tsx` and lands here. No shell: the layout that draws it
  * is what failed.
  */
-export default function RootError({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+export default function RootError({ retry }: { error: Error & { digest?: string }; retry: () => void }): ReactNode {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
       <PageTitle>Hits & Giggles</PageTitle>

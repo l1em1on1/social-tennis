@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -31,7 +32,7 @@ type YourPlayer = Schemas["SocialSessionPlayer"];
  * One answer's button. The answers share a form, so a tap sends its answer with the singles tick; `SubmitButton` shows
  * the one tapped working, by its `name` and `value`, and holds the others.
  */
-function AnswerButton({ answer, current }: { answer: SocialAnswer; current: boolean }) {
+function AnswerButton({ answer, current }: { answer: SocialAnswer; current: boolean }): ReactNode {
   return (
     <SubmitButton name="answer" value={answer} variant={current ? "primary" : "secondary"} className="px-2">
       {answer}
@@ -40,7 +41,7 @@ function AnswerButton({ answer, current }: { answer: SocialAnswer; current: bool
   );
 }
 
-function ReplyFields({ socialId, date, playerId }: { socialId: string; date: string; playerId: string }) {
+function ReplyFields({ socialId, date, playerId }: { socialId: string; date: string; playerId: string }): ReactNode {
   return (
     <>
       <input type="hidden" name="socialId" value={socialId} />
@@ -79,7 +80,7 @@ function PlayerReply({
   list: Schemas["SocialSessionList"];
   draw: SocialDraw | null;
   limits: { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
-}) {
+}): ReactNode {
   const answer = player.answer ?? null;
   const kept = player.keptOutBy ?? null;
   const place = placeOf({ list, courts, draw }, { ...player, answer });
@@ -166,7 +167,7 @@ export function SocialReplies({
   /** Who the Social is for: its limits. */
   limits: { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
   players: YourPlayer[];
-}) {
+}): ReactNode {
   const open = status === "Open" && !ended;
   const closed = ended ? "This social has ended, so replies are closed." : status === "Open" ? null : REPLIES_CLOSED[status];
   return (

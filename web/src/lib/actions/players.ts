@@ -16,7 +16,7 @@ import { playerNotices } from "@/app/(app)/profiles/notices";
  * Act as another of the User's Players. The id is checked against the Players
  * the User actually holds — a forged form value is ignored, not stored.
  */
-export async function switchActingPlayer(formData: FormData) {
+export async function switchActingPlayer(formData: FormData): Promise<void> {
   const playerId = formData.get("playerId");
   const viewer = await getViewer();
   if (typeof playerId !== "string" || !viewer.players.some((player) => player.id === playerId)) {
@@ -26,7 +26,7 @@ export async function switchActingPlayer(formData: FormData) {
   (await cookies()).set(ACTING_PLAYER_COOKIE, playerId, cookieOptions());
 }
 
-export async function logout() {
+export async function logout(): Promise<void> {
   const api = await apiWithSession();
   // Revoke server-side first — the credential dies even if a cookie copy
   // survives somewhere — then drop the cookies.
@@ -63,7 +63,7 @@ function playerDetails(formData: FormData): { gender: "Male" | "Female" | null }
  * Add a Player to this login. The first one becomes the Acting Player by being
  * the only one; later ones don't take over.
  */
-export async function createPlayer(formData: FormData) {
+export async function createPlayer(formData: FormData): Promise<void> {
   const page = nameFormPage(formData);
   const name = formData.get("name");
   const details = playerDetails(formData);
@@ -85,7 +85,7 @@ export async function createPlayer(formData: FormData) {
  * Change the Name and Gender of a Player this login holds. The API replaces
  * both, so the form sends both. Its Level is a Club manager's to give.
  */
-export async function updatePlayer(formData: FormData) {
+export async function updatePlayer(formData: FormData): Promise<void> {
   const path = ids(formData, "playerId");
   const name = formData.get("name");
   const details = playerDetails(formData);
@@ -109,7 +109,7 @@ export async function updatePlayer(formData: FormData) {
  * the request must be for the one the person saw. It is checked against the
  * Players this login holds, as `switchActingPlayer` does.
  */
-export async function askToJoinClub(formData: FormData) {
+export async function askToJoinClub(formData: FormData): Promise<void> {
   const code = formData.get("code");
   const player = ids(formData, "playerId");
   const viewer = await getViewer();
@@ -125,7 +125,7 @@ export async function askToJoinClub(formData: FormData) {
  * still waiting. The Player is checked against the ones this login holds; the
  * API checks again.
  */
-export async function leaveClub(formData: FormData) {
+export async function leaveClub(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "playerId");
   const viewer = await getViewer();
   if (!path || !viewer.players.some((player) => player.id === path.playerId)) {
@@ -141,7 +141,7 @@ export async function leaveClub(formData: FormData) {
  * ending before it starts, saves nothing. Back to the page, and to the
  * League the Player came from, if any.
  */
-export async function saveDefaultTimes(formData: FormData) {
+export async function saveDefaultTimes(formData: FormData): Promise<void> {
   const path = ids(formData, "playerId");
   if (!path) return;
   const viewer = await getViewer();

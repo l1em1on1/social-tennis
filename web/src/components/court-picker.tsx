@@ -7,7 +7,7 @@ import { Note } from "@/components/ui/note";
 import { closureOn, courtName, describeClash, describeClosure, describeCourt, type ClubCourt, type CourtClash } from "@/lib/social";
 
 /** Whether courts are in number order, so a court picked joins them in it. */
-const inNumberOrder = (courts: readonly ClubCourt[]) =>
+const inNumberOrder = (courts: readonly ClubCourt[]): boolean =>
   courts.every((court, index) => index === 0 || courts[index - 1].number < court.number);
 
 /** The courts picked, with one more: in number order while they are, or after them once they've been moved. */
@@ -76,22 +76,22 @@ export function CourtPicker({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
-  const move = (index: number, by: -1 | 1) => {
+  const move = (index: number, by: -1 | 1): void => {
     const to = index + by;
     const atEnd = to === 0 || to === pickedIds.length - 1;
     const button = atEnd ? (by < 0 ? "down" : "up") : by < 0 ? "up" : "down";
     focusNext.current = `${id}-${pickedIds[index]}-${button}`;
     onChange(moveCourt(pickedIds, index, by));
   };
-  const toggle = (courtId: string, checked: boolean) =>
+  const toggle = (courtId: string, checked: boolean): void =>
     onChange(checked ? pickCourt(pickedIds, courtId, courts) : pickedIds.filter((other) => other !== courtId));
-  const closuresOf = (court: ClubCourt) => {
+  const closuresOf = (court: ClubCourt): ClubCourt["closures"] => {
     if (date === undefined) return court.closures;
     const on = closureOn(court.closures, date);
     return on ? [on] : [];
   };
 
-  const row = (court: ClubCourt, index: number | null) => {
+  const row = (court: ClubCourt, index: number | null): ReactNode => {
     const checked = index !== null;
     const name = courtName(court.number);
     const closedId = `${id}-${court.id}-closed`;

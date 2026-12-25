@@ -14,7 +14,7 @@ import {
 } from "../../src/lib/league";
 
 /** Divisions of Teams by number, as RelegationTests (api/tests) writes them: the close screen previews the API's move. */
-const divisions = (...teams: number[][]) => teams.map((division) => division.map(String));
+const divisions = (...teams: number[][]): string[][] => teams.map((division) => division.map(String));
 
 test.describe("relegation, as the API's Relegation.Next", () => {
   test("each Division's first goes up and last goes down, the ends of the ladder staying put", () => {
@@ -65,7 +65,7 @@ test("who runs a League is said by name, never by email", () => {
 });
 
 test("a Score format is said in words, the tiebreak one game short of the Set", () => {
-  const format = (gamesPerSet: number, setsPerGame: number, matchTiebreakDecider: boolean) =>
+  const format = (gamesPerSet: number, setsPerGame: number, matchTiebreakDecider: boolean): string =>
     describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider });
 
   expect(format(6, 1, false)).toBe("One set of 6, tiebreak at 5–5");
@@ -77,8 +77,8 @@ test("a Score format is said in words, the tiebreak one game short of the Set", 
 });
 
 test("a League's structure is said in a line", () => {
-  const weeks = (count: number) => ({ count, unit: "Weeks" as const });
-  const months = (count: number) => ({ count, unit: "Months" as const });
+  const weeks = (count: number): { count: number; unit: "Weeks" } => ({ count, unit: "Weeks" });
+  const months = (count: number): { count: number; unit: "Months" } => ({ count, unit: "Months" });
 
   expect(describeStructure({ structure: "Knockout", stageRoll: null, stageLength: weeks(2) })).toBe("Knockout · 2 weeks a round");
   expect(describeStructure({ structure: "Knockout", stageRoll: null, stageLength: weeks(1) })).toBe("Knockout · 1 week a round");
@@ -118,7 +118,7 @@ test("only Foursomes in a Knockout is a pair the setup form refuses", () => {
 });
 
 const NAMES: Record<string, string> = { a: "Ann", b: "Bob", c: "Cat", d: "Dan", t: "Tom Reid", o: "Omar Ali" };
-const name = (teamId: string) => NAMES[teamId] ?? teamId;
+const name = (teamId: string): string => NAMES[teamId] ?? teamId;
 
 test.describe("a Game in words", () => {
   const teams = { firstTeamId: "t", secondTeamId: "o" };
@@ -153,8 +153,8 @@ test.describe("a Game in words", () => {
 
 test.describe("a Game's Teams, named as it was played", () => {
   const pairs: Record<string, string[]> = { t1: ["Ann", "Gus"], t2: ["Cat", "Dan"] };
-  const teamName = (teamId: string) => (pairs[teamId] ?? [teamId]).join(" & ");
-  const players = (teamId: string) => pairs[teamId] ?? [];
+  const teamName = (teamId: string): string => (pairs[teamId] ?? [teamId]).join(" & ");
+  const players = (teamId: string): string[] => pairs[teamId] ?? [];
   const game = { firstTeamId: "t1", secondTeamId: "t2" };
 
   test("a pair changed since the Game keeps the regulars who played it", () => {

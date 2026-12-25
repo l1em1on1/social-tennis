@@ -5,7 +5,13 @@ import { HeldUpNotice, PlayerGames, PlayerLeagueCard, StandingInGames } from "./
 
 type Schemas = components["schemas"];
 
-const set = (first: number, second: number) => ({ first, second, firstTiebreak: null, secondTiebreak: null, matchTiebreak: false });
+const set = (first: number, second: number): Schemas["SetScore"] => ({
+  first,
+  second,
+  firstTiebreak: null,
+  secondTiebreak: null,
+  matchTiebreak: false,
+});
 /** A Game not played yet, first Side the Player's, with what a story changes. */
 const game = (gameId: string, opponents: string[], extra: Partial<Schemas["PlayerGame"]> = {}): Schemas["PlayerGame"] => ({
   gameId,

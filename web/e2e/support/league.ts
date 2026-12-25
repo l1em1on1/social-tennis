@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 /** On Manage: adds a Player to the Club it opens at, for an email nobody has signed in with yet. */
-export async function addClubPlayer(manager: Page, name: string, email: string) {
+export async function addClubPlayer(manager: Page, name: string, email: string): Promise<void> {
   await manager.goto("/manage");
   await manager.getByLabel("Name (optional)").fill(name);
   await manager.getByLabel("Their email address").fill(email);
@@ -32,7 +32,7 @@ export async function createLeague(
     stageMonths,
     standings,
   }: { starts?: string; ends?: string; stageMonths?: number; standings?: "Bonus points" } = {},
-) {
+): Promise<void> {
   await manager.goto("/manage");
   await manager.getByRole("link", { name: "New league" }).click();
   await expect(manager.getByRole("heading", { name: "New league", level: 1 })).toBeVisible();

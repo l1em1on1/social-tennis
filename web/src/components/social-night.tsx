@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
 import type { components } from "@/lib/api/schema";
 import { courtLabel, inTheRiver, nameInDraw, resultFor, type DrawPlace, type PlayerRound, type SocialDraw } from "@/lib/social";
@@ -10,7 +11,7 @@ type YourPlayer = components["schemas"]["SocialSessionPlayer"];
 type Scoring = { socialId: string; date: string; draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts"> };
 
 /** A court seen from above, net down the middle: a small mark beside a court's name. Decorative. */
-function CourtMark() {
+function CourtMark(): ReactNode {
   return (
     <span aria-hidden="true" className="relative inline-block h-4 w-7 shrink-0 rounded-[2px] border border-court-fg/80">
       <span className="absolute inset-y-0 left-1/2 w-px bg-court-fg/80" />
@@ -25,7 +26,7 @@ function CourtMark() {
  * while they all fit: about 72% of a phone, so the next card shows at its edge, and two to a row beside the list on a
  * wide screen.
  */
-function RoundCard({ player, round, scoring }: { player: YourPlayer; round: PlayerRound; scoring?: Scoring }) {
+function RoundCard({ player, round, scoring }: { player: YourPlayer; round: PlayerRound; scoring?: Scoring }): ReactNode {
   const court = courtLabel(round);
   const own: DrawPlace = { place: 0, entryId: null, playerId: player.playerId, name: player.name, guest: false, empty: false };
   const ours = round.partner ? [own, round.partner] : [own];
@@ -76,7 +77,7 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
  * scrolls when they don't all fit (`NightRow`). It answers "where am I next?" before the board does. With `scoring`,
  * each card takes its game's score.
  */
-export function SocialNight({ players, scoring }: { players: YourPlayer[]; scoring?: Scoring }) {
+export function SocialNight({ players, scoring }: { players: YourPlayer[]; scoring?: Scoring }): ReactNode {
   return players
     .filter((player) => player.rounds.length > 0)
     .map((player) => (

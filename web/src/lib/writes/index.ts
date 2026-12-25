@@ -1,10 +1,21 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { apiWithSession } from "@/lib/api/server";
+import { apiWithSession, type Api } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { signInPath } from "@/lib/sign-in";
-import { callOf, outcomeOf, replyOf, stepsOf, withNotice, type Fallback, type FormState, type Triage } from "./core";
+import {
+  callOf,
+  outcomeOf,
+  replyOf,
+  stepsOf,
+  withNotice,
+  type Fallback,
+  type FormState,
+  type Outcome,
+  type Step,
+  type Triage,
+} from "./core";
 
 export type { FormState, RefusalCode, Reply, Triage } from "./core";
 
@@ -19,8 +30,6 @@ export type { FormState, RefusalCode, Reply, Triage } from "./core";
  * `apiWithSession()` stays the only seam: stories put a scripted client there
  * (`src/lib/api/__mocks__/`), and run the real actions through this.
  */
-
-type Api = Awaited<ReturnType<typeof apiWithSession>>;
 
 /** What any openapi-fetch method answers (its `FetchResponse`): `{ data, error, response }`, `data` a 2xx's body. */
 type Answer<D> = { readonly data?: D; readonly error?: unknown; readonly response: Response };
@@ -45,7 +54,7 @@ function noting(api: Api, note: (call: string) => void): Api {
 }
 
 /** Sends the write, and triages the reply: what became of it, and the steps that land it. */
-async function attempt<D>(send: Send<D>, triage: Triage<D>, form: boolean) {
+async function attempt<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<{ outcome: Outcome; steps: Step[] }> {
   let call = "A write";
   const answer = await send(noting(await apiWithSession(), (made) => (call = made)));
   const outcome = outcomeOf(replyOf(answer), triage, form);

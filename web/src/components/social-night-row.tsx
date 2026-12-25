@@ -16,13 +16,13 @@ import { cx } from "@/lib/cx";
  * A press while the row is still moving goes on from where the last one was heading, so two quick presses move two
  * cards: scroll-snap would otherwise pull the second back to the card the first was leaving.
  */
-export function NightRow({ id, name, children }: { id: string; name: string; children: ReactNode }) {
+export function NightRow({ id, name, children }: { id: string; name: string; children: ReactNode }): ReactNode {
   const [row, edges] = useScrollEdges<HTMLOListElement>();
   // Where the last press sent the row, while it may still be getting there.
   const heading = useRef<{ left: number; until: number } | null>(null);
   const cards = `${id}-cards`;
   // `at` is the press's time (the event's timeStamp, on performance.now()'s clock), so render stays pure.
-  const scroll = (direction: -1 | 1, at: number) => {
+  const scroll = (direction: -1 | 1, at: number): void => {
     const scroller = row.current;
     const card = scroller?.firstElementChild;
     if (!scroller || !card) {
@@ -35,7 +35,7 @@ export function NightRow({ id, name, children }: { id: string; name: string; chi
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     scroller.scrollTo({ left, behavior: still ? "auto" : "smooth" });
   };
-  const arrow = (direction: -1 | 1, more: boolean) => (
+  const arrow = (direction: -1 | 1, more: boolean): ReactNode => (
     <IconButton
       icon={direction < 0 ? "previous" : "next"}
       label={`${name}'s ${direction < 0 ? "earlier" : "later"} rounds`}

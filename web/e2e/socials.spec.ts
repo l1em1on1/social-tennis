@@ -1,7 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (manager-pages.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page, TestInfo, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -16,7 +16,7 @@ import { inTheClub, memberSignedIn, weekdayAhead, type Weekday } from "./support
 test.use({ disableAutoSnapshot: true });
 
 /** No sideways scroll at the 360px phone width. Soft, so one run names every page that is too wide. */
-async function expectPhoneWidth(page: Page, where: string) {
+async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect.soft(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
 }
@@ -62,32 +62,32 @@ async function createSocial(
 }
 
 /** The names on one part of a week's list, in order, as its members see it. */
-const namesIn = (page: Page, part: "Playing" | "Waiting") => page.getByRole("list", { name: part }).getByRole("listitem");
+const namesIn = (page: Page, part: "Playing" | "Waiting"): Locator => page.getByRole("list", { name: part }).getByRole("listitem");
 
 /** The names on a week's list, in order, as its managers plan it: one list, each marked "waiting" when it is. */
-const listed = (page: Page) => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
-const waitingOn = (page: Page) => listed(page).filter({ hasText: "waiting" });
+const listed = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
+const waitingOn = (page: Page): Locator => listed(page).filter({ hasText: "waiting" });
 
 /** A name's toggle on its managers' list, to drag or tap: heard as the name, then its place. */
-const onTheList = (page: Page, name: string) =>
+const onTheList = (page: Page, name: string): Locator =>
   page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** Moves a name on its managers' list by tapping it, then the name in the place it goes to. */
-async function tapToMove(page: Page, name: string, to: string) {
+async function tapToMove(page: Page, name: string, to: string): Promise<void> {
   await onTheList(page, name).click();
   await expect(onTheList(page, name)).toHaveAttribute("aria-pressed", "true");
   await onTheList(page, to).click();
 }
 
 /** Opens the week's "Change ⋯" on its managers' page: its settings, and what can change. */
-async function changeTheWeek(page: Page) {
+async function changeTheWeek(page: Page): Promise<void> {
   const change = page.getByRole("button", { name: "Change", exact: true });
   await change.click();
   await expect(change).toHaveAttribute("aria-expanded", "true");
 }
 
 /** Opens the sheet that adds a member or a guest to the list. */
-async function adding(page: Page) {
+async function adding(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Add a member or a guest" }).click();
   return page.getByRole("dialog", { name: "Add to the list" });
 }
@@ -124,10 +124,10 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
   return { socialId: id, date: firstDate };
 }
 
-const replyOf = (member: { page: Page; name: string }) => member.page.getByRole("region", { name: member.name });
+const replyOf = (member: { page: Page; name: string }): Locator => member.page.getByRole("region", { name: member.name });
 
 /** The names in one round of a week's draw, in order (each side's, then the other's), as its managers' toggles name them. */
-const namesInRound = (page: Page, round: number) =>
+const namesInRound = (page: Page, round: number): Promise<string[]> =>
   page
     .getByRole("list", { name: `Round ${round}'s courts` })
     .getByRole("button")
@@ -422,7 +422,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
     });
   }
   const weekPath = `/socials/${socialId}/weeks/${date}`;
-  const reply = (member: { page: Page; name: string }) => member.page.getByRole("region", { name: member.name });
+  const reply = (member: { page: Page; name: string }): Locator => member.page.getByRole("region", { name: member.name });
 
   // Dee finds it on the Socials tab, replies In, and is the fourth: the court is full, and she plays.
   const dee = await memberSignedIn(browser, testInfo, "Dee Keen", 3);
@@ -679,11 +679,11 @@ function londonNow(): { weekday: Weekday; minutes: number } {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date());
-  const part = (type: string) => parts.find((each) => each.type === type)!.value;
+  const part = (type: string): string => parts.find((each) => each.type === type)!.value;
   return { weekday: part("weekday") as Weekday, minutes: Number(part("hour")) * 60 + Number(part("minute")) };
 }
 
-const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 test("with Keep scores, a member puts a game's score in once the week starts, the river's next round follows, and its manager corrects it", async ({
   page,
@@ -1008,8 +1008,9 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   // By finger, as on a phone: a touch held on Ed's name a moment, then moved up to second. Playwright's touchscreen
   // only taps, so the touches go through Chrome's DevTools protocol.
   const touch = await page.context().newCDPSession(page);
-  const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number) =>
-    touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const touchAt = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number): Promise<void> => {
+    await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  };
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   const finger = (await onTheList(page, names[4]).boundingBox())!;
   const second = (await onTheList(page, names[0]).boundingBox())!;
@@ -1042,7 +1043,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
 
   // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
   // one moves it there. Nothing is half-dragged, and the bar says what's picked.
-  const holdOn = async (name: string) => {
+  const holdOn = async (name: string): Promise<void> => {
     const held = (await onTheList(page, name).boundingBox())!;
     await touchAt("touchStart", x, held.y + held.height / 2);
     await page.waitForTimeout(400);

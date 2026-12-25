@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import { formatDate, formatDates } from "@/lib/dates";
 import { ErrorState } from "@/components/ui/states";
 import type { components } from "@/lib/api/schema";
-import { notices, type Query } from "@/lib/writes/core";
+import { notices, type Query, type RefusedWords } from "@/lib/writes/core";
 
 /**
  * What the League's Manager page says about a write sent back to it, by the place on the page it's about. A
@@ -105,7 +106,7 @@ export const subsNotices = notices("subs", {
   done: { on: "Done! Players can bring in a sub now.", off: "Done! No new subs from now on." },
 });
 
-const didntMove = (description: string) => ({ title: "That move didn't happen", description });
+const didntMove = (description: string): RefusedWords => ({ title: "That move didn't happen", description });
 
 /** Moving a Team mid-Stage, in its card: why it didn't, by the API's type, or where the Team is now. */
 export const moveNotices = notices("move", {
@@ -140,7 +141,7 @@ export const stageNotices = notices("stage", {
 });
 
 /** Why a write sent back to the League's Manager page didn't go through, above its cards. A move's says so in its card. */
-export function LeagueRefusal({ query }: { query: Query }) {
+export function LeagueRefusal({ query }: { query: Query }): ReactNode {
   const read = [
     leagueNotices.read(query),
     teamNotices.read(query),

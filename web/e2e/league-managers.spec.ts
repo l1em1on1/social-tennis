@@ -1,7 +1,7 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import type { Page } from "@playwright/test";
+import type { Page, Locator } from "@playwright/test";
 import { uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { createLeague } from "./support/league";
@@ -10,8 +10,8 @@ import { clubManager, clubPlayer, suiteClub, unstartedLeague, type Player } from
 
 test.use({ disableAutoSnapshot: true });
 
-const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
-const pathOf = (page: Page) => new URL(page.url()).pathname;
+const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
+const pathOf = (page: Page): string => new URL(page.url()).pathname;
 
 test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({ page, browser }, testInfo) => {
   // Three axe scans, and a League created on screen: over the default timeout on a busy real-API run.
@@ -180,8 +180,9 @@ test("giving a League to someone who has just left the Club says so, and gives n
 
   // Meanwhile another of the Club's managers takes them out of it.
   const other = await (await clubManager()).api();
-  const takeOut = (who: Player) =>
-    other.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId: suiteClub(), playerId: who.playerId } } });
+  const takeOut = async (who: Player): Promise<void> => {
+    await other.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId: suiteClub(), playerId: who.playerId } } });
+  };
   await takeOut(lena);
 
   await page.getByRole("button", { name: "Make league manager" }).click();
@@ -191,7 +192,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   await expect(page.getByText("Run by the club's managers.")).toBeVisible();
 
   // Given to someone who then leaves: they have no Player to be named by, and the button that takes it back says whose.
-  const giveToOneWhoLeaves = async (name: string) => {
+  const giveToOneWhoLeaves = async (name: string): Promise<Player> => {
     const who = await clubPlayer(contested.manager, name);
     await page.goto(contested.managePage);
     await page.getByLabel("Give this league to").selectOption({ label: `${who.name} (${who.email})` });

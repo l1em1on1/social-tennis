@@ -63,7 +63,7 @@ function when(game: { date: string; startTime?: string | null; timeZone: string;
 }
 
 /** An instant as a UTC date-time: 20301212T190000Z. */
-const utc = (instant: Date) =>
+const utc = (instant: Date): string =>
   instant
     .toISOString()
     .replace(/[-:]/g, "")
@@ -105,7 +105,8 @@ function offsetAt(instant: number, timeZone: string): number {
   return shown - (instant - (instant % 1000));
 }
 
-const text = (value: string) => value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replace(/\r?\n/g, "\\n");
+const text = (value: string): string =>
+  value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replace(/\r?\n/g, "\\n");
 
 /** Folds a line longer than 75 octets: a CRLF and a space before each further part, never inside a character. */
 function fold(line: string): string {

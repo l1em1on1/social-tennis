@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -64,7 +65,7 @@ export const closureNotices = notices("closures", {
  * The notice a Club's page was sent back with. A confirmation names who or what it's about, which travels beside it in
  * the URL: `?name=…&notice=add.added`.
  */
-export function ClubNotice({ query }: { query: Query }) {
+export function ClubNotice({ query }: { query: Query }): ReactNode {
   const add = addNotices.read(query);
   const courts = courtNotices.read(query);
   const closures = closureNotices.read(query);

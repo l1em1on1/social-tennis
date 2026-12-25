@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 
 /**
@@ -24,7 +25,7 @@ export function resultStatus(game: { score: { retired: boolean } | null; notPlay
   return game.withdrawn ? "withdrawn" : "pending";
 }
 
-export function ResultStatusBadge({ status }: { status: ResultStatus }) {
+export function ResultStatusBadge({ status }: { status: ResultStatus }): ReactNode {
   const { label, tone } = statuses[status];
   return <Badge tone={tone}>{label}</Badge>;
 }

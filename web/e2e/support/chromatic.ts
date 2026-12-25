@@ -18,7 +18,7 @@ export { expect };
  * they wait. Once the swap is done, React has removed every marker. If they're
  * still there at the timeout, the test fails instead of saving a fallback.
  */
-async function streamedContentShown(page: Page) {
+async function streamedContentShown(page: Page): Promise<void> {
   await expect(
     page.locator('template[id^="B:"], template[id^="P:"], div[hidden][id^="S:"]'),
     "the page's streamed content is still hidden: the capture would show its loading fallback",
@@ -35,7 +35,7 @@ async function streamedContentShown(page: Page) {
  * the shell for the capture; from `md` up it is a top bar in the header, drawn
  * where it is. It isn't put back: the test is over.
  */
-async function navInFlow(page: Page) {
+async function navInFlow(page: Page): Promise<void> {
   await page.evaluate(() => {
     if (document.documentElement.scrollHeight <= window.innerHeight) return;
     if (window.matchMedia("(width >= 48rem)").matches) return;

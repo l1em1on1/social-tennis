@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -44,7 +45,7 @@ export const MixedSameGender: Story = {
 const PAIR = "POST /leagues/{leagueId}/teams";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 /** Where the action landed, as the League's Manager page reads the redirect's query. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <LeagueRefusal query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)} /> : null;
 }
@@ -57,7 +58,7 @@ const landing: Story["render"] = (args) => (
 );
 
 /** Alex and Jo, paired. */
-async function pair({ canvas, userEvent }: Play) {
+async function pair({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.selectOptions(canvas.getByLabelText("First player"), "00000000-0000-4000-8000-0000000000a1");
   await userEvent.selectOptions(canvas.getByLabelText("Second player"), "00000000-0000-4000-8000-0000000000a2");
   await userEvent.click(canvas.getByRole("button", { name: "Pair as a team" }));

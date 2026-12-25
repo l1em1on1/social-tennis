@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -53,7 +53,7 @@ export function PartnerSwapForm({
   mixed: boolean;
   atClose: AtClose;
   returnTo?: "close";
-}) {
+}): ReactNode {
   const [leavingId, setLeavingId] = useState(leaving ?? "");
   const [when, setWhen] = useState<"now" | "close">("now");
   const [newId, setNewId] = useState("");
@@ -63,7 +63,7 @@ export function PartnerSwapForm({
   const stayer = players.find((player) => player.playerId !== leavingId);
   const newPartner = candidates.find((candidate) => candidate.playerId === newId);
   const sameGender = mixed && leaver && newPartner?.gender != null && newPartner.gender === stayer?.gender;
-  const label = (candidate: SwapCandidate) =>
+  const label = (candidate: SwapCandidate): string =>
     [
       candidate.name,
       mixed && candidate.gender ? `(${candidate.gender === "Male" ? "man" : "woman"})` : null,

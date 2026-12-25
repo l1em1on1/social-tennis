@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { ButtonStack } from "@/components/ui/button-stack";
 import { Sheet } from "@/components/ui/sheet";
@@ -26,7 +27,7 @@ export function weekNow(status: SocialWeekStatus, ended: boolean, drawn: boolean
 }
 
 /** Whether a week's own settings can change: until it starts, or while it's off, unless the Social has ended. */
-export const weekChangeable = (status: SocialWeekStatus, ended: boolean) =>
+export const weekChangeable = (status: SocialWeekStatus, ended: boolean): boolean =>
   !ended && (status === "Upcoming" || status === "Open" || status === "Cancelled");
 
 /**
@@ -45,7 +46,7 @@ export function SocialWeekActions({
   status: SocialWeekStatus;
   /** The Social has ended: nothing changes. */
   ended: boolean;
-}) {
+}): ReactNode {
   if (!weekChangeable(status, ended)) return null;
   const week = (
     <>

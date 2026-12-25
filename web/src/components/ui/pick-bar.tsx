@@ -1,5 +1,5 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
-import { type KeyboardEvent, type ReactNode, type Ref, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 /** Said on the window when a bar shows, with its id, so any other lets go. */
 const PICKED = "pick-bar:picked";
@@ -25,7 +25,7 @@ export function PickBar({
   onCancel: () => void;
   onOtherPick: () => void;
   children: ReactNode;
-}) {
+}): ReactNode {
   const self = useId();
   const otherPicked = useEffectEvent((event: Event) => {
     if ((event as CustomEvent<string>).detail !== self) onOtherPick();
@@ -56,6 +56,21 @@ export function PickBar({
   );
 }
 
+/** What `usePick` gives: what's picked, and what picks and unpicks it. */
+interface TapPick<T> {
+  /** What's picked, or null. */
+  picked: T | null;
+  pick: (value: T) => void;
+  /** Unpicks, saying nothing: something else was done, or picked, which says itself. */
+  letGo: () => void;
+  /** Unpicks, and says so. */
+  unpick: () => void;
+  /** Escape unpicks, for an `onKeyDown`. */
+  escape: (event: KeyboardEvent) => void;
+  /** For the `PickBar`. */
+  bar: { cancelRef: RefObject<HTMLButtonElement | null>; onCancel: () => void; onOtherPick: () => void };
+}
+
 /**
  * A pick, waiting for a second tap: the one tap-to-pick the draw, the list and the starting ladder share. What a tap
  * does is each one's own, so they call `pick` and `letGo`; what unpicks is the same everywhere, and here: the picked
@@ -70,35 +85,33 @@ export function usePick<T>({
   say: (words: string) => void;
   /** The id of the toggle that shows a pick, or null for one the page no longer has: as if nothing were picked. */
   toggleOf: (picked: T) => string | null;
-}) {
+}): TapPick<T> {
   const [held, setHeld] = useState<T | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const toggle = held === null ? null : toggleOf(held);
   const picked = toggle === null ? null : held;
 
-  const letGo = () => setHeld(null);
+  const letGo = (): void => setHeld(null);
 
-  function unpick() {
+  function unpick(): void {
     setHeld(null);
     say("Nothing picked.");
   }
 
-  function cancel() {
+  function cancel(): void {
     unpick();
     if (toggle) document.getElementById(toggle)?.focus();
   }
 
-  function escape(event: KeyboardEvent) {
+  function escape(event: KeyboardEvent): void {
     if (event.key !== "Escape" || picked === null) return;
     if (event.target === cancelButton.current) cancel();
     else unpick();
   }
 
   return {
-    /** What's picked, or null. */
     picked,
     pick: setHeld,
-    /** Unpicks, saying nothing: something else was done, or picked, which says itself. */
     letGo,
     unpick,
     escape,

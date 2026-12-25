@@ -42,7 +42,7 @@ type Club = Schemas["ClubSummary"];
  * A Club as whoever runs it, or helps to, sees it. Hidden from the nav for anyone else, and refused here too, since a
  * URL can be typed. The API is the real gate: it refuses each call by role.
  */
-export default async function ClubPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]">) {
+export default async function ClubPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]">): Promise<ReactNode> {
   const [viewer, clubs, { clubId }, query] = await Promise.all([getViewer(), managedClubs(), params, searchParams]);
   if (!viewer.manages) {
     notFound();
@@ -127,7 +127,7 @@ async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> 
 }
 
 /** The Leagues and Socials a League or Social manager runs there, and nothing of its members. */
-async function ClubForItsHelpers({ club }: { club: Club }) {
+async function ClubForItsHelpers({ club }: { club: Club }): Promise<ReactNode> {
   const api = await apiWithSession();
   const params = { params: { path: { clubId: club.id } } };
   const [{ data: leagueList }, socialList] = await Promise.all([

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -82,10 +83,10 @@ const CLUB_PAGE = `/manage/clubs/${RIVERSIDE.id}`;
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-const queryOf = (url: string) => Object.fromEntries(new URL(url, "http://localhost").searchParams);
+const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
-function Landed() {
+function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
 }
@@ -97,7 +98,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function addSeven({ canvas, canvasElement, userEvent }: Play) {
+async function addSeven({ canvas, canvasElement, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a court" }));
   await userEvent.type(sheet.getByLabelText("Number"), "7");
@@ -167,7 +168,7 @@ export const CourtChanged: Story = {
 };
 
 /** Court 4's new closure, from its first day and no last: until further notice. */
-async function closeFour({ canvas, canvasElement, userEvent }: Play, lastDay?: string) {
+async function closeFour({ canvas, canvasElement, userEvent }: Play, lastDay?: string): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Change Court 4" }));
   const four = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Court 4" }));
   const closure = within(four.getByRole("group", { name: "Close it" }));

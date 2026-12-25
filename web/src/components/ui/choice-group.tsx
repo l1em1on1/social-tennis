@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 interface Choice<T extends string> {
@@ -28,7 +29,7 @@ export function ChoiceGroup<T extends string>({
   onChange: (value: T) => void;
   hint?: string;
   error?: string;
-}) {
+}): ReactNode {
   const hintId = hint ? `${name}-hint` : undefined;
   const errorId = error ? `${name}-error` : undefined;
   return (

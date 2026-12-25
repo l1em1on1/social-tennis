@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { switchActingPlayer } from "@/lib/actions/players";
 import type { PlayerSummary, Viewer } from "@/lib/viewer";
 
-const firstName = (player: PlayerSummary) => player.name.trim().split(/\s+/)[0];
+const firstName = (player: PlayerSummary): string => player.name.trim().split(/\s+/)[0];
 
 /** A Player's first name, or all of it where another of the login's Players shares the first. */
 function shortName(player: PlayerSummary, players: PlayerSummary[]): string {
@@ -17,7 +18,7 @@ function shortName(player: PlayerSummary, players: PlayerSummary[]): string {
  * are usually one family. A User holding one Player sees just the name; a User holding several opens a sheet and picks one. Each
  * choice posts to a server action.
  */
-export function PlayerSwitcher({ viewer }: { viewer: Viewer }) {
+export function PlayerSwitcher({ viewer }: { viewer: Viewer }): ReactNode {
   const { actingPlayer, players } = viewer;
   if (!actingPlayer) {
     return null;

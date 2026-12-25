@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
  * Manage and Admin entries appear only for Users who manage something or are
  * an Admin — the pages themselves check again.
  */
-export default async function AppLayout({ children }: { children: ReactNode }) {
+export default async function AppLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
   const [viewer, unread] = await Promise.all([getViewer(), unreadNotifications()]);
 
   const nav: NavKey[] = ["home", "leagues", "socials", "profiles"];

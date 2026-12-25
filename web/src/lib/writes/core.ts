@@ -89,7 +89,7 @@ interface Land {
 }
 
 /** A slot's notices on one page: the rules that send a page there (`on`, `done`). */
-interface Landing<W> {
+export interface Landing<W> {
   /** Refused with `status`: the API's `type` when the slot has words for it, or else `fallback`. */
   on(status: number, fallback: Code<W, "refused">): Fallback;
   /** Refused with `status`, and only for the API's `type`s the slot has words for, or only these of them. */
@@ -116,7 +116,7 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
   if (!/^[a-z]+(-[a-z]+)*$/.test(slot)) {
     throw new Error(`A notice slot is lower-case words joined by hyphens, not "${slot}"`);
   }
-  const declared = (kind: Kind) => Object.keys(words[kind] ?? {});
+  const declared = (kind: Kind): string[] => Object.keys(words[kind] ?? {});
   return {
     slot,
     words,
@@ -143,11 +143,17 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
 }
 
 /** `to`, with the notice: `/manage/leagues/…?notice=teams.on-the-ladder`. */
-export const withNotice = (to: string, slot: string, code: string) =>
+export const withNotice = (to: string, slot: string, code: string): string =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
+/** Why a write was refused, as a page says it: what didn't happen, then why. */
+export interface RefusedWords {
+  title: string;
+  description: string;
+}
+
 /** A refusal that kept nothing, in the words most of them open with, then why. */
-export const didntSave = (description: string) => ({ title: "That didn't save", description });
+export const didntSave = (description: string): RefusedWords => ({ title: "That didn't save", description });
 
 /** A write refused with no words of its own: the page was out of date. */
 export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
@@ -231,7 +237,7 @@ export function replyOf({
 }
 
 /** What became of a write. */
-type Outcome =
+export type Outcome =
   | { readonly kind: "done"; readonly data?: unknown }
   | { readonly kind: "signed-out" }
   | { readonly kind: "invalid"; readonly errors: Readonly<Record<string, string[]>> }
@@ -286,7 +292,7 @@ function pageOf<D>(land: Triage<D>["land"]): string | undefined {
 }
 
 /** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
-type Step =
+export type Step =
   | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
   | { readonly redirect: string }
   /** A redirect too, to sign in: the runner knows where, from the request. */
@@ -324,7 +330,7 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
 }
 
 /** A call as the error names it: the method, and the path with its ids in place (`PUT /clubs/…/join-link`). */
-export function callOf(method: string, path: string, params?: Readonly<Record<string, unknown>>) {
+export function callOf(method: string, path: string, params?: Readonly<Record<string, unknown>>): string {
   const filled = path.replace(/\{([^}]+)\}/g, (whole, name: string) =>
     params && Object.hasOwn(params, name) ? String(params[name]) : whole,
   );

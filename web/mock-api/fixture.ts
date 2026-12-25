@@ -31,7 +31,7 @@ export const FIXTURE_UNANSWERED = "alex.unanswered@example.com";
 /** The day it is where the Club is, for every answer that says (ADR-0016). */
 export const FIXTURE_TODAY = "2026-11-20";
 
-const id = (kind: string, n: number) => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
+const id = (kind: string, n: number): string => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
 /** Alex Morgan, FIXTURE_MEMBER's first Player (`member(1, …)` below). */
 export const FIXTURE_MEMBER_PLAYER_ID = id("b", 1);
 /** Sam Morgan, FIXTURE_MEMBER's child, with no level (`member(2, …)` below). */
@@ -109,7 +109,7 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
  * The Rating a Player counts at where they have this Level, as the API counts it for a Club going by Level, as every
  * fixture Club does (`ClubRatings.InUse`): 1,000 for Level 1 or none, and 400 more each Level up.
  */
-const levelStart = (level: number | null) => 1_000 + 400 * ((level ?? 1) - 1);
+const levelStart = (level: number | null): number => 1_000 + 400 * ((level ?? 1) - 1);
 
 const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_842 });
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");
@@ -173,14 +173,14 @@ export const fixtureMembers: Record<string, FixtureClubMembers> = {
   },
 };
 
-export const isFixturePlayer = (playerId: string) => Object.hasOwn(PLAYERS, playerId);
+export const isFixturePlayer = (playerId: string): boolean => Object.hasOwn(PLAYERS, playerId);
 
 /** Each email's Players, with their Clubs and each Club's Level for them, as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
-  const clubs = (playerId: string) =>
+  const clubs = (playerId: string): Schemas["PlayerClub"][] =>
     CLUBS.flatMap((club) => {
       const { members, asking } = fixtureMembers[club.id];
-      const among = (list: FixtureMember[], approved: boolean) =>
+      const among = (list: FixtureMember[], approved: boolean): Schemas["PlayerClub"][] =>
         list.filter((m) => m.playerId === playerId).map(({ level }) => ({ id: club.id, name: club.name, approved, level }));
       return [...among(members, true), ...among(asking, false)];
     });
@@ -817,7 +817,7 @@ const user = (
   ...roles,
 });
 
-const holds = (email: string) =>
+const holds = (email: string): { id: string; name: string }[] =>
   Object.values(PLAYERS)
     .filter((player) => player.email === email)
     .map(({ id, name }) => ({ id, name }));
@@ -845,7 +845,7 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
   user(tom.email!, holds(tom.email!)),
 ];
 
-const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string) => ({ ...gameScore, playedOn });
+const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string): Schemas["ScoreSnapshot"] => ({ ...gameScore, playedOn });
 
 /** A sub in one of a Game's Sides: who plays for whom. */
 export interface FixtureSubstitute {
@@ -1204,7 +1204,8 @@ const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSumm
   },
 };
 
-const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+const addDays = (date: string, days: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /**
  * Every week of a Social on FIXTURE_TODAY, at mid-morning: from its first date to four weeks ahead (`Social.WeeksAhead`),

@@ -2,7 +2,7 @@
 // only; see playwright.config.ts), through e2e/support/chromatic.ts. Otherwise identical to
 // @playwright/test.
 import { expect, PICTURED, test } from "./support/chromatic";
-import type { Page, TestInfo } from "@playwright/test";
+import type { Page, TestInfo, Locator } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
   FIXTURE_UNANSWERED,
@@ -51,15 +51,15 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
 });
 
-const h1 = (page: Page, name: string | RegExp) => page.getByRole("heading", { name, level: 1 });
+const h1 = (page: Page, name: string | RegExp): Locator => page.getByRole("heading", { name, level: 1 });
 
 /** No sideways scroll at the 360px phone width: a row of cards or a wide board scrolls on its own. */
-async function expectPhoneWidth(page: Page, where: string) {
+async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
 }
 
-async function as(page: Page, testInfo: TestInfo, email: string, path: string) {
+async function as(page: Page, testInfo: TestInfo, email: string, path: string): Promise<void> {
   await logIn(page, testInfo, email);
   if (path !== "/") await page.goto(path);
 }
@@ -396,7 +396,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("dialog", { name: "Play as" })).toBeVisible();
   });
 
-  async function playAsTheChild(page: Page) {
+  async function playAsTheChild(page: Page): Promise<void> {
     await page.getByRole("button", { name: /switch player/ }).click();
     await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Morgan" }).click();
     await expect(page.getByTestId("acting-player")).toHaveAttribute("title", "Sam Morgan");

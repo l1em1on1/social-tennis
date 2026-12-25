@@ -82,7 +82,7 @@ export function ManagersCard({
 }
 
 /** Under the managers: nobody else can be given it, and why. */
-export function NobodyToGiveTo({ children }: { children: ReactNode }) {
+export function NobodyToGiveTo({ children }: { children: ReactNode }): ReactNode {
   return <p className="mt-3 text-sm text-fg-muted">{children}</p>;
 }
 
@@ -105,7 +105,7 @@ export function GiveToManager({
   placeholder: string;
   candidates: Candidate[];
   submitLabel: string;
-}) {
+}): ReactNode {
   return (
     <form action={action} className="mt-3 flex flex-col gap-3">
       <input type="hidden" name={run.field} value={run.id} />

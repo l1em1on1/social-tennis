@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -45,7 +46,7 @@ export const claimNotices = notices("claim", {
 });
 
 /** The notice the Members page was sent back with. A confirmation names the member, whose name travels beside it. */
-export function MembersNotice({ query }: { query: Query }) {
+export function MembersNotice({ query }: { query: Query }): ReactNode {
   const notice = levelNotices.read(query) ?? claimNotices.read(query);
   if (notice?.kind === "refused") return <ErrorState {...notice.words} />;
   return notice && typeof query.name === "string" ? <DoneState>{notice.words(query.name)}</DoneState> : null;

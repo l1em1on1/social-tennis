@@ -11,10 +11,10 @@ export const WEEKDAYS: Weekday[] = ["Monday", "Tuesday", "Wednesday", "Thursday"
  */
 
 /** "18:00" from "18:00:00" or "18:00": what a time box takes and the pages show. */
-export const hhmm = (time: string) => time.slice(0, 5);
+export const hhmm = (time: string): string => time.slice(0, 5);
 
 /** "18:00–22:00", or "any time" when a window has neither end. */
-export const describeWindow = (from?: string | null, to?: string | null) => (from && to ? `${hhmm(from)}–${hhmm(to)}` : "any time");
+export const describeWindow = (from?: string | null, to?: string | null): string => (from && to ? `${hhmm(from)}–${hhmm(to)}` : "any time");
 
 /** A time a time box sends ("18:00", or "18:00:00" from some browsers). */
 export const isTime = (value: unknown): value is string => typeof value === "string" && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
@@ -41,6 +41,6 @@ export function summariseDefaults(days: { weekday: Weekday; from: string | null;
     else runs.push({ time, first: index, last: index });
   });
   if (runs.length === 1) return `Every day ${runs[0].time}`;
-  const short = (index: number) => WEEKDAYS[index].slice(0, 3);
+  const short = (index: number): string => WEEKDAYS[index].slice(0, 3);
   return runs.map((run) => `${short(run.first)}${run.last > run.first ? `–${short(run.last)}` : ""} ${run.time}`).join(" · ");
 }

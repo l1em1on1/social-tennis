@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
  * credential in an HttpOnly cookie. Invalid, used, or expired links bounce
  * back to /login with a clear message.
  */
-async function signIn(formData: FormData) {
+async function signIn(formData: FormData): Promise<void> {
   "use server";
   const token = formData.get("token");
   // Signing in from a Club join link goes back to it.
@@ -46,7 +47,7 @@ async function signIn(formData: FormData) {
  * single-use token before its owner clicks. The token is redeemed only
  * by the button's POST.
  */
-export default async function VerifyPage({ searchParams }: PageProps<"/auth/verify">) {
+export default async function VerifyPage({ searchParams }: PageProps<"/auth/verify">): Promise<ReactNode> {
   const { token, join } = await searchParams;
   if (typeof token !== "string" || token.length === 0) {
     redirect(isJoinCode(join) ? `/login?error=invalid-link&join=${join}` : "/login?error=invalid-link");

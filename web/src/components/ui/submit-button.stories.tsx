@@ -3,7 +3,7 @@ import { expect } from "storybook/test";
 import { SubmitButton } from "./submit-button";
 
 /** An action that never finishes, so the form stays pending. */
-const never = () => new Promise<void>(() => {});
+const never = (): Promise<void> => new Promise<void>(() => {});
 
 const meta = {
   title: "UI/SubmitButton",

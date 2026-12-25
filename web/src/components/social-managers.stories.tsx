@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -98,7 +99,7 @@ const TAKE_BACK = "DELETE /socials/{socialId}/managers/{userId}";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 /** Where the action landed, as the Social's page reads the redirect's query. */
-function Landed({ runsClub }: { runsClub: boolean }) {
+function Landed({ runsClub }: { runsClub: boolean }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
@@ -124,7 +125,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function giveNia({ canvas, userEvent }: Play) {
+async function giveNia({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.selectOptions(canvas.getByLabelText("Give this social to"), NIA.userId);
   await userEvent.click(canvas.getByRole("button", { name: "Give them the social" }));
 }
@@ -158,7 +159,7 @@ export const NotTheirsToGive: Story = {
 };
 
 /** Refused: back to the Social's page, unrefreshed, saying why. */
-async function refusedOn({ canvas }: Play, notice: string, says: RegExp) {
+async function refusedOn({ canvas }: Play, notice: string, says: RegExp): Promise<void> {
   await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=managers.${notice}`);
   await expect(revalidatePath).not.toHaveBeenCalled();

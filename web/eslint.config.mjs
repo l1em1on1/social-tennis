@@ -42,6 +42,15 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Every named function says what it returns (docs/agents/clean-code.md, "The web"). A callback written in place takes
+  // its type from where it's passed (`allowExpressions`), but one that a function returns doesn't, so the default that
+  // skips a function returning one is off.
+  {
+    files: ["**/*.{ts,tsx,mts}"],
+    rules: {
+      "@typescript-eslint/explicit-function-return-type": ["error", { allowExpressions: true, allowHigherOrderFunctions: false }],
+    },
+  },
   // Layout is Prettier's: last, so it turns off any rule that would disagree with it.
   prettier,
   // Override default ignores of eslint-config-next.

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -22,7 +23,7 @@ export function LevelForm({
   };
   /** The view of the Members page it's on (`membersQuery`), to come back to. */
   view: string;
-}) {
+}): ReactNode {
   const id = `grading-${member.playerId}`;
   return (
     <form action={setLevel} className="flex flex-col gap-4">
@@ -52,7 +53,7 @@ export function LevelForm({
 }
 
 /** The member's Rating worked out from results each night: none before its first run. */
-function WorkedOutRating({ rating }: { rating: number | null }) {
+function WorkedOutRating({ rating }: { rating: number | null }): ReactNode {
   return (
     <dl className="flex flex-col gap-1.5">
       <dt className="text-sm font-medium">Rating from results</dt>

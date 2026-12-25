@@ -18,7 +18,7 @@ const API_TIMEOUT_MS = 25_000;
  * The answer is 200 or 503 and says nothing else: why the API couldn't be
  * reached is in web's log, not in a public response.
  */
-export async function GET() {
+export async function GET(): Promise<Response> {
   try {
     const response = await fetch(new URL("/health", process.env.API_URL), {
       cache: "no-store",

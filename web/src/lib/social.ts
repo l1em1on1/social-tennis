@@ -39,10 +39,10 @@ export const COURT_NUMBERS = { min: 1, max: 99 } as const;
 export const COURT_SURFACES: CourtSurface[] = ["Astro", "Acrylic"];
 
 /** "Court 6": a court by its number at the Club, as members say it. */
-export const courtName = (number: number) => `Court ${number}`;
+export const courtName = (number: number): string => `Court ${number}`;
 
 /** "Court 6 · Astro · Lights": a court, with its surface and its lights if it has them. */
-export const describeCourt = (court: { number: number; surface: CourtSurface; lights: boolean }) =>
+export const describeCourt = (court: { number: number; surface: CourtSurface; lights: boolean }): string =>
   [courtName(court.number), court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
 
 /** "Courts 6, 2 and 5", or "Court 6": the courts a week plays on, or a Social's usual ones, the top court first. */
@@ -64,7 +64,7 @@ export function describeClosure({ firstDay, lastDay }: Closure): string {
  * as the API picks for a week (`CourtClosure.On`).
  */
 export function closureOn<C extends Closure>(closures: readonly C[], date: string): C | null {
-  const ends = (closure: Closure) => closure.lastDay ?? "9999-12-31";
+  const ends = (closure: Closure): string => closure.lastDay ?? "9999-12-31";
   const on = closures.filter((closure) => closure.firstDay <= date && date <= ends(closure));
   return on.sort((a, b) => ends(b).localeCompare(ends(a)) || a.firstDay.localeCompare(b.firstDay))[0] ?? null;
 }
@@ -122,7 +122,7 @@ export const SOCIAL_RATING_WEIGHTS: { value: SocialRatingWeight; label: string; 
   { value: "None", label: "Not at all", rule: "Its scores don't change anyone's rating." },
 ];
 
-const formatLabel = (format: SocialFormat) => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;
+const formatLabel = (format: SocialFormat): string => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;
 
 /** "Up and down the river, by level": the format, and for the river how round 1 is drawn. */
 export function describeFormat(format: SocialFormat, riverStart: RiverStart | null): string {
@@ -130,7 +130,7 @@ export function describeFormat(format: SocialFormat, riverStart: RiverStart | nu
   return format === "UpAndDownTheRiver" && start ? `${formatLabel(format)}, ${start.label.toLowerCase()}` : formatLabel(format);
 }
 
-export const describeSingles = (singles: SocialSingles) =>
+export const describeSingles = (singles: SocialSingles): string =>
   ({ None: "No singles", Allowed: "Singles allowed", Only: "Singles only" })[singles];
 
 /**
@@ -155,10 +155,12 @@ export function describeWhoFor(
 }
 
 /** "Thursdays, 19:00–21:00": a Social's night, as its members know it. */
-export const describeWhen = (weekday: Weekday, startTime: string, endTime: string) => `${weekday}s, ${hhmm(startTime)}–${hhmm(endTime)}`;
+export const describeWhen = (weekday: Weekday, startTime: string, endTime: string): string =>
+  `${weekday}s, ${hhmm(startTime)}–${hhmm(endTime)}`;
 
 /** Minutes into the day of a time as the API or a time box gives it ("19:00:00", "19:00"); null if it isn't one. */
-const minutesOf = (time: string) => (/^\d{2}:\d{2}/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null);
+const minutesOf = (time: string): number | null =>
+  /^\d{2}:\d{2}/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null;
 
 /** How many rounds a week makes: its length over the round's, or 0 when either isn't known yet. */
 export function roundsIn(startTime: string, endTime: string, roundMinutes: number): number {
@@ -167,7 +169,7 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
   return from !== null && to !== null && to > from && roundMinutes > 0 ? Math.floor((to - from) / roundMinutes) : 0;
 }
 
-export const courtCount = (courts: number) => `${courts} ${courts === 1 ? "court" : "courts"}`;
+export const courtCount = (courts: number): string => `${courts} ${courts === 1 ? "court" : "courts"}`;
 
 /** A game whose week has fewer courts now than when it was drawn has none: its managers draw again. */
 const NO_COURT = "No court now";
@@ -176,7 +178,7 @@ const NO_COURT = "No court now";
  * A game's court, or a round's, as members read it: "Court 6", by its number at the Club. The draw's court 1,
  * the top court, is the week's first pick, and a singles court comes after the doubles.
  */
-export const courtLabel = (game: { courtNumber?: number | null }) =>
+export const courtLabel = (game: { courtNumber?: number | null }): string =>
   game.courtNumber === null || game.courtNumber === undefined ? NO_COURT : courtName(game.courtNumber);
 
 /** A week's status, as its members and managers read it: what it means for replies and the list. */
@@ -198,12 +200,12 @@ export const WEEKS_A_PAGE = 10;
 export const WEEKS_TO_COME = 5;
 
 /** An offset into a Social's past weeks, from its page's URL: a whole number, or the first page. */
-export const weeksOffset = (value: string | string[] | undefined) =>
+export const weeksOffset = (value: string | string[] | undefined): number =>
   typeof value === "string" && /^\d{1,4}$/.test(value) ? Number(value) : 0;
 
 /** The pager's links for a Social's past weeks (`?past=`) on the page at `basePath`. */
 export function pastWeeksPager(basePath: string, offset: number, total: number): { previousHref?: string; nextHref?: string } {
-  const href = (to: number) => (to > 0 ? `${basePath}?past=${to}` : basePath);
+  const href = (to: number): string => (to > 0 ? `${basePath}?past=${to}` : basePath);
   return {
     previousHref: offset > 0 ? href(Math.max(0, offset - WEEKS_A_PAGE)) : undefined,
     nextHref: offset + WEEKS_A_PAGE < total ? href(offset + WEEKS_A_PAGE) : undefined,
@@ -289,10 +291,10 @@ export function drawPlaces(draw: SocialDraw): { places: number; empty: number } 
 }
 
 /** "6–4": a game's score, side 1's games first. */
-export const scoreText = (score: Pick<GameScore, "side1" | "side2">) => `${score.side1}–${score.side2}`;
+export const scoreText = (score: Pick<GameScore, "side1" | "side2">): string => `${score.side1}–${score.side2}`;
 
 /** A side by its names, as a score says it: "Jo Bennett & Nia Brooks", "an empty place". */
-export const sideNames = (side: readonly DrawPlace[]) => side.map(nameInDraw).join(" & ");
+export const sideNames = (side: readonly DrawPlace[]): string => side.map(nameInDraw).join(" & ");
 
 /**
  * A game's score from one side, their games first: "Won 6–4", "Lost 3–6", "Drew 5–5". `side` is theirs, 1 or 2.
@@ -303,7 +305,7 @@ export function resultFor(score: Pick<GameScore, "side1" | "side2">, side: numbe
 }
 
 /** Whether a game is on a court of the river, not the singles court beside it: there it can't end level. */
-export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">, court: number) =>
+export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">, court: number): boolean =>
   draw.format === "UpAndDownTheRiver" && court <= (draw.doublesCourts > 0 ? draw.doublesCourts : draw.singlesCourts);
 
 /** What the river's scores do, said above its draw where the week keeps scores. */
@@ -320,7 +322,7 @@ export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[]
 }
 
 /** A place in a game, by who holds it, or "an empty place". */
-export const nameInDraw = (place: DrawPlace) => (place.empty || !place.name ? "an empty place" : place.name);
+export const nameInDraw = (place: DrawPlace): string => (place.empty || !place.name ? "an empty place" : place.name);
 
 /** The week as a draw made now would see it: its format and times. */
 type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number };
@@ -431,11 +433,11 @@ export function describePlace(place: SocialPlace, status: SocialWeekStatus): { l
  * Why someone In isn't playing though a court is free: too few in to fill it. "Yet" while the week can still
  * change: not once it's under way or played (`over`).
  */
-export const notEnoughIn = (singles: SocialSingles, over = false) =>
+export const notEnoughIn = (singles: SocialSingles, over = false): string =>
   `Not enough in for a court${over ? "" : " yet"}: ${singles === "Only" ? "two" : "four"} make one.`;
 
 /** A week under way or played: replies are closed, so nothing on its list is "yet" (its managers may still change it under way). */
-export const isOver = (status: SocialWeekStatus) => status === "Started" || status === "Ended";
+export const isOver = (status: SocialWeekStatus): boolean => status === "Started" || status === "Ended";
 
 type Limits = { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
 

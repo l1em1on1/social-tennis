@@ -33,7 +33,7 @@ export function useScrollEdges<T extends HTMLElement>(): [RefObject<T | null>, S
     if (!scroller) {
       return;
     }
-    const update = () => {
+    const update = (): void => {
       // A pixel's slack each side: a zoomed page scrolls by fractions.
       const before = scroller.scrollLeft > 1;
       const after = scroller.scrollLeft < scroller.scrollWidth - scroller.clientWidth - 1;
@@ -71,7 +71,7 @@ export function ScrollRegion({
   className?: string;
   scrollerClassName?: string;
   children: ReactNode;
-}) {
+}): ReactNode {
   const [region, edges] = useScrollEdges<HTMLDivElement>();
   return (
     <div className={cx(RING_FOR_ROW, className)}>

@@ -55,7 +55,7 @@ export async function emailedLinkFor(testInfo: TestInfo, email: string, join?: s
  * lands on. Against the real API it then grants the roles the email names,
  * which take effect on the next page: the mock gave them already.
  */
-export async function logIn(page: Page, testInfo: TestInfo, email: string) {
+export async function logIn(page: Page, testInfo: TestInfo, email: string): Promise<void> {
   await page.goto(await requestSignInLink(page, testInfo, email));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
@@ -82,7 +82,7 @@ export async function addFirstPlayer(page: Page, name: string): Promise<void> {
 }
 
 /** On Profiles: adds another Player to the login. */
-export async function addAnotherPlayer(page: Page, name: string) {
+export async function addAnotherPlayer(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "Add another player" }).click();
   const sheet = page.getByRole("dialog", { name: "Add a player" });
   await sheet.getByLabel("Name").fill(name);
@@ -144,7 +144,7 @@ export async function takeNewestSignInCode(email: string, requestKey: string): P
   return "1234 5678";
 }
 
-async function replaceInNewestMagicLink(email: string, column: "TokenHash" | "CodeHash", raw: string) {
+async function replaceInNewestMagicLink(email: string, column: "TokenHash" | "CodeHash", raw: string): Promise<void> {
   const hash = createHash("sha256").update(raw, "utf8").digest("hex");
   const rowCount = await inTheDatabase(
     `UPDATE "MagicLinkTokens" SET "${column}" = $1

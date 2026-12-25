@@ -68,7 +68,7 @@ test("places come from the courts and the top of the list, as the API cuts them"
 });
 
 test("the courts the places fill are said in words", () => {
-  const filled = (doublesCourts: number, singlesCourts: number) => describeCourtsFilled({ doublesCourts, singlesCourts });
+  const filled = (doublesCourts: number, singlesCourts: number): string => describeCourtsFilled({ doublesCourts, singlesCourts });
 
   expect(filled(0, 0)).toBe("no courts yet");
   expect(filled(1, 0)).toBe("1 doubles court");
@@ -134,7 +134,7 @@ test.describe("the closure a court is in on a day, as the API's CourtClosure.On"
 
   test("covers its first and last days and those between", () => {
     const closure = { firstDay: "2027-03-03", lastDay: "2027-03-10" };
-    const closed = (date: string) => closureOn([closure], date) !== null;
+    const closed = (date: string): boolean => closureOn([closure], date) !== null;
 
     expect(["2027-03-02", "2027-03-03", "2027-03-10", "2027-03-11"].map(closed)).toEqual([false, true, true, false]);
     expect(["2027-03-11", "2027-03-12", "2032-03-12"].map((date) => closureOn([open], date) !== null)).toEqual([false, true, true]);
@@ -168,7 +168,7 @@ test("a Social's format and who it's for are said in a few words", () => {
   // A start left over from the river isn't said for another format.
   expect(describeFormat("NeighbouringCourts", "ByLevel")).toBe("Neighbouring courts");
 
-  const whoFor = (minLevel: number | null, maxLevel: number | null, gender: "Female" | "Male" | null) =>
+  const whoFor = (minLevel: number | null, maxLevel: number | null, gender: "Female" | "Male" | null): string =>
     describeWhoFor({ minLevel, maxLevel, gender, invitationOnly: false }, "member");
   expect(whoFor(null, null, null)).toBe("Anyone");
   expect(whoFor(3, 5, "Female")).toBe("Levels 3–5 · Women");
@@ -255,7 +255,10 @@ test("the weeks to come a member sees: the next two played, the weeks off around
   }
 });
 
-const listEntry = (name: string) => ({
+type ListEntry = SocialDraw["nowIn"][number];
+type SessionList = Parameters<typeof placeOf>[0]["list"];
+
+const listEntry = (name: string): ListEntry => ({
   id: `entry-${name}`,
   playerId: `player-${name}`,
   name,
@@ -264,7 +267,7 @@ const listEntry = (name: string) => ({
   socialRating: null,
   details: null,
 });
-const list = (playing: string[], waiting: string[], doublesCourts: number, singlesCourts = 0) => ({
+const list = (playing: string[], waiting: string[], doublesCourts: number, singlesCourts = 0): SessionList => ({
   playing: playing.map(listEntry),
   waiting: waiting.map(listEntry),
   maybes: [],
@@ -295,11 +298,11 @@ const draw = (holders: (string | null)[], changes: Partial<SocialDraw> = {}): So
   placesVersion: 1,
   ...changes,
 });
-const courts = (count: number) => Array.from({ length: count }, (_, index) => court(index + 1));
-const names = (entries: { name: string }[]) => entries.map((entry) => entry.name);
+const courts = (count: number): SocialCourt[] => Array.from({ length: count }, (_, index) => court(index + 1));
+const names = (entries: { name: string }[]): string[] => entries.map((entry) => entry.name);
 
 test.describe("a Player's place on a week", () => {
-  const player = (name: string, answer: "In" | "Maybe" | "Out" | null, rounds = 0) => ({
+  const player = (name: string, answer: "In" | "Maybe" | "Out" | null, rounds = 0): Parameters<typeof placeOf>[1] => ({
     playerId: `player-${name}`,
     answer,
     rounds: Array.from({ length: rounds }, () => ({}) as Parameters<typeof placeOf>[1]["rounds"][number]),
@@ -441,7 +444,8 @@ test.describe("a draw that's out of date", () => {
   });
 
   test("says who'd get a place and who'd wait if it were made again", () => {
-    const moves = (nowIn: string[], nowOut: string[]) => whoMovesIfRedrawn({ nowIn: nowIn.map(listEntry), nowOut: nowOut.map(listEntry) });
+    const moves = (nowIn: string[], nowOut: string[]): string | null =>
+      whoMovesIfRedrawn({ nowIn: nowIn.map(listEntry), nowOut: nowOut.map(listEntry) });
 
     expect(moves(["Dee"], ["Ella"])).toBe("Made again, Dee would get a place, and Ella would wait.");
     expect(moves(["Dee", "Flo"], [])).toBe("Made again, Dee and Flo would get a place.");

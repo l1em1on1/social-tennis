@@ -1,5 +1,5 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots.
-import type { Page } from "@playwright/test";
+import type { Page, Locator } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expect, test } from "./support/chromatic";
 
@@ -16,8 +16,8 @@ async function visit(page: Page): Promise<void> {
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));
 }
 
-const thePage = (page: Page) => page.getByRole("heading", { level: 1, name: "Privacy notice" });
-const warmingUp = (page: Page) => page.getByRole("status").filter({ hasText: "Just warming up." });
+const thePage = (page: Page): Locator => page.getByRole("heading", { level: 1, name: "Privacy notice" });
+const warmingUp = (page: Page): Locator => page.getByRole("status").filter({ hasText: "Just warming up." });
 
 test("a page opened offline says so, then opens by itself once back", async ({ page, context }) => {
   await visit(page);

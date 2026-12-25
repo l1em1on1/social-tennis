@@ -32,9 +32,9 @@ const people = {
 };
 const players = ["Priya Shah", "Tom Okafor", "Nia Brooks", "Ella Grant", "Chris Lee", "Maya Ross", "Ben Whitfield"];
 /** The email address of a player the story adds by name. */
-const emailOf = (name: string) => `${name.toLowerCase().replace(" ", ".")}@example.com`;
+const emailOf = (name: string): string => `${name.toLowerCase().replace(" ", ".")}@example.com`;
 /** The email address anyone in the story signs in with. */
-const emailFor = (name: string) => Object.values(people).find((person) => person.name === name)?.email ?? emailOf(name);
+const emailFor = (name: string): string => Object.values(people).find((person) => person.name === name)?.email ?? emailOf(name);
 
 const DOUBLES = "Winter Doubles";
 const CLUB_NIGHT = "Club Night";
@@ -58,7 +58,7 @@ const courts: { number: number; surface: components["schemas"]["CourtSurface"]; 
   { number: 3, surface: "Acrylic", lights: true },
 ];
 /** A court as the forms say it: "Court 2 · Astro · Lights". */
-const courtLabel = ({ number, surface, lights }: { number: number; surface: string; lights: boolean }) =>
+const courtLabel = ({ number, surface, lights }: { number: number; surface: string; lights: boolean }): string =>
   [`Court ${number}`, surface, ...(lights ? ["Lights"] : [])].join(" · ");
 
 /** The time where the club is, now: its weekday, and minutes into the day. */
@@ -70,12 +70,12 @@ function londonNow(): { weekday: components["schemas"]["Weekday"]; minutes: numb
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date());
-  const part = (type: string) => parts.find((each) => each.type === type)!.value;
+  const part = (type: string): string => parts.find((each) => each.type === type)!.value;
   return { weekday: part("weekday") as components["schemas"]["Weekday"], minutes: Number(part("hour")) * 60 + Number(part("minute")) };
 }
-const hhmmOf = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
-const iso = (date: Date) => date.toISOString().slice(0, 10);
+const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const today = new Date();
 /** The league runs from this month's first day to the end of the month after next, so Stage 1 is this month. */
 const starts = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
@@ -83,9 +83,9 @@ const ends = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() +
 /** Stage 1's last day: the end of this month. */
 const stageOneEnds = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)));
 /** A day still to come, `n` days from today, for saying when someone could play. */
-const ahead = (n: number) => iso(new Date(today.getTime() + n * 86_400_000));
+const ahead = (n: number): string => iso(new Date(today.getTime() + n * 86_400_000));
 /** A day as the availability calendar labels its box: "Thursday 3 December". */
-const longDay = (day: string) =>
+const longDay = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 /** The API as `email`, with a session of its own, for setting up what no guide shows. */
@@ -95,7 +95,7 @@ async function newPage(browser: Browser): Promise<Page> {
   return await (await browser.newContext()).newPage();
 }
 
-async function signIn(page: Page, email: string) {
+async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/login");
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -106,7 +106,7 @@ async function signIn(page: Page, email: string) {
 }
 
 /** Manage, once it has moved on to its Club's page: a picture can't be taken while the page changes. */
-async function openManage(page: Page) {
+async function openManage(page: Page): Promise<void> {
   await page.goto("/manage");
   await page.waitForURL(/\/manage\/clubs\//);
 }
@@ -134,7 +134,7 @@ async function toWebp(png: Buffer): Promise<Buffer> {
  * (CSSOM), as its Content-Security-Policy allows no style of ours. The test
  * stack's address is shown as an example one, and nothing keeps the focus.
  */
-async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ring?: Locator | Locator[] } = {}) {
+async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ring?: Locator | Locator[] } = {}): Promise<void> {
   const rings = ring ? (Array.isArray(ring) ? ring : [ring]) : [];
   await page.evaluate((shown) => {
     if (document.activeElement instanceof HTMLElement && !document.activeElement.closest("dialog")) document.activeElement.blur();
@@ -168,7 +168,7 @@ async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ri
   }
 }
 
-const card = (page: Page, title: string | RegExp) =>
+const card = (page: Page, title: string | RegExp): Locator =>
   page
     .locator("section")
     .filter({ has: page.getByRole("heading", { level: 2, name: title }) })
@@ -193,7 +193,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await morgan.getByLabel("Your name").fill(people.morgan.name);
   await morgan.getByRole("button", { name: "Save", exact: true }).click();
   await expect(morgan.getByTestId("acting-player")).toHaveAttribute("title", people.morgan.name);
-  const userId = async (email: string) =>
+  const userId = async (email: string): Promise<string> =>
     (await admin.GET("/users", { params: { query: { q: email } } })).data!.users.find((user) => user.email === email)!.id;
   await admin.PUT("/clubs/{clubId}/managers/{userId}", {
     params: { path: { clubId: club.id, userId: await userId(people.morgan.email) } },
@@ -361,13 +361,13 @@ test("the guides' screenshots", async ({ browser }) => {
       sides: [game.firstTeamId, game.secondTeamId].map((team) => division.competitors.find((entry) => entry.teamId === team)!.players[0]),
     })),
   );
-  const gameOf = (one: string, two: string) => {
+  const gameOf = (one: string, two: string): (typeof games)[number] => {
     const found = games.find((game) => [one, two].every((name) => game.sides.some((side) => side.name === name)));
     if (!found) throw new Error(`${one} and ${two} don't play each other`);
     return found;
   };
   /** A day in the Stage, and not after today, for a game played. */
-  const day = (n: number) => iso(new Date(Math.min(today.getTime(), Date.parse(starts) + n * 86_400_000)));
+  const day = (n: number): string => iso(new Date(Math.min(today.getTime(), Date.parse(starts) + n * 86_400_000)));
 
   const [priya, tom, nia, ella, chris, maya, ben] = players;
 
@@ -385,7 +385,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Then the days Alex could play this Stage, from Home: four, one of them at a time of its own.
   const alexDays = [1, 3, 6, 8].map(ahead);
-  const dayBox = (page: Page, day: string) => page.getByRole("checkbox", { name: longDay(day), exact: true }).locator("xpath=..");
+  const dayBox = (page: Page, day: string): Locator => page.getByRole("checkbox", { name: longDay(day), exact: true }).locator("xpath=..");
   await alex.goto("/");
   await alex.getByRole("link", { name: "Your availability" }).click();
   await expect(alex.getByRole("heading", { name: "Your availability", level: 1 })).toBeVisible();
@@ -431,7 +431,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const enter = alex.getByRole("link", { name: "Enter score" });
   await enter.click();
   await expect(alex.getByRole("heading", { name: "Enter score" })).toBeVisible();
-  const games6 = async (page: Page, name: string, count: number) => {
+  const games6 = async (page: Page, name: string, count: number): Promise<void> => {
     const more = page
       .getByRole("group", { name: new RegExp(`, ${name}$`) })
       .first()
@@ -455,7 +455,7 @@ test("the guides' screenshots", async ({ browser }) => {
     n: number,
     tiebreak?: [number, number],
     sub?: { email: string; playerId: string },
-  ) => {
+  ): Promise<void> => {
     const game = gameOf(winner, loser);
     const email = sub?.email ?? (winner === people.alex.name ? people.alex.email : emailOf(winner));
     const first = game.sides[0].name === winner;
@@ -564,12 +564,12 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Everyone from here on replies, asks and signs in through the API as themselves, each with a session of their own.
   const sessions = new Map<string, Promise<Api>>();
-  const apiOf = (name: string) => {
+  const apiOf = (name: string): Promise<Api> => {
     const email = emailFor(name);
     if (!sessions.has(email)) sessions.set(email, signedIn(email));
     return sessions.get(email)!;
   };
-  const playerOf = async (name: string) =>
+  const playerOf = async (name: string): Promise<string> =>
     (await (await apiOf(name)).GET("/players")).data!.players.find((player) => player.name === name)!.id;
 
   // More members, for the doubles league and the socials: the club's manager adds them, with a level each.
@@ -632,7 +632,7 @@ test("the guides' screenshots", async ({ browser }) => {
     },
   });
   /** A team as the app names it, either way round: "Nia Brooks & Ben Whitfield". */
-  const teamOf = (name: string) => {
+  const teamOf = (name: string): string => {
     const pair = teams.find((team) => team.includes(name))!;
     return `(${pair[0]} & ${pair[1]}|${pair[1]} & ${pair[0]})`;
   };
@@ -786,7 +786,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const clubNightId = /\/manage\/socials\/([0-9a-f-]+)/.exec(niaPage.url())![1];
   const clubNightPath = `/manage/socials/${clubNightId}`;
   const weekLinks = niaPage.getByRole("list", { name: "Weeks to come" }).getByRole("link");
-  const dateOf = async (link: Locator) => /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await link.getAttribute("href"))!)![1];
+  const dateOf = async (link: Locator): Promise<string> => /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await link.getAttribute("href"))!)![1];
   const night = await dateOf(weekLinks.first());
   const nextWeek = await dateOf(weekLinks.nth(1));
   await shot(niaPage, "social-05-created");
@@ -802,7 +802,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // minutes. The club's manager creates it, which no guide shows, and gives it to Nia. Its list replies and is drawn
   // before it starts, a few minutes from now; its scores come later in the story.
   const clubCourts = (await admin.GET("/clubs/{clubId}/courts", { params: clubPath })).data!.courts;
-  const courtId = (number: number) => clubCourts.find((court) => court.number === number)!.id;
+  const courtId = (number: number): string => clubCourts.find((court) => court.number === number)!.id;
   const now = londonNow();
   const riverStarts = Math.ceil((now.minutes + 6) / 5) * 5;
   const river = (
@@ -828,13 +828,14 @@ test("the guides' screenshots", async ({ browser }) => {
     })
   ).data!;
   const riverWeekPath = { path: { socialId: river.id, date: river.firstDate } };
-  const reply = async (socialId: string, date: string, name: string, answer: "In" | "Maybe" | "Out", singles = false) =>
+  const reply = async (socialId: string, date: string, name: string, answer: "In" | "Maybe" | "Out", singles = false): Promise<void> => {
     await (
       await apiOf(name)
     ).PUT("/socials/{socialId}/sessions/{date}/replies/{playerId}", {
       params: { path: { socialId, date, playerId: await playerOf(name) } },
       body: { answer, happyToPlaySingles: singles },
     });
+  };
   for (const name of [people.alex.name, priya, tom, ella, chris, hana, leo, zoe]) await reply(river.id, river.firstDate, name, "In");
   await admin.PUT("/socials/{socialId}/sessions/{date}/draw", { params: riverWeekPath });
   await admin.PUT("/socials/{socialId}/managers/{userId}", {
@@ -863,7 +864,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await reply(clubNightId, night, maya, "Maybe");
 
   // ---- Social manager: the week's page, and its list.
-  const onTheList = (name: string) =>
+  const onTheList = (name: string): Locator =>
     niaPage.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
   const listed = niaPage.getByRole("list", { name: "On the list" }).getByRole("listitem");
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
@@ -998,7 +999,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-35-night", { top: card(alex, "The draw") });
 
   // ---- River Night: once it's under way, scores go in, and round 2 follows from round 1's.
-  const riverWeek = async () => (await admin.GET("/socials/{socialId}/sessions/{date}", { params: riverWeekPath })).data!;
+  const riverWeek = async (): Promise<components["schemas"]["GetSocialSessionResponse"]> =>
+    (await admin.GET("/socials/{socialId}/sessions/{date}", { params: riverWeekPath })).data!;
   await expect.poll(async () => (await riverWeek()).status, { timeout: 1_200_000, intervals: [5_000] }).toBe("Started");
   await alex.goto(`/socials/${river.id}/weeks/${river.firstDate}`);
   const putIn = alex.getByRole("button", { name: /^Put the score in, round 1, / });

@@ -52,7 +52,7 @@ export function SocialList({
   const playing = ins.slice(0, places.playing);
   const waiting = ins.slice(places.playing);
 
-  const row = (entry: SocialListEntry, place: number | null) => (
+  const row = (entry: SocialListEntry, place: number | null): ReactNode => (
     <li key={entry.id} className="flex items-baseline justify-between gap-3 py-1.5">
       <p className="min-w-0 font-medium break-words">
         {place !== null && <span className="text-fg-muted">{place}.</span>} {entry.name} {entry.guest && <Badge>Guest</Badge>}

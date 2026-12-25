@@ -28,7 +28,7 @@ export function iconButtonClasses(tone: IconButtonTone = "neutral", word = false
   );
 }
 
-export function IconButtonContent({ icon, word, pending }: { icon: IconName; word?: string; pending?: boolean }) {
+export function IconButtonContent({ icon, word, pending }: { icon: IconName; word?: string; pending?: boolean }): ReactNode {
   return (
     <>
       {pending ? <Spinner /> : <Icon name={icon} />}

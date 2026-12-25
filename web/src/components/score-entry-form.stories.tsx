@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { entryOf } from "@/lib/score";
+import type { SetEntry } from "@/lib/score";
 import { ScoreEntryForm } from "./score-entry-form";
 
 const oneSetOf6 = { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false };
@@ -8,7 +9,7 @@ const oneSetOf9 = { gamesPerSet: 9, setsPerGame: 1, matchTiebreakDecider: false 
 const bestOf3 = { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: false };
 const bestOf3MatchTiebreak = { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true };
 
-const set = (first: number, second: number, firstPoints = 0, secondPoints = 0) => ({ first, second, firstPoints, secondPoints });
+const set = (first: number, second: number, firstPoints = 0, secondPoints = 0): SetEntry => ({ first, second, firstPoints, secondPoints });
 
 const meta = {
   title: "Forms/ScoreEntryForm",
@@ -27,9 +28,9 @@ type Story = StoryObj<typeof meta>;
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-const verdict = (canvas: Canvas) => canvas.getByRole("status");
-const save = (canvas: Canvas) => canvas.getByRole("button", { name: "Save score" });
-const more = (canvas: Canvas, group: string) =>
+const verdict = (canvas: Canvas): HTMLElement => canvas.getByRole("status");
+const save = (canvas: Canvas): HTMLElement => canvas.getByRole("button", { name: "Save score" });
+const more = (canvas: Canvas, group: string): HTMLElement =>
   within(canvas.getByRole("group", { name: group })).getByRole("button", { name: "One more" });
 
 /** Nothing entered yet: one set of 6, played today, and nothing to save. */

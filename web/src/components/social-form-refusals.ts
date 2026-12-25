@@ -12,5 +12,5 @@ const REFUSALS = {
  * A refusal of a change to a Social's settings, or a week's, in words (ADR-0042): on top of the form, which keeps
  * what was typed, so it isn't a notice in the URL. Beside `SocialForm`, which imports the actions that say it.
  */
-export const socialFormRefusal = (type: string | undefined) =>
+export const socialFormRefusal = (type: string | undefined): string =>
   type !== undefined && Object.hasOwn(REFUSALS, type) ? REFUSALS[type as keyof typeof REFUSALS] : THINGS_MOVED;

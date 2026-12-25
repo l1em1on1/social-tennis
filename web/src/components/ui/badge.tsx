@@ -18,7 +18,15 @@ const tones: Record<BadgeTone, string> = {
  * Small status label. Always carries text — colour is never the only signal. `dashed` gives it a dashed edge in its
  * own colour, for something missing, as the draw marks an empty place.
  */
-export function Badge({ tone = "neutral", dashed = false, children }: { tone?: BadgeTone; dashed?: boolean; children: ReactNode }) {
+export function Badge({
+  tone = "neutral",
+  dashed = false,
+  children,
+}: {
+  tone?: BadgeTone;
+  dashed?: boolean;
+  children: ReactNode;
+}): ReactNode {
   return (
     <span
       className={cx(

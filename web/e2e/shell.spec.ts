@@ -1,13 +1,13 @@
 // Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
 // from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
-import type { Page } from "@playwright/test";
+import type { Page, Locator } from "@playwright/test";
 import { api } from "./support/api";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 
-const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
+const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 test("the shell fits a 360px screen with 44px tap targets", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
@@ -173,20 +173,20 @@ test("the pages are British English, and so is the browser the tests run: its ti
   // time box ("18:30") is about two thirds as wide as a date box; one with AM/PM ("06:30 PM") over four fifths
   // (71 and 89px against 108px). The date box then reads 05/03/2027, not 03/05/2027.
   await page.setContent('<input type="time" value="18:30"> <input type="date" value="2027-03-05">');
-  const width = (type: string) => page.locator(`input[type=${type}]`).evaluate((box) => box.getBoundingClientRect().width);
+  const width = (type: string): Promise<number> => page.locator(`input[type=${type}]`).evaluate((box) => box.getBoundingClientRect().width);
   expect((await width("time")) / (await width("date"))).toBeLessThan(0.75);
 });
 
 test("saving from a page left open past the session's end goes to sign in", async ({ page }, testInfo) => {
   const email = personaEmail(testInfo, "player");
   const updates = page.getByRole("switch", { name: "All notifications" });
-  const openProfiles = async () => {
+  const openProfiles = async (): Promise<void> => {
     await logIn(page, testInfo, email);
     await page.goto("/profiles");
     await expect(updates).toBeChecked();
   };
   // The cookie goes as the session expires, so a page left open has none to save with.
-  const expire = () => page.context().clearCookies();
+  const expire = (): Promise<void> => page.context().clearCookies();
 
   await openProfiles();
   await expire();

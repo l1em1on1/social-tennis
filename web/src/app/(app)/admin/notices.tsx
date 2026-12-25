@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
@@ -31,7 +32,7 @@ export const removalNotices = notices("removal", {
 });
 
 /** Why a write the Admin page was sent back with didn't go through, above its Clubs. */
-export function AdminRefusal({ query }: { query: Query }) {
+export function AdminRefusal({ query }: { query: Query }): ReactNode {
   for (const notice of [clubNotices.read(query), roleNotices.read(query), removalNotices.read(query)]) {
     if (notice) return <ErrorState {...notice.words} />;
   }
