@@ -8,10 +8,11 @@ import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notice
 import { ErrorState } from "@/components/ui/states";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueStartForm } from "./league-start-form";
+import type { StartCompetitor } from "./use-starting-ladder";
 
 const id = (n: number): string => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
 const names = ["Tom Reid", "Omar Ali", "Josh Lee", "Ravi Rao", "Gus Ward", "Dev Shah", "Liam Moss", "Nate Cole", "Ben Hart", "Kit Moore"];
-const singles = (count: number): { teamId: string; names: string[] }[] =>
+const singles = (count: number): StartCompetitor[] =>
   names.slice(0, count).map((name, index) => ({ teamId: id(index + 1), names: [name] }));
 
 const meta = {
