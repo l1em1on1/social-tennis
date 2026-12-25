@@ -14,6 +14,7 @@ namespace SocialTennis.Api.Features.Leagues;
 /// as accepting one would. A request already waiting for
 /// it is accepted, and its Players told; otherwise an accepted one is recorded that nobody asked
 /// for, so the Players see what happened.
+/// Nobody is told then, nor when a partner was to leave at the close: that request had its answer (<see cref="PartnerLeavesAtClose"/>).
 /// </summary>
 /// <remarks>
 /// Managers only, by the routing table's policy. No such Team in the League: 404. Off the running ladder:
