@@ -5,9 +5,9 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// What a <see cref="GameScored"/> says, on any channel: who entered or changed the Score, the match, who won and by what,
-/// what to do if it's wrong, the League and Club, and a link to the Game. The Score as it is when it's sent, so one
-/// changed again meanwhile never tells the old one.
+/// What a <see cref="GameScored"/> says, on any channel: who entered or changed the Score, the match, who won, by what
+/// and when, what to do if it's wrong, the League and Club, and a link to the Game. Nothing once the Score has changed
+/// again: that has news of its own, by whoever did it.
 /// </summary>
 public sealed class GameScoredComposer(TennisDbContext db) : NotificationComposer<GameScored>
 {
@@ -15,7 +15,7 @@ public sealed class GameScoredComposer(TennisDbContext db) : NotificationCompose
     {
         var score = await db.Scores
             .AsNoTracking()
-            .Where(s => s.GameId == scored.GameId)
+            .Where(s => s.GameId == scored.GameId && s.Version == scored.Version)
             .SingleOrDefaultAsync(cancellationToken);
         if (score is null || await GameNews.OfAsync(db, scored.GameId, scored.ById, cancellationToken) is not { } game)
         {
@@ -32,6 +32,7 @@ public sealed class GameScoredComposer(TennisDbContext db) : NotificationCompose
                 scored.Changed ? $"{by} changed the score." : $"{by} entered the score.",
                 game.Match,
                 Result(score, game),
+                $"Played {GameNews.When(score.PlayedOn, null)}",
                 stageOpen ? "Not right? Anyone who played can change it until the stage closes." : "Not right? Ask a league manager to change it.",
                 game.Where,
             ],

@@ -83,9 +83,9 @@ public static class CorrectScore
         }
 
         await game.CommitAsync(cancellationToken);
-        if (change.Changed)
+        if (change.Version is { } version)
         {
-            GameScores.Tell(notifier, game, lineup, userId, playerId, changed: true);
+            GameScores.Tell(notifier, game, lineup, version, userId, playerId, changed: true);
         }
 
         return TypedResults.NoContent();

@@ -66,9 +66,9 @@ public static class OverrideScore
         }
 
         await game.CommitAsync(cancellationToken);
-        if (change.Changed)
+        if (change.Version is { } version)
         {
-            GameScores.Tell(notifier, game, lineup, user.UserId(), null, changed: true);
+            GameScores.Tell(notifier, game, lineup, version, user.UserId(), null, changed: true);
         }
 
         return TypedResults.NoContent();

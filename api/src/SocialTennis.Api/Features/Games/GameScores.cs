@@ -72,9 +72,10 @@ public static class GameScores
     /// Gives the Game its Score: the entry, made by <paramref name="byUserId"/> acting as
     /// <paramref name="byPlayerId"/> (none when a Manager records it), recorded as <paramref name="kind"/> to start its
     /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed. Nobody else gives
-    /// it one meanwhile: <paramref name="game"/> holds the League's results lock, and was read without a Score under it.
+    /// it one meanwhile: <paramref name="game"/> holds the League's results lock, and was read without a Score under it. Returns
+    /// the Score's version.
     /// </summary>
-    public static async Task CreateAsync(
+    public static async Task<uint> CreateAsync(
         TennisDbContext db,
         LockedGame game,
         GameLineup lineup,
@@ -113,6 +114,7 @@ public static class GameScores
         GameLineups.Record(db, game.LeagueId, game.Id, lineup);
         await db.SaveChangesAsync(cancellationToken);
         await game.CommitAsync(cancellationToken);
+        return score.Version;
     }
 
     /// <summary>
@@ -145,7 +147,7 @@ public static class GameScores
         if (before.PlayedOn == after.PlayedOn && before.Winner == after.Winner && before.Retired == after.Retired
             && before.Sets.SequenceEqual(after.Sets))
         {
-            return new ScoreChanging(Changed: false);
+            return new ScoreChanging(null);
         }
 
         // The UPDATE is conditioned on the version the client saw, not the one just loaded (ADR-0018).
@@ -172,23 +174,23 @@ public static class GameScores
         }
         catch (DbUpdateConcurrencyException)
         {
-            return new ScoreChanging(Changed: false, ScoreChanged());
+            return new ScoreChanging(null, ScoreChanged());
         }
 
         // The one who changed it hears nothing new, so what they were told of the old Score wouldn't be replaced.
         await db.UserNotifications.Where(n => n.GameId == score.GameId && n.PlayerId == null).ExecuteDeleteAsync(cancellationToken);
-        return new ScoreChanging(Changed: true);
+        return new ScoreChanging(score.Version);
     }
 
     /// <summary>
     /// Tells the Game's other Players of its Score, once it's saved: who played it, but not the Player who entered or
     /// changed it (none for a Manager), nor any other that User holds.
     /// </summary>
-    public static void Tell(Notifier notifier, LockedGame game, GameLineup lineup, Guid byUserId, Guid? byPlayerId, bool changed) =>
+    public static void Tell(Notifier notifier, LockedGame game, GameLineup lineup, uint version, Guid byUserId, Guid? byPlayerId, bool changed) =>
         notifier.Raise(
-            new GameScored(game.Id, byPlayerId, changed),
+            new GameScored(game.Id, version, byPlayerId, changed),
             NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId), game.ClubId, byUserId));
 }
 
-/// <summary>What became of a change to a Score: whether it changed, and why not if it was refused.</summary>
-public readonly record struct ScoreChanging(bool Changed, ProblemHttpResult? Refused = null);
+/// <summary>What became of a change to a Score: its version once changed, none if it said the same already or was refused.</summary>
+public readonly record struct ScoreChanging(uint? Version, ProblemHttpResult? Refused = null);

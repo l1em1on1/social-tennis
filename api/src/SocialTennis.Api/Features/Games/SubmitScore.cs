@@ -75,9 +75,9 @@ public static class SubmitScore
             return TypedResults.ValidationProblem(errors);
         }
 
-        await GameScores.CreateAsync(
+        var version = await GameScores.CreateAsync(
             db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, playerId, cancellationToken);
-        GameScores.Tell(notifier, game, lineup, userId, playerId, changed: false);
+        GameScores.Tell(notifier, game, lineup, version, userId, playerId, changed: false);
         return TypedResults.NoContent();
     }
 }

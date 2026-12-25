@@ -1,4 +1,7 @@
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -58,10 +61,11 @@ public partial class NotificationsTests
                 "Ann entered the score.",
                 $"{sides[0]} v {sides[1]}",
                 $"{sides[1]} won 6–4 5–6(3) [10–7]",
+                $"Played {When(7, 1)}",
                 "Not right? Anyone who played can change it until the stage closes.",
             ],
-            entered.Lines.Take(4));
-        Assert.StartsWith("Summer Ladder, ", entered.Lines[4], StringComparison.Ordinal);
+            entered.Lines.Take(5));
+        Assert.StartsWith("Summer Ladder, ", entered.Lines[5], StringComparison.Ordinal);
         Assert.Equal(new NotificationLink("See the game", $"/games/{game.GameId}"), entered.Link);
         Assert.Equal(["Cat changed the score.", $"{sides[0]} won 6–4 6–5(3)"], [corrected.Lines[0], corrected.Lines[2]]);
         Assert.Equal(["A manager changed the score.", $"{sides[1]} won 4–6 0–1 (retired)"], [overridden.Lines[0], overridden.Lines[2]]);
@@ -102,5 +106,51 @@ public partial class NotificationsTests
         await CorrectAsync(vic, game.GameId, ASet(4, 6), ASet(4, 6));
         await InboxAsync(una.Client, i => i.Notifications is [var only] && only.Title == RescoredTitle);
         Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+    }
+
+    [Fact]
+    public async Task A_score_changed_again_before_its_news_is_sent_says_nothing()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        var entered = new GameScored(game.GameId, (await GameOfAsync(una, game.GameId)).Score!.Version, una.PlayerId, Changed: false);
+
+        async Task<NotificationMessage?> ComposeAsync()
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var composer = scope.ServiceProvider.GetServices<INotificationComposer>().Single(c => c.Kind == typeof(GameScored));
+            return await composer.ComposeAsync(entered, CancellationToken.None);
+        }
+
+        Assert.NotNull(await ComposeAsync());
+        await CorrectAsync(vic, game.GameId, ASet(4, 6), ASet(4, 6));
+        Assert.Null(await ComposeAsync());
+    }
+
+    [Fact]
+    public async Task Once_the_stage_has_closed_a_changed_score_says_to_ask_a_manager()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        var una = game.Members[0];
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        await channel.WaitForAsync(1);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TennisDbContext>().Stages
+                .Where(s => s.LeagueId == game.LeagueId)
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.ClosedAt, factory.Clock.Now));
+        }
+
+        var version = (await GameOfAsync(una, game.GameId)).Score!.Version;
+        (await game.Manager.PutAsJsonAsync(
+            $"/games/{game.GameId}/score/override", new { playedOn = Day(7, 1), sets = new[] { ASet(4, 6), ASet(4, 6) }, version }))
+            .EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Equal("Not right? Ask a league manager to change it.", channel.Deliveries.Last().Message.Lines[4]);
     }
 }
