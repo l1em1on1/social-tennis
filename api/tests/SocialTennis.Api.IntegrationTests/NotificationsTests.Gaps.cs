@@ -195,11 +195,7 @@ public partial class NotificationsTests
         await week.TakeOffAsync("Ann");
         await channel.WaitForAsync(2);
         await ListedAsync(factory, week, "Bob");
-        var path = $"/socials/{week.Weekly.Social.SocialId}";
-        var settings = (await week.Manager.GetFromJsonAsync<JsonObject>(path))!;
-        settings["courtIds"] ??= new JsonArray([.. settings["courts"]!.AsArray().Select(c => c!["id"]!.DeepClone())]);
-        settings["invitationOnly"] = true;
-        Assert.Equal(HttpStatusCode.NoContent, (await week.Manager.PutAsJsonAsync(path, settings)).StatusCode);
+        await SetSocialAsync(week, settings => settings["invitationOnly"] = true);
         await factory.DisposeAsync();
 
         var gaps = channel.Deliveries.Where(d => d.Message.Title == ShortTitle(week)).ToList();
@@ -207,14 +203,27 @@ public partial class NotificationsTests
         Assert.All(gaps, d => Assert.Equal([sam.UserId], UsersOf(d.Recipients)));
     }
 
-    /// <summary>Adds the Club's second court, and puts the week on both.</summary>
-    private static async Task OnTwoCourtsAsync(DrawnWeek week, string singles)
+    /// <summary>Adds the Club's second court: both.</summary>
+    private static async Task<List<Guid>> TwoCourtsAsync(DrawnWeek week)
     {
         var path = $"/clubs/{week.Weekly.Social.ClubId}/courts";
         (await week.Manager.PostAsJsonAsync(path, new { number = 2, surface = "Astro", lights = false })).EnsureSuccessStatusCode();
-        var courts = (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>(path))!.Courts.Select(c => c.Id);
-        await OnCourtsAsync(week, courts, singles);
+        return [.. (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>(path))!.Courts.Select(c => c.Id)];
     }
+
+    /// <summary>Saves the Social's settings as they are, but for this change.</summary>
+    private static async Task SetSocialAsync(DrawnWeek week, Action<JsonObject> change)
+    {
+        var path = $"/socials/{week.Weekly.Social.SocialId}";
+        var settings = (await week.Manager.GetFromJsonAsync<JsonObject>(path))!;
+        settings["courtIds"] ??= new JsonArray([.. settings["courts"]!.AsArray().Select(c => c!["id"]!.DeepClone())]);
+        change(settings);
+        Assert.Equal(HttpStatusCode.NoContent, (await week.Manager.PutAsJsonAsync(path, settings)).StatusCode);
+    }
+
+    private static async Task HappyAsync(DrawnWeek week, Member member) =>
+        (await member.Client.PutAsJsonAsync($"{week.Weekly.Path}/replies/{member.PlayerId}", new { answer = "In", happyToPlaySingles = true }))
+            .EnsureSuccessStatusCode();
 
     private static async Task OnCourtsAsync(DrawnWeek week, IEnumerable<Guid> courtIds, string singles) =>
         (await week.Manager.PutAsJsonAsync(
@@ -225,7 +234,8 @@ public partial class NotificationsTests
     {
         await using var factory = new Factory();
         var week = await DrawnWeekAsync(factory, guests: 8);
-        await OnTwoCourtsAsync(week, "None");
+        var courts = await TwoCourtsAsync(week);
+        await OnCourtsAsync(week, courts, "None");
         // Who hears, as the manager makes each change.
         var sam = await RunnerAsync(factory, week, "Sam");
 
@@ -246,8 +256,7 @@ public partial class NotificationsTests
         Assert.True(Short(await InboxAsync(sam.Client, _ => true), week));
 
         // The manager gives that one up.
-        var courts = (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>($"/clubs/{week.Weekly.Social.ClubId}/courts"))!.Courts;
-        await OnCourtsAsync(week, [courts[0].Id], "None");
+        await OnCourtsAsync(week, courts.Take(1), "None");
         Assert.False(Short(await InboxAsync(sam.Client, _ => true), week));
     }
 
@@ -256,11 +265,11 @@ public partial class NotificationsTests
     {
         await using var factory = new Factory();
         var week = await DrawnWeekAsync(factory, guests: 4);
-        await OnTwoCourtsAsync(week, "Allowed");
+        await OnCourtsAsync(week, await TwoCourtsAsync(week), "Allowed");
         var ann = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Ann");
         var bob = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Bob");
-        await HappyAsync(ann);
-        await HappyAsync(bob);
+        await HappyAsync(week, ann);
+        await HappyAsync(week, bob);
 
         (await ReplyAsync(week.Weekly, bob, "Out")).EnsureSuccessStatusCode();
         await InboxAsync(week.Manager, i => Short(i, week));
@@ -272,12 +281,32 @@ public partial class NotificationsTests
         (await ReplyAsync(week.Weekly, bob, "In")).EnsureSuccessStatusCode();
         Assert.True(Short(await InboxAsync(week.Manager, _ => true), week));
 
-        await HappyAsync(bob);
+        await HappyAsync(week, bob);
         Assert.False(Short(await InboxAsync(week.Manager, _ => true), week));
+    }
 
-        async Task HappyAsync(Member member) =>
-            (await member.Client.PutAsJsonAsync($"{week.Weekly.Path}/replies/{member.PlayerId}", new { answer = "In", happyToPlaySingles = true }))
-                .EnsureSuccessStatusCode();
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_gap_counted_with_singles_goes_when_the_week_or_the_social_changes_them(bool social)
+    {
+        await using var factory = new Factory();
+        var week = await DrawnWeekAsync(factory, guests: 4);
+        var courts = await TwoCourtsAsync(week);
+        Task SetAsync(string singles) => social
+            ? SetSocialAsync(week, settings => (settings["courtIds"], settings["singles"]) = (new JsonArray([.. courts.Select(c => JsonValue.Create(c))]), singles))
+            : OnCourtsAsync(week, courts, singles);
+        await SetAsync("Allowed");
+        var ann = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Ann");
+        var bob = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, "Bob");
+        await HappyAsync(week, ann);
+        await HappyAsync(week, bob);
+        (await ReplyAsync(week.Weekly, bob, "Out")).EnsureSuccessStatusCode();
+        await InboxAsync(week.Manager, i => Short(i, week));
+
+        // With no singles, the four guests' court is the only one the six ever filled.
+        await SetAsync("None");
+        Assert.False(Short(await InboxAsync(week.Manager, _ => true), week));
     }
 
     [Fact]
