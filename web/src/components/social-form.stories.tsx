@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
+import type { CourtClash } from "@/lib/social";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
@@ -189,7 +190,7 @@ export const ClosedCourt: Story = {
 };
 
 /** A court another Social of the Club has at the same time, by its number. */
-const clash = (number: number, socialName: string): { courtId: string; socialName: string } => ({
+const clash = (number: number, socialName: string): CourtClash => ({
   courtId: courtsOf(number)[0].id,
   socialName,
 });

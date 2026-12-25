@@ -148,7 +148,7 @@ const playerIdsOf = (email: string): Set<string> => new Set(playersOf(email).map
 const isClub = (clubId: string): boolean => CLUBS.some((club) => club.id === clubId);
 
 /** Whom the Player could name as partner in a doubles League: its Club's members not in a Team or a waiting request. */
-function partnerCandidates(league: (typeof LEAGUES_BY_START)[number], playerId: string): { playerId: string; name: string }[] {
+function partnerCandidates(league: (typeof LEAGUES_BY_START)[number], playerId: string): Schemas["LeaguePartner"][] {
   const busy = new Set([
     ...league.participants.filter((p) => p.teamId).map((p) => p.playerId),
     ...league.joinRequests.filter((r) => r.status === "Pending").flatMap((r) => [r.playerId, r.partner?.playerId ?? ""]),
@@ -426,16 +426,14 @@ function standingOf(division: Schemas["LadderDivision"], teamId: string): Schema
   return { rank, tied, of: division.standings.length };
 }
 
-const namesOf = (division: Schemas["LadderDivision"], teamId: string): { playerId: string; name: string }[] =>
+const namesOf = (division: Schemas["LadderDivision"], teamId: string): Schemas["LadderPlayer"][] =>
   division.competitors.find((competitor) => competitor.teamId === teamId)?.players ?? [];
 
 /** A Side's Players: one Team's, or in Foursomes a pair of Teams of one. */
-const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]): { playerId: string; name: string }[] =>
+const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]): Schemas["LadderPlayer"][] =>
   teams.flatMap((teamId) => namesOf(division, teamId));
 
-interface GamePlayer {
-  playerId: string;
-  name: string;
+interface GamePlayer extends Schemas["LadderPlayer"] {
   withdrawn: boolean;
 }
 
@@ -569,7 +567,7 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
 /** The code that signs in, for every address: the mock sends no email to read one from. */
 const MOCK_SIGN_IN_CODE = "12345678";
 
-function newSession(email: string): { token: string; expiresAt: string } {
+function newSession(email: string): Schemas["RedeemMagicLinkResponse"] {
   return {
     // The counter makes every sign-in its own session: base64url has no ".".
     token: `${SESSION_PREFIX}${Buffer.from(email).toString("base64url")}.${(sessions += 1)}`,

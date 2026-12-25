@@ -817,7 +817,7 @@ const user = (
   ...roles,
 });
 
-const holds = (email: string): { id: string; name: string }[] =>
+const holds = (email: string): Schemas["UserPlayer"][] =>
   Object.values(PLAYERS)
     .filter((player) => player.email === email)
     .map(({ id, name }) => ({ id, name }));

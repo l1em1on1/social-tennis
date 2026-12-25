@@ -1,12 +1,15 @@
 "use server";
 
 import { clubHref, membersHref, membersView } from "@/lib/club";
+import type { components } from "@/lib/api/schema";
 import { isDay } from "@/lib/dates";
-import { COURT_NUMBERS, COURT_SURFACES, type CourtSurface } from "@/lib/social";
+import { COURT_NUMBERS, COURT_SURFACES } from "@/lib/social";
 import { ids, refuse, write, type Triage } from "@/lib/writes";
 import type { Fallback } from "@/lib/writes/core";
 import { claimNotices, levelNotices } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
 import { addNotices, closureNotices, courtNotices } from "@/app/(app)/manage/clubs/[clubId]/notices";
+
+type Schemas = components["schemas"];
 
 /** One that's on already stays as it is. */
 export async function turnOnJoinLink(formData: FormData): Promise<void> {
@@ -161,7 +164,7 @@ export async function claimUnclaimedPlayer(formData: FormData): Promise<void> {
 }
 
 /** A court from its form: its number, surface and lights. Null if one isn't as the form offers. */
-function courtFromForm(formData: FormData): { number: number; surface: CourtSurface; lights: boolean } | null {
+function courtFromForm(formData: FormData): Schemas["AddClubCourtRequest"] | null {
   const number = formData.get("number");
   const surface = formData.get("surface");
   if (
@@ -175,7 +178,7 @@ function courtFromForm(formData: FormData): { number: number; surface: CourtSurf
   }
   return {
     number: Number(number),
-    surface: surface as CourtSurface,
+    surface: surface as Schemas["CourtSurface"],
     // An unticked box sends nothing.
     lights: formData.get("lights") === "on",
   };
@@ -213,7 +216,7 @@ export async function updateClubCourt(formData: FormData): Promise<void> {
 }
 
 /** A closure's days from its form: a first day, and a last day or none. Null if they aren't whole days, in order. */
-function closureFromForm(formData: FormData): { firstDay: string; lastDay: string | null } | null {
+function closureFromForm(formData: FormData): Schemas["AddCourtClosureRequest"] | null {
   const firstDay = formData.get("firstDay");
   const lastDay = formData.get("lastDay") || null;
   if (!isDay(firstDay) || (lastDay !== null && (!isDay(lastDay) || lastDay < firstDay))) return null;
