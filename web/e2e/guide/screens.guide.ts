@@ -204,7 +204,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(morgan.getByRole("heading", { name: CLUB, level: 2 })).toBeVisible();
   await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage" }) });
   const turnOn = morgan.getByRole("switch", { name: "People can ask to join with a link" });
-  await shot(morgan, "club-02-link-off", { top: morgan.getByRole("heading", { name: "Join link" }), ring: turnOn });
   await turnOn.click();
   const link = morgan.getByLabel(`Link to ask to join ${CLUB}`);
   await expect(link).toBeVisible();
@@ -247,7 +246,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(morgan, "club-05-add", { top: addHeading, ring: morgan.getByRole("button", { name: "Add", exact: true }) });
   await morgan.getByRole("button", { name: "Add", exact: true }).click();
   await expect(morgan.getByRole("status")).toContainText(`${people.jo.name} is in the club`);
-  await shot(morgan, "club-06-added", { ring: morgan.getByRole("status") });
   for (const name of players) {
     await admin.POST("/clubs/{clubId}/players", { params: clubPath, body: { name, email: emailOf(name) } });
   }
@@ -274,7 +272,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await morgan.getByRole("button", { name: `Remove ${players[6]}` }).click();
   await shot(morgan, "club-08-remove", { ring: morgan.getByRole("button", { name: "Remove from club" }) });
   await morgan.keyboard.press("Escape");
-  await shot(morgan, "club-09-invites", { top: card(morgan, "Pre-approved, no player yet") });
 
   // ---- Club manager: a League manager.
   const role = morgan.getByRole("button", { name: `Role for ${people.jo.email}` });
@@ -557,7 +554,6 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Club manager: every league, and who runs each.
   await openManage(morgan);
-  await shot(morgan, "club-13-leagues", { ring: morgan.getByRole("link", { name: LEAGUE }) });
   await morgan.goto(leaguePath);
   const give = morgan.getByLabel("Give this league to");
   await shot(morgan, "club-14-give", { top: card(morgan, /^Managers/), ring: give });
@@ -735,15 +731,12 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(morgan, "club-15-add-court", { ring: addingCourt.getByRole("button", { name: "Add the court" }) });
   await addingCourt.getByRole("button", { name: "Add the court" }).click();
   await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
-  const fourCourts = morgan.getByRole("region", { name: "Courts (4)", exact: true });
-  await shot(morgan, "club-16-courts", { top: fourCourts, ring: fourCourts.getByRole("button", { name: "Change Court 3" }) });
 
   // ---- Club manager: a Social manager, and a member's level.
   await morgan.goto(membersPath);
   const niaRole = morgan.getByRole("button", { name: `Role for ${emailOf(nia)}` });
   await niaRole.click();
   const makeSocial = morgan.getByRole("dialog", { name: `Role for ${nia}` }).getByRole("button", { name: /^Make social manager/ });
-  await shot(morgan, "club-17-social-manager", { ring: makeSocial });
   await makeSocial.click();
   await expect(morgan.getByText("Social manager", { exact: true })).toBeVisible();
   await morgan.getByRole("button", { name: `Level for ${people.alex.name}` }).click();
@@ -904,7 +897,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.getByLabel("How the games are drawn").selectOption("NeighbouringCourts");
   await niaPage.getByLabel("Note for this week (optional)").fill("Neighbouring courts this week, for a change.");
   const saveWeek = niaPage.getByRole("button", { name: "Save this week" });
-  await shot(niaPage, "social-12-this-week", { top: niaPage.getByLabel("How the games are drawn"), ring: saveWeek });
   await saveWeek.click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
 
@@ -914,7 +906,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(niaPage, "social-13-make-draw", { top: card(niaPage, "The draw"), ring: makeDraw });
   await makeDraw.click();
   await expect(niaPage.getByRole("status").filter({ hasText: "The draw's made, and members can see their rounds now." })).toBeVisible();
-  await shot(niaPage, "social-14-draw", { top: card(niaPage, "The draw") });
   const roundTwo = niaPage.getByRole("list", { name: "Round 2's courts" }).getByRole("button");
   await roundTwo.nth(0).click();
   await expect(roundTwo.nth(0)).toHaveAttribute("aria-pressed", "true");
@@ -956,16 +947,11 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(morgan, "club-19-close-court", { top: closing, ring: closing.getByRole("button", { name: "Close Court 3" }) });
   await closing.getByRole("button", { name: "Close Court 3" }).click();
   await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3's closure is saved." })).toBeVisible();
-  await shot(morgan, "club-20-closed", {
-    top: morgan.getByRole("region", { name: "Courts (4)", exact: true }),
-    ring: morgan.getByRole("button", { name: "Change Court 3" }),
-  });
 
   // ---- Social manager: the week gives her a heads-up. She takes court 3 off it, and the draw's out of date; then
   // she picks court 4 in its place.
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
   await expect(niaPage.getByRole("main")).toContainText("Heads-up: Court 3 is closed");
-  await shot(niaPage, "social-17-court-closed", { ring: niaPage.getByRole("link", { name: "Pick another court" }) });
   await niaPage.getByRole("link", { name: "Pick another court" }).click();
   const weekCourts = niaPage.getByRole("group", { name: "Courts", exact: true });
   await weekCourts.getByRole("checkbox", { name: courtLabel(courts[2]), exact: true }).uncheck();
@@ -974,10 +960,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, "The draw") });
   await niaPage.goto(`${clubNightPath}/weeks/${night}/edit`);
   await weekCourts.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true }).check();
-  await shot(niaPage, "social-19-pick-court", {
-    top: weekCourts,
-    ring: weekCourts.getByRole("list", { name: "Picked, the top court first" }),
-  });
   await niaPage.getByRole("button", { name: "Save this week" }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   // Out of date still, the draw's made again from the list as it is now.
@@ -1082,10 +1064,6 @@ test("the guides' screenshots", async ({ browser }) => {
   const invitationOnly = niaPage.getByRole("checkbox", { name: /^Invitation only/ });
   await invitationOnly.check();
   const saveSettings = niaPage.getByRole("button", { name: "Save the settings" });
-  await shot(niaPage, "social-23-invitation-only", {
-    top: niaPage.getByText("Who it's for", { exact: true }).first(),
-    ring: niaPage.locator("label").filter({ has: invitationOnly }),
-  });
   await saveSettings.click();
   await expect(niaPage.getByRole("heading", { name: SQUAD, level: 1 })).toBeVisible();
   const invitations = niaPage.getByRole("region", { name: "Invitations" });
