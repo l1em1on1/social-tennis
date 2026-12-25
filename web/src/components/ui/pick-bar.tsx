@@ -57,7 +57,7 @@ export function PickBar({
 }
 
 /** What `usePick` gives: what's picked, and what picks and unpicks it. */
-interface TapPick<T> {
+export interface TapPick<T> {
   /** What's picked, or null. */
   picked: T | null;
   pick: (value: T) => void;

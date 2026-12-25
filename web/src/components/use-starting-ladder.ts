@@ -1,9 +1,9 @@
 // For `LeagueStartForm` alone, so not an entry of its own ("use client").
-import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DragEndEvent } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
 import { type DragSort, useDragSort } from "@/components/ui/drag-sort";
-import { usePick } from "@/components/ui/pick-bar";
+import { type TapPick, usePick } from "@/components/ui/pick-bar";
 
 export interface StartCompetitor {
   teamId: string;
@@ -33,9 +33,9 @@ export interface StartingLadder {
   pickedAt: number;
   drag: DragSort;
   /** Escape unpicks, for the form's `onKeyDown`. */
-  escape: (event: KeyboardEvent) => void;
+  escape: TapPick<string>["escape"];
   /** The pinned bar's Cancel, and its letting go when another bar shows. */
-  pickBar: { cancelRef: RefObject<HTMLButtonElement | null>; onCancel: () => void; onOtherPick: () => void };
+  pickBar: TapPick<string>["bar"];
   nameOf: (teamId: string) => string;
   tap: (index: number) => void;
   drop: (event: DragEndEvent) => void;
