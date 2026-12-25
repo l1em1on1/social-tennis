@@ -109,10 +109,12 @@ b { font-weight: 600; }
 /* The whole row is the link's to tap. */
 .guides a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .guides li:hover { border-color: var(--accent); }
+/* The one an old link meant, its id just above the box so the edge shows. */
+.guides li > span { position: absolute; top: -12px; }
+.guides li:has(:target) { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .guides p { color: var(--fg-muted); }
 @media (min-width: 760px) { .guides { grid-template-columns: repeat(2, 1fr); } }
 .next { padding-bottom: 12px; }
-.moved { margin-top: 14px; max-width: 58ch; }
 .table-scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; min-width: 680px; background: var(--surface); border: 1px solid var(--border); font-size: 16px; }
 caption { text-align: left; font: 900 28px/1.1 var(--display); padding: 8px 0 14px; }
@@ -125,7 +127,7 @@ footer { border-top: 1px solid var(--border); margin-top: 36px; padding-block: 2
 /* ---------- presenting: one step at a time ---------- */
 .bar { display: none; }
 body.presenting { overflow: hidden; }
-body.presenting .top, body.presenting footer, body.presenting .toc, body.presenting .chapter > h2, body.presenting [data-slide]:not(.current), body.presenting .intro .actions, body.presenting .next, body.presenting .moved { display: none; }
+body.presenting .top, body.presenting footer, body.presenting .toc, body.presenting .chapter > h2, body.presenting [data-slide]:not(.current), body.presenting .intro .actions, body.presenting .next { display: none; }
 body.presenting .wrap { max-width: none; padding: 0; }
 body.presenting .steps, body.presenting .chapter { padding: 0; }
 body.presenting [data-slide].current { position: fixed; inset: 0 0 64px; overflow: auto; padding: 24px clamp(16px, 6vw, 96px); border: 0; margin: 0; border-radius: 0; background: var(--bg); align-content: safe center; }
