@@ -89,6 +89,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialInvitation> SocialInvitations => Set<SocialInvitation>();
 
+    public DbSet<SocialRating> SocialRatings => Set<SocialRating>();
+
     public DbSet<SocialReply> SocialReplies => Set<SocialReply>();
 
     public DbSet<SocialDraw> SocialDraws => Set<SocialDraw>();
@@ -107,8 +109,16 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<PastResultPlayer> PastResultPlayers => Set<PastResultPlayer>();
 
+    /// <summary>
+    /// A moment as a clock in this time zone shows it, for a query to take a Club's date from: Postgres's own
+    /// <c>timezone</c>. Npgsql translates <see cref="TimeZoneInfo"/>'s conversions for a column only, not for the time now.
+    /// </summary>
+    public static DateTime ClockIn(string timeZone, DateTime utc) => throw new NotSupportedException("For a query alone.");
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDbFunction(() => ClockIn("", default)).HasName("timezone").IsBuiltIn().HasStoreType("timestamp without time zone");
+
         // A Club's Past results: one saved, which the nightly run counts, and one preview, at most, each. The lock that
         // replaces them keeps it so (PastResultsLock); these indexes say it.
         modelBuilder.Entity<PastResultsUpload>(upload =>
@@ -143,6 +153,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             social.Property(s => s.Name).HasMaxLength(Social.NameMaxLength);
             social.HasIndex(s => s.ClubId);
+            // In the database, since the API before this column adds rows without it during a release.
+            social.Property(s => s.DrawsUseSocialRating).HasDefaultValue(false);
             social.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
             social.ToTable(table =>
             {
@@ -260,6 +272,17 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             invitation.HasOne(i => i.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
             // Players are never deleted: a deleted User's become Former players, in no Club, so no invitation counts.
             invitation.HasOne(i => i.Player).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SocialRating>(rating =>
+        {
+            rating.HasKey(r => new { r.SocialId, r.PlayerId });
+            rating.HasOne(r => r.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            // The membership's, as the Club's Rating is: gone with it, so someone who comes back has none until the next run.
+            rating.HasOne(r => r.Membership).WithMany()
+                .HasForeignKey(r => new { r.PlayerId, r.ClubId })
+                .OnDelete(DeleteBehavior.Cascade);
+            // The nightly run replaces a Club's.
+            rating.HasIndex(r => r.ClubId);
         });
 
         modelBuilder.Entity<Club>(club =>
@@ -592,10 +615,11 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
             // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
-            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId }).IsUnique().AreNullsDistinct(false);
-            // Hold nothing to a rule of their own. The upserts of the versions before Clubs, and before weeks, name these
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId }).IsUnique().AreNullsDistinct(false);
+            // Hold nothing to a rule of their own. The upserts of the versions before each of the rest came name these
             // columns, and those versions still run for a moment on this schema (docs/architecture.md, "Release flow"). A
             // later release drops them.
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId }).IsUnique();
             notification.HasOne(n => n.User).WithMany().OnDelete(DeleteBehavior.Cascade);

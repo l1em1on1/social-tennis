@@ -7,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -38,6 +39,7 @@ public static class ReplyToSocialSession
         ClaimsPrincipal user,
         TennisDbContext db,
         ManagerAccess access,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -89,6 +91,8 @@ public static class ReplyToSocialSession
             return SocialList.KeptOut(limit, schedule.Social);
         }
 
+        var gaps = await SocialGaps.BeforeAsync(db, schedule, now, cancellationToken);
+        var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);
         // A week with replies stays open, whatever happens to the weeks before it.
         schedule.KeepOpen(db, now);
         await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
@@ -96,7 +100,10 @@ public static class ReplyToSocialSession
         reply.HappyToPlaySingles = answer != SocialAnswer.Out && request.HappyToPlaySingles;
         await db.SaveChangesAsync(cancellationToken);
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
+        await places.TakeBackAsync(cancellationToken);
+        var made = await gaps.MadeAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        SocialGaps.Raise(notifier, made, schedule.Social.ClubId, userId);
         return TypedResults.NoContent();
     }
 }

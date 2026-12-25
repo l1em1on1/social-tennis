@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
-using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -17,10 +16,11 @@ public static class GetNotificationPreference
     {
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
-        var managed = ClubManagers.ManagedBy(db, userId);
+        // Anyone who runs a Club or its Socials: a League manager is told of nothing yet.
+        var runs = db.ClubRoles.Where(r => r.UserId == userId && (r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.SocialManager));
         var off = await db.Users
             .Where(u => u.Id == userId)
-            .Select(u => new { All = u.NotificationsOff, Groups = u.NotificationGroupsOff, Manages = isAdmin || managed.Any() })
+            .Select(u => new { All = u.NotificationsOff, Groups = u.NotificationGroupsOff, Manages = isAdmin || runs.Any() })
             .SingleOrDefaultAsync(cancellationToken);
         return off is null
             ? TypedResults.NotFound()

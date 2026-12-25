@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
@@ -10,6 +11,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// <summary>
 /// When a Social's weeks still to start were on before a change, to tell those on the list of any it moves
 /// (<see cref="SocialWeekMoved"/>). Taken before a change to a week's times or the Social's usual ones, which commits through it.
+/// It takes back a week's gap too where the change is to its singles, since that counts by them (<see cref="SocialGap"/>).
 /// </summary>
 internal sealed class WeekTimes
 {
@@ -17,6 +19,7 @@ internal sealed class WeekTimes
     private readonly SocialSchedule schedule;
     private readonly DateTimeOffset now;
     private readonly Dictionary<DateOnly, (TimeOnly Start, TimeOnly End)> before;
+    private readonly Dictionary<DateOnly, SocialSingles> singlesBefore;
 
     private WeekTimes(TennisDbContext db, SocialSchedule schedule, DateTimeOffset now)
     {
@@ -24,6 +27,7 @@ internal sealed class WeekTimes
         this.schedule = schedule;
         this.now = now;
         before = Read();
+        singlesBefore = ReadSingles();
     }
 
     /// <summary>As they stand, under the Social's lock.</summary>
@@ -36,6 +40,7 @@ internal sealed class WeekTimes
     public async Task CommitAsync(IDbContextTransaction transaction, Notifier notifier, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var socialId = schedule.Social.Id;
+        await TakeBackGapsAsync(socialId, cancellationToken);
         var moved = Read()
             .Where(week => before.TryGetValue(week.Key, out var was) && was != week.Value)
             .ToDictionary(week => week.Key, week => week.Value);
@@ -54,6 +59,28 @@ internal sealed class WeekTimes
                 NotificationAudience.HoldersOf([.. week], schedule.Social.ClubId, user.UserId()));
         }
     }
+
+    /// <summary>
+    /// Takes back that a list no longer fills a court, for each week whose singles changed: how many courts it filled was
+    /// counted by the old setting, and may never be reached by the new one. An empty place in a draw is one either way.
+    /// </summary>
+    private async Task TakeBackGapsAsync(Guid socialId, CancellationToken cancellationToken)
+    {
+        var changed = ReadSingles()
+            .Where(week => singlesBefore.TryGetValue(week.Key, out var was) && was != week.Value)
+            .Select(week => week.Key)
+            .ToList();
+        if (changed.Count > 0)
+        {
+            await db.UserNotifications
+                .Where(n => n.SocialId == socialId && n.CourtsToFill != null && n.WeekDate != null && changed.Contains(n.WeekDate.Value))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Each week still to start, one that's off included: its gap would show again once it's back on.</summary>
+    private Dictionary<DateOnly, SocialSingles> ReadSingles() =>
+        schedule.Weeks.ToStart(now).ToDictionary(w => w.Date, w => w.Settings.Singles);
 
     /// <summary>The weeks still to start that aren't off, by date: one that's off tells its times if it's brought back.</summary>
     private Dictionary<DateOnly, (TimeOnly Start, TimeOnly End)> Read() =>

@@ -16,6 +16,7 @@ namespace SocialTennis.Api.Features.Socials.Contracts;
 /// <param name="InvitationOnly">Only those its managers invite see it and reply, whatever its limits; off when left out.</param>
 /// <param name="KeepScores">Whether its games take scores; off when left out.</param>
 /// <param name="RatingWeight">How much its games count toward Rating; half when left out.</param>
+/// <param name="DrawsUseSocialRating">Whether its draws go by its own rating, for whoever has enough games there; off when left out.</param>
 public record CreateSocialRequest(
     string Name,
     Weekday Weekday,
@@ -31,7 +32,8 @@ public record CreateSocialRequest(
     PlayerGender? Gender = null,
     bool InvitationOnly = false,
     bool KeepScores = false,
-    SocialRatingWeight RatingWeight = Social.DefaultRatingWeight) : ISocialSettings
+    SocialRatingWeight RatingWeight = Social.DefaultRatingWeight,
+    bool DrawsUseSocialRating = false) : ISocialSettings
 {
     public sealed class Validator : AbstractValidator<CreateSocialRequest>
     {

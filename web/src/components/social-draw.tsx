@@ -47,7 +47,15 @@ function changed(shown: Shown, change: Change): Shown {
   const held = shown.places.find((place) => place.place === change.place);
   const holder: Entry | null =
     held && !held.empty && held.entryId && held.name
-      ? { id: held.entryId, playerId: held.playerId, name: held.name, guest: held.guest, happyToPlaySingles: false, details: null }
+      ? {
+          id: held.entryId,
+          playerId: held.playerId,
+          name: held.name,
+          guest: held.guest,
+          happyToPlaySingles: false,
+          socialRating: null,
+          details: null,
+        }
       : null;
   const take = (place: DrawPlace): DrawPlace =>
     place.place === change.place

@@ -64,6 +64,7 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
           invitationOnly: social.invitationOnly,
           keepScores: social.keepScores,
           ratingWeight: social.ratingWeight,
+          drawsUseSocialRating: social.drawsUseSocialRating,
         }}
       />
     </PageColumn>

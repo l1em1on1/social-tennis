@@ -40,7 +40,9 @@ import {
   fixtureSocialDraws,
   fixtureSocialLists,
   fixtureSocialWeeks,
+  fixtureFridayRatings,
   fixtureSocials,
+  FIXTURE_FRIDAY_SOCIAL_ID,
   type FixtureDraw,
 } from "./fixture";
 
@@ -899,6 +901,10 @@ export const handlers = [
         name: fixtureMembers[social.clubId].members.find((member) => member.email === runner)?.name ?? null,
         email: clubManager ? runner : null,
       })),
+      yourRatings: playersOf(emailOf(request) ?? "").flatMap((player) => {
+        const here = social.id === FIXTURE_FRIDAY_SOCIAL_ID ? fixtureFridayRatings[player.id] : undefined;
+        return here ? [{ playerId: player.id, name: player.name, ...here }] : [];
+      }),
       canManage: roles.runsSocial(social),
       runsClub: clubManager,
       // No two of the fixture's Socials have a court at the same time.

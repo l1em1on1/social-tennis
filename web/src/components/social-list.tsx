@@ -11,7 +11,8 @@ type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
  * A week's list as its members see it: who's playing, cut from the top by the week's courts, who's waiting
- * in order, and the Maybes, who are never placed; by name, guests with a badge. Its managers plan it on their own
+ * in order, and the Maybes, who are never placed; by name, guests with a badge, each Player with a game in this Social
+ * beside their rating in it. Its managers plan it on their own
  * page (`SocialListPlanner`).
  *
  * Once the draw's made, the draw says who plays: those with a place in it are the top of the list (the API's follow
@@ -52,15 +53,24 @@ export function SocialList({
   const waiting = ins.slice(places.playing);
 
   const row = (entry: SocialListEntry, place: number | null) => (
-    <li key={entry.id} className="py-1.5">
-      <p className="font-medium break-words">
+    <li key={entry.id} className="flex items-baseline justify-between gap-3 py-1.5">
+      <p className="min-w-0 font-medium break-words">
         {place !== null && <span className="text-fg-muted">{place}.</span>} {entry.name} {entry.guest && <Badge>Guest</Badge>}
       </p>
+      {entry.socialRating !== null && (
+        <span className="shrink-0 text-sm text-fg-muted tabular-nums">
+          <span className="sr-only">rating </span>
+          {entry.socialRating}
+        </span>
+      )}
     </li>
   );
 
   return (
     <div className="flex flex-col gap-4">
+      {[...ins, ...maybes].some((entry) => entry.socialRating !== null) && (
+        <p className="text-sm text-fg-muted">The number by a name is their rating in this social, from its scores alone.</p>
+      )}
       {off ? (
         <Section id={`in-${date}`} title="In" count={ins.length} note="it's off, so nobody plays">
           {ins.length === 0 ? (

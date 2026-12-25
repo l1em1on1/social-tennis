@@ -8,6 +8,7 @@ using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Players;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Accounts;
@@ -71,6 +72,7 @@ public static class AccountDeletion
     public static async Task<Outcome> DeleteAsync(
         TennisDbContext db,
         AuthOptions auth,
+        Notifier notifier,
         Guid userId,
         Guid? byUserId,
         DateTimeOffset now,
@@ -187,7 +189,7 @@ public static class AccountDeletion
             .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
             .ExecuteDeleteAsync(cancellationToken);
 
-        await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
+        var gaps = await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
 
         await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
         await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
@@ -195,6 +197,11 @@ public static class AccountDeletion
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        foreach (var (clubId, made) in gaps)
+        {
+            SocialGaps.Raise(notifier, made, clubId, byUserId);
+        }
+
         return Outcome.Deleted;
     }
 
@@ -203,7 +210,8 @@ public static class AccountDeletion
     /// too. The next one waiting moves up, or once there's a draw, their place stays empty for a manager to fill. Those
     /// to weeks started stay, as Former player's.
     /// </summary>
-    private static async Task LeaveSocialsAsync(
+    /// <returns>The gaps that leaves, by Club, to raise after the commit.</returns>
+    private static async Task<List<(Guid ClubId, IReadOnlyList<SocialGap> Made)>> LeaveSocialsAsync(
         TennisDbContext db,
         List<Guid> socials,
         List<Guid> players,
@@ -213,7 +221,7 @@ public static class AccountDeletion
         // Most accounts the retention job deletes never replied to a Social: nothing to read for them.
         if (socials.Count == 0)
         {
-            return;
+            return [];
         }
 
         // Untracked: the retention job deletes one account after another in one context, and a Social may change between.
@@ -227,9 +235,11 @@ public static class AccountDeletion
                 .ToListAsync(cancellationToken))
             .Where(d => toCome[d.SocialId].Contains(d.Date))
             .ToLookup(d => d.SocialId, d => d.Date);
+        List<(Guid, IReadOnlyList<SocialGap>)> gaps = [];
         foreach (var socialId in socials)
         {
             var weeks = toCome[socialId];
+            var before = await SocialGaps.BeforeAsync(db, schedules[socialId], now, cancellationToken);
             await db.SocialReplies
                 .Where(r => r.SocialId == socialId && weeks.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
                 .ExecuteDeleteAsync(cancellationToken);
@@ -238,6 +248,10 @@ public static class AccountDeletion
             {
                 await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
             }
+
+            gaps.Add((schedules[socialId].Social.ClubId, await before.MadeAsync(cancellationToken)));
         }
+
+        return gaps;
     }
 }

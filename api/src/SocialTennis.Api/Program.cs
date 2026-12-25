@@ -147,7 +147,12 @@ var app = builder.Build();
 
 if (jobName is not null)
 {
-    return await JobRunner.RunAsync(app.Services, jobName, CancellationToken.None);
+    var exitCode = await JobRunner.RunAsync(app.Services, jobName, CancellationToken.None);
+    // The host never starts, so nothing delivers what the job raised until the queue is stopped, which empties it: in a
+    // minute at most, well within the time the job has (infra/modules/compute/main.tf).
+    using var minute = new CancellationTokenSource(TimeSpan.FromMinutes(1));
+    await app.Services.GetRequiredService<InProcessNotificationQueue>().StopAsync(minute.Token);
+    return exitCode;
 }
 
 // Schema is applied by the app itself so `docker compose up` needs no separate

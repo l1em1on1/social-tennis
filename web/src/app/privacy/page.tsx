@@ -52,7 +52,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a rating worked
-            out from results: see Ratings, below.
+            out from results; and in each social that keeps scores, a rating from its games: see Ratings, below.
           </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
@@ -114,6 +114,13 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           Only managers see it: your club&apos;s, a league&apos;s for the players in it or asking to join, and a social&apos;s for the
           players on its lists. Members don&apos;t see it in the app, not even their own, but you can ask us for yours: see below.
         </p>
+        <p>
+          A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
+          games alone, and how many games it&apos;s from. Its managers can have it balance that social&apos;s draw instead. This one
+          isn&apos;t only for managers: everyone who can see the social&apos;s lists sees it by the player&apos;s name. It starts from the
+          player&apos;s level, so others can roughly tell that level from it, a child&apos;s player included. It goes when the player leaves
+          the club.
+        </p>
       </Section>
 
       <Section title="Children">
@@ -161,8 +168,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list, its draw and
-            its scores by name, guests included, to the club. A social only those invited can see is shown to them, to whoever runs it, and
-            to Admins.
+            its scores by name, guests included, to the club, and where it keeps scores, each player&apos;s rating in it, which gives a
+            rough idea of their level. A social only those invited can see is shown to them, to whoever runs it, and to Admins.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with

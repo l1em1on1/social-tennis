@@ -14,14 +14,15 @@ const player = (
   name: string,
   level: number | null,
   gender: "Male" | "Female" | null,
-  extra: { rating?: number; singles?: boolean; genderUnset?: boolean } = {},
+  extra: { rating?: number; here?: [rating: number, games: number]; singles?: boolean; genderUnset?: boolean } = {},
 ): SocialListEntry => ({
   id: id(n),
   playerId: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`,
   name,
   guest: false,
   happyToPlaySingles: extra.singles ?? false,
-  details: { level, gender, rating: extra.rating ?? 1, genderUnset: extra.genderUnset ?? false },
+  socialRating: extra.here?.[0] ?? null,
+  details: { level, gender, rating: extra.rating ?? 1, socialGames: extra.here?.[1] ?? 0, genderUnset: extra.genderUnset ?? false },
 });
 
 const guest = (n: number, name: string, rating: number): SocialListEntry => ({
@@ -30,7 +31,8 @@ const guest = (n: number, name: string, rating: number): SocialListEntry => ({
   name,
   guest: true,
   happyToPlaySingles: false,
-  details: { level: null, gender: null, rating, genderUnset: false },
+  socialRating: null,
+  details: { level: null, gender: null, rating, socialGames: 0, genderUnset: false },
 });
 
 const JO = player(1, "Jo Bennett", 4, "Male", { rating: 12 });
@@ -112,6 +114,30 @@ export const OpenWeek: Story = {
     await expect(toggle(canvas, "Chris Lee")).toHaveAccessibleName("Chris Lee, place 6 Level 2, Rating 1, happy to play singles, waiting");
     await expect(canvas.getAllByRole("button", { name: /^Take off / })).toHaveLength(7);
     await expect(canvas.queryByRole("button", { name: /^Move / })).toBeNull();
+  },
+};
+
+/** In a Social that keeps scores: each Player's rating there too, and how many games it's from, in words for a screen reader. */
+export const WithRatingsHere: Story = {
+  args: {
+    ins: [
+      player(1, "Jo Bennett", 4, "Male", { rating: 2210, here: [2185, 14], singles: true }),
+      player(2, "Nia Brooks", 3, "Female", { rating: 1800, here: [1812, 1] }),
+      player(3, "Alex Morgan", 3, "Female", { rating: 1800 }),
+      PAT,
+    ],
+    maybes: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(rows(canvas)).toEqual([
+      "1 Jo Bennett · L4 · M · R2210 · here 2185 (14 games) · singles",
+      "2 Nia Brooks · L3 · F · R1800 · here 1812 (1 game)",
+      "3 Alex Morgan · L3 · F · R1800",
+      "4 Pat Visitor · Guest · R3",
+    ]);
+    await expect(
+      canvas.getByText("Level 4, Male, Rating 2210, Rating in this social 2185 from 14 games, happy to play singles"),
+    ).toHaveClass("sr-only");
   },
 };
 

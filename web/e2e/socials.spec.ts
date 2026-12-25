@@ -117,6 +117,7 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
         gender: null,
         invitationOnly: false,
         keepScores: false,
+        drawsUseSocialRating: false,
       },
     })
   ).data!;
@@ -411,6 +412,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
         gender: null,
         invitationOnly: false,
         keepScores: false,
+        drawsUseSocialRating: false,
       },
     })
   ).data!;
@@ -717,6 +719,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
         gender: null,
         invitationOnly: false,
         keepScores: true,
+        drawsUseSocialRating: false,
       },
     })
   ).data!;
@@ -939,6 +942,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
       gender: null,
       invitationOnly: false,
       keepScores: false,
+      drawsUseSocialRating: false,
     },
   });
   const heads = `Heads-up: ${late} has Court 4 then too.`;

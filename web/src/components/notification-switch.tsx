@@ -26,16 +26,16 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Socials",
     label: "Socials",
     hint: {
-      on: "When you're invited to a social, or a week you're on the list for is off, back on or at a new time.",
-      off: "You won't hear about invitations or changes to a week.",
+      on: "When you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
+      off: "You won't hear about invitations, places or changes to a week.",
     },
   },
   {
     group: "Managing",
     label: "For managers",
     hint: {
-      on: "When someone asks to join a club you look after.",
-      off: "You won't hear when someone asks to join.",
+      on: "When someone asks to join a club you look after, or a social you run is short of players.",
+      off: "You won't hear when someone asks to join, or a social is short of players.",
     },
   },
 ];

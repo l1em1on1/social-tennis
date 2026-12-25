@@ -247,13 +247,8 @@ public sealed class ManagerAccess(TennisDbContext db)
             || given.Any(m => m.SocialId == s.Id));
     }
 
-    /// <summary>
-    /// The Socials given to them, or that they created, that count: while they hold the Social manager role in the
-    /// Social's Club. Taking the role takes what they run; giving it back gives it back.
-    /// </summary>
-    private IQueryable<SocialManager> GivenSocials(Guid userId) =>
-        db.SocialManagers.Where(m => m.UserId == userId
-            && db.ClubRoles.Any(r => r.UserId == userId && r.Kind == ClubRoleKind.SocialManager && r.ClubId == m.Social.ClubId));
+    /// <summary>The Socials given to them, or that they created, that count (<see cref="SocialRunners.Given"/>).</summary>
+    private IQueryable<SocialManager> GivenSocials(Guid userId) => SocialRunners.Given(db).Where(m => m.UserId == userId);
 
     /// <summary>
     /// The Leagues given to them, or that they created, that count: while they hold a role that runs Leagues in the

@@ -461,6 +461,20 @@ resource "azurerm_container_app_job" "scheduled" {
     value = var.database_connection_string
   }
 
+  # The retention job keeps an Admin by setting, and must know who they are.
+  secret {
+    name  = "admin-emails"
+    value = var.admin_emails != "" ? var.admin_emails : "none"
+  }
+
+  dynamic "secret" {
+    for_each = local.push_enabled ? [1] : []
+    content {
+      name  = "push-signing-key"
+      value = var.push_signing_key
+    }
+  }
+
   template {
     container {
       name   = "job"
@@ -473,6 +487,29 @@ resource "azurerm_container_app_job" "scheduled" {
       env {
         name        = "ConnectionStrings__Default"
         secret_name = "database-connection-string"
+      }
+      env {
+        name        = "Auth__AdminEmails"
+        secret_name = "admin-emails"
+      }
+
+      # What a job raises, it sends itself: to phones as the API does, and in
+      # the app. No kind goes by email, so it gets no mail provider, and the
+      # API's own check has to be told that's meant.
+      env {
+        name  = "Auth__VerifyUrlBase"
+        value = "${local.web_url}/auth/verify"
+      }
+      env {
+        name  = "Email__AllowLogProvider"
+        value = "true"
+      }
+      dynamic "env" {
+        for_each = local.push_enabled ? [1] : []
+        content {
+          name        = "Push__SigningKey"
+          secret_name = "push-signing-key"
+        }
       }
     }
   }

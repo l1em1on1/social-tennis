@@ -4,6 +4,7 @@ using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Jobs;
 
@@ -29,7 +30,7 @@ namespace SocialTennis.Api.Jobs;
 /// the guests' names (<see cref="JobItems"/>).
 /// </remarks>
 public sealed class PurgeInactiveAccountsJob(
-    TennisDbContext db, IOptions<AuthOptions> auth, TimeProvider clock, ILogger<PurgeInactiveAccountsJob> logger) : IJob
+    TennisDbContext db, IOptions<AuthOptions> auth, Notifier notifier, TimeProvider clock, ILogger<PurgeInactiveAccountsJob> logger) : IJob
 {
     /// <summary>How long an account may go without a sign-in (ADR-0024).</summary>
     public const int Months = 24;
@@ -56,7 +57,7 @@ public sealed class PurgeInactiveAccountsJob(
                 async () =>
                 {
                     var outcome = await AccountDeletion.DeleteAsync(
-                        db, auth.Value, userId, null, clock.GetUtcNow(), lastSignedInBefore: before, cancellationToken);
+                        db, auth.Value, notifier, userId, null, clock.GetUtcNow(), lastSignedInBefore: before, cancellationToken);
                     if (outcome == AccountDeletion.Outcome.Deleted)
                     {
                         deleted++;

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -70,13 +71,19 @@ public static class UpdateSocial
             });
         }
 
+        IReadOnlyList<SocialGap> made = [];
         if (invitationOnlyNow)
         {
+            var gaps = await SocialGaps.BeforeAsync(db, schedule, now, cancellationToken);
+            var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);
             await SocialInvitations.TakeOffUninvitedAsync(db, schedule, now, playerId: null, cancellationToken);
+            await places.TakeBackAsync(cancellationToken);
+            made = await gaps.MadeAsync(cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
         await times.CommitAsync(transaction, notifier, user, cancellationToken);
+        SocialGaps.Raise(notifier, made, schedule.Social.ClubId, user.UserId());
         return TypedResults.NoContent();
     }
 }

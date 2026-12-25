@@ -22,8 +22,9 @@ type Entry = components["schemas"]["SocialListEntry"];
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
- * What its managers see of a name, on one line: "L3 · F · R1800 · singles", or "Guest · R1000", as shown; and
- * the same in words, "Level 3, Female, Rating 1800, happy to play singles", as a screen reader hears it. Never an email.
+ * What its managers see of a name, on one line: "L3 · F · R1800 · here 1823 (14 games) · singles", or
+ * "Guest · R1000", as shown; and the same in words, "Level 3, Female, Rating 1800, Rating in this social 1823 from 14
+ * games, happy to play singles", as a screen reader hears it. Never an email.
  */
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const shown: string[] = [];
@@ -38,6 +39,10 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
     add(details.level === null ? "No level" : `L${details.level}`, details.level === null ? "No level" : `Level ${details.level}`);
   if (details?.gender) add(details.gender === "Female" ? "F" : "M", details.gender);
   if (details) add(`R${details.rating}`, `Rating ${details.rating}`);
+  if (details && entry.socialRating !== null) {
+    const games = `${details.socialGames} ${details.socialGames === 1 ? "game" : "games"}`;
+    add(`here ${entry.socialRating} (${games})`, `Rating in this social ${entry.socialRating} from ${games}`);
+  }
   if (entry.happyToPlaySingles) add("singles", "happy to play singles");
   return { shown, said };
 }

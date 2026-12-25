@@ -40,12 +40,16 @@ export const OfferedForSocials: Story = {
   },
 };
 
-/** With Games and Socials off, a manager still hears who asks to join. */
+/** With Games and Socials off, a manager still hears what waits on them. */
 export const OfferedForManaging: Story = {
   args: { groups: { games: false, socials: false, managing: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Know when someone wants to join" })).toBeVisible();
-    await expect(canvas.getByText(/^We can tell you on this device when someone asks to join a club you look after, even/)).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: "Know when you're needed" })).toBeVisible();
+    await expect(
+      canvas.getByText(
+        /^We can tell you on this device when someone asks to join a club you look after, or a social you run is short of players, even/,
+      ),
+    ).toBeVisible();
   },
 };
 

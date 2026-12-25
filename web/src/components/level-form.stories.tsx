@@ -37,7 +37,7 @@ export const Given: Story = {
     await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
     await expect(
       canvas.getByText(
-        /^We work it out each night from their games, starting at their level\. Draws use it once the club switches to it\.$/,
+        /^We work it out each night from their games, starting at their level\. Draws use it once the club switches to it, unless a social goes by its own\.$/,
       ),
     ).toBeVisible();
     await userEvent.selectOptions(level, "5");

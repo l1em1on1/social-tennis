@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -13,7 +14,7 @@ namespace SocialTennis.Api.Features.Socials;
 /// One Social: its settings and its next week, for its Club's members, Social managers and managers. It names
 /// the Social managers who run it, by their Player in the Club, and gives their emails only to a manager of the Club,
 /// who gives it and takes it from anyone, as its own managers do but themselves. Those who run it get the courts the
-/// Club's other Socials have at its times (<see cref="CourtClashes"/>).
+/// Club's other Socials have at its times (<see cref="CourtClashes"/>). A member gets their own Players' ratings in it.
 /// </summary>
 public static class GetSocial
 {
@@ -52,6 +53,13 @@ public static class GetSocial
                     .FirstOrDefault(),
                 runsClub ? m.User.Email : null))
             .ToListAsync(cancellationToken);
+        var userId = user.UserId();
+        var ratings = await db.SocialRatings
+            .Where(r => r.SocialId == socialId && r.Social.KeepScores && r.Membership.Player.UserId == userId)
+            .OrderBy(r => r.Membership.Player.CreatedAt)
+            .ThenBy(r => r.PlayerId)
+            .Select(r => new YourSocialRating(r.PlayerId, r.Membership.Player.Name, r.Rating, r.Games))
+            .ToListAsync(cancellationToken);
         var next = schedule.Weeks.Next(now);
         var clashes = runs ? await CourtClashes.OfSocialAsync(db, access, user, social, schedule.Courts, cancellationToken) : [];
 
@@ -75,10 +83,12 @@ public static class GetSocial
             social.InvitationOnly,
             social.KeepScores,
             social.RatingWeight,
+            social.DrawsUseSocialRating,
             social.FirstDate,
             social.EndedAt,
             next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),
             managers,
+            ratings,
             runs,
             runsClub));
     }
