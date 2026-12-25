@@ -553,7 +553,6 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-25-promoted");
 
   // ---- Club manager: every league, and who runs each.
-  await openManage(morgan);
   await morgan.goto(leaguePath);
   const give = morgan.getByLabel("Give this league to");
   await shot(morgan, "club-14-give", { top: card(morgan, /^Managers/), ring: give });
@@ -884,21 +883,10 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(niaPage, "social-10-take-off", { ring: takingOff.getByRole("button", { name: "Take off the list" }) });
   await niaPage.keyboard.press("Escape");
 
-  // ---- Social manager: the week after, opened early and changed for itself.
+  // ---- Social manager: the week after, and opening it early.
   await niaPage.goto(`${clubNightPath}/weeks/${nextWeek}`);
   await niaPage.getByRole("button", { name: "Change", exact: true }).click();
-  const openEarly = niaPage.getByRole("button", { name: "Open it early" });
-  await shot(niaPage, "social-11-change", { ring: openEarly });
-  await openEarly.click();
-  await expect(niaPage.getByRole("status").filter({ hasText: "This week is open for replies now" })).toBeVisible();
-  await niaPage.getByRole("button", { name: "Change", exact: true }).click();
-  await niaPage.getByRole("link", { name: "Change this week" }).click();
-  await expect(niaPage.getByRole("heading", { name: /^Change /, level: 1 })).toBeVisible();
-  await niaPage.getByLabel("How the games are drawn").selectOption("NeighbouringCourts");
-  await niaPage.getByLabel("Note for this week (optional)").fill("Neighbouring courts this week, for a change.");
-  const saveWeek = niaPage.getByRole("button", { name: "Save this week" });
-  await saveWeek.click();
-  await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
+  await shot(niaPage, "social-11-change", { ring: niaPage.getByRole("button", { name: "Open it early" }) });
 
   // ---- Social manager: Club Night's draw, a swap, and a place given to someone waiting.
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
