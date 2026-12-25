@@ -227,6 +227,22 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_pair_being_let_in_is_no_news_once_the_partner_has_gone()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory, doubles: true);
+        var ann = await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
+        var bob = await MemberAsync(factory, game.Manager, game.ClubId, "Bob");
+        const string LetIn = "Ann and Bob are in Summer Ladder";
+        await AskForLeagueAsync(ann, game.LeagueId, partner: bob);
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
+        await SeesAsync(ann.Client, LetIn);
+
+        (await game.Manager.DeleteAsync($"/leagues/{game.LeagueId}/participants/{bob.PlayerId}")).EnsureSuccessStatusCode();
+        Assert.Equal(0, await CountAsync(ann.Client, LetIn));
+    }
+
+    [Fact]
     public async Task An_old_yes_doesnt_come_back_with_a_later_no()
     {
         await using var factory = new Factory { Leagues = true };

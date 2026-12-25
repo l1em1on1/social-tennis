@@ -85,6 +85,8 @@ internal static class NotificationInbox
                     && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
                         && ((r.Status == LeagueJoinRequestStatus.Approved
                                 && playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)
+                                // It names the partner they asked with, so both are still in it.
+                                && (r.PartnerId == null || playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == r.PartnerId))
                                 && !ended.Any(l => l.Id == n.LeagueId))
                             || (r.Status == LeagueJoinRequestStatus.Rejected
                                 && !db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)))))
