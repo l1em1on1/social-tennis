@@ -6,7 +6,6 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>The emails a Club's managers have pre-approved that haven't let anyone in yet, for those managers.</summary>
 public static class GetClubInvites
 {
     public static async Task<Results<Ok<GetClubInvitesResponse>, NotFound>> HandleAsync(

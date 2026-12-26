@@ -10,10 +10,7 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Manager approves a Player's request to join. The Player's User is then in
-/// the Club, so their other requests still waiting there are approved with it:
-/// a User in a Club brings all their Players. Approving a member again changes
-/// nothing.
+/// The User's other requests waiting there are approved with it: a User in a Club brings all their Players.
 /// </summary>
 public static class ApproveClubMember
 {
@@ -29,7 +26,7 @@ public static class ApproveClubMember
             .Where(p => p.Id == playerId && p.User != null)
             .Select(p => new { UserId = p.UserId!.Value, p.User!.Email })
             .SingleOrDefaultAsync(cancellationToken);
-        // None, or a Former player, held by nobody: not a request to approve.
+        // A Former player, held by nobody, has no request to approve.
         if (holder is null)
         {
             return TypedResults.NotFound();

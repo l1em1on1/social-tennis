@@ -5,7 +5,6 @@ namespace SocialTennis.Api.Access;
 
 public static class AccessServiceCollectionExtensions
 {
-    /// <summary>The manager policies' names, and what each asks.</summary>
     public static readonly IReadOnlyDictionary<string, ManagerStanding> ManagerPolicies = new Dictionary<string, ManagerStanding>
     {
         [Policies.AnyManager] = ManagerStanding.Any,
@@ -18,7 +17,7 @@ public static class AccessServiceCollectionExtensions
         [Policies.SocialManager] = ManagerStanding.SocialManager,
     };
 
-    /// <summary>Whether this policy can answer 404, hiding what its route names.</summary>
+    /// <summary>Whether this policy can answer 404.</summary>
     public static bool Hides(string? policy) =>
         policy is not null && ManagerPolicies.TryGetValue(policy, out var standing) && standing != ManagerStanding.Any;
 
@@ -30,7 +29,6 @@ public static class AccessServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddAccess(this IServiceCollection services)
     {
-        // Scoped: the rule reads the database.
         services.AddScoped<ManagerAccess>();
         services.AddScoped<IAuthorizationHandler, ManagerAuthorizationHandler>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, HidingAuthorizationResultHandler>();

@@ -5,7 +5,6 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>An Admin changes a Club's name. Its members, requests and invites are untouched.</summary>
 public static class RenameClub
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

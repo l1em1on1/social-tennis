@@ -3,11 +3,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Jobs;
 
-/// <summary>
-/// Deletes sign-in links and sessions that can never be used again: links used
-/// or expired, sessions expired or revoked. Nothing else reads them;
-/// a live link or session is never touched.
-/// </summary>
+/// <summary>A link that's used or expired, or a session that's expired or revoked, can never let anyone in again.</summary>
 public sealed class PurgeTokensJob(TennisDbContext db, TimeProvider clock, ILogger<PurgeTokensJob> logger) : IJob
 {
     public string Name => "purge-tokens";

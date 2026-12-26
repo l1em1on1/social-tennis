@@ -4,14 +4,9 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Membership;
 
-/// <summary>
-/// Players' Ratings in one Club, as its draws and proposed ladders read them. Each Club rates its own members,
-/// so a Player's Rating is their membership's there, and the Club's switch says whether it counts
-/// (<see cref="InUse"/>).
-/// </summary>
+/// <summary>Each Club rates its own members, and its switch says which Rating counts (<see cref="InUse"/>).</summary>
 internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
 {
-    /// <summary>These Players' Ratings in the Club, in one command.</summary>
     public static async Task<ClubRatings> ReadAsync(
         TennisDbContext db, Guid clubId, IEnumerable<Guid> playerIds, CancellationToken cancellationToken)
     {
@@ -36,14 +31,9 @@ internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
     /// </summary>
     public int Of(Guid playerId) => byPlayer.GetValueOrDefault(playerId, RatingFormula.Main.StartOf(null));
 
-    /// <summary>A Team's or a pair's Rating: its Players' average.</summary>
     public double AverageOf(IEnumerable<Guid> playerIds) => playerIds.Select(id => (double)Of(id)).DefaultIfEmpty().Average();
 
-    /// <summary>
-    /// The Rating a Club counts for someone, by its switch (<see cref="Club.UsesWorkedOutRating"/>). Off, their Level's
-    /// start (<see cref="RatingFormula.StartOf"/>). On, the one worked out from results, or until the first run after they
-    /// joined, their Level's start, as the replay starts them. A guest's Level is the one given on the week.
-    /// </summary>
+    /// <summary>On, but not worked out yet, it's their Level's start, as the replay starts them.</summary>
     public static int InUse(bool usesWorkedOut, int? workedOut, int? level) =>
         usesWorkedOut && workedOut is { } worked ? worked : RatingFormula.Main.StartOf(level);
 }

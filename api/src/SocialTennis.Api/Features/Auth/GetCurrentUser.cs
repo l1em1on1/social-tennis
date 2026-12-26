@@ -11,7 +11,7 @@ public static class GetCurrentUser
     public static async Task<Ok<GetCurrentUserResponse>> HandleAsync(
         ClaimsPrincipal user, ManagerAccess access, CancellationToken cancellationToken)
     {
-        // The route needs a signed-in User, whose session always carries both claims.
+        // The session always carries both claims.
         var email = user.FindFirstValue(ClaimTypes.Email)!;
         var roles = await access.RolesAsync(user, cancellationToken);
         return TypedResults.Ok(new GetCurrentUserResponse(

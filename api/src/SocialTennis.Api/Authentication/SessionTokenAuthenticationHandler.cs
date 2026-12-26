@@ -25,7 +25,6 @@ public class SessionTokenAuthenticationHandler(
 {
     public const string SchemeName = "SessionToken";
 
-    /// <summary>The claim that carries the session's own id (<see cref="ClaimsPrincipalExtensions.SessionId"/>).</summary>
     public const string SessionIdClaim = "session_id";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()

@@ -4,11 +4,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Manager takes back an invite nobody has used yet (a used one is gone
-/// already). That email's Players then have to ask like anyone else.
-/// Withdrawing one already gone is fine; a Club that isn't there is a 404.
-/// </summary>
+/// <summary>That email's Players then have to ask like anyone else.</summary>
 public static class WithdrawClubInvite
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

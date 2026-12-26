@@ -7,12 +7,6 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club as its managers run it: how many are in it and how many emails it
-/// has pre-approved, who is asking to join (oldest first), who holds which
-/// role there, where Players no longer in it hold a place on a League's ladder, and which Rating it uses.
-/// Who is in it is <see cref="GetClubMembers"/>, a page at a time.
-/// </summary>
 public static class GetClub
 {
     public static async Task<Results<Ok<GetClubResponse>, NotFound>> HandleAsync(
@@ -45,7 +39,7 @@ public static class GetClub
             .Select(m => new PendingClubMember(m.PlayerId, m.Player.Name, m.Player.User!.Email))
             .ToListAsync(cancellationToken);
 
-        // Its managers first, then its League managers, then its Social managers: one entry for each role someone holds.
+        // One entry for each role someone holds.
         var roles = await db.ClubRoles
             .Where(r => r.ClubId == clubId)
             .OrderBy(r => r.Kind)
@@ -59,9 +53,7 @@ public static class GetClub
     }
 
     /// <summary>
-    /// Its Leagues under way where a Team that hasn't withdrawn has a place on the ladder and a Player no longer in the
-    /// Club: removed, gone by themselves, or a Former player. The Team plays on, and nothing withdraws it by itself:
-    /// a manager withdraws it or swaps in a new partner. Latest start first, then by name.
+    /// Removed, gone by themselves, or a Former player: the Team plays on, and nothing withdraws it by itself.
     /// </summary>
     private static async Task<List<LeagueWithPlayersGone>> LeaguesWithPlayersGoneAsync(
         TennisDbContext db, Guid clubId, CancellationToken cancellationToken)

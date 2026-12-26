@@ -3,8 +3,6 @@ using SocialTennis.Api.Contracts;
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
 /// <summary>
-/// The envelope for <see cref="GetClubs"/>. List endpoints never return a bare
-/// array (ADR-0010): the envelope is where list-level facts live, so adding one
-/// is additive rather than a breaking wire change.
+/// List endpoints never return a bare array (ADR-0010): list-level facts can then be added without breaking the wire.
 /// </summary>
 public record GetClubsResponse(IReadOnlyList<ClubSummary> Clubs, PageInfo Page);

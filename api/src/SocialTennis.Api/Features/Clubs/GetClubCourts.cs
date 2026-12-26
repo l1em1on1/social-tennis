@@ -9,14 +9,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's courts, by number, closed ones too: for its Managers to list and change, and for its Socials' managers to
-/// pick from. Its members see them as well, as they see its Socials, but not their closures.
-/// </summary>
-/// <remarks>
-/// Those who pick courts, its managers and Social managers, get each court's closures that aren't over by today where
-/// the Club is: a past closure changes nothing, so it isn't listed.
-/// </remarks>
+/// <summary>Closed ones too. Members see no closures; those who pick courts get the ones that aren't over.</summary>
 public static class GetClubCourts
 {
     public static async Task<Results<Ok<GetClubCourtsResponse>, NotFound>> HandleAsync(

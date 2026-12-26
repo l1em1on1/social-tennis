@@ -4,10 +4,6 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's Manager removes a closure of one of its courts: set by mistake, or called off. One already gone changes
-/// nothing; a court that isn't the Club's is a 404.
-/// </summary>
 public static class RemoveCourtClosure
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

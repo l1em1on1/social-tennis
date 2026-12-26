@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi;
 using SocialTennis.Api.Contracts;

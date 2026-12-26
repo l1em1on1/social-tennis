@@ -1,6 +1,5 @@
 namespace SocialTennis.Api.Validation;
 
-/// <summary>Rules every free-text field shares.</summary>
 public static class TextRules
 {
     /// <summary>

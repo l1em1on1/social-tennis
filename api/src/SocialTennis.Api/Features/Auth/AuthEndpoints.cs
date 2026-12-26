@@ -7,17 +7,9 @@ namespace SocialTennis.Api.Features.Auth;
 public static class AuthEndpoints
 {
     /// <summary>
-    /// The feature's routing table: every route, verb, filter, and policy for
-    /// /auth in one readable block. Endpoint classes hold only their handler, so
-    /// what the HTTP surface looks like is answered here rather than by opening
-    /// four files.
+    /// Registered by hand, not by scanning the assembly: a method group is checked by the compiler, where a renamed
+    /// handler would fail silently at runtime.
     /// </summary>
-    /// <remarks>
-    /// Registration is explicit rather than assembly-scanned: handlers are plain
-    /// statics with no marker interface, so a scan could only match on method
-    /// name and signature and a rename would fail silently at runtime. Passing
-    /// HandleAsync as a method group is compiler-checked.
-    /// </remarks>
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         // The API denies by default (ADR-0017), so only the exceptions are

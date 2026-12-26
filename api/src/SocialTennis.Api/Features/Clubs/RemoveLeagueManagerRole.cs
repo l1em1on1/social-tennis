@@ -6,12 +6,7 @@ using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's manager takes the League manager role, and with it every
-/// League they run in the Club: those are kept, and theirs again if the
-/// role is given back. One who isn't a League manager changes nothing, and
-/// neither does one of the Club's managers.
-/// </summary>
+/// <summary>The Leagues they ran are kept, and theirs again if the role is given back.</summary>
 public static class RemoveLeagueManagerRole
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

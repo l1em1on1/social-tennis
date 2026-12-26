@@ -7,12 +7,7 @@ using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's manager makes someone with a Player in the Club a League manager:
-/// they create Leagues there, and run those and any they are given, while they
-/// hold it.
-/// One of its managers is left as they are, and a Social manager stays one too.
-/// </summary>
+/// <summary>One of the Club's managers is left as they are, since theirs covers it.</summary>
 public static class GrantLeagueManagerRole
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

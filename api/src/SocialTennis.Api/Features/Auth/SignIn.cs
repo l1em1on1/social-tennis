@@ -7,12 +7,11 @@ using SocialTennis.Api.Features.Auth.Contracts;
 namespace SocialTennis.Api.Features.Auth;
 
 /// <summary>
-/// What redeeming an emailed link or its code comes to. Single use is enforced here: what was emailed dies, and an
-/// opaque session credential replaces it. It is also where a User is created, by an address's first sign-in.
+/// The single use of what was emailed is enforced here, and an address's first sign-in creates its User.
 /// </summary>
 internal static class SignIn
 {
-    /// <returns>The new session, or null when the link or its code has been used in the meantime.</returns>
+    /// <summary>Null when the link or its code has been used in the meantime.</summary>
     public static async Task<RedeemMagicLinkResponse?> CompleteAsync(
         TennisDbContext db, Guid tokenId, string email, AuthOptions options, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -29,8 +28,7 @@ internal static class SignIn
             return null;
         }
 
-        // The address's other unused links go with it: signing in with one
-        // link leaves no other way in lying in the inbox.
+        // Signing in with one link leaves no other way in lying in the inbox.
         await db.MagicLinkTokens
             .Where(t => t.Email == email && t.UsedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(t => t.UsedAt, now), cancellationToken);

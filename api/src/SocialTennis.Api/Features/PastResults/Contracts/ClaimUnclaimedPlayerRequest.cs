@@ -3,7 +3,7 @@ using SocialTennis.Api.Authentication;
 
 namespace SocialTennis.Api.Features.PastResults.Contracts;
 
-/// <param name="Email">Who the Player is: the address they will sign in with.</param>
+/// <summary>Email is the address they will sign in with.</summary>
 public record ClaimUnclaimedPlayerRequest(string Email)
 {
     public sealed class Validator : AbstractValidator<ClaimUnclaimedPlayerRequest>

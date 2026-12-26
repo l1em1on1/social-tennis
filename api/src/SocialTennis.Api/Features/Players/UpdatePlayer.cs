@@ -8,10 +8,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// The holding User changes a Player's Name and Gender. Another User's
-/// Player is "not found", the same answer as one that doesn't exist, so ids
-/// can't be probed. Level is not theirs to change: each Club's managers give
-/// their own (<see cref="Clubs.SetClubMemberLevel"/>).
+/// Another User's Player is "not found", the same answer as one that doesn't exist, so ids can't be probed.
 /// </summary>
 public static class UpdatePlayer
 {
