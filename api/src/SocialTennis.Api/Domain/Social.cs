@@ -8,7 +8,7 @@ public class Social
 {
     public const int NameMaxLength = 200;
 
-    /// <summary>Of a week's too.</summary>
+    /// <summary>The limit for a week's own courts too.</summary>
     public const int MaxCourts = 30;
 
     public const int MinRoundMinutes = 5;

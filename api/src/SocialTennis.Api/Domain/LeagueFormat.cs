@@ -25,8 +25,8 @@ public abstract class LeagueFormat
     public bool HasPartners => PlayersPerTeam == 2;
 
     /// <summary>
-    /// Nobody joins, leaves or moves between them during a Stage, or at its close without a replacement. Null where
-    /// Divisions vary.
+    /// Every Division is always this size, so nobody joins, leaves or moves between them during a Stage, or at its close
+    /// without a replacement. Null where Divisions vary.
     /// </summary>
     public abstract int? FixedDivisionSize { get; }
 

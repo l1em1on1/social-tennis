@@ -8,9 +8,9 @@ namespace SocialTennis.Api.Domain;
 public sealed record SocialPlaces(int Playing, int DoublesCourts, int SinglesCourts)
 {
     /// <summary>
-    /// Doubles courts come first, four a court. With singles allowed, when exactly two are left over with a court free,
-    /// and at least two of the Ins ticked "Happy to play singles", anywhere on the list, that court is for singles:
-    /// those who ticked take turns on it. Anyone else left over waits.
+    /// On a week of singles only, two a court. Otherwise doubles courts come first, four a court. With singles allowed,
+    /// when exactly two are left over with a court free, and at least two of the Ins ticked "Happy to play singles",
+    /// anywhere on the list, that court is for singles: those who ticked take turns on it. Anyone else left over waits.
     /// </summary>
     public static SocialPlaces Of(SocialSingles singles, int courts, IReadOnlyList<bool> happyToPlaySingles)
     {
