@@ -8,7 +8,7 @@ import type { CloseStageState } from "@/lib/actions/leagues";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
 
-export interface CloseTeam {
+interface CloseTeam {
   teamId: string;
   name: string;
   rank: number;
