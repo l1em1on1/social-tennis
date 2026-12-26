@@ -12,9 +12,9 @@ import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
  * the club's courts, a Social manager and a level; and three socials: Club
  * Night, with its list and draw; River Night, played today, up and down the
  * river with scores; and Morning Squad, invitation only. Everyone in it is made
- * up. Needs an empty database, ten days left in the month (the days picked are
- * in this month's Stage), and to start by 21:00 in London: River Night starts a
- * few minutes after the story reaches it, and runs an hour.
+ * up. Needs an empty database, and to start by 21:00 in London: River Night
+ * starts a few minutes after the story reaches it, and runs an hour. Start at
+ * about 19:00, so it's shown in the evening.
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
@@ -77,13 +77,15 @@ const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const today = new Date();
-/** The league runs from this month's first day to the end of the month after next, so Stage 1 is this month. */
-const starts = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
-const ends = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 3, 0)));
-/** Stage 1's last day: the end of this month. */
-const stageOneEnds = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)));
 /** A day still to come, `n` days from today, for saying when someone could play. */
 const ahead = (n: number): string => iso(new Date(today.getTime() + n * 86_400_000));
+/**
+ * The league started two weeks ago and runs for three months, so whatever today is, Stage 1, its first month, has days
+ * behind it for games played and days ahead to pick.
+ */
+const startDay = new Date(today.getTime() - 14 * 86_400_000);
+const starts = iso(startDay);
+const ends = iso(new Date(Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMonth() + 3, startDay.getUTCDate() - 1)));
 /** A day as the availability calendar labels its box: "Thursday 3 December". */
 const longDay = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -177,8 +179,6 @@ const card = (page: Page, title: string | RegExp): Locator =>
 test("the guides' screenshots", async ({ browser }) => {
   // Over the config's timeout: River Night's scores wait for it to start, which can be ten minutes off.
   test.setTimeout(1_800_000);
-  // Before any picture is written over: Maya's last day, ahead(9), is the furthest anyone picks.
-  if (ahead(9) > stageOneEnds) throw new Error(`Take the pictures with ten days left in the month: Stage 1 ends ${stageOneEnds}`);
   // River Night is played this evening, and ends before midnight.
   if (londonNow().minutes > 21 * 60) throw new Error("Take the pictures before 21:00 in London: River Night is played the same evening");
   mkdirSync(OUT, { recursive: true });
@@ -347,7 +347,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await start.click();
   await expect(jo.getByText("has started.")).toBeVisible();
 
-  // ---- Member: this month's games.
+  // ---- Member: this Stage's games.
   await alex.goto("/");
   await expect(alex.getByRole("heading", { name: LEAGUE, level: 2 })).toBeVisible();
   await shot(alex, "member-10-home-games");
@@ -419,7 +419,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveCount(2);
   await when.getByLabel("Court (optional)").fill("Court 3");
   const agree = when.getByRole("button", { name: "Save", exact: true });
-  await shot(alex, "member-15-when-to-play", { top: when, ring: agree });
+  // From under the heading, so Save fits.
+  await shot(alex, "member-15-when-to-play", { top: when.getByText("Days that suit everyone"), ring: agree });
   await agree.click();
   await expect(alex.getByRole("status").filter({ hasText: "Everyone in the game can see when it's on" })).toBeVisible();
 
