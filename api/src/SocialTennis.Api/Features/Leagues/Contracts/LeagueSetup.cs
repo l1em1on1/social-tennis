@@ -11,4 +11,5 @@ public record LeagueSetup(
     StageRoll? StageRoll,
     ScoreFormat ScoreFormat,
     int? DivisionSize,
-    StandingsMode? StandingsMode);
+    StandingsMode? StandingsMode,
+    bool ConfirmScores = false);

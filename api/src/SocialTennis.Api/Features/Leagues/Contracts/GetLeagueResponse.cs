@@ -22,6 +22,7 @@ public record GetLeagueResponse(
     int? DivisionSize,
     StandingsMode? StandingsMode,
     bool SubstitutesAllowed,
+    bool ConfirmScores,
     IReadOnlyList<LeagueParticipantSummary> Participants,
     IReadOnlyList<LeagueJoinRequestSummary> JoinRequests,
     IReadOnlyList<LeagueTeamSummary> Teams,

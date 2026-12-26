@@ -50,6 +50,13 @@ export const Corrected: Story = {
   },
 };
 
+export const Accepted: Story = {
+  args: { history: [{ ...corrected, kind: "Accepted" }, entered] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("listitem")[0]).toHaveTextContent("Ben Carter accepted the other side's score");
+  },
+};
+
 export const Overridden: Story = {
   args: { history: [overridden, corrected, entered] },
   play: async ({ canvas }) => {

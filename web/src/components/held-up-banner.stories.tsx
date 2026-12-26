@@ -39,6 +39,13 @@ export const WaitingOnANewPartner: Story = {
   },
 };
 
+export const WaitingOnAQueriedScore: Story = {
+  args: { unscored: [], ties: [], queried: [{ gameId: "g3", label: "Josh Lee v Ravi Rao" }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Score not agreed: Josh Lee v Ravi Rao");
+  },
+};
+
 export const ReadyToClose: Story = {
   args: { unscored: [], ties: [] },
   play: async ({ canvas }) => {

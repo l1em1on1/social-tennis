@@ -22,6 +22,7 @@ public record PlayerLeague(
     ScoreFormat ScoreFormat,
     int? DivisionSize,
     StandingsMode? StandingsMode,
+    bool ConfirmScores,
     int ParticipantCount,
     bool Joined,
     PlayerLeagueJoinRequest? JoinRequest,

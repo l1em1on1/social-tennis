@@ -80,6 +80,11 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
 
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
   const nameOf = (teamId: string): string => teamName(competitors, teamId);
+  const labelled = (gameIds: string[]): { gameId: string; label: string }[] =>
+    ladder.divisions
+      .flatMap((division) => division.games)
+      .filter((game) => gameIds.includes(game.id))
+      .map((game) => ({ gameId: game.id, label: gameLabel(game, nameOf) }));
 
   return (
     <>
@@ -107,11 +112,8 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
         <HeldUpBanner
           stageNumber={stage.number}
           endDate={stage.endDate}
-          unscored={ladder.divisions.flatMap((division) =>
-            division.games
-              .filter((game) => ladder.awaiting.unscoredGameIds.includes(game.id))
-              .map((game) => ({ gameId: game.id, label: gameLabel(game, nameOf) })),
-          )}
+          unscored={labelled(ladder.awaiting.unscoredGameIds)}
+          queried={labelled(ladder.awaiting.queriedGameIds)}
           ties={ladder.awaiting.ties.map((tie) => ({
             division: tie.division,
             teamIds: tie.teamIds,

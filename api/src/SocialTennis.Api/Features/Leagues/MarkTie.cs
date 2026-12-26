@@ -47,7 +47,7 @@ public static class MarkTie
             return StageClose.AlreadyClosed();
         }
 
-        var (divisions, _, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
+        var (divisions, _, _) = await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken);
         var division = divisions.SingleOrDefault(d => d.Number == request.Division);
         if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == playerId)))
         {

@@ -48,6 +48,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
   const [stageUnit, setStageUnit] = useState<"Months" | "Weeks">("Months");
   const [divisionSize, setDivisionSize] = useState(String(DIVISION_SIZE.default));
   const [substitutesAllowed, setSubstitutesAllowed] = useState(true);
+  const [confirmScores, setConfirmScores] = useState(false);
 
   const error = (field: string): string => state.errors[field]?.join(" ");
   const fieldErrors = Object.entries(state.errors).filter(([, messages]) => messages.length > 0);
@@ -283,6 +284,14 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
         hint="If a player can't make a game, someone from the club can play it for them. You can change this any time."
       />
       {error("substitutesAllowed") && <p className="text-sm font-medium text-danger">{error("substitutesAllowed")}</p>}
+
+      <Checkbox
+        name="confirmScores"
+        checked={confirmScores}
+        onChange={(event) => setConfirmScores(event.target.checked)}
+        label="The other side confirms each score"
+        hint="A score counts straight away. The other side has 3 days to confirm it or say what they have. You can change this any time."
+      />
 
       <SubmitButton fullWidth pendingLabel="Creating…">
         Create League

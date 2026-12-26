@@ -410,7 +410,7 @@ const named = (base: string): string => `${base} ${randomBytes(3).toString("hex"
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
 /** In UTC: never after the Club's today, as London is UTC or an hour ahead. */
-const today = (): string => iso(new Date());
+export const today = (): string => iso(new Date());
 
 /**
  * Worked out from today: a fixed date would let a Stage's deadline pass one

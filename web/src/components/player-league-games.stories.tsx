@@ -41,6 +41,7 @@ const winterSingles = {
   unscoredGames: 4,
   openTies: 0,
   partnersLeaving: 0,
+  queriedScores: 0,
   games: [
     game("g1", ["Dev Shah"], { date: "2026-11-21", startTime: "19:00:00", court: "Court 2" }),
     // Won from Side 2: shown with the Player's games first.
@@ -234,6 +235,43 @@ export const HeldUpOnANewPartner: Story = {
     await expect(canvas.getByRole("region")).toHaveTextContent(
       "1 game has no score, 1 tie decides who moves, and 1 team needs a new partner. Your manager settles them",
     );
+  },
+};
+
+const scored = (confirmation: "Waiting" | "Queried", askedSide: number): Partial<Schemas["PlayerGame"]> => ({
+  score: { winner: 2, retired: false, sets: [set(4, 6)], confirmation, askedSide },
+});
+
+export const ToConfirm: Story = {
+  render: () => (
+    <PlayerGames
+      playerId={YOU}
+      leagues={[
+        {
+          ...winterSingles,
+          games: [
+            game("asked", ["Vic Kaye"], scored("Waiting", 1)),
+            game("queried", ["Wes Lane"], scored("Queried", 2)),
+            game("theirs", ["Xan Moss"], scored("Waiting", 2)),
+          ],
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const toConfirm = within(canvas.getByRole("list", { name: "Scores to confirm" })).getAllByRole("listitem");
+    await expect(toConfirm.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Confirm score"),
+      expect.stringContaining("Score queried"),
+    ]);
+    await expect(within(canvas.getByRole("list", { name: "Your results" })).getAllByRole("listitem")).toHaveLength(1);
+  },
+};
+
+export const HeldUpOnAQueriedScore: Story = {
+  render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 0, openTies: 0, queriedScores: 1 }} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent("1 score isn't agreed. Your manager settles them");
   },
 };
 

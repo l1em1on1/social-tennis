@@ -459,6 +459,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("ConfirmScores")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -993,6 +998,69 @@ namespace SocialTennis.Api.Migrations
                     b.HasIndex("LeagueId", "GameId");
 
                     b.ToTable("ScoreChanges");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.ScoreConfirmation", b =>
+                {
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AnswerBy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("AnsweredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("AnsweredById")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AskedSide")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Proposed", "SocialTennis.Api.Domain.ScoreConfirmation.Proposed#ScoreValue", b1 =>
+                        {
+                            b1.Property<DateOnly>("PlayedOn");
+
+                            b1.Property<bool>("Retired");
+
+                            b1.Property<int>("Winner");
+
+                            b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "Sets", "SocialTennis.Api.Domain.ScoreConfirmation.Proposed#ScoreValue.Sets#ScoreSet", b2 =>
+                                {
+                                    b2.IsRequired();
+
+                                    b2.Property<int>("First");
+
+                                    b2.Property<int?>("FirstTiebreak");
+
+                                    b2.Property<int>("Second");
+
+                                    b2.Property<int?>("SecondTiebreak");
+                                });
+
+                            b1
+                                .ToJson("Proposed")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("GameId");
+
+                    b.HasIndex("AnsweredById");
+
+                    b.ToTable("ScoreConfirmations", t =>
+                        {
+                            t.HasCheckConstraint("CK_ScoreConfirmations_AskedSide", "\"AskedSide\" IN (1, 2)");
+                        });
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.SessionToken", b =>
@@ -2181,6 +2249,24 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Game");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.ScoreConfirmation", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Player", "AnsweredBy")
+                        .WithMany()
+                        .HasForeignKey("AnsweredById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SocialTennis.Api.Domain.Score", "Score")
+                        .WithOne("Confirmation")
+                        .HasForeignKey("SocialTennis.Api.Domain.ScoreConfirmation", "GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AnsweredBy");
+
+                    b.Navigation("Score");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.SessionToken", b =>
                 {
                     b.HasOne("SocialTennis.Api.Domain.User", "User")
@@ -2524,6 +2610,11 @@ namespace SocialTennis.Api.Migrations
             modelBuilder.Entity("SocialTennis.Api.Domain.Player", b =>
                 {
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("SocialTennis.Api.Domain.Score", b =>
+                {
+                    b.Navigation("Confirmation");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.Stage", b =>

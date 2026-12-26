@@ -16,7 +16,7 @@ public static class GamesEndpoints
     {
         var game = app.MapGroup("/games/{gameId:guid}");
 
-        // Each of the seven writes below names its refusals in the contract (ADR-0017), in GameRules' order, then the
+        // Each of the writes below names its refusals in the contract (ADR-0017), in GameRules' order, then the
         // version check's.
         game.MapGet("", GetGame.HandleAsync)
             .WithName(nameof(GetGame));
@@ -40,8 +40,40 @@ public static class GamesEndpoints
                 RefusalCode.NotPlayed,
                 RefusalCode.NotScored,
                 RefusalCode.StageClosed,
+                RefusalCode.ScoreToAnswer,
                 RefusalCode.ScoreChanged)
             .WithName(nameof(CorrectScore));
+
+        asPlayer.MapPut("/score/confirmed", ConfirmScore.HandleAsync)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesRefusal(
+                RefusalCode.NotPlayed,
+                RefusalCode.NotScored,
+                RefusalCode.StageClosed,
+                RefusalCode.NothingToAnswer,
+                RefusalCode.ScoreChanged)
+            .WithName(nameof(ConfirmScore));
+
+        asPlayer.MapPut("/score/query", QueryScore.HandleAsync)
+            .ValidatesBody<QueryScoreRequest, QueryScoreRequest.Validator>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesRefusal(
+                RefusalCode.NotPlayed,
+                RefusalCode.NotScored,
+                RefusalCode.StageClosed,
+                RefusalCode.NothingToAnswer,
+                RefusalCode.ScoreChanged)
+            .WithName(nameof(QueryScore));
+
+        asPlayer.MapPut("/score/query/accepted", AcceptScore.HandleAsync)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesRefusal(
+                RefusalCode.NotPlayed,
+                RefusalCode.NotScored,
+                RefusalCode.StageClosed,
+                RefusalCode.NothingToAnswer,
+                RefusalCode.ScoreChanged)
+            .WithName(nameof(AcceptScore));
 
         game.MapPut("/score/override", OverrideScore.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)

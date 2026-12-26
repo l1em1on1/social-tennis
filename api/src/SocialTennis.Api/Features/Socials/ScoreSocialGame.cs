@@ -11,8 +11,8 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Final at once, and anyone who may enter it may correct it: no Reactions, which are for League Games (CONTEXT.md,
-/// Reaction). A guest has no account, so the others in their game, or a manager, enter it.
+/// Final at once, and anyone who may enter it may correct it: no confirming, which is for League Games (CONTEXT.md,
+/// Confirming a Score). A guest has no account, so the others in their game, or a manager, enter it.
 /// </summary>
 public static class ScoreSocialGame
 {

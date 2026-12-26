@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ResultStatusBadge } from "@/components/result-status-badge";
 import type { ScoreEntryMode } from "@/components/score-entry-form";
+import { ScoreConfirmation } from "@/components/score-confirmation";
 import { ScoreTable } from "@/components/score-table";
 import { ButtonLink } from "@/components/ui/button";
 import { ButtonStack } from "@/components/ui/button-stack";
@@ -10,7 +11,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { unvoidGame, voidGame } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/dates";
-import { scoreEntryMode } from "@/lib/game";
+import { scoreEntryMode, turnOf } from "@/lib/game";
 
 type Game = components["schemas"]["GetGameResponse"];
 type Operations = components["schemas"]["GameOperations"];
@@ -27,8 +28,8 @@ interface ResultCardProps {
 }
 
 export function ResultCard(props: ResultCardProps): ReactNode {
-  const { game, sides, may } = props;
-  if (game.score) return <ScoreCard game={game} score={game.score} sides={sides} may={may} />;
+  const { game, may } = props;
+  if (game.score) return <ScoreCard {...props} score={game.score} />;
   if (game.notPlayed) return <NotPlayedCard gameId={game.id} canUndo={may.undoNotPlayed === "permitted"} />;
   return <NoScoreCard {...props} />;
 }
@@ -38,8 +39,12 @@ function ScoreCard({
   score,
   sides,
   may,
-}: Pick<ResultCardProps, "game" | "sides" | "may"> & { score: NonNullable<Game["score"]> }): ReactNode {
-  const entry = scoreEntryMode(may);
+  acting,
+}: Pick<ResultCardProps, "game" | "sides" | "may" | "acting"> & { score: NonNullable<Game["score"]> }): ReactNode {
+  const { confirmation } = score;
+  const turn = turnOf(game, may, acting?.id);
+  const entry = scoreEntryMode(may, turn);
+  const settling = confirmation?.status === "Queried" && may.overrideScore === "permitted";
   const stageName = `Stage ${game.stage.number}`;
   return (
     <Card title="Score" aria-label="Score" aside={<ResultStatusBadge status={score.retired ? "retirement" : "played"} />}>
@@ -52,11 +57,26 @@ function ScoreCard({
           : `entered by ${score.submittedBy ?? "a player"}`}
       </p>
       <div className="mt-4 flex flex-col gap-2">
+        {confirmation && (
+          <ScoreConfirmation
+            gameId={game.id}
+            confirmation={confirmation}
+            turn={turn}
+            playerId={acting?.id}
+            sides={sides}
+            timeZone={game.timeZone}
+          />
+        )}
+        {settling && (
+          <ButtonLink href={`/games/${game.id}/score?as=manager`} variant="secondary" fullWidth>
+            Settle the score (manager)
+          </ButtonLink>
+        )}
         {entry === "correct" ? (
           <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
             Correct the score
           </ButtonLink>
-        ) : entry === "override" ? (
+        ) : entry === "override" && !settling ? (
           <>
             <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
               Override score (manager)

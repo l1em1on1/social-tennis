@@ -24,14 +24,14 @@ import {
   type Side,
 } from "@/lib/score";
 
-export type ScoreEntryMode = "enter" | "correct" | "override" | "record";
+export type ScoreEntryMode = "enter" | "correct" | "override" | "record" | "query";
 
 export interface ScoreEntryFormProps {
   gameId: string;
   mode?: ScoreEntryMode;
   /** None for an override. */
   playerId?: string;
-  /** The version a correction or an override is made from (ADR-0018). */
+  /** The version a correction or an override is made from, or for a query the confirmation's (ADR-0018). */
   version?: number;
   /** Side 1's name, then Side 2's ("Una", "Ann & Bob"). */
   sides: [string, string];
@@ -41,9 +41,14 @@ export interface ScoreEntryFormProps {
   today: string;
   /** By default an empty Score played today. */
   initial?: { sets?: SetEntry[]; playedOn?: string; retirementWinner?: Side };
+  /** A Manager settling a query may keep the Score as it is. */
+  mayKeep?: boolean;
 }
 
 const MAX_POINTS = 30;
+
+/** `ScoreConfirmation.NoteMaxLength`, which the API holds to. */
+const NOTE_MAX_LENGTH = 200;
 
 const setTitle = (format: ScoreFormat, index: number): string =>
   isMatchTiebreak(format, index) ? "Match tiebreak" : format.setsPerGame === 1 ? "Set" : `Set ${index + 1}`;
@@ -53,6 +58,16 @@ const SAVE: Record<ScoreEntryMode, string> = {
   correct: "Save correction",
   override: "Save override",
   record: "Save score",
+  query: "Send your score",
+};
+
+const UNDER_YOUR_NAME = "It's saved under your name, with the score it replaces, and everyone in the league can see it.";
+
+const ABOUT: Partial<Record<ScoreEntryMode, string>> = {
+  correct: UNDER_YOUR_NAME,
+  override: UNDER_YOUR_NAME,
+  record: "It's recorded as a manager's, and the players in the game can still correct it while the Stage is open.",
+  query: "The side that entered the score can accept yours. If you can't agree, a manager decides. Everyone in the league can see it.",
 };
 
 /** To tell a change from none. */
@@ -74,6 +89,7 @@ export function ScoreEntryForm({
   stageStart,
   today,
   initial,
+  mayKeep = false,
 }: ScoreEntryFormProps): ReactNode {
   const [state, action] = useActionState<SubmitScoreState, FormData>(submitScore, { errors: {} });
   const [entries, setEntries] = useState<SetEntry[]>(() => [0, 1, 2].map((index) => initial?.sets?.[index] ?? emptySet()));
@@ -88,7 +104,8 @@ export function ScoreEntryForm({
   const shown = shownSets(format, entries);
   const sets = setsToSend(format, entries);
   const check = checkScore(format, sets, retired ? retirementWinner : null);
-  const unchanged = startedFrom === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
+  const same = startedFrom === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
+  const unchanged = same && !mayKeep;
   const dateOk = playedOn >= stageStart && playedOn <= today;
   const summary = sets
     .map((set, index) => ({ set, index }))
@@ -103,7 +120,9 @@ export function ScoreEntryForm({
     retired && retirementWinner === null
       ? "Pick who won the game that stopped early."
       : unchanged
-        ? `Change something to save ${mode === "override" ? "an override" : "a correction"}.`
+        ? mode === "query"
+          ? "That's the score they entered. Change it to what you have."
+          : `Change something to save ${mode === "override" ? "an override" : "a correction"}.`
         : check.ok
           ? `${sides[check.winner - 1]} wins${retired ? " (retirement)" : ""}`
           : check.message;
@@ -263,6 +282,12 @@ export function ScoreEntryForm({
         )}
       </section>
 
+      {mode === "query" && (
+        <Field id="note" label="Anything to add? (optional)" error={state.errors.note?.join(" ")}>
+          {(control) => <Input {...control} name="note" maxLength={NOTE_MAX_LENGTH} autoComplete="off" />}
+        </Field>
+      )}
+
       <div className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
         <p className="font-mono text-lg font-semibold" aria-label="Score so far">
           {summary || "—"}
@@ -279,19 +304,13 @@ export function ScoreEntryForm({
         {(state.errors.sets ?? state.errors.retirementWinner) && (
           <p className="text-sm font-medium text-danger">{(state.errors.sets ?? state.errors.retirementWinner)?.join(" ")}</p>
         )}
-        {mode !== "enter" && (
-          <p className="text-sm text-fg-muted">
-            {mode === "record"
-              ? "It's recorded as a manager's, and the players in the game can still correct it while the Stage is open."
-              : "It's saved under your name, with the score it replaces, and everyone in the league can see it."}
-          </p>
-        )}
+        {ABOUT[mode] && <p className="text-sm text-fg-muted">{ABOUT[mode]}</p>}
         <SubmitButton
           fullWidth
           pendingLabel="Saving…"
           disabled={!check.ok || !dateOk || unchanged || (retired && retirementWinner === null)}
         >
-          {SAVE[mode]}
+          {same && mayKeep ? "Keep this score" : SAVE[mode]}
         </SubmitButton>
       </div>
     </form>

@@ -44,6 +44,10 @@ public sealed class GameLineup(
 
     public int? RegularSideOf(Guid playerId) => Regulars.FirstOrDefault(e => e.PlayerId == playerId)?.Side;
 
+    public int? SideOf(Guid playerId) => Plays.FirstOrDefault(e => e.PlayerId == playerId)?.Side;
+
+    public IEnumerable<Guid> OnSide(int side) => Plays.Where(e => e.Side == side).Select(e => e.PlayerId);
+
     /// <summary>
     /// In singles or doubles a withdrawn Team's regular has nobody. In Foursomes, where each Player withdraws on their
     /// own, their partner for the Game may still be named for.

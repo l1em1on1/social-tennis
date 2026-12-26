@@ -3,9 +3,15 @@ import { DivisionMark } from "./division-mark";
 import { LinkRow } from "./ui/link-row";
 import { Versus } from "./ui/versus";
 
-export function GamesToSettle({ games }: { games: { id: string; division: number; sides: [first: string, second: string] }[] }): ReactNode {
+export function GamesToSettle({
+  games,
+  label = "Games with no score",
+}: {
+  games: { id: string; division: number; sides: [first: string, second: string] }[];
+  label?: string;
+}): ReactNode {
   return (
-    <ul aria-label="Games with no score" className="divide-y divide-border text-sm">
+    <ul aria-label={label} className="divide-y divide-border text-sm">
       {games.map((game) => (
         <LinkRow
           key={game.id}

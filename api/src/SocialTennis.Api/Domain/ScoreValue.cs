@@ -13,6 +13,10 @@ public sealed record ScoreValue
 
     public bool Retired { get; init; }
 
+    /// <summary>The record's own equality would compare the Sets by reference.</summary>
+    public bool IsSameAs(ScoreValue other) =>
+        PlayedOn == other.PlayedOn && Winner == other.Winner && Retired == other.Retired && Sets.SequenceEqual(other.Sets);
+
     public static ScoreValue Of(Score score) =>
         new() { PlayedOn = score.PlayedOn, Sets = [.. score.Sets], Winner = score.Winner, Retired = score.Retired };
 }

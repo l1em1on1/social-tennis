@@ -150,4 +150,66 @@ public partial class NotificationsTests
 
         Assert.Equal("Not right? Ask a league manager to change it.", channel.Deliveries.Last().Message.Lines[4]);
     }
+
+    private static async Task AskToConfirmAsync(HttpClient manager, Guid leagueId) =>
+        (await manager.PutAsJsonAsync($"/leagues/{leagueId}/confirm-scores", new { confirm = true })).EnsureSuccessStatusCode();
+
+    [Fact]
+    public async Task In_a_league_that_asks_the_other_side_hears_to_confirm_under_the_bell_only_and_the_enterers_partner_doesnt()
+    {
+        var (channel, push) = (new RecordingChannel(), new RecordingChannel(DeliveryChannel.Push));
+        await using var factory = new Factory(true, channel, push);
+        var game = await GameAsync(factory, doubles: true);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (ann, bob, cat) = (game.Members[0], game.Members[1], game.Members[2]);
+
+        await EnterAsync(ann, game.GameId, ASet(6, 4), ASet(6, 4));
+        await channel.WaitForAsync(2);
+        await factory.DisposeAsync();
+
+        Assert.Empty(push.Deliveries);
+        string AskOf(Member member) => channel.Deliveries.Single(d => UsersOf(d.Recipients).SequenceEqual(Users(member))).Message.Lines[4];
+        Assert.StartsWith("Is it right? Confirm it, or say what you have, by ", AskOf(cat), StringComparison.Ordinal);
+        Assert.Equal("Not right? Anyone who played can change it until the stage closes.", AskOf(bob));
+    }
+
+    [Fact]
+    public async Task A_queried_score_is_pushed_to_the_side_that_entered_it_with_what_they_said()
+    {
+        var push = new RecordingChannel(DeliveryChannel.Push);
+        await using var factory = new Factory(true, push);
+        var game = await GameAsync(factory);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        var version = (await GameOfAsync(vic, game.GameId)).Score!.Confirmation!.Version;
+
+        (await vic.Client.PutAsJsonAsync(
+            $"/games/{game.GameId}/players/{vic.PlayerId}/score/query",
+            new { playedOn = Day(7, 1), sets = new[] { ASet(4, 6), ASet(4, 6) }, note = "Other way round", version })).EnsureSuccessStatusCode();
+        await push.WaitForAsync(1);
+        await factory.DisposeAsync();
+
+        var (message, told) = Assert.Single(push.Deliveries);
+        Assert.Equal(Users(una), UsersOf(told));
+        Assert.Equal("Your game's score has been queried", message.Title);
+        Assert.Equal(
+            ["Vic has a different score.", "Una v Vic", "Vic won 6–4 6–4", "They said: Other way round"], message.Lines.Take(4));
+    }
+
+    [Fact]
+    public async Task In_the_app_confirming_a_score_takes_back_the_asking()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        await InboxAsync(vic.Client, i => i.Notifications is [var only] && only.Title == "Can you confirm your game's score?");
+        var version = (await GameOfAsync(vic, game.GameId)).Score!.Confirmation!.Version;
+
+        (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/players/{vic.PlayerId}/score/confirmed", new { version })).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+    }
 }

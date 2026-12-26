@@ -86,6 +86,8 @@ export const FIXTURE_RUNNING_GAME_IDS = {
 /** Thursday Foursomes' Games, by pairs: Jo & Nia v Ella & Alex, Jo & Ella v Nia & Alex, Jo & Alex v Nia & Ella. */
 export const FIXTURE_FOURSOMES_GAME_IDS = { joNia: id("9", 20), joElla: id("9", 21), joAlex: id("9", 22) } as const;
 
+/** Without the confirming, which no fixture League asks for: the ladder and the Match screen say it differently. */
+type FixtureScore = Omit<Schemas["LadderGameScore"], "confirmation" | "askedSide">;
 /** Their login's roles are the Club's to keep (`fixtureMembers`). */
 type FixtureMember = Omit<Schemas["ClubMember"], "roles">;
 
@@ -201,6 +203,7 @@ const winterSingles = {
   standingsMode: "Standard",
   // Every League allows substitutes unless its Manager says not.
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const springDoubles = {
@@ -216,6 +219,7 @@ const springDoubles = {
   divisionSize: null,
   standingsMode: null,
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const autumnSingles = {
@@ -231,6 +235,7 @@ const autumnSingles = {
   divisionSize: 4,
   standingsMode: "Standard",
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const summerLadder = {
@@ -247,6 +252,7 @@ const summerLadder = {
   // Ranked by points: see its standings.
   standingsMode: "BonusPoints",
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const springLadder = {
@@ -262,6 +268,7 @@ const springLadder = {
   divisionSize: 2,
   standingsMode: "Standard",
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const summerDoubles = {
@@ -277,6 +284,7 @@ const summerDoubles = {
   divisionSize: 4,
   standingsMode: "Standard",
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const thursdayFoursomes = {
@@ -292,6 +300,7 @@ const thursdayFoursomes = {
   divisionSize: null,
   standingsMode: null,
   substitutesAllowed: true,
+  confirmScores: false,
 } as const;
 
 const autumnStage = { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" };
@@ -506,7 +515,7 @@ export const LEAGUE_RUNNERS: Record<string, string[]> = {
   [summerLadder.id]: [jo.email!],
 };
 
-const score = (winner: 1 | 2, first: number, second: number, extra: Partial<Schemas["SetScore"]> = {}): Schemas["LadderGameScore"] => ({
+const score = (winner: 1 | 2, first: number, second: number, extra: Partial<Schemas["SetScore"]> = {}): FixtureScore => ({
   winner,
   retired: false,
   sets: [{ first, second, firstTiebreak: null, secondTiebreak: null, matchTiebreak: false, ...extra }],
@@ -515,7 +524,7 @@ const score = (winner: 1 | 2, first: number, second: number, extra: Partial<Sche
 const autumnScores = {
   played: score(1, 6, 5, { firstTiebreak: 7, secondTiebreak: 4 }),
   retirement: { ...score(2, 2, 4), retired: true },
-} satisfies Record<string, Schemas["LadderGameScore"]>;
+} satisfies Record<string, FixtureScore>;
 
 /** Jo v Alex as Alex first entered it, the tiebreak points the wrong way round. */
 const alexFirst = score(2, 5, 6, { firstTiebreak: 4, secondTiebreak: 7 });
@@ -553,7 +562,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
     yourPlayerIds: [],
     // October, its one Stage, is closed (see its Games): the League has ended.
     heldUp: false,
-    awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [] },
+    awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [], queriedGameIds: [] },
     ended: true,
     managers: [{ name: jo.name }],
     canManage: true,
@@ -592,7 +601,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
     stage: summerStage,
     yourPlayerIds: [],
     heldUp: false,
-    awaiting: { unscoredGameIds: [G.ellaNia, G.chrisAlex], ties: [], partnersLeaving: [] },
+    awaiting: { unscoredGameIds: [G.ellaNia, G.chrisAlex], ties: [], partnersLeaving: [], queriedGameIds: [] },
     ended: false,
     managers: [{ name: jo.name }],
     canManage: true,
@@ -650,7 +659,12 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
     yourPlayerIds: [],
     // October's deadline has passed, and Ella and Nia never played: who goes up is the Manager's to decide.
     heldUp: true,
-    awaiting: { unscoredGameIds: [], ties: [{ division: 2, teamIds: [id("f", 22), id("f", 23)] }], partnersLeaving: [] },
+    awaiting: {
+      unscoredGameIds: [],
+      ties: [{ division: 2, teamIds: [id("f", 22), id("f", 23)] }],
+      partnersLeaving: [],
+      queriedGameIds: [],
+    },
     ended: false,
     managers: [],
     canManage: true,
@@ -683,7 +697,7 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
     stage: foursomesStage,
     yourPlayerIds: [],
     heldUp: false,
-    awaiting: { unscoredGameIds: [F.joAlex], ties: [], partnersLeaving: [] },
+    awaiting: { unscoredGameIds: [F.joAlex], ties: [], partnersLeaving: [], queriedGameIds: [] },
     ended: false,
     managers: [],
     canManage: true,
@@ -848,7 +862,7 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
   user(tom.email!, holds(tom.email!)),
 ];
 
-const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string): Schemas["ScoreSnapshot"] => ({ ...gameScore, playedOn });
+const snapshot = (gameScore: FixtureScore, playedOn: string): Schemas["ScoreSnapshot"] => ({ ...gameScore, playedOn });
 
 export interface FixtureSubstitute {
   side: number;
@@ -951,12 +965,7 @@ export const fixtureGameScores: Record<string, Pick<Schemas["GetGameResponse"], 
   [F.joElla]: entered(score(2, 5, 9), "2026-11-12", alex.name, "2026-11-12T21:15:00Z"),
 };
 
-function entered(
-  gameScore: Schemas["LadderGameScore"],
-  playedOn: string,
-  by: string,
-  at: string,
-): Pick<Schemas["GetGameResponse"], "score" | "history"> {
+function entered(gameScore: FixtureScore, playedOn: string, by: string, at: string): Pick<Schemas["GetGameResponse"], "score" | "history"> {
   return {
     score: { ...gameScore, playedOn, submittedBy: by, recordedByManager: false, submittedAt: at, version: 100 },
     history: [{ kind: "Entered", by, at, before: null, after: snapshot(gameScore, playedOn) }],

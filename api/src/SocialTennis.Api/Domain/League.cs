@@ -50,6 +50,11 @@ public class League
     /// <summary>Turning it off stops new or changed Substitutes: those already named still play.</summary>
     public bool SubstitutesAllowed { get; set; } = true;
 
+    /// <summary>
+    /// The other side is asked to confirm each Score a Player enters (<see cref="ScoreConfirmation"/>).
+    /// </summary>
+    public bool ConfirmScores { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public List<LeagueParticipant> Participants { get; set; } = [];

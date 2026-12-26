@@ -371,6 +371,7 @@ type LeagueFacts = Pick<
   | "scoreFormat"
   | "divisionSize"
   | "standingsMode"
+  | "confirmScores"
 >;
 
 const leagueFacts = (league: Schemas["GetLeagueResponse"]): LeagueFacts => ({
@@ -385,6 +386,7 @@ const leagueFacts = (league: Schemas["GetLeagueResponse"]): LeagueFacts => ({
   scoreFormat: league.scoreFormat,
   divisionSize: league.divisionSize,
   standingsMode: league.standingsMode,
+  confirmScores: league.confirmScores,
 });
 
 const teamOf = (league: Schemas["GetLeagueResponse"], playerId: string): string | null =>
@@ -661,6 +663,7 @@ export const handlers = [
             unscoredGames: ladder.awaiting.unscoredGameIds.length,
             openTies: ladder.awaiting.ties.length,
             partnersLeaving: ladder.awaiting.partnersLeaving.length,
+            queriedScores: ladder.awaiting.queriedGameIds.length,
             games: division.games
               .filter((game) => sidesOf(game).flat().includes(teamId))
               .map((game) => {
@@ -1099,8 +1102,8 @@ export const handlers = [
     const mine = playerIdsOf(email);
     const yourPlayerIds = league.participants.filter((p) => mine.has(p.playerId)).map((p) => p.playerId);
     const canManage = rolesOf(email).runs(league);
-    const { structure, startDate, endDate, stageLength, stageRoll, scoreFormat, divisionSize, standingsMode } = league;
-    const setup = { structure, startDate, endDate, stageLength, stageRoll, scoreFormat, divisionSize, standingsMode };
+    const { structure, startDate, endDate, stageLength, stageRoll, scoreFormat, divisionSize, standingsMode, confirmScores } = league;
+    const setup = { structure, startDate, endDate, stageLength, stageRoll, scoreFormat, divisionSize, standingsMode, confirmScores };
     const ladder = fixtureLadders[params.leagueId];
     if (!ladder) {
       return response(200).json({
@@ -1114,7 +1117,7 @@ export const handlers = [
         stage: null,
         divisions: [],
         heldUp: false,
-        awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [] },
+        awaiting: { unscoredGameIds: [], ties: [], partnersLeaving: [], queriedGameIds: [] },
         ended: false,
         setup,
       });

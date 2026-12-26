@@ -174,6 +174,10 @@ public static class AccountDeletion
             .Where(r => players.Contains(r.PlayerId)
                 || (r.Status == LeagueJoinRequestStatus.Pending && r.PartnerId != null && players.Contains(r.PartnerId.Value)))
             .ExecuteDeleteAsync(cancellationToken);
+        // Their own words. What they said of the Score stays.
+        await db.ScoreConfirmations
+            .Where(c => c.AnsweredById != null && players.Contains(c.AnsweredById.Value))
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Note, (string?)null), cancellationToken);
         // Standing in a Game not yet played: a Former player can't play it, so the regular plays again. One who played
         // stays in the record.
         await db.GameSubstitutes

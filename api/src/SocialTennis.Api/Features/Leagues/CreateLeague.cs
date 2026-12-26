@@ -46,6 +46,7 @@ public static class CreateLeague
                 ? request.StandingsMode ?? StandingsMode.Standard
                 : null,
             SubstitutesAllowed = request.SubstitutesAllowed ?? true,
+            ConfirmScores = request.ConfirmScores ?? false,
             CreatedAt = clock.GetUtcNow(),
         };
         db.Leagues.Add(league);

@@ -12,6 +12,7 @@ import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
+import { scoreTurn } from "@/lib/game";
 import { describeStanding } from "@/lib/ordinal";
 import { formatSets } from "@/lib/score";
 
@@ -33,6 +34,13 @@ const over = (game: Game | StandingIn): boolean => Boolean(game.score) || game.n
 /** Not one a sub plays for them. */
 export const owedGames = (games: Game[], playerId: string): Game[] =>
   games.filter((game) => !over(game) && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
+
+/** Not one a sub played for them: the sub answers. */
+const toConfirm = (game: Game, playerId: string): boolean => {
+  const { confirmation: status, askedSide } = game.score ?? {};
+  if (!status || !askedSide || game.substitutes.some((sub) => sub.subForPlayerId === playerId)) return false;
+  return scoreTurn({ status, askedSide }, game.yourSide) !== null;
+};
 
 export const owedStandingIn = (games: StandingIn[]): StandingIn[] => games.filter((game) => !over(game));
 
@@ -66,7 +74,7 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
           ]}
         />
       }
-      aside={<ResultStatusBadge status={resultStatus(game)} />}
+      aside={<ResultStatusBadge status={resultStatus(game, game.yourSide)} />}
     >
       <UnderVersus>
         {children}
@@ -106,15 +114,17 @@ export function HeldUpNotice({ league }: { league: League }): ReactNode {
   const ties = league.openTies;
   // Doubles Teams whose partner leaves at this close: the manager names each new partner.
   const partners = league.partnersLeaving ?? 0;
+  const queried = league.queriedScores;
   return (
     <Note tone="warning" label={`${league.leagueName}: Stage held up`}>
       <p className="font-semibold">
         {league.leagueName}: Stage {stage.number} ended on {formatDate(stage.endDate)} and is held up
       </p>
       <p>
-        {unscored > 0 || ties > 0 || partners > 0
+        {unscored > 0 || ties > 0 || partners > 0 || queried > 0
           ? `${[
               unscored > 0 && `${unscored} ${unscored === 1 ? "game has" : "games have"} no score`,
+              queried > 0 && `${queried} ${queried === 1 ? "score isn't" : "scores aren't"} agreed`,
               ties > 0 && `${ties} ${ties === 1 ? "tie decides" : "ties decide"} who moves`,
               partners > 0 && `${partners} ${partners === 1 ? "team needs" : "teams need"} a new partner`,
             ]
@@ -171,13 +181,26 @@ export function PlayerLeagueCard({ league }: { league: League }): ReactNode {
   );
 }
 
-function GamesCard({ title, label, games, playerId }: { title: string; label: string; games: LeagueGame[]; playerId: string }): ReactNode {
+function GamesCard({
+  title,
+  label,
+  games,
+  playerId,
+  waiting = false,
+}: {
+  title: string;
+  label: string;
+  games: LeagueGame[];
+  playerId: string;
+  /** On this Player, though none of them needs a Score. */
+  waiting?: boolean;
+}): ReactNode {
   const owed = owedGames(
     games.map(({ game }) => game),
     playerId,
   );
   return (
-    <Card title={title} aria-label={title} className={cx(owed.length > 0 && "border-l-4 border-warning")}>
+    <Card title={title} aria-label={title} className={cx((waiting || owed.length > 0) && "border-l-4 border-warning")}>
       <div className="flex flex-col gap-3">
         <ul aria-label={label} className="divide-y divide-border text-sm">
           {games.map(({ league, game }) => (
@@ -202,9 +225,11 @@ export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId
   const games = leagues.flatMap((league) => league.games.map((game) => ({ league, game })));
   const toPlay = games.filter(({ game }) => !over(game) && game.date).sort(byDate);
   const toArrange = games.filter(({ game }) => !over(game) && !game.date);
-  const results = games.filter(({ game }) => over(game)).sort(byDate);
+  const confirming = games.filter(({ game }) => toConfirm(game, playerId)).sort(byDate);
+  const results = games.filter(({ game }) => over(game) && !toConfirm(game, playerId)).sort(byDate);
   return (
     <>
+      {confirming.length > 0 && <GamesCard title="To confirm" label="Scores to confirm" games={confirming} playerId={playerId} waiting />}
       {toPlay.length > 0 && <GamesCard title="To play" label="Games to play" games={toPlay} playerId={playerId} />}
       {toArrange.length > 0 && <GamesCard title="To arrange" label="Games to arrange" games={toArrange} playerId={playerId} />}
       {results.length > 0 && <GamesCard title="Results" label="Your results" games={results} playerId={playerId} />}

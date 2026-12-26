@@ -38,19 +38,19 @@ public static class StageLadder
         TimeOnly? StartTime,
         string? Court);
 
-    private sealed record Scored(int Winner, bool Retired, IReadOnlyList<ScoreSet> Sets);
+    private sealed record Scored(int Winner, bool Retired, IReadOnlyList<ScoreSet> Sets, ScoreConfirmationStatus? Confirmation, int? AskedSide);
 
     private sealed record Marked(Guid StageId, int Division, TieMarkPlace Place, Guid[] Group, Guid TeamId, string? MarkedBy, DateTimeOffset MarkedAt);
 
-    public static async Task<Ladder> BuildAsync(TennisDbContext db, Guid stageId, CancellationToken cancellationToken) =>
-        (await BuildAsync(db, [stageId], cancellationToken))[stageId];
+    public static async Task<Ladder> BuildAsync(TennisDbContext db, Guid stageId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        (await BuildAsync(db, [stageId], now, cancellationToken))[stageId];
 
     /// <summary>As many queries for several as for one.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Ladder>> BuildAsync(
-        TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken)
+        TennisDbContext db, IReadOnlyCollection<Guid> stageIds, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var stages = await ReadStagesAsync(db, stageIds, cancellationToken);
-        var games = await ReadGamesAsync(db, stages, cancellationToken);
+        var games = await ReadGamesAsync(db, stages, now, cancellationToken);
         var regularsThen = await RegularsThenAsync(db, games.SelectMany(stageGames => stageGames), cancellationToken);
         // A closed Stage is as it closed: nothing more is said, and a mark no longer orders it.
         var settling = stages.Where(s => s.Format.PlayersSettleTies && s.Open).Select(s => s.Id).ToList();
@@ -79,7 +79,8 @@ public static class StageLadder
         var awaiting = new LadderAwaiting(
             [.. divisions.SelectMany(d => d.Games).Where(g => g.Score is null && !g.NotPlayed).Select(g => g.Id)],
             [.. ranked.SelectMany(r => r.Ties)],
-            partnersLeaving);
+            partnersLeaving,
+            [.. divisions.SelectMany(d => d.Games).Where(g => g.Score?.Confirmation is ScoreConfirmationStatus.Queried).Select(g => g.Id)]);
         return new Ladder(divisions, awaiting, regularsThen);
     }
 
@@ -116,7 +117,7 @@ public static class StageLadder
             .ToListAsync(cancellationToken);
 
     private static async Task<ILookup<Guid, SidedGame>> ReadGamesAsync(
-        TennisDbContext db, IReadOnlyList<LadderStage> stages, CancellationToken cancellationToken)
+        TennisDbContext db, IReadOnlyList<LadderStage> stages, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var stageIds = stages.Select(s => s.Id).ToList();
         var games = await db.Games
@@ -128,6 +129,7 @@ public static class StageLadder
                 g.Division,
                 Sides = g.Sides.Select(s => new { s.Side, s.TeamId }).ToList(),
                 Score = g.Score == null ? null : new { g.Score.Winner, g.Score.Retired, g.Score.Sets },
+                Confirmation = g.Score!.Confirmation,
                 NotPlayed = g.VoidedAt != null,
                 g.Date,
                 g.StartTime,
@@ -138,6 +140,8 @@ public static class StageLadder
         var positions = stages.ToDictionary(s => s.Id, s => s.Places.ToDictionary(p => p.Competitor.TeamId, p => p.Competitor.Position));
         int PositionOf(Guid stageId, Guid team) => positions[stageId][team];
         IReadOnlyList<Guid> TopFirst(Guid stageId, IEnumerable<Guid> teams) => [.. teams.OrderBy(team => PositionOf(stageId, team))];
+        var open = stages.Where(s => s.Open).Select(s => s.Id).ToHashSet();
+        ScoreConfirmationStatus? StatusOf(Guid stageId, ScoreConfirmation? confirmation) => confirmation?.StatusAt(now, !open.Contains(stageId));
         return games
             .Select(g => new SidedGame(
                 g.StageId,
@@ -145,7 +149,9 @@ public static class StageLadder
                 g.Division,
                 TopFirst(g.StageId, g.Sides.Where(s => s.Side == 1).Select(s => s.TeamId)),
                 TopFirst(g.StageId, g.Sides.Where(s => s.Side == 2).Select(s => s.TeamId)),
-                g.Score is { } score ? new Scored(score.Winner, score.Retired, score.Sets) : null,
+                g.Score is { } score
+                    ? new Scored(score.Winner, score.Retired, score.Sets, StatusOf(g.StageId, g.Confirmation), g.Confirmation?.AskedSide)
+                    : null,
                 g.NotPlayed,
                 g.Date,
                 g.StartTime,
@@ -262,7 +268,7 @@ public static class StageLadder
             game.Id,
             game.First[0],
             game.Second[0],
-            game.Score is { } score ? new LadderGameScore(score.Winner, score.Retired, SetScore.Of(format, score.Sets)) : null,
+            game.Score is { } score ? new LadderGameScore(score.Winner, score.Retired, SetScore.Of(format, score.Sets), score.Confirmation, score.AskedSide) : null,
             game.NotPlayed,
             game.First.Count > 1 ? game.First[1] : null,
             game.Second.Count > 1 ? game.Second[1] : null,

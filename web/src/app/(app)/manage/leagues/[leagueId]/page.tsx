@@ -10,7 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { DoneState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
-import { renameLeague, setSubstitutesAllowed } from "@/lib/actions/leagues";
+import { renameLeague, setConfirmScores, setSubstitutesAllowed } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
@@ -20,7 +20,7 @@ import type { Query } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
 import { AddMemberCard, JoinRequestsCard, PlayersCard } from "./entry";
 import { LeagueManagers } from "./managers";
-import { LeagueRefusal, leagueNotices, stageNotices, subsNotices } from "./notices";
+import { LeagueRefusal, confirmScoresNotices, leagueNotices, stageNotices, subsNotices } from "./notices";
 import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
 import { TeamsCard, WithdrawalRequestsCard } from "./teams";
@@ -65,6 +65,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <FormatCard league={league} />
         {!ladder?.ended && <SubsCard league={league} query={query} />}
+        {!ladder?.ended && <ConfirmScoresCard league={league} query={query} />}
         {stage && <WithdrawalRequestsCard league={league} stageNumber={stage.number} roster={roster} swap={swap} />}
         <JoinRequestsCard league={league} />
         <PlayersCard league={league} roster={roster} />
@@ -166,6 +167,31 @@ function FormatCard({ league }: { league: League }): ReactNode {
         <dt className="text-fg-muted">Score</dt>
         <dd>{describeScoreFormat(league.scoreFormat)}</dd>
       </dl>
+    </Card>
+  );
+}
+
+function ConfirmScoresCard({ league, query }: { league: League; query: Query }): ReactNode {
+  const notice = confirmScoresNotices.read(query);
+  return (
+    <Card title="Confirming scores" aria-label="Confirming scores">
+      <div className="flex flex-col gap-3">
+        {notice && (
+          <DoneState tone="success" compact>
+            {notice.words}
+          </DoneState>
+        )}
+        <SwitchForm
+          action={setConfirmScores}
+          fields={{ leagueId: league.id, confirm: String(!league.confirmScores) }}
+          label="The other side confirms each score"
+          on={league.confirmScores}
+        >
+          {league.confirmScores
+            ? "A score counts straight away. The other side has 3 days to confirm it or say what they have, and you settle any they can't agree on."
+            : "A score stands as it's entered, and anyone who played can correct it."}
+        </SwitchForm>
+      </div>
     </Card>
   );
 }

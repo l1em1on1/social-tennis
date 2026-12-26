@@ -9,6 +9,7 @@ export function HeldUpBanner({
   unscored,
   ties,
   partnersLeaving = [],
+  queried = [],
 }: {
   stageNumber: number;
   endDate: string;
@@ -16,8 +17,9 @@ export function HeldUpBanner({
   /** A middle Division can have two, for first and for last. */
   ties: { division: number; teamIds: string[]; names: string[] }[];
   partnersLeaving?: { teamId: string; name: string }[];
+  queried?: { gameId: string; label: string }[];
 }): ReactNode {
-  const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0;
+  const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0 || queried.length > 0;
   return (
     <Note tone="warning" label="Stage held up">
       <p className="font-semibold">
@@ -29,6 +31,9 @@ export function HeldUpBanner({
           <ul className="list-disc pl-5">
             {unscored.map((game) => (
               <li key={game.gameId}>No score yet: {game.label}</li>
+            ))}
+            {queried.map((game) => (
+              <li key={game.gameId}>Score not agreed: {game.label}</li>
             ))}
             {ties.map((tie) => (
               <li key={`${tie.division}:${tie.teamIds.join()}`}>

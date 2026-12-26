@@ -17,6 +17,7 @@ import {
   managerNotices,
   moveNotices,
   stageNotices,
+  confirmScoresNotices,
   subsNotices,
   teamNotices,
   withdrawalNotices,
@@ -103,6 +104,7 @@ function leagueFromForm(formData: FormData): Schemas["CreateLeagueRequest"] | nu
     standingsMode,
     // Subs: the box is always on the form, so an unticked one, which sends nothing, means not allowed.
     substitutesAllowed: formData.get("substitutesAllowed") === "on",
+    confirmScores: formData.get("confirmScores") === "on",
   } as const;
 }
 
@@ -359,6 +361,15 @@ export async function setSubstitutesAllowed(formData: FormData): Promise<void> {
   // Its Games' Match screens offer a sub, or stop: the whole app refreshes.
   await write((api) => api.PUT("/leagues/{leagueId}/substitutes", { params: { path }, body: { allowed: allowed === "true" } }), {
     land: subsNotices.at(leaguePage(path.leagueId)).done(allowed === "true" ? "on" : "off"),
+  });
+}
+
+export async function setConfirmScores(formData: FormData): Promise<void> {
+  const path = ids(formData, "leagueId");
+  const confirm = formData.get("confirm");
+  if (!path || (confirm !== "true" && confirm !== "false")) return;
+  await write((api) => api.PUT("/leagues/{leagueId}/confirm-scores", { params: { path }, body: { confirm: confirm === "true" } }), {
+    land: confirmScoresNotices.at(leaguePage(path.leagueId)).done(confirm === "true" ? "on" : "off"),
   });
 }
 

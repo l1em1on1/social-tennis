@@ -273,7 +273,7 @@ export const GameUnscored: Story = {
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
     await expect(revalidatePath).not.toHaveBeenCalled();
     await expect(closeNotices.read(queryOf(landed))?.words).toEqual({
-      title: "A game still has no score",
+      title: "A game still needs settling",
       description: "Settle it below, then close the Stage.",
     });
   },

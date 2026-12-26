@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/dates";
 import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-form";
 import { apiWithSession } from "@/lib/api/server";
-import { operationsFor, scoreEntryMode } from "@/lib/game";
+import { operationsFor, scoreEntryMode, turnOf } from "@/lib/game";
 import { isId } from "@/lib/ids";
 import { describeScoreFormat } from "@/lib/league";
 import { entryOf } from "@/lib/score";
@@ -25,6 +25,7 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
   correct: "Correct the score",
   override: "Override the score",
   record: "Record the score",
+  query: "What score do you have?",
 };
 
 /**
@@ -48,12 +49,15 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
   const acting = viewer.actingPlayer;
   const { score, stage } = game;
   const may = operationsFor(game, acting?.id);
-  const mode = scoreEntryMode(may);
+  // A Manager who plays in it can still settle a query as its Manager.
+  const settling = query.as === "manager" && score?.confirmation?.status === "Queried" && may.overrideScore === "permitted";
+  const mode = settling ? "override" : scoreEntryMode(may, turnOf(game, may, acting?.id));
   if (!mode) {
     const why = (score ? may.correctScore : may.enterScore) ?? may.recordScore;
     refuse(scoreFormClosedNotices.at(`/games/${gameId}`).on(409, why === "not-played" || why === "stage-closed" ? why : "not-in-game"));
   }
 
+  const asPlayer = mode === "enter" || mode === "correct" || mode === "query";
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
   const initial = score
     ? {
@@ -80,9 +84,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
             {formatDate(score.playedOn)}.
           </p>
         )}
-        {(mode === "enter" || mode === "correct") && viewer.players.length > 1 && (
+        {asPlayer && viewer.players.length > 1 && (
           <p className="text-sm text-fg-muted">
-            You&apos;re {mode === "enter" ? "entering" : "correcting"} it as {acting!.name}.
+            You&apos;re {mode === "enter" ? "entering" : mode === "query" ? "answering" : "correcting"} it as {acting!.name}.
           </p>
         )}
       </div>
@@ -95,13 +99,14 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         key={score?.version ?? "new"}
         gameId={game.id}
         mode={mode}
-        playerId={mode === "enter" || mode === "correct" ? acting!.id : undefined}
-        version={score?.version}
+        playerId={asPlayer ? acting!.id : undefined}
+        version={mode === "query" ? score?.confirmation?.version : score?.version}
         sides={sides}
         format={game.scoreFormat}
         stageStart={stage.startDate}
         today={game.today}
         initial={initial}
+        mayKeep={settling}
       />
     </PageColumn>
   );

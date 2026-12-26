@@ -13,7 +13,7 @@ namespace SocialTennis.Api.Features.Games;
 /// <summary>
 /// Either Side may, whoever entered it (CONTEXT.md, Score). Once it has a Score, who played is what it recorded: a
 /// Substitute corrects it, not the Player they stood in for. An entry that says what the Score already does records
-/// nothing.
+/// nothing. While it waits for a side's answer, that side answers rather than changes it.
 /// </summary>
 public static class CorrectScore
 {
@@ -60,18 +60,32 @@ public static class CorrectScore
             return TypedResults.ValidationProblem(errors);
         }
 
+        var now = clock.GetUtcNow();
+        var side = lineup.SideOf(playerId)!.Value;
+        var confirmation = await ScoreConfirmations.ReadAsync(db, gameId, cancellationToken);
+        if (confirmation?.AskedSide == side
+            && confirmation.StatusAt(now, game.State.StageClosed) is ScoreConfirmationStatus.Waiting or ScoreConfirmationStatus.Queried)
+        {
+            return ScoreConfirmations.AnswerFirst();
+        }
+
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
         var change = await GameScores.ChangeAsync(
-            db, score, request, request.Version, winner, ScoreChangeKind.Corrected, clock.GetUtcNow(), userId, playerId, cancellationToken);
+            db, score, GameScores.ValueOf(request, winner), request.Version, ScoreChangeKind.Corrected, now, userId, playerId, cancellationToken);
         if (change.Refused is { } refused)
         {
             return refused;
         }
 
+        if (change.Version is not null)
+        {
+            await ScoreConfirmations.AskAsync(db, game, 3 - side, now, cancellationToken);
+        }
+
         await game.CommitAsync(cancellationToken);
         if (change.Version is { } version)
         {
-            GameScores.Tell(notifier, game, lineup, version, userId, playerId, changed: true);
+            await GameScores.TellAsync(db, notifier, game, lineup, version, userId, playerId, changed: true, cancellationToken);
         }
 
         return TypedResults.NoContent();

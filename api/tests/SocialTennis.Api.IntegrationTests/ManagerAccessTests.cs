@@ -90,6 +90,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}/substitutes"] = Policies.LeagueManager,
+        ["PUT /leagues/{leagueId}/confirm-scores"] = Policies.LeagueManager,
         // Who runs it: its Club's managers say, and so do its own, who add only League managers and can't take
         // it from themselves; the handler asks which they are.
         ["PUT /leagues/{leagueId}/managers/{userId}"] = Policies.LeagueManager,
@@ -127,6 +128,9 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /games/{gameId}/players/{playerId}/date"] = SignedIn,
         ["POST /games/{gameId}/players/{playerId}/score"] = SignedIn,
         ["PUT /games/{gameId}/players/{playerId}/score"] = SignedIn,
+        ["PUT /games/{gameId}/players/{playerId}/score/confirmed"] = SignedIn,
+        ["PUT /games/{gameId}/players/{playerId}/score/query"] = SignedIn,
+        ["PUT /games/{gameId}/players/{playerId}/score/query/accepted"] = SignedIn,
         // A regular of the Game, or a manager of its League acting as no Player: the handler asks, and hides the Game from anyone else.
         ["PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}"] = SignedIn,
         ["DELETE /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}"] = SignedIn,

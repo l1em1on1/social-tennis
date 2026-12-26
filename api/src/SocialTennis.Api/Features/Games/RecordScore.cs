@@ -42,7 +42,7 @@ public static class RecordScore
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         var version = await GameScores.CreateAsync(
             db, game, lineup, request, winner, ScoreChangeKind.Recorded, clock.GetUtcNow(), user.UserId(), null, cancellationToken);
-        GameScores.Tell(notifier, game, lineup, version, user.UserId(), null, changed: false);
+        await GameScores.TellAsync(db, notifier, game, lineup, version, user.UserId(), null, changed: false, cancellationToken);
         return TypedResults.NoContent();
     }
 }

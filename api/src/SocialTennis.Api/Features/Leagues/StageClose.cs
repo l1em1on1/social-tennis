@@ -42,6 +42,12 @@ public static class StageClose
             title: "Games with no score are holding the Stage up.",
             detail: "Record each one's score, or mark it not played, then close the Stage.");
 
+    public static ProblemHttpResult ScoresQueried() =>
+        Refusals.Conflict(
+            RefusalCode.StageQueueNotEmpty,
+            title: "Scores the two sides don't agree on are holding the Stage up.",
+            detail: "Settle each one on its game's page, then close the Stage.");
+
     public static ProblemHttpResult StandingsChanged() =>
         Refusals.Conflict(
             RefusalCode.StandingsChanged,
@@ -91,7 +97,7 @@ public static class StageClose
             return new CloseResult(CloseRefusal.AlreadyClosed);
         }
 
-        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
+        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken);
         if (HeldUpBy(awaiting, ordersTies) is { } heldUp)
         {
             return new CloseResult(heldUp);
@@ -154,10 +160,11 @@ public static class StageClose
 
     private sealed record Opening(DateOnly StartDate, DateOnly EndDate, IReadOnlyList<IReadOnlyList<Guid>> Ladder);
 
-    /// <summary>The automatic close orders no ties.</summary>
+    /// <summary>The automatic close orders no ties, and lets a queried Score stand as entered.</summary>
     private static CloseRefusal? HeldUpBy(LadderAwaiting awaiting, bool ordersTies) =>
         awaiting.UnscoredGameIds.Count > 0 ? CloseRefusal.QueueNotEmpty
         : !ordersTies && awaiting.Ties.Count > 0 ? CloseRefusal.TiesOpen
+        : ordersTies && awaiting.QueriedGameIds.Count > 0 ? CloseRefusal.ScoresQueried
         : awaiting.PartnersLeaving.Count > 0 ? CloseRefusal.PartnersLeaving
         : null;
 
@@ -308,6 +315,7 @@ public enum CloseRefusal
     InvalidDates,
     InvalidReplacements,
     PartnersLeaving,
+    ScoresQueried,
 }
 
 /// <summary>Errors are by wire name: the dates' or the replacements'.</summary>
