@@ -1,6 +1,5 @@
 import { notices } from "@/lib/writes/core";
 
-/** What became of the days a Player picked, above the form. */
 export const availabilityNotices = notices("availability", {
   refused: {
     invalid: {

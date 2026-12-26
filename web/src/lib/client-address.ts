@@ -1,4 +1,3 @@
-/** Header the API reads the browser's address from (the API's ClientAddress.HeaderName). */
 export const CLIENT_ADDRESS_HEADER = "X-Client-Address";
 
 /**

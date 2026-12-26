@@ -39,8 +39,8 @@ type Schemas = components["schemas"];
 type Club = Schemas["ClubSummary"];
 
 /**
- * A Club as whoever runs it, or helps to, sees it. Hidden from the nav for anyone else, and refused here too, since a
- * URL can be typed. The API is the real gate: it refuses each call by role.
+ * Hidden from the nav for anyone else, and refused here too, since a URL can be
+ * typed. The API is the real gate: it refuses each call by role.
  */
 export default async function ClubPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]">): Promise<ReactNode> {
   const [viewer, clubs, { clubId }, query] = await Promise.all([getViewer(), managedClubs(), params, searchParams]);
@@ -70,7 +70,6 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
   );
 }
 
-/** Links to the other Clubs they manage. */
 function OtherClubs({ clubs }: { clubs: Club[] }): ReactNode {
   return (
     <nav aria-label="Your other clubs" className="flex flex-wrap items-center gap-x-4">
@@ -84,7 +83,6 @@ function OtherClubs({ clubs }: { clubs: Club[] }): ReactNode {
   );
 }
 
-/** Everything a manager of the Club runs: its people, Leagues, Socials, courts and settings. */
 async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> {
   const api = await apiWithSession();
   const params = { params: { path: { clubId: club.id } } };
@@ -126,7 +124,7 @@ async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> 
   );
 }
 
-/** The Leagues and Socials a League or Social manager runs there, and nothing of its members. */
+/** Nothing of its members. */
 async function ClubForItsHelpers({ club }: { club: Club }): Promise<ReactNode> {
   const api = await apiWithSession();
   const params = { params: { path: { clubId: club.id } } };
@@ -147,7 +145,7 @@ async function ClubForItsHelpers({ club }: { club: Club }): Promise<ReactNode> {
   );
 }
 
-/** How many are in, or on their way in, each opening them: one that counts no one opens nothing, but for the members. */
+/** One that counts no one opens nothing, but for the members. */
 function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetClubResponse"] }): ReactNode {
   const members = membersHref(clubId);
   const numbers = [
@@ -184,7 +182,6 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
   );
 }
 
-/** One shared link per Club: opening it lets someone ask to join. */
 function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNode {
   return (
     <Section id="join-link" title="Join link">
@@ -206,7 +203,6 @@ function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNod
   );
 }
 
-/** Who's waiting to be let in, each to approve or decline. */
 function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["PendingClubMember"][] }): ReactNode {
   return (
     // Its heading is what the number above goes to, below the page's sticky header.
@@ -236,7 +232,6 @@ function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["Pen
 
 type Role = Schemas["ClubRoleSummary"];
 
-/** Each person with a role, and the roles they hold: a League manager can be a Social manager too. */
 function byPerson(roles: Role[]): [string, Role[]][] {
   const people = new Map<string, Role[]>();
   for (const role of roles) {
@@ -245,10 +240,7 @@ function byPerson(roles: Role[]): [string, Role[]][] {
   return [...people];
 }
 
-/**
- * Who has a role in a Club: its managers, whom an Admin chooses, and the League and Social managers its managers
- * choose, whom they can take the role from here.
- */
+/** An Admin chooses the Club's managers, so their role can't be taken here. */
 function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode {
   const people = byPerson(roles);
   return (
@@ -294,7 +286,7 @@ const REMOVALS = {
   SocialManager: { action: removeSocialManagerRole, runs: "socials" },
 } as const;
 
-/** Takes back a role the Club's managers gave. Someone with both has one button too, and its sheet asks which. */
+/** Someone with both has one button too, and its sheet asks which. */
 function RemoveRole({
   club,
   userId,
@@ -329,7 +321,7 @@ function RemoveRole({
   );
 }
 
-/** One form for both ways in: a name adds that Player now, none pre-approves the email. */
+/** A name adds that Player now; none pre-approves the email. */
 function AddSomeone({ clubId }: { clubId: string }): ReactNode {
   return (
     <Section id="add" title="Add someone">

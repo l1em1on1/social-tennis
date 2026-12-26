@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
@@ -18,7 +16,6 @@ const userRow = (page: Page, email: string): Locator => page.getByRole("listitem
 const clubRow = (page: Page, name: string): Locator =>
   page.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Rename ${name}`, exact: true }) });
 
-/** Opens a User's roles sheet from their row and returns it. Named by their email: these Users hold no Player. */
 async function rolesOf(page: Page, email: string): Promise<Locator> {
   await userRow(page, email)
     .getByRole("button", { name: `Roles for ${email}` })
@@ -29,8 +26,8 @@ async function rolesOf(page: Page, email: string): Promise<Locator> {
 }
 
 /**
- * On Admin, searches for this email and returns its row. The Users list is
- * paged, and leaves the members out until asked, so a User may not be on it.
+ * The Users list is paged, and leaves the members out until asked, so a User
+ * may not be on it.
  */
 async function findUser(page: Page, email: string): Promise<Locator> {
   await page.goto("/admin");
@@ -41,11 +38,9 @@ async function findUser(page: Page, email: string): Promise<Locator> {
 }
 
 /**
- * Adds Users with these emails straight to the database. They have never
- * signed in and hold no Player, so the list has them by email. It names every
- * NOT NULL column: the schema holds the model's defaults and no others
- * (docs/architecture.md, "Database and migrations"), so a column left out
- * fails the insert.
+ * It names every NOT NULL column: the schema holds the model's defaults and no
+ * others (docs/architecture.md, "Database and migrations"), so a column left
+ * out fails the insert.
  */
 async function addUsers(emails: string[]): Promise<void> {
   await inTheDatabase(
@@ -309,7 +304,6 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   await expect(adminPage.getByText(`No one matches “${email}”.`)).toBeVisible();
   await adminContext.close();
 
-  // Their session went with them.
   await page.reload();
   await expect(page).toHaveURL(/\/login/);
 });
@@ -352,7 +346,6 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   const tag = `clubfilter-${randomBytes(4).toString("hex")}`;
   const inside = `in-${tag}@example.com`;
   const outside = `out-${tag}@example.com`;
-  // One in the suite's Club, added by its manager, which makes them a User; one who signed in, and is in none.
   await clubPlayer(await clubManager(), "Ina Side", inside);
   await user(outside);
   // A second Club, so the list can be asked for one.

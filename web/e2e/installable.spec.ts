@@ -1,4 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots.
 import { expect, test } from "./support/chromatic";
 
 test("a phone can add the app to its Home Screen, before anyone signs in", async ({ page, request }) => {

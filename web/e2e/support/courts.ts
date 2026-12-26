@@ -13,14 +13,14 @@ export const SUITE_COURTS: { number: number; surface: Surface; lights: boolean }
   lights: index % 2 === 1,
 }));
 
-/** One of the suite's Club's courts as the forms and Manage say it: "Court 2 · Acrylic · Lights". */
+/** As the forms and Manage say it: "Court 2 · Acrylic · Lights". */
 export function courtLabel(number: number): string {
   const court = SUITE_COURTS.find((each) => each.number === number);
   if (!court) throw new Error(`The suite's Club has no court ${number}`);
   return [`Court ${number}`, court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
 }
 
-/** The ids of the suite's Club's courts, by number, in the order given: what a Social or a week sends as `courtIds`. */
+/** In the order given: what a Social or a week sends as `courtIds`. */
 export async function courtIdsOf(...numbers: number[]): Promise<string[]> {
   const { courts } = (await asAdmin().GET("/clubs/{clubId}/courts", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } })).data!;
   return numbers.map((number) => {

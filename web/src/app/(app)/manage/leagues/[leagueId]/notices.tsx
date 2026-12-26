@@ -5,24 +5,22 @@ import type { components } from "@/lib/api/schema";
 import { notices, type Query, type RefusedWords } from "@/lib/writes/core";
 
 /**
- * What the League's Manager page says about a write sent back to it, by the place on the page it's about. A
- * confirmation that names a Team carries it beside the notice: `?team=…&notice=move.moved`.
+ * A confirmation that names a Team carries it beside the notice:
+ * `?team=…&notice=move.moved`.
  */
 
-/** A Team on the ladder stays together and in the League once it has started. */
 const onTheLadder = {
   title: "They're on the ladder",
   description:
     "Once the league has started, a team on its ladder stays together and in the league. To take it out, withdraw it: it leaves the ladder at the close, or someone you name takes its place (always, in Foursomes). If one of a doubles pair is leaving, tap Partner to swap in a new one instead.",
 };
 
-/** A conflict with no words of its own: another Manager decided first, or a Player left the Club. */
+/** Another Manager decided first, or a Player left the Club. */
 const conflict = {
   title: "That didn't go through",
   description: "Someone else may have decided it first, or the player is no longer a member of the club. The lists below are up to date.",
 };
 
-/** The League itself: its name, and that it's set up, or started. */
 export const leagueNotices = notices("league", {
   refused: {
     name: { title: "That name didn't save", description: "Give the league a name, up to 200 characters." },
@@ -41,7 +39,6 @@ export const leagueNotices = notices("league", {
   },
 });
 
-/** Its Teams: breaking one up, or pairing two Players. */
 export const teamNotices = notices("teams", {
   refused: {
     "on-the-ladder": onTheLadder,
@@ -51,7 +48,6 @@ export const teamNotices = notices("teams", {
   },
 });
 
-/** Who's in: a Join Request approved or declined, or a Player added or removed. */
 export const entryNotices = notices("entry", {
   refused: {
     // A pair the partner keeps from being approved has its own words, so the Manager knows pressing again won't help.
@@ -70,7 +66,6 @@ export const entryNotices = notices("entry", {
   },
 });
 
-/** A Withdrawal: a request to leave decided, or a Team withdrawn. */
 export const withdrawalNotices = notices("withdrawals", {
   refused: {
     "already-decided": {
@@ -86,7 +81,6 @@ export const withdrawalNotices = notices("withdrawals", {
   },
 });
 
-/** Who runs it, from its Managers card. */
 export const managerNotices = notices("managers", {
   refused: {
     "no-player-in-club": {
@@ -101,14 +95,12 @@ export const managerNotices = notices("managers", {
   },
 });
 
-/** Subs, in their card. */
 export const subsNotices = notices("subs", {
   done: { on: "Done! Players can bring in a sub now.", off: "Done! No new subs from now on." },
 });
 
 const didntMove = (description: string): RefusedWords => ({ title: "That move didn't happen", description });
 
-/** Moving a Team mid-Stage, in its card: why it didn't, by the API's type, or where the Team is now. */
 export const moveNotices = notices("move", {
   refused: {
     "team-has-results": didntMove(
@@ -127,10 +119,8 @@ export const moveNotices = notices("move", {
   },
 });
 
-/** The Stage as it is now, once the close moved it on. */
 type Stage = NonNullable<components["schemas"]["GetLeagueLadderResponse"]["stage"]>;
 
-/** Closing a Stage: what it did, from the ladder as it is now. */
 export const stageNotices = notices("stage", {
   done: {
     closed: ({ ended, stage }: { ended: boolean; stage: Stage }) =>
@@ -140,7 +130,7 @@ export const stageNotices = notices("stage", {
   },
 });
 
-/** Why a write sent back to the League's Manager page didn't go through, above its cards. A move's says so in its card. */
+/** A move's says so in its card. */
 export function LeagueRefusal({ query }: { query: Query }): ReactNode {
   const read = [
     leagueNotices.read(query),

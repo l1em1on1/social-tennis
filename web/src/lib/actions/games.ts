@@ -13,19 +13,14 @@ export interface SubmitScoreState {
   errors: Record<string, string[]>;
 }
 
-/** A whole number of up to `digits` digits from a form field, or null when it's blank or isn't one. */
 function wholeNumber(value: FormDataEntryValue | null | undefined, digits = 3): number | null {
   return typeof value === "string" && new RegExp(`^\\d{1,${digits}}$`).test(value) ? Number(value) : null;
 }
 
 /**
- * A Score from the score form: entered by a Player who played the Game,
- * corrected by one while the Stage is open, overridden by a Manager, or
- * recorded by a Manager for a Game nobody scored. A refusal of the Score
- * itself comes back as the API's own messages, which the form shows by the
- * field they name. A Score changed since the form opened reopens the form with
- * it as it is now (ADR-0018); any other refusal sends them back to the Match
- * screen to see why.
+ * The API's messages about the Score itself come back to the form, by field. A
+ * Score changed since the form opened reopens the form with it as it is now
+ * (ADR-0018); any other refusal goes back to the Match screen to say why.
  */
 export async function submitScore(_previous: SubmitScoreState, formData: FormData): Promise<SubmitScoreState> {
   const gameId = formData.get("gameId");
@@ -86,11 +81,6 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
   );
 }
 
-/**
- * A Manager marks a Game not played, or undoes that. The Match screen
- * it came from shows the result; a Game scored or a Stage closed meanwhile
- * comes back as the refusal it is.
- */
 async function setPlayed(formData: FormData, played: boolean): Promise<void> {
   const path = ids(formData, "gameId");
   if (!path) return;
@@ -110,11 +100,7 @@ export async function unvoidGame(formData: FormData): Promise<void> {
   await setPlayed(formData, true);
 }
 
-/**
- * A Player in a Game sets the Date its Players agreed with its start time,
- * and the Court note; an empty Date clears them. A Date needs a time. The last
- * change stands. Back to the Game, which says how it went.
- */
+/** An empty Date clears both. The last change stands. */
 export async function arrangeGame(formData: FormData): Promise<void> {
   const ours = ids(formData, "gameId", "playerId");
   const date = formData.get("date");
@@ -148,7 +134,6 @@ export async function arrangeGame(formData: FormData): Promise<void> {
   );
 }
 
-/** The Acting Player a sub form acts as: one this login holds, or none when the League's manager acts. */
 async function subActor(formData: FormData): Promise<string | null | undefined> {
   const playerId = formData.get("playerId");
   if (playerId === null || playerId === "") return null;
@@ -157,11 +142,6 @@ async function subActor(formData: FormData): Promise<string | null | undefined> 
   return viewer.players.some((player) => player.id === playerId) ? playerId : undefined;
 }
 
-/**
- * A sub plays one Game for a regular Player who can't make it: named,
- * or changed, by a Player on that Side or by the League's manager. It stands
- * at once. A refusal goes back to the Match screen, which says why.
- */
 export async function nameSubstitute(formData: FormData): Promise<void> {
   const game = ids(formData, "gameId");
   if (!game) return;
@@ -190,7 +170,7 @@ export async function nameSubstitute(formData: FormData): Promise<void> {
   );
 }
 
-/** The regular Player plays their Game again: their sub is taken out, even with subs turned off. */
+/** It works even with subs turned off. */
 export async function removeSubstitute(formData: FormData): Promise<void> {
   const path = ids(formData, "gameId", "replacedPlayerId");
   if (!path) return;

@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
-/** A member's level, from their sheet. */
 export const levelNotices = notices("level", {
   refused: {
     invalid: {
@@ -24,7 +23,6 @@ export const levelNotices = notices("level", {
   },
 });
 
-/** Giving a player from the club's past results to the person, by email. */
 export const claimNotices = notices("claim", {
   refused: {
     email: { title: "That email address didn't work", description: "Check it for typos, then try again." },
@@ -45,7 +43,7 @@ export const claimNotices = notices("claim", {
   },
 });
 
-/** The notice the Members page was sent back with. A confirmation names the member, whose name travels beside it. */
+/** A confirmation names the member, whose name travels beside it. */
 export function MembersNotice({ query }: { query: Query }): ReactNode {
   const notice = levelNotices.read(query) ?? claimNotices.read(query);
   if (notice?.kind === "refused") return <ErrorState {...notice.words} />;

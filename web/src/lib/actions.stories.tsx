@@ -20,8 +20,8 @@ import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted
 import { JOIN_CODE_HEADER } from "@/lib/join";
 
 /**
- * The real server actions (ADR-0042), each through every way its write can go, with the API's reply scripted: the form
- * each page has, pressed as a Manager would. Where an action lands is the page's to show (the round trip below aside).
+ * The real server actions (ADR-0042), with the API's reply scripted. How the
+ * page looks where an action lands is that page's story.
  */
 const meta = {
   title: "Writes/Server actions",
@@ -36,21 +36,18 @@ const TEAM = "00000000-0000-4000-8000-000000000003";
 const JOIN_LINK = "PUT /clubs/{clubId}/join-link";
 const UNPAIR = "DELETE /leagues/{leagueId}/teams/{teamId}";
 
-/** A form's fields, as a page's form sends them. */
 const formOf = (fields: Record<string, string>): FormData => {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.set(name, value);
   return form;
 };
 
-/** As on the page of a Club whose join link is off. */
 const JoinLinkForm = (): ReactNode => (
   <SwitchForm action={turnOnJoinLink} fields={{ clubId: CLUB }} label="People can ask to join with a link" on={false}>
     As it stands.
   </SwitchForm>
 );
 
-/** As on the League's Manager page, for a Team not on the ladder. */
 const UnpairForm = (): ReactNode => (
   <form action={unpairTeam}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -59,7 +56,6 @@ const UnpairForm = (): ReactNode => (
   </form>
 );
 
-/** Quiet: only the Club's page refreshes, and the action returns. */
 export const JoinLinkTurnedOn: Story = {
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 204 } }),
@@ -72,7 +68,6 @@ export const JoinLinkTurnedOn: Story = {
   },
 };
 
-/** The join link's write, answered with a status it stays quiet about: the page refreshes, and nothing is said. */
 const joinLinkQuietOn = (reply: ApiScript[typeof JOIN_LINK]): Story => ({
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: reply }),
@@ -83,24 +78,20 @@ const joinLinkQuietOn = (reply: ApiScript[typeof JOIN_LINK]): Story => ({
   },
 });
 
-/** The Club went, or they don't manage it any more. */
 export const JoinLinkGone = joinLinkQuietOn({ status: 404 });
 
-/** A conflict, whatever its type. */
 export const JoinLinkConflict = joinLinkQuietOn({ status: 409, body: { type: "something-new" } });
 
-/** It tolerates nothing else: any other answer is the error page's, and the error names the call. */
+/** It tolerates no other status, and the error names the call. */
 export const JoinLinkFails: Story = {
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 403 } }),
   play: async () => {
-    // Called as the form would, since it throws.
     await expect(turnOnJoinLink(formOf({ clubId: CLUB }))).rejects.toThrow(`PUT /clubs/${CLUB}/join-link failed with 403`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
 
-/** The session has gone since the page loaded (a 401): to sign in, as a page load would be, and nothing refreshes. */
 export const SignedOut: Story = {
   render: () => <JoinLinkForm />,
   beforeEach: () => scriptApi({ [JOIN_LINK]: { status: 401 } }),
@@ -111,7 +102,6 @@ export const SignedOut: Story = {
   },
 };
 
-/** An id the API couldn't have issued sends nothing (ADR-0004): the action returns. */
 export const JoinLinkNotAnId: Story = {
   render: () => <JoinLinkForm />,
   play: async () => {
@@ -121,7 +111,6 @@ export const JoinLinkNotAnId: Story = {
   },
 };
 
-/** Unpaired: the whole app refreshes, and the action returns to the page it was on. */
 export const Unpaired: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 204 } }),
@@ -135,20 +124,24 @@ export const Unpaired: Story = {
   },
 };
 
-/** Refused with a type the page has words for: it travels as the API's own, and nothing refreshes. */
+/**
+ * Refused with a type the page has words for, so the notice carries the API's
+ * own code.
+ */
 export const UnpairOnTheLadder: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 409, body: { type: "on-the-ladder" } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Unpair Ana Ruiz & Ben Ode" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}?notice=teams.on-the-ladder`));
-    // `redirect` throws, as Next's does: nothing after it ran.
     await expect(mocked(redirect).mock.results[0]?.type).toBe("throw");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
 
-/** Refused with no type, or one the page has no words for: the web's name for a bare 409. */
+/**
+ * Refused with no type, so the notice carries the web's name for a bare 409.
+ */
 export const UnpairConflict: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 409, body: { type: "something-new" } } }),
@@ -159,7 +152,6 @@ export const UnpairConflict: Story = {
   },
 };
 
-/** Gone already (another Manager, another tab): a lost race. The whole app refreshes, and nothing is said. */
 export const UnpairedAlready: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 404 } }),
@@ -170,7 +162,6 @@ export const UnpairedAlready: Story = {
   },
 };
 
-/** Anything else is the error page's, and the error names the call. */
 export const UnpairFails: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 403 } }),
@@ -183,17 +174,12 @@ export const UnpairFails: Story = {
   },
 };
 
-/**
- * Where an action landed, as the League's page shows it: Storybook's redirect boundary pushes the action's
- * `redirect` to the router, then mounts the story again, which reads that query through the page's own declaration.
- */
 function LeaguePageNotice(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice = typeof landed === "string" ? teamNotices.read(queryOf(landed)) : undefined;
   return notice ? <ErrorState {...notice.words} /> : null;
 }
 
-/** The page side, as a round trip: the action's redirect, read by the League page's declaration, and its words. */
 export const UnpairRoundTrip: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
@@ -215,7 +201,6 @@ export const UnpairRoundTrip: Story = {
 const INVITE = "POST /clubs/{clubId}/invites";
 const ADD_PLAYER = "POST /clubs/{clubId}/players";
 
-/** As on a Club's page: someone added by email, with a name to add their Player now, or without one to let them in. */
 const AddForm = (): ReactNode => (
   <form action={addToClub} className="flex flex-col gap-3">
     <input type="hidden" name="clubId" value={CLUB} />
@@ -231,7 +216,6 @@ const AddForm = (): ReactNode => (
   </form>
 );
 
-/** Where an action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function ClubPageLanded(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
@@ -244,7 +228,6 @@ const AddOnClubPage = (): ReactNode => (
   </div>
 );
 
-/** Without a name, the address is let in: the whole app refreshes, then the page says who, and what happens next. */
 export const Invited: Story = {
   render: () => <AddOnClubPage />,
   beforeEach: () => scriptApi({ [INVITE]: { status: 204 } }),
@@ -263,7 +246,6 @@ export const Invited: Story = {
   },
 };
 
-/** The API refused the address: the page says to check it, and nothing refreshes. */
 export const InviteRefused: Story = {
   render: () => <AddOnClubPage />,
   beforeEach: () => scriptApi({ [INVITE]: { status: 400, body: { errors: { Email: ["That isn't an email address."] } } } }),
@@ -278,7 +260,6 @@ export const InviteRefused: Story = {
   },
 };
 
-/** With a name, that Player is added: the page names them as the API holds them, so one the address had keeps its spelling. */
 export const Added: Story = {
   render: () => <AddOnClubPage />,
   beforeEach: () =>
@@ -297,7 +278,6 @@ export const Added: Story = {
   },
 };
 
-/** The API refused the Player: the page says to check the address and the name, and nothing refreshes. */
 export const AddRefused: Story = {
   render: () => <AddOnClubPage />,
   beforeEach: () => scriptApi({ [ADD_PLAYER]: { status: 400, body: { errors: { Name: ["A name has no tabs."] } } } }),
@@ -314,7 +294,6 @@ export const AddRefused: Story = {
 const JOIN_CODE = "AbCdEfGhIjKlMnOpQrStUv";
 const NOT_HELD = "00000000-0000-4000-8000-0000000000a2";
 
-/** The session gone on a join link's page: to sign in with the link's code, which the proxy puts on the request. */
 export const SignedOutOnAJoinLink: Story = {
   render: () => <PlayerForm id="welcome-name" label="Your name" submitLabel="Save" from={`/join/${JOIN_CODE}`} />,
   beforeEach: () => {
@@ -333,7 +312,6 @@ export const SignedOutOnAJoinLink: Story = {
   },
 };
 
-/** As on a join link's page, with a Player id changed by hand. */
 const AskForm = (): ReactNode => (
   <form action={askToJoinClub}>
     <input type="hidden" name="code" value={JOIN_CODE} />
@@ -344,10 +322,7 @@ const AskForm = (): ReactNode => (
   </form>
 );
 
-/**
- * Asking to join through a link for a Player this login doesn't hold (a form changed by hand): `getViewer` says whose
- * the login's Players are, and nothing is sent.
- */
+/** As from a form changed by hand. */
 export const AskForAPlayerNotHeld: Story = {
   render: () => <AskForm />,
   beforeEach: () =>
@@ -362,7 +337,6 @@ export const AskForAPlayerNotHeld: Story = {
       },
     }),
   play: async () => {
-    // Called as the form would, so the play knows when it's done.
     await askToJoinClub(formOf({ code: JOIN_CODE, playerId: NOT_HELD }));
     await expect(apiCall).toHaveBeenCalledWith("GET", "/players", expect.anything());
     await expect(apiCall).not.toHaveBeenCalledWith("PUT", expect.anything(), expect.anything());

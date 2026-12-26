@@ -10,17 +10,14 @@ export const ROLE_NAMES: Record<Schemas["ClubRoleKind"], string> = {
   SocialManager: "Social manager",
 };
 
-/** The Levels a Club gives its members (the API's `Player.MinLevel` to `MaxLevel`), 5 the strongest. */
 export const LEVELS = [1, 2, 3, 4, 5];
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];
 
 export const clubHref = (clubId: string): string => `/manage/clubs/${clubId}`;
 
-/** The page of a Club's Leagues that have ended, linked from its own. */
 export const endedLeaguesHref = (clubId: string): string => `${clubHref(clubId)}/ended-leagues`;
 
-/** The part of the members' page with the addresses pre-approved, for a link to it. */
 export const PRE_APPROVED = "pre-approved";
 
 export interface MembersView {
@@ -40,7 +37,6 @@ export function membersView({ q, level, gender, offset }: Query): MembersView {
   };
 }
 
-/** A view as the query `membersView` reads it from. */
 export function membersQuery({ search, level, gender, offset = 0 }: Partial<MembersView>): string {
   const params = new URLSearchParams();
   if (search) params.set("q", search);

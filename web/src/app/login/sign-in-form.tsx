@@ -6,13 +6,11 @@ import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 
-/** Why a try didn't work, in the words the form shows. */
 export interface Problem {
   readonly title: string;
   readonly description: string;
 }
 
-/** What asking for a sign-in link came to: the address it went to, or why it didn't go. */
 export interface SignInState {
   readonly sentTo?: string;
   /** They want another email, so ask for the address, though the last one's code may still come. */
@@ -20,20 +18,28 @@ export interface SignInState {
   readonly problem?: Problem;
 }
 
-/** What trying the emailed code came to, when it didn't sign them in. */
 export interface CodeState {
   readonly problem?: Problem;
 }
 
 interface Props {
-  /** Asks for the email. An `again` field goes back to asking for the address instead, and `have-code` to the code. */
+  /**
+   * An `again` field goes back to asking for the address instead, and
+   * `have-code` to the code.
+   */
   action: (state: SignInState, formData: FormData) => Promise<SignInState>;
   codeAction: CodeFormProps["action"];
-  /** This browser asked for an email that may still be good, before the page was opened again. */
+  /**
+   * This browser asked for an email that may still be good, before the page was
+   * opened again.
+   */
   awaitingCode: boolean;
-  /** From a Club join link: its code goes with the request, so the emailed link brings them back to it. */
+  /**
+   * From a Club join link: its code goes with the request, so the emailed link
+   * brings them back to it.
+   */
   join?: string;
-  /** Why they're here, when a sign-in link didn't work. The last request's own problem shows in its place. */
+  /** The last request's own problem shows in its place. */
   problem?: Problem;
 }
 
@@ -108,7 +114,9 @@ interface CodeFormProps {
   join?: string;
 }
 
-/** Signs in with the email's code, here: the link opens in the phone's browser, which an installed app isn't. */
+/**
+ * The email's link opens in the phone's browser, which an installed app isn't.
+ */
 function CodeForm({ action, join }: CodeFormProps): ReactNode {
   const [{ problem }, formAction] = useActionState(action, {});
   return (

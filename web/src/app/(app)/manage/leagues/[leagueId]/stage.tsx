@@ -18,7 +18,6 @@ import { moveNotices } from "./notices";
 import type { Ladder, League } from "./roster";
 import type { PartnerSwap } from "@/components/partner-messages";
 
-/** The Stage under way: when it runs, what holds its close up, and moving a Team. */
 export function CurrentStage({
   league,
   stage,
@@ -56,10 +55,6 @@ export function CurrentStage({
   );
 }
 
-/**
- * What the manager settles before the Stage can close: each Game nobody scored, to record or mark not played on its
- * Match screen; each tie that decides who moves, which they order when they close it; and each partner leaving then.
- */
 function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }): ReactNode {
   if (ladder.ended) {
     return (

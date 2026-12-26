@@ -8,7 +8,6 @@ export type StageRoll = NonNullable<Schemas["StageRoll"]>;
 export type StageLengthUnit = Schemas["StageLengthUnit"];
 export type StandingsMode = NonNullable<Schemas["StandingsMode"]>;
 
-/** The seven League Types (CONTEXT: League Type), in the order the setup form lists them. */
 export const LEAGUE_TYPES: { value: LeagueType; label: string }[] = [
   { value: "SinglesMen", label: "Singles · men" },
   { value: "SinglesWomen", label: "Singles · women" },
@@ -21,14 +20,10 @@ export const LEAGUE_TYPES: { value: LeagueType; label: string }[] = [
 
 export const typeLabel = (type: LeagueType): string => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
 
-/** Only these Types have Teams to pair: a Foursomes Player changes partner every Game. */
+/** Not Foursomes: a Player there changes partner every Game. */
 export const isDoubles = (type: LeagueType): boolean => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";
 
-/**
- * Who runs a League, to its Players: "Run by Ada and Bo", or "Run by the
- * club's managers" when it has no manager of its own. A manager with no Player
- * in the Club is "a manager": names, never emails.
- */
+/** A manager with no Player in the Club is "a manager": names, never emails. */
 export function describeManagers(managers: { name: string | null }[]): string {
   if (managers.length === 0) return "Run by the club's managers";
   const names = managers.map((manager) => manager.name ?? "a manager");
@@ -42,7 +37,6 @@ export function describeManagers(managers: { name: string | null }[]): string {
 export const isValidCombination = (type: LeagueType, structure: LeagueStructure): boolean =>
   !(type === "Foursomes" && structure === "Knockout");
 
-/** The Score format in words, e.g. "Best of 3 sets of 6, tiebreak at 5–5, match tiebreak decider". */
 export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider }: Schemas["ScoreFormat"]): string {
   const bestOfThree = setsPerGame === 3;
   return [
@@ -59,7 +53,7 @@ function describeStageLength({ count, unit }: { count: number; unit: StageLength
   return count === 1 ? "1 week" : `${count} weeks`;
 }
 
-/** "Divisional · … · closes automatically" / "Knockout · 2 weeks a round". Bonus points are said; Standard isn't. */
+/** Bonus points are said; Standard isn't. */
 export function describeStructure(league: {
   structure: LeagueStructure;
   stageRoll: StageRoll | null;
@@ -74,10 +68,7 @@ export function describeStructure(league: {
   return `Divisional${divisions}${points} · ${length} Stages · ${league.stageRoll === "Automatic" ? "closes automatically" : "Manager closes"}`;
 }
 
-/**
- * How a Division's Standings rank, for the setup form and
- * under the ladder. Foursomes has its own rule, games won, and no choice.
- */
+/** Foursomes has its own rule, games won, and no choice. */
 export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: string }[] = [
   { value: "Standard", label: "Standard", rule: "Ranked by wins, then games difference, then the results between them." },
   {
@@ -87,7 +78,7 @@ export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: strin
   },
 ];
 
-/** A Game's Sides, as Team ids: one Team each, or in Foursomes a pair of Players' Teams of one. */
+/** Team ids: one Team each, or in Foursomes a pair of Players' Teams of one. */
 export function sidesOf(game: {
   firstTeamId: string;
   secondTeamId: string;
@@ -101,9 +92,9 @@ export function sidesOf(game: {
 }
 
 /**
- * The Side `sideNames` names first: Side 1, unless the Game is Foursomes and
- * `mine` is on Side 2. Its score is then shown from Side 2's side too
- * (`formatSets`), so the games read against the right pair.
+ * Side 1, unless the Game is Foursomes and `mine` is on Side 2. Its score is
+ * then shown from Side 2's side too (`formatSets`), so the games read against
+ * the right pair.
  */
 export function labelledSide(game: Parameters<typeof sidesOf>[0], mine: string[] = []): 1 | 2 {
   const [first, second] = sidesOf(game);
@@ -112,10 +103,9 @@ export function labelledSide(game: Parameters<typeof sidesOf>[0], mine: string[]
 }
 
 /**
- * A Game's two sides in words: "Tom Reid" and "Omar Ali", or in Foursomes "Ann & Bob" and "Cat &
- * Dan". With `mine`, a Foursomes Player's own pair comes first, them first,
- * so the partner is named first after them: "Dan & Ann" and "Bob &
- * Cat"; show its score from `labelledSide`. Team Games keep the ladder's order.
+ * With `mine`, a Foursomes Player's own pair comes first, them first, so the
+ * partner is named first after them: "Dan & Ann" and "Bob & Cat"; show its
+ * score from `labelledSide`. Team Games keep the ladder's order.
  */
 export function sideNames(
   game: Parameters<typeof sidesOf>[0],
@@ -129,16 +119,18 @@ export function sideNames(
   return [words(ordered[0]), words(ordered[1])];
 }
 
-/** A Game in one line of words, for a sentence: "Tom Reid v Omar Ali". A list uses `Versus`, a title `VersusTitle`. */
+/**
+ * For a sentence: "Tom Reid v Omar Ali". A list uses `Versus`, a title
+ * `VersusTitle`.
+ */
 export function gameLabel(game: Parameters<typeof sidesOf>[0], name: (teamId: string) => string): string {
   return sideNames(game, name).join(" v ");
 }
 
 /**
- * Names a Game's Teams for `sideNames` as it was played: a scored Game's Side whose pair has changed
- * since, by a partner swap, keeps the regulars who played it, so an old Game still says "Ann & Bob" after Bob is
- * swapped for Gus. A pair as it is now keeps `name`'s order, as does a Game still to play, and a Side of two Teams of
- * one (Foursomes), whose Players don't change.
+ * As the Game was played: a scored Game's Side whose pair has changed since
+ * keeps the regulars who played it, so an old Game still says "Ann & Bob" after
+ * Bob is swapped for Gus.
  */
 export function regularsThen(
   game: {
@@ -166,15 +158,13 @@ export function regularsThen(
 /** Teams per Division, as the API's League: 4 unless the Manager says, from 2 to 8. */
 export const DIVISION_SIZE = { default: 4, min: 2, max: 8 } as const;
 
-/** A Division's Games in a Stage: every pair once. */
 export const gamesIn = (size: number): number => (size * (size - 1)) / 2;
 
 /**
- * As the API's Relegation.Next: the next Stage's Divisions,
- * top first, from this Stage's in their final order. Each Division's first
- * goes up to the bottom of the one above, its last down to the top of the
- * one below; the ends of the ladder stay put, and `joining` Teams start at
- * the bottom of the bottom Division. The close screen previews it.
+ * As the API's Relegation.Next. Each Division's first goes up to the bottom of
+ * the one above, its last down to the top of the one below; the ends of the
+ * ladder stay put, and `joining` Teams start at the bottom of the bottom
+ * Division.
  */
 export function relegate(divisions: string[][], joining: string[]): string[][] {
   const count = divisions.length;
@@ -191,8 +181,7 @@ export function relegate(divisions: string[][], joining: string[]): string[][] {
 }
 
 /**
- * The first day a Player can pick in a Stage: today, or the Stage's first
- * day if that's later. After the Stage's `lastDay`, no day is left, as on a
- * last Stage held up past its League's end.
+ * After the Stage's `lastDay`, no day is left, as on a last Stage held up past
+ * its League's end.
  */
 export const firstPickableDay = (today: string, firstDay: string): string => (today > firstDay ? today : firstDay);

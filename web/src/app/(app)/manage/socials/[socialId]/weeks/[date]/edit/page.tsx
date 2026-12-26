@@ -14,10 +14,6 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Change a week" };
 
-/**
- * Its manager changes one week of a Social, for that week alone: its times, courts, format, singles and a note, until
- * it starts. The Social's own settings are beside it, to set anything back to.
- */
 export default async function EditSocialWeekPage({
   params,
 }: PageProps<"/manage/socials/[socialId]/weeks/[date]/edit">): Promise<ReactNode> {
@@ -30,7 +26,6 @@ export default async function EditSocialWeekPage({
     api.GET("/socials/{socialId}/sessions/{date}", { params: { path: { socialId, date } } }),
     api.GET("/socials/{socialId}", { params: { path: { socialId } } }),
   ]);
-  // Only a week still to start, of a Social still running, changes: the week's page offers no way here otherwise.
   const changeable = week && ["Upcoming", "Open", "Cancelled"].includes(week.status) && social?.endedAt === null;
   if (response.status === 404 || response.status === 403 || (week && (!week.canManage || !changeable))) {
     notFound();

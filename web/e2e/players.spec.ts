@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
 import { sharedJoinLink } from "./support/join";
@@ -89,7 +87,6 @@ test("one group of updates can be turned off on Profiles, and the others stay on
   const [games, socials] = ["Games", "Socials"].map((name) => page.getByRole("switch", { name, exact: true }));
   await expect(games).toBeChecked();
   await expect(socials).toBeChecked();
-  // Only for someone who runs a club.
   await expect(page.getByRole("switch", { name: "For managers" })).toHaveCount(0);
 
   await socials.click();

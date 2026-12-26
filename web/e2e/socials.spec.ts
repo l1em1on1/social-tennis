@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (manager-pages.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";
@@ -15,13 +13,12 @@ import { inTheClub, memberSignedIn, weekdayAhead, type Weekday } from "./support
 
 test.use({ disableAutoSnapshot: true });
 
-/** No sideways scroll at the 360px phone width. Soft, so one run names every page that is too wide. */
+/** Soft, so one run names every page that is too wide. */
 async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect.soft(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
 }
 
-/** A member added to the suite's Club through the API, as its Admin would: their Player's id. */
 async function memberOf(testInfo: TestInfo, base: string): Promise<{ playerId: string; name: string }> {
   const name = uniqueName(testInfo, base);
   const added = (
@@ -30,10 +27,7 @@ async function memberOf(testInfo: TestInfo, base: string): Promise<{ playerId: s
   return { playerId: added.playerId, name: added.name };
 }
 
-/**
- * From Manage: creates a Social in the Club it opens at, on its courts 1 and 2 or the `courts` named, as the form says
- * them, and lands on its page. Returns its id and its first week's date.
- */
+/** On its courts 1 and 2, or the `courts` named, as the form says them. */
 async function createSocial(
   page: Page,
   name: string,
@@ -61,32 +55,30 @@ async function createSocial(
   return { socialId, date };
 }
 
-/** The names on one part of a week's list, in order, as its members see it. */
+/** As its members see it. */
 const namesIn = (page: Page, part: "Playing" | "Waiting"): Locator => page.getByRole("list", { name: part }).getByRole("listitem");
 
-/** The names on a week's list, in order, as its managers plan it: one list, each marked "waiting" when it is. */
+/** As its managers plan it: one list, each marked "waiting" when it is. */
 const listed = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
 const waitingOn = (page: Page): Locator => listed(page).filter({ hasText: "waiting" });
 
-/** A name's toggle on its managers' list, to drag or tap: heard as the name, then its place. */
+/** Heard as the name, then its place. */
 const onTheList = (page: Page, name: string): Locator =>
   page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-/** Moves a name on its managers' list by tapping it, then the name in the place it goes to. */
+/** By tapping it, then the name in the place it goes to. */
 async function tapToMove(page: Page, name: string, to: string): Promise<void> {
   await onTheList(page, name).click();
   await expect(onTheList(page, name)).toHaveAttribute("aria-pressed", "true");
   await onTheList(page, to).click();
 }
 
-/** Opens the week's "Change ⋯" on its managers' page: its settings, and what can change. */
 async function changeTheWeek(page: Page): Promise<void> {
   const change = page.getByRole("button", { name: "Change", exact: true });
   await change.click();
   await expect(change).toHaveAttribute("aria-expanded", "true");
 }
 
-/** Opens the sheet that adds a member or a guest to the list. */
 async function adding(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Add a member or a guest" }).click();
   return page.getByRole("dialog", { name: "Add to the list" });
@@ -126,7 +118,7 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
 
 const replyOf = (member: { page: Page; name: string }): Locator => member.page.getByRole("region", { name: member.name });
 
-/** The names in one round of a week's draw, in order (each side's, then the other's), as its managers' toggles name them. */
+/** Each side's, then the other's. */
 const namesInRound = (page: Page, round: number): Promise<string[]> =>
   page
     .getByRole("list", { name: `Round ${round}'s courts` })
@@ -320,7 +312,6 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await expect(page.getByRole("status").filter({ hasText: "This week is back on, list and all." })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  // The Club's manager takes it back: it's off their Manage.
   await manager.getByRole("button", { name: `Remove ${runner} as a manager of ${social}` }).click();
   await manager.getByRole("dialog").getByRole("button", { name: "Remove as a manager" }).click();
   await expect(managers).toHaveCount(0);
@@ -670,7 +661,6 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   for (const member of [quin, rae]) await member.close();
 });
 
-/** The time where the Club is, now: its weekday, and minutes into the day. */
 function londonNow(): { weekday: Weekday; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",

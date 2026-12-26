@@ -31,15 +31,12 @@ type Schemas = components["schemas"];
 type Club = Schemas["ClubSummary"];
 type Member = Schemas["ClubMember"];
 
-/** The API allows up to 100. */
 const MEMBERS_PER_PAGE = 50;
 
 const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
-/** A Club's members and its pre-approved emails, for its managers. */
 export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">): Promise<ReactNode> {
   const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
-  // Only an id goes into an API path (lib/ids.ts): checked before the reads start, since nothing else has matched it yet.
   if (!isId(clubId)) {
     notFound();
   }
@@ -165,7 +162,6 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
   );
 }
 
-/** What was asked for, as the page says it back: "“ann”, level 3, female". Empty for everyone. */
 const asked = ({ search, level, gender }: MembersView): string =>
   [search && `“${search}”`, level && `level ${level}`, gender?.toLowerCase()].filter(Boolean).join(", ");
 
@@ -176,7 +172,7 @@ function describeResults(view: MembersView, count: number, total: number): strin
   return matching ? `No one matches ${matching}.` : "No members yet.";
 }
 
-/** Members by the email of the login holding them, in the order the logins first appear. */
+/** In the order the logins first appear. */
 function groupByEmail(members: Member[]): [string, Member[]][] {
   const groups = new Map<string, Member[]>();
   for (const member of members) {
@@ -185,7 +181,6 @@ function groupByEmail(members: Member[]): [string, Member[]][] {
   return [...groups];
 }
 
-/** A login and the Players it holds: a parent and their children sit together. */
 function Login({ clubId, email, held }: { clubId: string; email: string; held: Member[] }): ReactNode {
   const [{ userId, signedIn, roles }] = held;
   return (
@@ -225,10 +220,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
   );
 }
 
-/**
- * The players the club's past results added, held by no one: for its managers alone, each with a form to give them to
- * the person by email. Each player has a separate form.
- */
+/** For its managers alone. */
 function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }): ReactNode {
   return (
     <Card title="From past results, not given to anyone yet">
@@ -271,7 +263,6 @@ function FromPastResults({ clubId, players }: { clubId: string; players: Schemas
   );
 }
 
-/** The addresses let in without asking once they sign in, each with a way to take it back. */
 function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["ClubInviteSummary"][] }): ReactNode {
   return (
     <Card title="Pre-approved, no player yet" id={PRE_APPROVED} className="scroll-mt-28">

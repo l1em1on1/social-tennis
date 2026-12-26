@@ -1,7 +1,6 @@
 // Every request asks the API afresh; an answer from a cache would prove nothing.
 export const dynamic = "force-dynamic";
 
-/** A health answer is about this moment: nothing on the way may keep it. */
 const NO_STORE = { "Cache-Control": "no-store" };
 
 /** Long enough for the API's cold start: both apps scale to zero (ADR-0019). */

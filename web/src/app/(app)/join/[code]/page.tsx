@@ -16,12 +16,9 @@ import { PageTitle } from "@/components/shell/page-title";
 export const metadata: Metadata = { title: "Join a club" };
 
 /**
- * A Club's join link, shared by its Managers. It names the
- * Club, and the Acting Player asks to join with a button: opening the link
- * changes nothing, since chat apps fetch links for their previews. A Manager
- * then approves. A link that's off, reset or never existed says only that it
- * doesn't work. Signed out, the proxy sends the visitor to sign in with the
- * code, and the emailed link brings them back here.
+ * Opening the link changes nothing, since chat apps fetch links for their
+ * previews: asking to join takes a button. A link that's off, reset or never
+ * existed says only that it doesn't work.
  */
 export default async function JoinPage({ params, searchParams }: PageProps<"/join/[code]">): Promise<ReactNode> {
   const [{ code }, query, viewer, api] = await Promise.all([params, searchParams, getViewer(), apiWithSession()]);
@@ -53,7 +50,6 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
       <PageTitle>Join {club.clubName}</PageTitle>
 
       {!actingPlayer ? (
-        // A first sign-in: a name to ask as, then the button below.
         <Card title="Welcome! Who's playing?">
           {welcome && (
             <div className="mb-4">

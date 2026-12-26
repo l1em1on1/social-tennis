@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-/** Records CSP violations from the first byte of every page. Init scripts run outside the page's CSP. */
+/** From the first byte: init scripts run outside the page's CSP. */
 export async function recordCspViolations(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const violations: string[] = [];

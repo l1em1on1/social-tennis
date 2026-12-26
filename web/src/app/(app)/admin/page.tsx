@@ -23,12 +23,11 @@ import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Admin" };
 
-/** A search the API won't run: the page's own read, not a write. */
 const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
 /**
- * One line per Club: make the User its manager, or take that back. An
- * Admin manages every Club anyway, so for them only the roles they hold are listed.
+ * An Admin manages every Club anyway, so for them only the roles they hold are
+ * listed.
  */
 function ClubManagerForms({
   user,
@@ -81,16 +80,11 @@ function ClubManagerForms({
   );
 }
 
-/** The API allows up to 100. */
 const USERS_PER_PAGE = 50;
 
 /**
- * Clubs and roles: an Admin creates and renames Clubs, makes Users managers of
- * Clubs or Admins, and removes Users. Admins only — refused here as well as
- * hidden from the nav, and the API refuses each call by role. Users come a page
- * at a time: those who haven't signed in yet and those who manage, with the other
- * members behind "Show all". A search by email or Player name, or by Club once
- * there are two, looks across everyone.
+ * Refused here as well as hidden from the nav, and the API refuses each call by
+ * role.
  */
 export default async function AdminPage({ searchParams }: PageProps<"/admin">): Promise<ReactNode> {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
@@ -184,7 +178,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
           player&rdquo;.
         </p>
         <div className="mb-3">
-          {/* Keyed by what was asked for: a link to another view empties the form, which would keep what was typed in it. */}
           <SearchForm
             key={pageAt(0)}
             action="/admin"

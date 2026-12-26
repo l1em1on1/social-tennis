@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { readFileSync } from "node:fs";
 import type { Page, Locator } from "@playwright/test";
@@ -448,9 +446,6 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // Polled: a button's colours, its focus ring's too, change over 150ms.
   await expect.poll(() => manager.evaluate(() => getComputedStyle(document.activeElement!).outlineColor)).toBe(ball);
 
-  // Sorted as a Social week's list is: two Divisions of 2, and Xan, last, dragged by mouse to the top, across
-  // the line: the Divisions keep their sizes, so Vic goes down to Division 2. The mouse works on what's on the screen,
-  // so the ladder is brought to its middle first, clear of the nav fixed to its foot.
   await manager.getByRole("button", { name: "More Divisions" }).click();
   const divisionTwo = manager.getByRole("list", { name: "Division 2" });
   await expect(divisionTwo.getByRole("listitem")).toHaveText([wes, xan].map(({ name }) => new RegExp(name)));
@@ -825,7 +820,6 @@ test.describe("with a Player whose name is one long word", () => {
     await expect(longPage.getByRole("list", { name: "Changes to the score" })).toContainText(`${long.name} entered it`);
     await expectNoSidewaysScroll(longPage, "the Match screen with a score");
 
-    // Profiles: Edit, beside the name, stays on the card.
     await longPage.goto("/profiles");
     const editButton = longPage.getByRole("button", { name: `Edit ${long.name}` });
     const edit = (await editButton.boundingBox())!;

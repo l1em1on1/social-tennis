@@ -5,14 +5,11 @@ import { fetchRetryingReads } from "./retry-reads";
 import type { paths } from "./schema";
 import { sessionCookie } from "@/lib/session";
 
-/** The API as the signed-in User calls it. */
 export type Api = Client<paths>;
 
 /**
- * API client carrying the current visitor's session (if any) as a Bearer
- * token. The opaque session credential lives in an HttpOnly cookie the
- * browser can't read; only this server-side seam ever attaches it to a
- * request (ADR-0001 — tokens stay server-side).
+ * The browser can't read the credential, and only this server-side seam
+ * attaches it to a request (ADR-0001).
  */
 export async function apiWithSession(): Promise<Api> {
   const session = (await cookies()).get(sessionCookie())?.value;

@@ -1,8 +1,3 @@
-// The service worker: shows a push on this device, and opens what it's about when tapped; and while the app is waking,
-// shows a page that waits for it. Every page registers it (src/components/shell/service-worker-keeper.tsx). It caches
-// nothing, so nothing works offline.
-// The API's PushChannel writes the message: { title, path, tag }.
-
 // A new version takes over at once: it keeps no state an open page could depend on.
 self.addEventListener("install", () => self.skipWaiting());
 

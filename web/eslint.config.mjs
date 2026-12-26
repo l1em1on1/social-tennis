@@ -7,8 +7,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   // The app is the same code in every environment (ADR-0009): it neither asks
-  // which one it is in nor carries a stand-in for anything. Stories and their
-  // mocks aren't in the app.
+  // which one it is in nor carries a stand-in for anything.
   {
     files: ["src/**/*.{ts,tsx}", "next.config.ts"],
     ignores: ["**/*.stories.tsx", "**/__mocks__/**"],
@@ -42,9 +41,9 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  // Every named function says what it returns (docs/agents/clean-code.md, "The web"). A callback written in place takes
-  // its type from where it's passed (`allowExpressions`), but one that a function returns doesn't, so the default that
-  // skips a function returning one is off.
+  // A callback that a function returns doesn't get its type from where it's
+  // passed, so the default that skips a function returning one is off
+  // (docs/agents/clean-code.md, "The web").
   {
     files: ["**/*.{ts,tsx,mts}"],
     rules: {

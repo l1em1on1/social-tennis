@@ -12,10 +12,7 @@ import { welcomeNotices } from "@/app/(app)/notices";
 import { weekNotices } from "@/app/(app)/profiles/[playerId]/default-times/notices";
 import { playerNotices } from "@/app/(app)/profiles/notices";
 
-/**
- * Act as another of the User's Players. The id is checked against the Players
- * the User actually holds — a forged form value is ignored, not stored.
- */
+/** An id the User doesn't hold is ignored, not stored. */
 export async function switchActingPlayer(formData: FormData): Promise<void> {
   const playerId = formData.get("playerId");
   const viewer = await getViewer();
@@ -39,7 +36,6 @@ export async function logout(): Promise<void> {
   redirect("/login");
 }
 
-/** Where a form sits, so its action can send a refusal back to the same page. */
 function nameFormPage(formData: FormData): NameFormPage {
   const from = formData.get("from");
   if (from === "/profiles") return "/profiles";
@@ -48,8 +44,8 @@ function nameFormPage(formData: FormData): NameFormPage {
 }
 
 /**
- * Gender as a form sends it: absent or "" is unset. Null if the value isn't one a form offers. Level isn't the
- * holder's: a Club manager gives it, so a form here never sends one.
+ * Null if the value isn't one a form offers. Level isn't the holder's: a Club
+ * manager gives it, so a form here never sends one.
  */
 function playerDetails(formData: FormData): { gender: "Male" | "Female" | null } | null {
   const gender = formData.get("gender") ?? "";
@@ -59,10 +55,6 @@ function playerDetails(formData: FormData): { gender: "Male" | "Female" | null }
   return { gender: gender === "" ? null : gender };
 }
 
-/**
- * Add a Player to this login. The first one becomes the Acting Player by being
- * the only one; later ones don't take over.
- */
 export async function createPlayer(formData: FormData): Promise<void> {
   const page = nameFormPage(formData);
   const name = formData.get("name");
@@ -81,10 +73,7 @@ export async function createPlayer(formData: FormData): Promise<void> {
   });
 }
 
-/**
- * Change the Name and Gender of a Player this login holds. The API replaces
- * both, so the form sends both. Its Level is a Club manager's to give.
- */
+/** The API replaces both, so the form sends both. */
 export async function updatePlayer(formData: FormData): Promise<void> {
   const path = ids(formData, "playerId");
   const name = formData.get("name");
@@ -99,15 +88,9 @@ export async function updatePlayer(formData: FormData): Promise<void> {
 }
 
 /**
- * One of this login's Players asks to join a Club through its join link.
- * A Manager approves it, unless the User's email was pre-approved
- * or the User is in the Club already: then they're in at once. Pressing twice
- * asks once: the API's PUT is idempotent.
- *
  * The Player comes from the form, not the Acting Player cookie: the page may
  * have been rendered for a Player since switched away from in another tab, and
- * the request must be for the one the person saw. It is checked against the
- * Players this login holds, as `switchActingPlayer` does.
+ * the request must be for the one the person saw.
  */
 export async function askToJoinClub(formData: FormData): Promise<void> {
   const code = formData.get("code");
@@ -120,11 +103,6 @@ export async function askToJoinClub(formData: FormData): Promise<void> {
   await write((api) => api.PUT("/join-links/members/{playerId}", { params: { path: player }, body: { code } }));
 }
 
-/**
- * One of this login's Players leaves a Club, or takes back a request that is
- * still waiting. The Player is checked against the ones this login holds; the
- * API checks again.
- */
 export async function leaveClub(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "playerId");
   const viewer = await getViewer();
@@ -134,13 +112,6 @@ export async function leaveClub(formData: FormData): Promise<void> {
   await write((api) => api.DELETE("/players/{playerId}/clubs/{clubId}", { params: { path } }));
 }
 
-/**
- * A Player's default times: for each weekday any time or a window,
- * the time a day they pick takes unless it has its own. The Player is one
- * this login holds; the API checks again. A window without both times, or
- * ending before it starts, saves nothing. Back to the page, and to the
- * League the Player came from, if any.
- */
 export async function saveDefaultTimes(formData: FormData): Promise<void> {
   const path = ids(formData, "playerId");
   if (!path) return;

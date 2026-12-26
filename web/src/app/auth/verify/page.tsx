@@ -17,11 +17,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/**
- * Redeems the raw token at the API and swaps it for an opaque session
- * credential in an HttpOnly cookie. Invalid, used, or expired links bounce
- * back to /login with a clear message.
- */
+/** Invalid, used or expired links go back to /login, which says so. */
 async function signIn(formData: FormData): Promise<void> {
   "use server";
   const token = formData.get("token");
@@ -42,10 +38,9 @@ async function signIn(formData: FormData): Promise<void> {
 }
 
 /**
- * Where the emailed magic link lands. Opening it redeems nothing: mail
- * scanners and link previewers follow GETs, and would otherwise use up the
- * single-use token before its owner clicks. The token is redeemed only
- * by the button's POST.
+ * Opening the emailed link redeems nothing: mail scanners and link previewers
+ * follow GETs, and would otherwise use up the single-use token before its owner
+ * clicks. Only the button's POST redeems it.
  */
 export default async function VerifyPage({ searchParams }: PageProps<"/auth/verify">): Promise<ReactNode> {
   const { token, join } = await searchParams;

@@ -1,4 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots.
 import type { BrowserContext, Page, TestInfo, Locator } from "@playwright/test";
 import { addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -85,16 +84,14 @@ test.describe("a browser that allows notifications", () => {
     expect(await kept(page)).toBeNull();
   });
 
-  /** Home's card that offers notifications, by its title. */
   const offer = (page: Page): Locator => page.getByRole("heading", { name: /^Know (when your game's on|if your social's off)$/ });
 
-  /** Home as it opens, scripts and all: only then would the offer show. */
+  /** Scripts and all: only then would the offer show. */
   async function openHome(page: Page): Promise<void> {
     await page.goto("/");
     await page.waitForLoadState("networkidle");
   }
 
-  /** Out by the button on Profiles, and in again as whoever is named. */
   async function logInAgain(page: Page, testInfo: TestInfo, email: string): Promise<void> {
     await page.goto("/profiles");
     await page.getByRole("button", { name: "Log out" }).click();
@@ -149,7 +146,6 @@ test.describe("a browser that allows notifications", () => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
     await addFirstPlayer(page, "Pat");
     await expect(offer(page)).toBeVisible();
-    /** Taps one of the switches on Profiles, then opens Home. */
     async function flip(name: string): Promise<void> {
       await page.goto("/profiles");
       await page.getByRole("switch", { name, exact: true }).click();

@@ -1,9 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * Takes the screenshots of the how-to guides (docs/ui/guide): one story
- * told by the real app and API, over an empty database. Not a test of the app,
- * and not run in CI. How to run it is in docs/ui/README.md.
+ * Takes the screenshots of the how-to guides (docs/ui/guide). Not a test of the
+ * app, and not run in CI. How to run it is in docs/ui/README.md.
  *
  * A config of its own: playwright.config.ts's global set-up makes the suite's
  * Club, and the story needs an empty database.
