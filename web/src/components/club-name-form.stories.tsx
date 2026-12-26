@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { AdminRefusal } from "@/app/(app)/admin/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { renameClub } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { ClubNameForm } from "./club-name-form";
@@ -47,8 +48,6 @@ const NAME_REFUSED = {
   body: { type: "https://tools.ietf.org/html/rfc9110#section-15.5.1", errors: { Name: ["The name can't be blank."] } },
 };
 const SAYS_NAME_REFUSED = /^That club name didn't workType a name of up to 200 characters, then try again\.$/;
-
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
  * Where the action landed, as the Admin page shows it: Storybook's redirect boundary pushes the action's `redirect`

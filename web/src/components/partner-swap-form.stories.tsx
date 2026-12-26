@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { changePartner } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PartnerMessages, partnerNotices } from "./partner-messages";
@@ -99,7 +100,7 @@ function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
-      <PartnerMessages query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)} />
+      <PartnerMessages query={queryOf(landed)} />
     </div>
   ) : null;
 }
@@ -208,7 +209,7 @@ export const NoNewPartnerPicked: Story = {
     const landed = `${LEAGUE_PAGE}?notice=partner.pick`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
-    await expect(partnerNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams))?.words).toEqual({
+    await expect(partnerNotices.read(queryOf(landed))?.words).toEqual({
       title: "That didn't save",
       description: "Pick the new partner, then save again.",
     });

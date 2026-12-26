@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { ErrorState } from "@/components/ui/states";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { markTie } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { TieMarkForm } from "./tie-mark-form";
@@ -91,8 +92,7 @@ const level = {
 /** Where the action landed, as the ladder or the Match screen reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
-  const notice =
-    typeof landed === "string" ? tieNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams)) : undefined;
+  const notice = typeof landed === "string" ? tieNotices.read(queryOf(landed)) : undefined;
   return notice ? <ErrorState {...notice.words} /> : null;
 }
 
@@ -166,7 +166,7 @@ export const PickWhoGoes: Story = {
     const landed = `/leagues/${LEAGUE}?notice=tie.pick`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalledWith("PUT", expect.anything(), expect.anything());
-    await expect(tieNotices.read(Object.fromEntries(new URL(landed, "http://localhost").searchParams))?.words).toEqual({
+    await expect(tieNotices.read(queryOf(landed))?.words).toEqual({
       title: "That didn't save",
       description: "Pick who goes, then save again.",
     });

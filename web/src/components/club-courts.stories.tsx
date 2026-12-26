@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
 import { ClubNotice } from "@/app/(app)/manage/clubs/[clubId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { ClubCourts } from "./club-courts";
 import { CLUB_COURTS } from "./social-story-data";
@@ -82,8 +83,6 @@ const REMOVE_CLOSURE = "DELETE /clubs/{clubId}/courts/{courtId}/closures/{closur
 const CLUB_PAGE = `/manage/clubs/${RIVERSIDE.id}`;
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
-
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function Landed(): ReactNode {

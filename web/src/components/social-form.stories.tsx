@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
+import { queryOf } from "@/lib/__mocks__/landed";
 import type { CourtClash } from "@/lib/social";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
@@ -345,7 +346,7 @@ type Play = Parameters<NonNullable<Story["play"]>>[0];
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   if (typeof landed !== "string") return null;
-  const query = Object.fromEntries(new URL(landed, "http://localhost").searchParams);
+  const query = queryOf(landed);
   return (
     <div role="region" aria-label="Where it landed">
       <SocialNotice

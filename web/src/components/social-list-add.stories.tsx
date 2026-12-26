@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { WeekNotice, listNotices } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { addPlayerToSocialList } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialListAdd } from "./social-list-add";
@@ -83,8 +84,6 @@ const [SAM] = meta.args.addable;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const ADD = "PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}";
 const ADD_GUEST = "POST /socials/{socialId}/sessions/{date}/list/guests";
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
-
 /** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
