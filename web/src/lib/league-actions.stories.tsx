@@ -4,7 +4,7 @@ import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { joinNotices } from "@/app/(app)/leagues/notices";
-import { LeagueRefusal, moveNotices, subsNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { confirmScoresNotices, LeagueRefusal, moveNotices, subsNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -17,6 +17,7 @@ import {
   moveTeam,
   removeLeagueParticipant,
   renameLeague,
+  setConfirmScores,
   setSubstitutesAllowed,
   unassignLeagueManager,
   withdrawTeam,
@@ -166,6 +167,47 @@ export const SubsTurnedOff: Story = {
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=subs.off`);
   },
 };
+
+const ConfirmForm = ({ confirm }: { confirm: boolean }): ReactNode => (
+  <div className="flex flex-col gap-3">
+    <Landed
+      shows={(query) => {
+        const notice = confirmScoresNotices.read(query);
+        return notice && <p role="status">{notice.words}</p>;
+      }}
+    />
+    <SwitchForm
+      action={setConfirmScores}
+      fields={{ leagueId: LEAGUE, confirm: String(confirm) }}
+      label="The other side confirms each score"
+      on={!confirm}
+    >
+      As it stands.
+    </SwitchForm>
+  </div>
+);
+
+const confirmTurned = (confirm: boolean, notice: string, words: RegExp): Story => ({
+  render: () => <ConfirmForm confirm={confirm} />,
+  beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}/confirm-scores": { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch", { name: "The other side confirms each score" }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(words);
+    await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=${notice}`);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/confirm-scores", {
+      params: { path: { leagueId: LEAGUE } },
+      body: { confirm },
+    });
+  },
+});
+
+export const ConfirmingTurnedOn = confirmTurned(
+  true,
+  "confirm-scores.on",
+  /^Done! From now on, the other side is asked to confirm each score\.$/,
+);
+
+export const ConfirmingTurnedOff = confirmTurned(false, "confirm-scores.off", /^Done! New scores stand as they're entered\.$/);
 
 const ASSIGN = "PUT /leagues/{leagueId}/managers/{userId}";
 
