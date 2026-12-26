@@ -7,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues.Contracts;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -30,6 +31,7 @@ public static class DecideWithdrawal
         DecideWithdrawalRequest decision,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -70,7 +72,10 @@ public static class DecideWithdrawal
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        await Withdrawals.DeleteNewsOfRequestsAsync(db, request.TeamId, cancellationToken);
+        var teamsHolders = await Withdrawals.TeamsHoldersAsync(db, request.TeamId, user.UserId(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        notifier.Raise(new WithdrawalAnswered(request.Id), teamsHolders);
         return TypedResults.NoContent();
     }
 }

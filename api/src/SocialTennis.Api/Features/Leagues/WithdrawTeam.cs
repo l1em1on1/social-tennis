@@ -5,14 +5,16 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The League's Manager withdraws a Team directly, without a request,
 /// as accepting one would. A request already waiting for
-/// it is accepted; otherwise an accepted one is recorded that nobody asked
+/// it is accepted, and its Players told; otherwise an accepted one is recorded that nobody asked
 /// for, so the Players see what happened.
+/// Nobody is told then, nor when a partner was to leave at the close: that request had its answer (<see cref="PartnerLeavesAtClose"/>).
 /// </summary>
 /// <remarks>
 /// Managers only, by the routing table's policy. No such Team in the League: 404. Off the running ladder:
@@ -25,6 +27,7 @@ public static class WithdrawTeam
         Guid teamId,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -51,6 +54,7 @@ public static class WithdrawTeam
         var open = await db.WithdrawalRequests
             .Where(r => r.TeamId == teamId && (r.Status == WithdrawalStatus.Pending || r.Status == WithdrawalStatus.PartnerLeaving))
             .ToListAsync(cancellationToken);
+        var asked = open.SingleOrDefault(r => r.Status == WithdrawalStatus.Pending);
         if (open.Count == 0)
         {
             var created = new WithdrawalRequest { Id = Guid.NewGuid(), LeagueId = leagueId, TeamId = teamId, RequestedAt = now };
@@ -66,7 +70,14 @@ public static class WithdrawTeam
         }
         team.WithdrawnAt = now;
         await db.SaveChangesAsync(cancellationToken);
+        await Withdrawals.DeleteNewsOfRequestsAsync(db, teamId, cancellationToken);
+        var teamsHolders = await Withdrawals.TeamsHoldersAsync(db, teamId, user.UserId(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        if (asked is not null)
+        {
+            notifier.Raise(new WithdrawalAnswered(asked.Id), teamsHolders);
+        }
+
         return TypedResults.NoContent();
     }
 }

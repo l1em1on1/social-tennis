@@ -37,6 +37,7 @@ public static class GetPlayerLeagues
 
         var members = ClubMembers.Active(db);
         var endedLeagues = LeagueEnd.Ended(db);
+        var withdrawals = Withdrawals.RequestsOfCurrentPair(db);
         var leagues = await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
             // An ended League is nothing to join: it's listed only for a Player in it, or with a request on it, to see
@@ -89,10 +90,9 @@ public static class GetPlayerLeagues
                 // The withdrawal request that matters to the Player's Team: one waiting, else a partner leaving at
                 // the close, else the accepted one, else the latest declined. Only the current pair's: a request from
                 // before a partner swap was the old pair's, and the swap settled it.
-                db.WithdrawalRequests
+                withdrawals
                     .Where(r => r.LeagueId == l.Id && l.Participants.Any(p => p.PlayerId == playerId && p.TeamId == r.TeamId)
-                        && r.Status != WithdrawalStatus.PartnerSwapped
-                        && (r.Team.PartnerSwappedAt == null || r.RequestedAt > r.Team.PartnerSwappedAt))
+                        && r.Status != WithdrawalStatus.PartnerSwapped)
                     .OrderBy(r => r.Status == WithdrawalStatus.Pending ? 0
                         : r.Status == WithdrawalStatus.PartnerLeaving ? 1
                         : r.Status == WithdrawalStatus.Accepted ? 2
