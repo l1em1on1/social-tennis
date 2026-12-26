@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DragEndEvent } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
-import { type DragSort, useDragSort } from "@/components/ui/drag-sort";
+import { type DragSort, moved, useDragSort } from "@/components/ui/drag-sort";
 import { type TapPick, usePick } from "@/components/ui/pick-bar";
 
 export interface StartCompetitor {
@@ -48,14 +48,6 @@ function split(count: number, divisions: number): number[] {
   const parts = Math.min(Math.max(divisions, 1), Math.floor(count / 2));
   if (parts < 1) return [];
   return Array.from({ length: parts }, (_, index) => Math.floor(count / parts) + (index >= parts - (count % parts) ? 1 : 0));
-}
-
-/** Everyone between shifts by one. */
-function moved(ids: string[], from: number, to: number): string[] {
-  const next = [...ids];
-  const [id] = next.splice(from, 1);
-  next.splice(to, 0, id);
-  return next;
 }
 
 export const toggleId = (teamId: string): string => `ladder-${teamId}`;
