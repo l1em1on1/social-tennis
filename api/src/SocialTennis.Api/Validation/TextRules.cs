@@ -17,14 +17,14 @@ public static class TextRules
     /// Null when blank. A form sends a line break as two characters where its box counted one (HTML, "maxlength").
     /// </summary>
     public static string? Lines(string? text) =>
-        text?.ReplaceLineEndings("\n").Trim() is { Length: > 0 } lines ? lines : null;
+        text?.ReplaceLineEndings("\n").Replace('\t', ' ').Trim() is { Length: > 0 } lines ? lines : null;
 
     /// <summary>Text of several lines, saved as <see cref="Lines"/> gives it.</summary>
     public static void AtMostLines<T>(this IRuleBuilderInitial<T, string?> rule, int maxLength, string field) =>
         rule.Cascade(CascadeMode.Stop)
             .Must(text => (Lines(text)?.Length ?? 0) <= maxLength)
             .WithMessage($"The most is {maxLength} characters.")
-            .Must(text => text is null || !text.Any(c => char.IsControl(c) && c is not ('\n' or '\r')))
+            .Must(text => Lines(text) is not { } lines || !lines.Any(c => char.IsControl(c) && c != '\n'))
             .WithMessage(ControlCharacterMessage)
             .OverridePropertyName(field);
 }

@@ -268,20 +268,21 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         Assert.Equal(["endTime", "name", "places"], await WrongAsync("sessions", ASession(name: " ", startTime: "18:00", endTime: "17:00", places: 0)));
         Assert.Equal(["email", "name"], await WrongAsync("coaches", new { name = "", email = "kim" }));
         Assert.Equal(["about"], await WrongAsync("coaches", new { name = "Kim", email = "kim@example.com", about = new string('a', Coach.AboutMaxLength + 1) }));
+        Assert.Equal(["about"], await WrongAsync("coaches", new { name = "Kim", email = "kim@example.com", about = "Hi\u0007" }));
     }
 
     [Fact]
-    public async Task A_line_break_counts_once_however_its_sent()
+    public async Task A_line_break_counts_once_however_its_sent_and_a_pasted_tab_becomes_a_space()
     {
         var (clubId, manager) = await ClubAsync();
-        var line = new string('a', (Coach.AboutMaxLength / 2) - 1);
+        var line = new string('a', (Coach.AboutMaxLength / 2) - 2);
 
         var added = await manager.PostAsJsonAsync(
-            $"/clubs/{clubId}/coaching/coaches", new { name = "Kim", email = "kim@example.com", about = $"{line}\r\n{line}b" });
+            $"/clubs/{clubId}/coaching/coaches", new { name = "Kim", email = "kim@example.com", about = $"{line}\r\n{line}\tbc" });
 
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
         var coach = Assert.Single((await manager.GetFromJsonAsync<GetClubCoachingResponse>($"/clubs/{clubId}/coaching"))!.Coaches);
-        Assert.Equal($"{line}\n{line}b", coach.About);
+        Assert.Equal($"{line}\n{line} bc", coach.About);
     }
 
     [Fact]
