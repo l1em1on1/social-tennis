@@ -274,6 +274,26 @@ export const ScoreNotTaken: Story = {
   },
 };
 
+/** React resets an uncontrolled field when the form's action finishes, which would lose the note. */
+export const QueryNotTaken: Story = {
+  render: () => onPage(scoreForm("query")),
+  beforeEach: () =>
+    scriptApi({
+      "PUT /games/{gameId}/players/{playerId}/score/query": {
+        status: 400,
+        body: { errors: { "sets[0]": ["The API says no to this set."] } },
+      },
+    }),
+  play: async (play) => {
+    const { canvas, userEvent } = play;
+    await sixFour(play);
+    await userEvent.type(canvas.getByLabelText("Anything to add? (optional)"), "We counted it twice");
+    await userEvent.click(canvas.getByRole("button", { name: "Send your score" }));
+    await expect(await canvas.findByText("The API says no to this set.")).toBeVisible();
+    await expect(canvas.getByLabelText("Anything to add? (optional)")).toHaveValue("We counted it twice");
+  },
+};
+
 export const ScoreChangedMeanwhile = refused({
   ...score("correct", "Save correction", { status: 409, body: { type: "score-changed" } }),
   shows: (query) => scoreFormNotices.read(query)?.words,
