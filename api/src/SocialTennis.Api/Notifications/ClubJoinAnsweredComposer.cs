@@ -4,10 +4,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="ClubJoinAnswered"/> says, on any channel: whether the Player is in the Club, and what to do next. Read
-/// as it's sent: nothing when it doesn't hold any more, since they've left, asked again or been let in after all.
-/// </summary>
 public sealed class ClubJoinAnsweredComposer(TennisDbContext db) : NotificationComposer<ClubJoinAnswered>
 {
     public override async Task<NotificationMessage?> ComposeAsync(ClubJoinAnswered answered, CancellationToken cancellationToken)

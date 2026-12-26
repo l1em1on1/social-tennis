@@ -4,15 +4,10 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// A week its manager changes on its own (opens, cancels, brings back, sets for itself): one still to start, of a
-/// Social that hasn't ended.
-/// </summary>
 internal sealed record WeekToStart(SocialSchedule Schedule, SocialWeek Week)
 {
     /// <summary>
-    /// The week and its Social, tracked to change them, read under the Social's lock: none if either isn't there, or
-    /// why it can't change now.
+    /// Tracked, under the Social's lock. Neither found nor refused when the week or its Social isn't there.
     /// </summary>
     public static async Task<(WeekToStart? Found, ProblemHttpResult? Refusal)> LoadAsync(
         TennisDbContext db, Guid socialId, DateOnly date, DateTimeOffset now, CancellationToken cancellationToken)

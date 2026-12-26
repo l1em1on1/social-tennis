@@ -3,16 +3,12 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>What turning a Social invitation only and taking someone off its invitations share.</summary>
 internal static class SocialInvitations
 {
     /// <summary>
-    /// Takes the replies of Players not invited off the weeks of an invitation-only Social that haven't started, as its
-    /// managers' taking off does (<see cref="RemoveFromSocialList"/>), and has each week's draw follow: everyone's not
-    /// invited, or only this Player's. The weeks that have started keep what they had, and guests stay. Saves what the
-    /// context holds first. Under the Social's lock, with the weeks open now kept open.
+    /// The weeks that have started keep what they had, and guests stay. Saves what the context holds first. Under the
+    /// Social's lock, with the weeks open now kept open.
     /// </summary>
-    /// <param name="playerId">The one Player taken off the invitations; none for everyone not invited.</param>
     public static async Task TakeOffUninvitedAsync(
         TennisDbContext db, SocialSchedule schedule, DateTimeOffset now, Guid? playerId, CancellationToken cancellationToken)
     {

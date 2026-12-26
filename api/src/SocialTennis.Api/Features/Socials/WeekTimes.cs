@@ -9,9 +9,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// When a Social's weeks still to start were on before a change, to tell those on the list of any it moves
-/// (<see cref="SocialWeekMoved"/>). Taken before a change to a week's times or the Social's usual ones, which commits through it.
-/// It takes back a week's gap too where the change is to its singles, since that counts by them (<see cref="SocialGap"/>).
+/// Taken before a change to a week's times, or the Social's usual ones, which commits through it. It takes back a
+/// week's gap where the change is to its singles, since that counts by them (<see cref="SocialGap"/>).
 /// </summary>
 internal sealed class WeekTimes
 {
@@ -30,13 +29,10 @@ internal sealed class WeekTimes
         singlesBefore = ReadSingles();
     }
 
-    /// <summary>As they stand, under the Social's lock.</summary>
+    /// <summary>Under the Social's lock.</summary>
     public static WeekTimes Before(TennisDbContext db, SocialSchedule schedule, DateTimeOffset now) => new(db, schedule, now);
 
-    /// <summary>
-    /// Once the change is saved: takes back what Users were told of each week it moved, since that may say the old time,
-    /// commits, and tells those holding a Player on the list of each, waiting and Maybe included.
-    /// </summary>
+    /// <summary>Save the change first. What Users were told of a week it moved may say the old time.</summary>
     public async Task CommitAsync(IDbContextTransaction transaction, Notifier notifier, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var socialId = schedule.Social.Id;
@@ -61,8 +57,8 @@ internal sealed class WeekTimes
     }
 
     /// <summary>
-    /// Takes back that a list no longer fills a court, for each week whose singles changed: how many courts it filled was
-    /// counted by the old setting, and may never be reached by the new one. An empty place in a draw is one either way.
+    /// How many courts the list filled was counted by the old setting, and may never be reached by the new one. An
+    /// empty place in a draw is one either way.
     /// </summary>
     private async Task TakeBackGapsAsync(Guid socialId, CancellationToken cancellationToken)
     {
@@ -78,11 +74,11 @@ internal sealed class WeekTimes
         }
     }
 
-    /// <summary>Each week still to start, one that's off included: its gap would show again once it's back on.</summary>
+    /// <summary>One that's off included: its gap would show again once it's back on.</summary>
     private Dictionary<DateOnly, SocialSingles> ReadSingles() =>
         schedule.Weeks.ToStart(now).ToDictionary(w => w.Date, w => w.Settings.Singles);
 
-    /// <summary>The weeks still to start that aren't off, by date: one that's off tells its times if it's brought back.</summary>
+    /// <summary>One that's off tells its times if it's brought back.</summary>
     private Dictionary<DateOnly, (TimeOnly Start, TimeOnly End)> Read() =>
         schedule.Weeks.ToStart(now)
             .Where(w => w.Status != SocialSessionStatus.Cancelled)

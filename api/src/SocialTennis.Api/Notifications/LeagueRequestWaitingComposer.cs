@@ -4,11 +4,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="LeagueRequestWaiting"/> says, on any channel: who asks to join which League, with which partner, or to
-/// withdraw from it, and a link to where they're answered. Read as it's sent: nothing when they've had their answer, or
-/// taken it back. A Player asks for one or the other: only one in the League can withdraw.
-/// </summary>
 public sealed class LeagueRequestWaitingComposer(TennisDbContext db) : NotificationComposer<LeagueRequestWaiting>
 {
     public override async Task<NotificationMessage?> ComposeAsync(LeagueRequestWaiting waiting, CancellationToken cancellationToken)

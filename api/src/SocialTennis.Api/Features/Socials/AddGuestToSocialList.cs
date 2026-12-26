@@ -6,9 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager adds a guest to a week's list (CONTEXT.md Guest): someone with no account, by name, perhaps with a Level,
-/// whose start the draw counts them at. In at the end. While the week is open, and on the night too, until it
-/// ends. The name is kept with the week for 24 months, then forgotten (<see cref="Jobs.PurgeInactiveAccountsJob"/>,
+/// The name is kept with the week for 24 months, then forgotten (<see cref="Jobs.PurgeInactiveAccountsJob"/>,
 /// ADR-0024).
 /// </summary>
 public static class AddGuestToSocialList

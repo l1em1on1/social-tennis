@@ -7,11 +7,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// One week of a Social, as <see cref="SocialWeekView"/> reads it, with the courts the Club's other Socials have then
-/// for those who run it (<see cref="CourtClashes"/>). A date that isn't one of its weeks (another weekday, before its
-/// first, more than four weeks ahead, or after it ended) is a 404.
-/// </summary>
 public static class GetSocialSession
 {
     public static async Task<Results<Ok<GetSocialSessionResponse>, NotFound>> HandleAsync(

@@ -8,13 +8,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its manager takes anyone off a week's list: a Player, In or Maybe, or a guest. The rest keep their order, so
-/// before a draw the next one waiting moves up, and after one their place in it is empty. A Player taken off has no reply, and may reply again, at the end, while the week takes
-/// replies; on the night only a manager puts them back. While the week is open, and on the night too, until it ends
-/// (<see cref="SocialSchedule.ListClosed"/>). The Player taken off is told
-/// (<see cref="SocialListTakenOff"/>). One not there changes nothing.
-/// </summary>
 public static class RemoveFromSocialList
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

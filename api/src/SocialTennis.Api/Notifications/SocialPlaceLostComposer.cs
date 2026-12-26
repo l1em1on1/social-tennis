@@ -2,10 +2,6 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialPlaceLost"/> says, on any channel: who's back on the waiting list, for which week of which
-/// Social, at which Club, and a link to it. Only those still waiting are named (<see cref="SocialPlaceNews"/>).
-/// </summary>
 public sealed class SocialPlaceLostComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialPlaceLost>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialPlaceLost lost, CancellationToken cancellationToken)

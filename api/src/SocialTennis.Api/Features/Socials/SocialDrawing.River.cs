@@ -4,15 +4,11 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>Up and down the river: a round worked out from the one before.</summary>
 internal static partial class SocialDrawing
 {
     /// <summary>
-    /// Up and down the river, after a score in a round, already saved: once every court of the river has a
-    /// winner, and every place a game, the next round is worked out from them (<see cref="SocialRounds.RiverNext"/>).
-    /// A next round with a score is left as it was played. One already worked out is worked out again only when the
-    /// score changed a winner (<paramref name="winnerChanged"/>), so a manager's swaps in it stay otherwise; and goes if
-    /// the round is no longer whole (a game added in place of two).
+    /// Save the score first. A next round already worked out is worked out again only when the score changed a winner,
+    /// so a manager's swaps in it stay otherwise. One with a score is left as it was played.
     /// </summary>
     public static async Task AdvanceRiverAsync(
         TennisDbContext db, SocialDraw draw, int round, bool winnerChanged, CancellationToken cancellationToken)
@@ -40,7 +36,7 @@ internal static partial class SocialDrawing
             .Select(r => (IReadOnlyList<PlayedGame>)[.. games.Where(g => g.Round == r).Select(PlayedOf)])
             .ToList();
         await week.Where(g => g.Round == round + 1).ExecuteDeleteAsync(cancellationToken);
-        if (!Whole(draw, holders.Count, played[^1]))
+        if (!IsComplete(draw, holders.Count, played[^1]))
         {
             return;
         }
@@ -51,10 +47,10 @@ internal static partial class SocialDrawing
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>The river's courts: its doubles courts, or on a week of singles only, its singles courts.</summary>
+    /// <summary>On a week of singles only, its singles courts.</summary>
     public static int RiverCourts(SocialDraw draw) => draw.DoublesCourts > 0 ? draw.DoublesCourts : draw.SinglesCourts;
 
-    /// <summary>Whether a game is on a court of the river, and not the singles court beside it.</summary>
+    /// <summary>The singles court beside the river is outside it.</summary>
     public static bool InTheRiver(SocialDraw draw, int court) =>
         draw.Format == SocialFormat.UpAndDownTheRiver && court <= RiverCourts(draw);
 
@@ -64,8 +60,10 @@ internal static partial class SocialDrawing
         return new PlayedGame(game.Court, side1, side2, game.Winner is 1 or 2 ? game.Winner : null);
     }
 
-    /// <summary>A round the next can come from: a winner on each court of the river, and every place in one game of it.</summary>
-    private static bool Whole(SocialDraw draw, int places, IReadOnlyList<PlayedGame> round)
+    /// <summary>
+    /// One the next can come from: a winner on each court of the river, and every place in one game of it.
+    /// </summary>
+    private static bool IsComplete(SocialDraw draw, int places, IReadOnlyList<PlayedGame> round)
     {
         var courts = RiverCourts(draw);
         var river = round.Where(g => g.Court <= courts).ToList();
@@ -76,6 +74,6 @@ internal static partial class SocialDrawing
             && seated.Distinct().Count() == places;
     }
 
-    /// <summary>A level score on a court of the river: the winners go up a court, so a tie is settled on court.</summary>
+    /// <summary>The winners go up a court, so a tie is settled on court.</summary>
     public const string LevelInTheRiver = "A river game can't end level: settle it on court, then put in the winning score.";
 }

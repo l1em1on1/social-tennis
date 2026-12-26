@@ -5,10 +5,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Notifications.Contracts;
 
-/// <summary>A browser's push subscription, as its <c>PushSubscription.toJSON()</c> has it, its two keys unwrapped.</summary>
-/// <param name="Endpoint">The device's address at its push service: one of the browsers' own (<see cref="PushServices"/>).</param>
-/// <param name="P256dh">Its public key, base64url.</param>
-/// <param name="Auth">Its shared secret, base64url.</param>
+/// <summary>As the browser's PushSubscription.toJSON() has it, its two keys unwrapped.</summary>
 public record SetPushDeviceRequest(string Endpoint, string P256dh, string Auth)
 {
     public sealed class Validator : AbstractValidator<SetPushDeviceRequest>

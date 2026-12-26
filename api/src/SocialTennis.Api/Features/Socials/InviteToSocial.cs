@@ -9,12 +9,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its managers invite a member of the Social's Club to it: one list for the series, whichever week (CONTEXT.md,
-/// Social). While the Social is invitation only, those invited see it and reply to its weeks, whatever its limits.
-/// Once saved, the User holding the Player is told (<see cref="SocialInvited"/>). One invited already changes nothing,
-/// and nobody is told again. A Player who isn't a member of the Club is a 404.
-/// </summary>
 public static class InviteToSocial
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
@@ -48,8 +42,8 @@ public static class InviteToSocial
     }
 
     /// <summary>
-    /// Puts the Player on the Social's invite list, unless they're on it: true if they weren't. The caller holds the
-    /// locks <see cref="SocialLock.BeginForPlayerAsync"/> takes, saves, commits, and only then calls <see cref="Tell"/>.
+    /// The caller holds the locks <see cref="SocialLock.BeginForPlayerAsync"/> takes, saves, commits, and only then
+    /// calls <see cref="Tell"/>.
     /// </summary>
     internal static async Task<bool> AddAsync(TennisDbContext db, Guid socialId, Guid playerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -62,7 +56,6 @@ public static class InviteToSocial
         return true;
     }
 
-    /// <summary>Once the invitation is saved, the Player's holder hears of it, unless they invited their own Player (ADR-0040).</summary>
     internal static void Tell(Notifier notifier, ClaimsPrincipal user, Guid socialId, Guid playerId, Guid clubId) =>
         notifier.Raise(new SocialInvited(socialId, playerId), NotificationAudience.HoldersOf([playerId], clubId, user.UserId()));
 }

@@ -233,7 +233,7 @@ The web UI is built on one foundation (ADR-0014), so a feature adds screens, not
 
 ### Where each feature lives
 
-A feature's routes, refusals and rules are in its handlers' and contracts' doc comments, its screens in their components, and its words in `CONTEXT.md`. Signing in and notifications have sections of their own, above.
+A feature's routes and who may call them are in its `<Feature>Endpoints.cs`, its refusals and rules in its handlers and their tests, its screens in their components, and its words in `CONTEXT.md`. Signing in and notifications have sections of their own, above.
 
 | Feature | API | Web |
 |---|---|---|
@@ -307,7 +307,7 @@ The document says what the API does, so the client's types can't disagree with i
 
 ## Repository layout
 
-Each folder says what it is in its own files: a README where it has one, otherwise the header comments of what it holds. This is a map for finding your way, and the section named beside an entry says how that part fits.
+Each folder says what it is in its own files: a README where it has one, otherwise the names of what it holds. This is a map for finding your way, and the section named beside an entry says how that part fits.
 
 ```
 /

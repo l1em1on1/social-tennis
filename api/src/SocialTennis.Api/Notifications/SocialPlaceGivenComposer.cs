@@ -3,10 +3,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialPlaceGiven"/> says, on any channel: who's playing, on which week of which Social, at which
-/// Club and when, and a link to it. Only those who still have the place are named (<see cref="SocialPlaceNews"/>).
-/// </summary>
 public sealed class SocialPlaceGivenComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialPlaceGiven>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialPlaceGiven given, CancellationToken cancellationToken)

@@ -6,11 +6,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its manager cancels one week of a Social, until it starts. It counts as ended from then, so if it was the
-/// open week, the week after it opens now. Once saved, those on its
-/// list are told (<see cref="SocialWeekCancelled"/>). Cancelling it again changes nothing, and tells nobody.
-/// </summary>
+/// <summary>It counts as ended from then, so if it was the open week, the week after it opens now.</summary>
 public static class CancelSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

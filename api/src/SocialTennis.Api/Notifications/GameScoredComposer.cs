@@ -4,11 +4,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="GameScored"/> says, on any channel: who entered or changed the Score, the match, who won, by what
-/// and when, what to do if it's wrong, the League and Club, and a link to the Game. Nothing once the Score has changed
-/// again: that has news of its own, by whoever did it.
-/// </summary>
 public sealed class GameScoredComposer(TennisDbContext db) : NotificationComposer<GameScored>
 {
     public override async Task<NotificationMessage?> ComposeAsync(GameScored scored, CancellationToken cancellationToken)
@@ -40,7 +35,7 @@ public sealed class GameScoredComposer(TennisDbContext db) : NotificationCompose
             []);
     }
 
-    /// <summary>"Ann &amp; Bob won 6–4 3–6 [10–7]", the winners' games first, each Set as the app shows it (<c>formatSet</c>, web/src/lib/score.ts).</summary>
+    /// <summary>As the app shows a Score (formatSet, web/src/lib/score.ts), the winners' games first.</summary>
     private static string Result(Score score, GameNews game)
     {
         var sets = score.Sets.Select((set, index) =>

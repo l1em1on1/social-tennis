@@ -6,11 +6,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its manager brings back a cancelled week of a Social, until it starts. A week after it that opened meanwhile
-/// stays open. Once saved, those on its list are told (<see cref="SocialWeekCancelled"/>). One not cancelled changes
-/// nothing, and tells nobody.
-/// </summary>
 public static class UncancelSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
@@ -42,7 +37,7 @@ public static class UncancelSocialSession
             return TypedResults.NoContent();
         }
 
-        // Before it's back: the weeks after it that opened while it was cancelled stay open.
+        // Before it's back, so the weeks after it that opened while it was cancelled stay open.
         schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.CancelledAt = null;

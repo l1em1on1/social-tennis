@@ -3,11 +3,6 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialInvited"/> says, on any channel: who's invited to which Social, at which Club, when it's
-/// played, and a link to it. Read as it's sent: nothing when the invitation has been taken back meanwhile, or the
-/// Social has ended.
-/// </summary>
 public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComposer<SocialInvited>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialInvited invited, CancellationToken cancellationToken)
@@ -35,7 +30,6 @@ public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComp
             "You're invited to a social",
             [
                 $"{invitation.PlayerName} is invited to {invitation.Name} at {invitation.ClubName}.",
-                // As the app says when it's played: "Thursdays, 19:00–21:00".
                 $"{invitation.Weekday}s, {GameNews.Times(invitation.StartTime, invitation.EndTime)}",
                 "Say you're in for the weeks you can play.",
             ],

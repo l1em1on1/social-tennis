@@ -7,12 +7,11 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>A Social with its weeks, as one request reads or changes them, and its Club's courts by id.</summary>
 internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnlyDictionary<Guid, Court> Courts)
 {
     /// <summary>
-    /// The Social and its weeks' rows, those <paramref name="held"/> names, tracked to change them; none if it isn't
-    /// there. A read that changes nothing takes <see cref="ReadAsync(TennisDbContext, Guid, WeekRows, CancellationToken)"/>.
+    /// Tracked, to change them. A read takes
+    /// <see cref="ReadAsync(TennisDbContext, Guid, WeekRows, CancellationToken)"/>.
     /// </summary>
     public static async Task<SocialSchedule?> LoadAsync(TennisDbContext db, Guid socialId, WeekRows held, CancellationToken cancellationToken)
     {
@@ -20,14 +19,10 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         return social is null ? null : await OfAsync(db, social, db.SocialSessions, held, cancellationToken);
     }
 
-    /// <summary>The same, untracked, for a read.</summary>
     public static async Task<SocialSchedule?> ReadAsync(TennisDbContext db, Guid socialId, WeekRows held, CancellationToken cancellationToken) =>
         (await ReadAsync(db, [socialId], held, cancellationToken)).GetValueOrDefault(socialId);
 
-    /// <summary>
-    /// The Social, untracked, with the rows of one page of its past weeks, for <see cref="SocialWeeks.Past"/>: the
-    /// database is asked for that page's dates, however long the Social has run. None if it isn't there.
-    /// </summary>
+    /// <summary>The database is asked for that page's dates alone, however long the Social has run.</summary>
     public static async Task<SocialSchedule?> ReadPastAsync(
         TennisDbContext db, Guid socialId, DateTimeOffset now, int offset, int limit, CancellationToken cancellationToken)
     {
@@ -50,11 +45,8 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     }
 
     /// <summary>
-    /// These Socials and their weeks' rows, those <paramref name="held"/> names, by id, as they are in the database
-    /// now and untracked, in three commands whatever their number: for a caller that changes nothing on them and may
-    /// read again in the same context, as account deletion does for one account after another in the retention job. A
-    /// tracked read would give back the entities of the first read, as they were then. A Social that isn't there is
-    /// left out.
+    /// Three commands, whatever their number. Untracked, since the retention job reads again in one context: a tracked
+    /// read would give back the entities of the first, as they were then.
     /// </summary>
     public static async Task<IReadOnlyDictionary<Guid, SocialSchedule>> ReadAsync(
         TennisDbContext db,
@@ -78,24 +70,18 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
             });
     }
 
-    /// <summary>A Club's courts by id, with their closures, untracked: what its Socials pick from, and show.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Court>> CourtsAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
         await InClubs(db, [clubId]).ToDictionaryAsync(c => c.Id, cancellationToken);
 
-    /// <summary>These Clubs' courts, with their closures, untracked.</summary>
     public static IQueryable<Court> InClubs(TennisDbContext db, IReadOnlyCollection<Guid> clubIds) =>
         db.Courts.AsNoTracking().Include(c => c.Closures).Where(c => clubIds.Contains(c.ClubId));
 
-    /// <summary>
-    /// Why these courts can't be picked, for the request's <c>courtIds</c>: one isn't the Club's. A closed one can be.
-    /// None if they can.
-    /// </summary>
+    /// <summary>A closed one can be picked.</summary>
     public static ValidationProblem? CourtsRefused(IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts) =>
         wanted.All(courts.ContainsKey)
             ? null
             : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["courtIds"] = ["Pick from this club's courts."] });
 
-    /// <summary>The row of a week, made if it has none yet.</summary>
     public static async Task<SocialSession> RowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
     {
         var row = await db.SocialSessions.FindAsync([socialId, date], cancellationToken);
@@ -108,7 +94,6 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         return row;
     }
 
-    /// <summary>The settings a Social is created with, or changed to: all but its weekday.</summary>
     public static void Apply(Social social, ISocialSettings settings)
     {
         social.Name = settings.Name.Trim();
@@ -129,7 +114,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         social.DrawsUseSocialRating = settings.DrawsUseSocialRating;
     }
 
-    /// <summary>Before any change: the weeks open now are kept open, whatever the change does to the weeks before them.</summary>
+    /// <summary>Call it before any change, which could close the weeks open now.</summary>
     public void KeepOpen(TennisDbContext db, DateTimeOffset now) => db.SocialSessions.AddRange(Weeks.KeepOpen(now));
 
     public static ProblemHttpResult Ended() =>
@@ -147,10 +132,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
             RefusalCode.SessionCancelled,
             title: "This week is cancelled. Bring it back first, then open it.");
 
-    /// <summary>
-    /// Why a member can't reply to a week now: none while the week is open. Replies close at the start, and a cancelled
-    /// week keeps its list as it was.
-    /// </summary>
+    /// <summary>Replies close at the start.</summary>
     public ProblemHttpResult? RepliesClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
     {
         SocialSessionStatus.Open => null,
@@ -159,11 +141,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         _ => Started(),
     };
 
-    /// <summary>
-    /// Why its managers can't change a week's list now: none while it's open, and on the night too, until the week ends,
-    /// for a late arrival or someone who can't stay. A week not open yet is opened first,
-    /// and a cancelled week keeps its list as it was.
-    /// </summary>
+    /// <summary>On the night too, until the week ends, for a late arrival or someone who can't stay.</summary>
     public ProblemHttpResult? ListClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
     {
         SocialSessionStatus.Open or SocialSessionStatus.Started => null,

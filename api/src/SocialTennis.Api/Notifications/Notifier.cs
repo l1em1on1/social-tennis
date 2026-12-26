@@ -1,13 +1,9 @@
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// The one thing feature code knows about notifications (ADR-0040): it raises one, for the Users it concerns.
-/// Whether anything is sent, on which channel, through which provider, and when, is decided behind it.
+/// Raise it after the transaction commits, so nobody hears of a change that was rolled back. Never throws: a
+/// notification can't fail the action that raised it (ADR-0040).
 /// </summary>
-/// <remarks>
-/// Raise it once the action is saved (after the transaction commits), so nobody hears of a change that was rolled
-/// back. It returns at once and never throws: a notification can't fail or slow the action that raised it.
-/// </remarks>
 public sealed class Notifier(INotificationQueue queue, ILogger<Notifier> logger)
 {
     public void Raise(Notification notification, NotificationAudience audience)
@@ -21,8 +17,6 @@ public sealed class Notifier(INotificationQueue queue, ILogger<Notifier> logger)
         {
             queue.Enqueue(new QueuedNotification(notification, audience));
         }
-        // Whatever the queue is, a failure to take the notification is logged, not thrown: the action that raised it
-        // is already saved.
         catch (Exception exception)
         {
             logger.LogError(exception, "Couldn't queue a {Notification} notification", notification.GetType().Name);
