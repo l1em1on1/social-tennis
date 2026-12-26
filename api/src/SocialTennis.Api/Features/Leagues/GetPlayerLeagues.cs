@@ -25,10 +25,19 @@ public static class GetPlayerLeagues
             return TypedResults.NotFound();
         }
 
+        var leagues = await ReadAsync(db, playerId, cancellationToken);
+        leagues = await WithPlacesAsync(db, leagues, playerId, cancellationToken);
+        leagues = await WithPartnerCandidatesAsync(db, leagues, playerId, cancellationToken);
+        return TypedResults.Ok(new GetPlayerLeaguesResponse(leagues, new PageInfo(leagues.Count)));
+    }
+
+    /// <summary>All but the places on the ladder and the partners to ask with.</summary>
+    private static async Task<List<PlayerLeague>> ReadAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
+    {
         var members = ClubMembers.Active(db);
         var endedLeagues = LeagueEnd.Ended(db);
         var withdrawals = Withdrawals.RequestsOfCurrentPair(db);
-        var leagues = await db.Leagues
+        return await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
             // An ended League is listed only for a Player in it, or with a request on it, to see what became of asking.
             .Where(l => !endedLeagues.Any(e => e.Id == l.Id)
@@ -91,55 +100,65 @@ public static class GetPlayerLeagues
                     .FirstOrDefault(),
                 endedLeagues.Any(e => e.Id == l.Id)))
             .ToListAsync(cancellationToken);
+    }
 
+    private static async Task<List<PlayerLeague>> WithPlacesAsync(
+        TennisDbContext db, List<PlayerLeague> leagues, Guid playerId, CancellationToken cancellationToken)
+    {
         var started = leagues.Where(l => l.Joined && l.Stage is not null).Select(l => l.Id).ToList();
-        if (started.Count > 0)
+        if (started.Count == 0)
         {
-            var mine = await db.LadderPlaces
-                .Where(p => started.Contains(p.LeagueId)
-                    && !db.Stages.Any(n => n.LeagueId == p.LeagueId && n.Number > p.Stage.Number)
-                    && p.Team.Members.Any(m => m.PlayerId == playerId))
-                .Select(p => new
-                {
-                    p.LeagueId,
-                    p.Division,
-                    Opponents = p.Stage.Places
-                        .Where(other => other.Division == p.Division && other.TeamId != p.TeamId)
-                        .OrderBy(other => other.Position)
-                        .Select(other => new PlayerLeagueOpponent(
-                            other.TeamId,
-                            other.Team.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.PlayerId).Select(m => m.Player.Name).ToList()))
-                        .ToList(),
-                })
-                // The opponents' Players nest within the opponents: one query multiplies no rows (docs/agents/api-endpoints.md, "Queries").
-                .AsSingleQuery()
-                .ToListAsync(cancellationToken);
-            var places = mine.ToDictionary(p => p.LeagueId);
-            leagues =
-            [
-                .. leagues.Select(league => places.TryGetValue(league.Id, out var place)
-                    ? league with { Place = new PlayerLeaguePlace(place.Division, place.Opponents) }
-                    : league),
-            ];
+            return leagues;
         }
 
+        var mine = await db.LadderPlaces
+            .Where(p => started.Contains(p.LeagueId)
+                && !db.Stages.Any(n => n.LeagueId == p.LeagueId && n.Number > p.Stage.Number)
+                && p.Team.Members.Any(m => m.PlayerId == playerId))
+            .Select(p => new
+            {
+                p.LeagueId,
+                p.Division,
+                Opponents = p.Stage.Places
+                    .Where(other => other.Division == p.Division && other.TeamId != p.TeamId)
+                    .OrderBy(other => other.Position)
+                    .Select(other => new PlayerLeagueOpponent(
+                        other.TeamId,
+                        other.Team.Members.OrderBy(m => m.JoinedAt).ThenBy(m => m.PlayerId).Select(m => m.Player.Name).ToList()))
+                    .ToList(),
+            })
+            // The opponents' Players nest within the opponents: one query multiplies no rows (docs/agents/api-endpoints.md, "Queries").
+            .AsSingleQuery()
+            .ToListAsync(cancellationToken);
+        var places = mine.ToDictionary(p => p.LeagueId);
+        return
+        [
+            .. leagues.Select(league => places.TryGetValue(league.Id, out var place)
+                ? league with { Place = new PlayerLeaguePlace(place.Division, place.Opponents) }
+                : league),
+        ];
+    }
+
+    private static async Task<List<PlayerLeague>> WithPartnerCandidatesAsync(
+        TennisDbContext db, List<PlayerLeague> leagues, Guid playerId, CancellationToken cancellationToken)
+    {
         var askable = leagues
             .Where(l => LeagueFormat.Of(l.Type).HasPartners && !l.Joined && !l.Ended && l.JoinRequest is null && l.PartnerRequest is null)
             .Select(l => l.Id)
             .ToList();
-        if (askable.Count > 0)
+        if (askable.Count == 0)
         {
-            var candidates = (await PartnerCandidates(db, askable, playerId).ToListAsync(cancellationToken))
-                .ToLookup(c => c.LeagueId, c => new LeaguePartner(c.PlayerId, c.Name));
-            leagues =
-            [
-                .. leagues.Select(league => askable.Contains(league.Id)
-                    ? league with { PartnerCandidates = [.. candidates[league.Id]] }
-                    : league),
-            ];
+            return leagues;
         }
 
-        return TypedResults.Ok(new GetPlayerLeaguesResponse(leagues, new PageInfo(leagues.Count)));
+        var candidates = (await PartnerCandidates(db, askable, playerId).ToListAsync(cancellationToken))
+            .ToLookup(c => c.LeagueId, c => new LeaguePartner(c.PlayerId, c.Name));
+        return
+        [
+            .. leagues.Select(league => askable.Contains(league.Id)
+                ? league with { PartnerCandidates = [.. candidates[league.Id]] }
+                : league),
+        ];
     }
 
     /// <summary>Asking checks again, so the list is only a guide.</summary>

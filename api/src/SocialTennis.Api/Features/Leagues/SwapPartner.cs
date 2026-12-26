@@ -114,25 +114,8 @@ public static class SwapPartner
         }
 
         var now = clock.GetUtcNow();
-        // A sub for the Player leaving goes: the new partner plays. They hear of it, unless the Game won't be played.
-        var standIns = db.GameSubstitutes.Where(s => toPlay.Contains(s.GameId) && s.ReplacedPlayerId == leaving.PlayerId);
-        var notNeeded = await standIns
-            .Where(s => s.SubstitutePlayerId != request.NewPlayerId)
-            .Select(s => new SubstituteNotNeeded(s.GameId, s.SubstitutePlayerId))
-            .ToListAsync(cancellationToken);
-        await standIns.ExecuteDeleteAsync(cancellationToken);
-        await Substitutions.TakeBackNewsAsync(
-            db, toPlay, [request.NewPlayerId, .. notNeeded.Select(n => n.SubstituteId)], cancellationToken);
-
-        // The Player leaving leaves the League, with their approved request to join and their free
-        // days in it. The Games they played keep them, through the record kept with each Score, so
-        // they still see those Games (GameAccess).
-        await LeagueEntry.ForgetEntryAsync(db, leagueId, leaving.PlayerId, cancellationToken);
-        await db.AvailableDays
-            .Where(d => d.PlayerId == leaving.PlayerId && d.Stage.LeagueId == leagueId)
-            .ExecuteDeleteAsync(cancellationToken);
-        db.LeagueParticipants.Remove(leaving);
-
+        var notNeeded = await RemoveStandInsAsync(db, toPlay, leaving.PlayerId, request.NewPlayerId, cancellationToken);
+        await LeaveLeagueAsync(db, leaving, cancellationToken);
         if (joining is null)
         {
             db.LeagueParticipants.Add(new LeagueParticipant { LeagueId = leagueId, PlayerId = request.NewPlayerId, JoinedAt = now, TeamId = teamId });
@@ -158,5 +141,35 @@ public static class SwapPartner
         }
 
         return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// A sub for the Player leaving goes: the new partner plays. They hear of it, unless the Game won't be played.
+    /// </summary>
+    private static async Task<List<SubstituteNotNeeded>> RemoveStandInsAsync(
+        TennisDbContext db, List<Guid> toPlay, Guid leavingPlayerId, Guid newPlayerId, CancellationToken cancellationToken)
+    {
+        var standIns = db.GameSubstitutes.Where(s => toPlay.Contains(s.GameId) && s.ReplacedPlayerId == leavingPlayerId);
+        var notNeeded = await standIns
+            .Where(s => s.SubstitutePlayerId != newPlayerId)
+            .Select(s => new SubstituteNotNeeded(s.GameId, s.SubstitutePlayerId))
+            .ToListAsync(cancellationToken);
+        await standIns.ExecuteDeleteAsync(cancellationToken);
+        await Substitutions.TakeBackNewsAsync(
+            db, toPlay, [newPlayerId, .. notNeeded.Select(n => n.SubstituteId)], cancellationToken);
+        return notNeeded;
+    }
+
+    /// <summary>
+    /// Their approved request to join and their free days go with them. The Games they played keep them, through the
+    /// record kept with each Score, so they still see those Games (<see cref="GameAccess"/>).
+    /// </summary>
+    private static async Task LeaveLeagueAsync(TennisDbContext db, LeagueParticipant leaving, CancellationToken cancellationToken)
+    {
+        await LeagueEntry.ForgetEntryAsync(db, leaving.LeagueId, leaving.PlayerId, cancellationToken);
+        await db.AvailableDays
+            .Where(d => d.PlayerId == leaving.PlayerId && d.Stage.LeagueId == leaving.LeagueId)
+            .ExecuteDeleteAsync(cancellationToken);
+        db.LeagueParticipants.Remove(leaving);
     }
 }

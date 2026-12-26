@@ -96,6 +96,29 @@ public static class AccountDeletion
         await ClubAdmission.TakeEmailLockAsync(db, user.Email, cancellationToken);
 
         var players = await db.Players.Where(p => p.UserId == userId).Select(p => p.Id).ToListAsync(cancellationToken);
+        var socials = await TakeLocksAsync(db, userId, players, cancellationToken);
+        await ForgetPlayersAsync(db, userId, players, cancellationToken);
+        await ForgetWhoActedAsync(db, userId, cancellationToken);
+        var gaps = await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
+
+        await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
+        await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
+        // Sessions, external logins and roles in Clubs go with the User (cascade).
+        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        foreach (var (clubId, made) in gaps)
+        {
+            SocialGaps.Raise(notifier, made, clubId, byUserId);
+        }
+
+        return Outcome.Deleted;
+    }
+
+    /// <summary>Each kind in id order. Gives the Socials they replied to, now locked.</summary>
+    private static async Task<List<Guid>> TakeLocksAsync(
+        TennisDbContext db, Guid userId, List<Guid> players, CancellationToken cancellationToken)
+    {
         var leagues = await db.Leagues
             .Where(l => l.Participants.Any(p => players.Contains(p.PlayerId))
                 || db.LeagueJoinRequests.Any(r => r.LeagueId == l.Id
@@ -129,6 +152,12 @@ public static class AccountDeletion
             await DefaultTimesLock.TakeAsync(db, playerId, cancellationToken);
         }
 
+        return socials;
+    }
+
+    private static async Task ForgetPlayersAsync(
+        TennisDbContext db, Guid userId, List<Guid> players, CancellationToken cancellationToken)
+    {
         await db.Players
             .Where(p => p.UserId == userId)
             .ExecuteUpdateAsync(
@@ -145,7 +174,15 @@ public static class AccountDeletion
             .Where(r => players.Contains(r.PlayerId)
                 || (r.Status == LeagueJoinRequestStatus.Pending && r.PartnerId != null && players.Contains(r.PartnerId.Value)))
             .ExecuteDeleteAsync(cancellationToken);
+        // Standing in a Game not yet played: a Former player can't play it, so the regular plays again. One who played
+        // stays in the record.
+        await db.GameSubstitutes
+            .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
 
+    private static async Task ForgetWhoActedAsync(TennisDbContext db, Guid userId, CancellationToken cancellationToken)
+    {
         await db.Scores
             .Where(s => s.SubmittedByUserId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.SubmittedByUserId, (Guid?)null), cancellationToken);
@@ -155,29 +192,9 @@ public static class AccountDeletion
         await db.Games
             .Where(g => g.VoidedByUserId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(g => g.VoidedByUserId, (Guid?)null), cancellationToken);
-        // A Substitute they named stays, naming nobody. One of their Players standing in a Game not yet played goes:
-        // a Former player can't play it, so the regular plays again. One who played stays in the record.
         await db.GameSubstitutes
             .Where(s => s.NamedByUserId == userId)
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.NamedByUserId, (Guid?)null), cancellationToken);
-        await db.GameSubstitutes
-            .Where(s => players.Contains(s.SubstitutePlayerId) && s.Game.Score == null)
-            .ExecuteDeleteAsync(cancellationToken);
-
-        var gaps = await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
-
-        await db.MagicLinkTokens.Where(t => t.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
-        await db.ClubInvites.Where(i => i.Email == user.Email).ExecuteDeleteAsync(cancellationToken);
-        // Sessions, external logins and roles in Clubs go with the User (cascade).
-        await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
-        foreach (var (clubId, made) in gaps)
-        {
-            SocialGaps.Raise(notifier, made, clubId, byUserId);
-        }
-
-        return Outcome.Deleted;
     }
 
     /// <summary>Replies to weeks started stay, as a Former player's.</summary>
