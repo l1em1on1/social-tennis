@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Authentication;
 
 /// <summary>
-/// Attached in each feature's routing table (ADR-0017). Each is about the Club, League, Game or Social its route names,
-/// but <see cref="AnyManager"/>, for a route that names nothing.
+/// Attached in each feature's routing table (ADR-0017). Each manager policy is about the Club, League, Game or Social
+/// its route names, but <see cref="AnyManager"/>, for a route that names nothing. An Admin passes them all.
 /// </summary>
 public static class Policies
 {

@@ -13,8 +13,8 @@ namespace SocialTennis.Api.Access;
 /// its managers.
 /// An Admin is let through without a look: what isn't there is the handler's 404. Anyone else is refused if they can
 /// see what they asked about, and otherwise it's hidden from them.
-/// Read afresh in each request, so a role granted or removed counts from the next one. Within a request each answer is
-/// remembered: a handler that changes roles asks before it changes them.
+/// Read afresh in each request, so a role granted or removed counts from the next one. Within a request, whether they
+/// run a Club, a League or a Social is remembered: a handler that changes roles asks before it changes them.
 /// </summary>
 public sealed class ManagerAccess(TennisDbContext db)
 {

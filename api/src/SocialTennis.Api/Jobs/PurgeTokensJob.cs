@@ -3,7 +3,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Jobs;
 
-/// <summary>Nothing else reads them.</summary>
+/// <summary>Nothing reads a link once it's used or expired, or a session once it's expired or revoked.</summary>
 public sealed class PurgeTokensJob(TennisDbContext db, TimeProvider clock, ILogger<PurgeTokensJob> logger) : IJob
 {
     public string Name => "purge-tokens";

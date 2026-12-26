@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>True for the Rating worked out from results, false to go by each member's Level.</summary>
+/// <summary>Nullable so that one left out is a 400, never a switch back to Levels.</summary>
 public record SetClubRatingSwitchRequest(bool? UsesWorkedOutRating)
 {
     public sealed class Validator : AbstractValidator<SetClubRatingSwitchRequest>

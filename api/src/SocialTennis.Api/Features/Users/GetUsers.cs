@@ -21,7 +21,7 @@ public static class GetUsers
     public const int DefaultLimit = 50;
     public const int MaxLimit = 100;
 
-    public const int MaxSearchLength = 320;
+    public const int MaxSearchLength = EmailAddress.MaxLength;
 
     /// <summary>
     /// Sorts "adam" before "Zoe". Named, since a database's own collation varies: in the Alpine image, capitals come first.
