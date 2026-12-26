@@ -14,10 +14,12 @@ internal static class NotificationInbox
     /// <summary>
     /// Decided as they're read, so what changes a Game or ends a Social needn't know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
-    /// What can't be told here is deleted by what changes it: <see cref="Features.Games.GameScores.ChangeAsync"/>,
-    /// <see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>, <see cref="Features.Socials.WeekTimes"/>,
-    /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="ClubMembers.RemoveAsync"/>,
-    /// <see cref="LeagueEntry.ForgetEntryAsync"/> and <see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>.
+    /// News this can't tell is out of date is deleted by what changes it: <see cref="ArrangeGame"/>,
+    /// <see cref="GameScores.ChangeAsync"/>, <see cref="Substitutions.TakeBackNewsAsync"/>,
+    /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Socials.WeekTimes"/>,
+    /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="Features.Socials.SocialList.AnswerAsync"/>,
+    /// <see cref="ClubMembers.RemoveAsync"/>, <see cref="LeagueEntry.ForgetEntryAsync"/> and
+    /// <see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>.
     /// </summary>
     public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {

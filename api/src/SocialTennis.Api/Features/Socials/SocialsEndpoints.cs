@@ -43,7 +43,7 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(EndSocial));
 
-        // The signed-in User's own switch. The handler checks they see the Social.
+        // The signed-in User's own switch. The policy checks they see the Social: the handler doesn't.
         social.MapPut("/notifications", SetSocialNotifications.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)
             .ValidatesBody<SetSocialNotificationsRequest, SetSocialNotificationsRequest.Validator>()
