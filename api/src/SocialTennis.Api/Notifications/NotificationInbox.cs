@@ -19,8 +19,9 @@ internal static class NotificationInbox
     /// when it says they were taken off it; that a week is open for replies, or needs players, until its date is over, for a Social a Player of
     /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
     /// Player still asking to join a Club or a League, or to withdraw from one, for those who run it now; the answer, for
-    /// whoever asked, until they leave, are removed, withdraw or ask again, or are added after a no, or the League they're in
-    /// ends; a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
+    /// whoever asked, and the partner let in with them, until either leaves, is removed or withdraws, or whoever asked asks again
+    /// or is added after a no, or the League they're in ends; the answer to withdrawing, for the Team's Players, while it stands
+    /// (<see cref="Withdrawals.AnswersStillTrue"/>); a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
@@ -33,6 +34,8 @@ internal static class NotificationInbox
     /// Who has a place in a week's draw is taken back by what changes it (<see cref="Features.Socials.DrawnPlaces"/>).
     /// A no from a Club or a League goes as the Player later leaves it (<see cref="ClubMembers.RemoveAsync"/>,
     /// <see cref="LeagueEntry.ForgetEntryAsync"/>), or it would show again.
+    /// What was told of a request to withdraw goes as the next is made, or this one is answered or taken back
+    /// (<see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>), for the same reason.
     /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
@@ -52,6 +55,7 @@ internal static class NotificationInbox
             && ClubMembers.Active(db).Any(m => m.PlayerId == r.PlayerId && m.Player.UserId == userId && m.ClubId == r.Session.Social.ClubId));
         var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
         var ended = LeagueEnd.Ended(db);
+        var withdrawals = Withdrawals.AnswersStillTrue(db);
         // In a League still: one whose Team withdrew keeps their row, and one not paired yet has no Team.
         var playing = db.LeagueParticipants.Where(p => p.Team!.WithdrawnAt == null);
         // Which of the two a Substitute was told last is the one kept (Substitutions.TakeBackNewsAsync).
@@ -82,9 +86,14 @@ internal static class NotificationInbox
                             r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.Status == WithdrawalStatus.Pending
                                 && r.RequestedAt <= n.SentAt)))
                 || (n.League != null && n.PlayerId != null
-                    && members.Any(m => m.PlayerId == n.PlayerId && m.ClubId == n.League.ClubId)
                     // The answer it told of: one given later isn't it.
                     && db.LeagueJoinRequests.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
+                        // A pair's yes is their partner's news too.
+                        && members.Any(m => m.ClubId == n.League.ClubId
+                            && (m.PlayerId == r.PlayerId || (r.Status == LeagueJoinRequestStatus.Approved && m.PlayerId == r.PartnerId)))
+                        // Told since of a request to withdraw, it's that one's news: waiting, above, or answered, below.
+                        && !db.WithdrawalRequests.Any(w => w.LeagueId == n.LeagueId && w.PlayerId == n.PlayerId
+                            && w.RequestedAt >= r.DecidedAt && w.RequestedAt <= n.SentAt)
                         && ((r.Status == LeagueJoinRequestStatus.Approved
                                 && playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)
                                 // It names the partner they asked with, so both are still in it.
@@ -92,6 +101,10 @@ internal static class NotificationInbox
                                 && !ended.Any(l => l.Id == n.LeagueId))
                             || (r.Status == LeagueJoinRequestStatus.Rejected
                                 && !db.LeagueParticipants.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)))))
+                || (n.League != null && n.PlayerId != null
+                    && withdrawals.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
+                        && members.Any(m => m.ClubId == n.League.ClubId
+                            && db.LeagueParticipants.Any(p => p.TeamId == r.TeamId && p.PlayerId == m.PlayerId))))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
                 || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))

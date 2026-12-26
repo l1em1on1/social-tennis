@@ -14,6 +14,7 @@ import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-fo
 import { SubstitutesCard } from "@/components/substitutes-card";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
 import type { SetEntry } from "@/lib/score";
@@ -45,9 +46,6 @@ const ANN_SIGNED_IN: ApiScript = {
   },
   "GET /players": { status: 200, body: { players: [{ id: ANN, name: "Ann Lee", gender: null, clubs: [] }] } },
 };
-
-/** A page's query, as Next.js hands it to the page it redirected to. */
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /**
  * Where the action landed, as the page shows it: Storybook's redirect boundary pushes the action's `redirect` to the

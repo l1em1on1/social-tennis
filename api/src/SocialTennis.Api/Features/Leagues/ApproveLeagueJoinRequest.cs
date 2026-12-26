@@ -56,7 +56,8 @@ public static class ApproveLeagueJoinRequest
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
-            new LeagueJoinAnswered(leagueId, playerId), NotificationAudience.HoldersOf([playerId], joinRequest.League.ClubId, user.UserId()));
+            new LeagueJoinAnswered(leagueId, playerId),
+            NotificationAudience.HoldersOf(LeagueEntry.PlayersLetInBy(joinRequest), joinRequest.League.ClubId, user.UserId()));
         return TypedResults.NoContent();
     }
 }

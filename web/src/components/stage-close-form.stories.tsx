@@ -4,6 +4,7 @@ import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import { stageNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { closeStage } from "@/lib/actions/leagues";
 import { StageCloseForm, type StageCloseFormProps } from "./stage-close-form";
@@ -216,8 +217,6 @@ const SENT = {
 const CLOSE = "POST /leagues/{leagueId}/close";
 const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]): Promise<void> =>
   userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
-
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** It closed: the whole app refreshes, then the League's page says so. */
 export const Closed: Story = {

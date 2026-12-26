@@ -109,6 +109,7 @@ public static class PartnerLeavesAtClose
         record.Status = WithdrawalStatus.PartnerLeaving;
         record.DecidedAt = now;
         record.DecidedByUserId = user.UserId();
+        await Withdrawals.DeleteNewsOfRequestsAsync(db, teamId, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

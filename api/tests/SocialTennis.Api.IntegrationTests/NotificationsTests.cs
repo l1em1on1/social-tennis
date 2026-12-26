@@ -189,7 +189,7 @@ public partial class NotificationsTests
             }
             if (!Leagues)
             {
-                foreach (var kind in new[] { nameof(ClubJoinAnswered), nameof(LeagueJoinAnswered), nameof(LeagueStageOpened), nameof(LeagueRequestWaiting) })
+                foreach (var kind in new[] { nameof(ClubJoinAnswered), nameof(LeagueJoinAnswered), nameof(WithdrawalAnswered), nameof(LeagueStageOpened), nameof(LeagueRequestWaiting) })
                 {
                     builder.UseSetting($"Notifications:Routes:{kind}:InApp", "false");
                 }

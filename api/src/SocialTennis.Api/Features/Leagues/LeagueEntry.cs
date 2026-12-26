@@ -79,6 +79,9 @@ internal static class LeagueEntry
         return null;
     }
 
+    public static Guid[] PlayersLetInBy(LeagueJoinRequest request) =>
+        request.PartnerId is { } partnerId ? [request.PlayerId, partnerId] : [request.PlayerId];
+
     /// <summary>
     /// Takes a participant out of a League before they play: their Team
     /// goes with them (<see cref="LeagueTeams.RemoveParticipantAsync"/>), and so

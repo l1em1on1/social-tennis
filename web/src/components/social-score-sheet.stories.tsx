@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { scoreSocialGame } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialScoreNotice, socialScoreNotices } from "./social-score-notices";
@@ -110,8 +111,6 @@ export const LongNamesLineUp: Story = {
 const SCORE = "PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26?game=${clubNightGame.id}`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
-
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Club Night's draw with round 1's score in, as the page reads it once it's saved. */
 const [firstRound, ...laterRounds] = CLUB_NIGHT_DRAW.rounds;

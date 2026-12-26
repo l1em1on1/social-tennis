@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { SocialSettingsCard } from "./social-settings-card";
 import { courtsOf } from "./social-story-data";
@@ -103,10 +104,7 @@ function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
     <div role="region" aria-label="Where it landed">
-      <SocialNotice
-        query={Object.fromEntries(new URL(landed, "http://localhost").searchParams)}
-        social={{ ...SOCIAL, endedAt: "2026-11-27T12:00:00Z", runsClub: true }}
-      />
+      <SocialNotice query={queryOf(landed)} social={{ ...SOCIAL, endedAt: "2026-11-27T12:00:00Z", runsClub: true }} />
     </div>
   ) : null;
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
 import { WeekNotice, drawChangeNotices } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialDrawCard } from "./social-draw-card";
 import {
@@ -557,8 +558,6 @@ const REMOVE = "DELETE /socials/{socialId}/sessions/{date}/draw";
 const SWAP = "POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps";
 const GIVE = "PUT /socials/{socialId}/sessions/{date}/draw/places/{place}";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
-
-const queryOf = (url: string): Record<string, string> => Object.fromEntries(new URL(url, "http://localhost").searchParams);
 
 /** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {

@@ -6,7 +6,7 @@ namespace SocialTennis.Api.Notifications;
 
 /// <summary>
 /// What a <see cref="LeagueJoinAnswered"/> says, on any channel: whether the Player is in the League, with the partner they
-/// named, and a link to it. The answer is read as it's sent: nothing when the request has gone, as when they've been
+/// named, and a link to it. A pair's goes to both, so it says who asked. The answer is read as it's sent: nothing when the request has gone, as when they've been
 /// removed since.
 /// </summary>
 public sealed class LeagueJoinAnsweredComposer(TennisDbContext db) : NotificationComposer<LeagueJoinAnswered>
@@ -34,10 +34,10 @@ public sealed class LeagueJoinAnsweredComposer(TennisDbContext db) : Notificatio
         return new NotificationMessage(
             NotificationSubject.LeagueEntry(leagueId, playerId),
             request.Approved ? $"{who} in {request.League}" : $"{request.Player} didn't get into {request.League}",
-            "A league answered your request",
+            request.Approved ? "You're in a league" : "A league answered your request",
             [
                 request.Approved
-                    ? "Your request to join has been approved."
+                    ? $"{(request.Partner is null ? "Your" : $"{request.Player}'s")} request to join has been approved."
                     : "Your request to join wasn't approved. Think it's a mix-up? Have a word with whoever runs the league.",
                 request.Club,
             ],
