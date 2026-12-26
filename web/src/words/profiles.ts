@@ -1,5 +1,7 @@
 import { notices } from "@/lib/writes/core";
 
+const noLevel = "Not set yet";
+
 const gender = { Male: "Male", Female: "Female" };
 
 export const profileWords = {
@@ -55,8 +57,8 @@ export const playerFormWords = {
   },
   level: {
     label: "Level",
-    none: "Not set yet",
-    atClub: ({ club, level }: { club: string; level: number | null }) => `${club}: ${level ?? "Not set yet"}`,
+    none: noLevel,
+    atClub: ({ club, level }: { club: string; level: number | null }) => `${club}: ${level ?? noLevel}`,
     hint: "Each club sets its own, from 1 to 5.",
   },
   pending: "Saving…",
