@@ -49,7 +49,7 @@ interface SocialSettings extends SocialWeekSettings {
   invitationOnly: boolean;
   keepScores: boolean;
   ratingWeight: SocialRatingWeight;
-  /** For whoever has enough games there. */
+  /** Only for players with enough games there. */
   drawsUseSocialRating: boolean;
 }
 

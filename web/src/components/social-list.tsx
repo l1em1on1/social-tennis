@@ -35,7 +35,7 @@ export function SocialList({
   cut: Places;
   /** Once there's a draw: its places and how many are empty (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; empty: number; doublesCourts: number; singlesCourts: number } | null;
-  /** So replies are closed: nothing is "yet". */
+  /** Under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
   /** Its Ins are in order, with no places, since nobody plays. */
   off?: boolean;

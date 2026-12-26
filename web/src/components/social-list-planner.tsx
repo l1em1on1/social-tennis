@@ -153,7 +153,7 @@ export function SocialListPlanner({
   /** Once there's a draw: its places and how many are empty (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; empty: number; doublesCourts: number; singlesCourts: number } | null;
   editable: boolean;
-  /** So replies are closed: nothing is "yet". */
+  /** Under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
   /** Its Ins are kept for its coming back, with nobody playing or waiting. */
   off?: boolean;

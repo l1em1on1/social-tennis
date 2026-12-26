@@ -178,7 +178,7 @@ export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutr
 export const WEEKS_A_PAGE = 10;
 
 /**
- * So they fit one page: four weeks past today, as the API runs them
+ * The most a Social has: four weeks past today, as the API runs them
  * (`Social.WeeksAhead`), and today's too on its own weekday.
  */
 export const WEEKS_TO_COME = 5;

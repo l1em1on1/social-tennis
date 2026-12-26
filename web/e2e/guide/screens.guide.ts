@@ -67,7 +67,7 @@ const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const today = new Date();
-/** So Stage 1 is this month. */
+/** The first of the month, so Stage 1 is this month. */
 const starts = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
 const ends = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 3, 0)));
 const stageOneEnds = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)));

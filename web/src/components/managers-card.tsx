@@ -30,7 +30,7 @@ export function ManagersCard({
   managers: { userId: string; name: string | null; email: string | null }[];
   /** Sees emails, and takes it from anyone, themselves too. */
   runsClub: boolean;
-  /** So their own row has no Remove unless they run the Club. */
+  /** Their own row has no Remove unless they run the Club. */
   viewerId: string;
   intro: string;
   listLabel: string;

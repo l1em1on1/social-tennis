@@ -23,7 +23,7 @@ export function SocialManagers({
   };
   /** One per login. The email is for a Club manager. */
   couldRun: { userId: string; names: string[]; email: string | null }[];
-  /** So their own row has no Remove unless they run the Club. */
+  /** Their own row has no Remove unless they run the Club. */
   viewerId: string;
 }): ReactNode {
   const { managers, runsClub } = social;

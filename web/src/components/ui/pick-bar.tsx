@@ -1,7 +1,7 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
 import { type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
-/** So any other bar lets go of its pick. */
+/** Sent when a bar shows, so any other lets go of its pick. */
 const PICKED = "pick-bar:picked";
 
 /**

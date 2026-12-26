@@ -7,8 +7,9 @@ import { andList } from "@/lib/list";
 type PlayersTie = components["schemas"]["LadderPlayersTie"];
 
 /**
- * Where all four are level, one group decides both who goes up and who goes
- * down: the Player marked for one can't be marked for the other.
+ * In a middle Division where all four are level, one group decides both who
+ * goes up and who goes down: the Player marked for one can't be marked for the
+ * other.
  */
 export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | undefined {
   const same = (a: string[], b: string[]): boolean => [...a].sort().join() === [...b].sort().join();
