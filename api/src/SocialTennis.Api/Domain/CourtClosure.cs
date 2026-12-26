@@ -1,13 +1,6 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>
-/// A time a court is closed (works, repairs), as whole days in its Club's time zone (ADR-0016): from its first day,
-/// until its last, or until further notice. A court gone for good has one with no last day.
-/// </summary>
-/// <remarks>
-/// Information for the Club's Socials' managers only: it changes no week, draw or pick. A week plays on the
-/// courts it picks, and its managers see which are closed on its date.
-/// </remarks>
+/// <summary>Information for those who run the Club's Socials: it changes no week, draw or pick.</summary>
 public class CourtClosure
 {
     public Guid Id { get; set; }
@@ -16,10 +9,9 @@ public class CourtClosure
 
     public DateOnly FirstDay { get; set; }
 
-    /// <summary>Its last day, on or after its first; none until further notice.</summary>
+    /// <summary>Null until further notice.</summary>
     public DateOnly? LastDay { get; set; }
 
-    /// <summary>Whether the court is closed on this day.</summary>
     public bool Covers(DateOnly day) => FirstDay <= day && (LastDay is null || day <= LastDay);
 
     /// <summary>

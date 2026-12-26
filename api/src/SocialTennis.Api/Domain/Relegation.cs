@@ -1,23 +1,15 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The end-of-Stage movement of a Divisional ladder (see
-/// CONTEXT.md, Relegation). Pure, so it is unit-tested; the close screen
-/// works out the same result before the Manager confirms (<c>relegate</c> in
-/// the web app's <c>lib/league.ts</c>): change one, change the other. A
-/// Manager's mid-League move is a different code path: the two must not share
-/// one.
+/// The close screen works out the same result before the Manager confirms (relegate in the web app's lib/league.ts):
+/// change one, change the other. A Manager's mid-League move is a different code path: the two must not share one.
 /// </summary>
 public static class Relegation
 {
     /// <summary>
-    /// The next Stage's Divisions, top first, from this Stage's, each given in
-    /// its final order (Standings, with the Manager's order for ties). Each
-    /// Division's first Team moves up one and its last down one; the top of
-    /// the ladder and its bottom stay put. A Team moving up starts at the
-    /// bottom of the Division above, one moving down at the top of the one
-    /// below, so every Division keeps its size. <paramref name="joining"/>
-    /// Teams, off the ladder until now, start at the bottom of the bottom one.
+    /// Each Division comes in its final order. A Team moving up starts at the bottom of the Division above, one moving
+    /// down at the top of the one below, so every Division keeps its size. Joining Teams start at the bottom of the
+    /// bottom one.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Guid>> Next(
         IReadOnlyList<IReadOnlyList<Guid>> divisions, IReadOnlyList<Guid> joining)

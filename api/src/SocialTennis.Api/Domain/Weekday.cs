@@ -3,9 +3,8 @@ using System.Text.Json.Serialization;
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A day of the week, Monday first (ISO 8601), as a Player's default times have
-/// them. Not <see cref="DayOfWeek"/>, whose Sunday is 0: stored as
-/// 1 to 7, so the week orders as members read it.
+/// Not <see cref="DayOfWeek"/>, whose Sunday is 0: stored as 1 to 7, Monday first (ISO 8601), so the week orders as
+/// members read it.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<Weekday>))]
 public enum Weekday
@@ -21,6 +20,5 @@ public enum Weekday
 
 public static class Weekdays
 {
-    /// <summary>The weekday a date falls on.</summary>
     public static Weekday Of(DateOnly date) => date.DayOfWeek == DayOfWeek.Sunday ? Weekday.Sunday : (Weekday)(int)date.DayOfWeek;
 }

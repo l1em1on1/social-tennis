@@ -1,23 +1,11 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// Whether a Score's Sets are possible in a League's <see cref="ScoreFormat"/>,
-/// and who won (see CONTEXT.md: Set, Match Tiebreak, Retirement). Pure,
-/// so they are unit-tested; the web app's <c>lib/score.ts</c> mirrors them,
-/// message for message, for the entry screen's hints.
+/// The web app's lib/score.ts mirrors these, message for message: change one, change the other.
+/// A Set of N games is won at N with a lead of two or more, or N–(N−1) on a tiebreak at (N−1)–(N−1): first to 7 points
+/// and 2 clear, ending as soon as someone is. A Match Tiebreak is first to 10 points and 2 clear, the same way. A
+/// Retirement keeps the Sets as they stood: its last may be unfinished, and they mustn't already finish the Game.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>A Set of N games is won at N with a lead of two or more, or N–(N−1)
-/// on a tiebreak at (N−1)–(N−1): first to 7 points and 2 clear, ending as soon
-/// as someone is.</item>
-/// <item>A Match Tiebreak is first to 10 points and 2 clear, the same way.</item>
-/// <item>The Game is one Set, or best of three: no Set after it is won.</item>
-/// <item>A Retirement keeps the Sets as they stood: its last Set may be
-/// unfinished, the Sets mustn't already finish the Game, and its winner is
-/// declared.</item>
-/// </list>
-/// </remarks>
 public static class ScoreRules
 {
     public const int TiebreakPoints = 7;
@@ -25,11 +13,9 @@ public static class ScoreRules
     public const int MatchTiebreakPoints = 10;
 
     /// <summary>
-    /// Checks <paramref name="sets"/>, in the order played, against
-    /// <paramref name="format"/>. <paramref name="retirementWinner"/> is the
-    /// declared winning Side of a Retirement, or null for a Game played out.
+    /// RetirementWinner is the declared Side, or null for a Game played out. Problems are keyed by the request's wire
+    /// name (sets, sets[1]).
     /// </summary>
-    /// <returns>The winning Side, or the problem keyed by the request's wire name (<c>sets</c>, <c>sets[1]</c>).</returns>
     public static ScoreCheck Check(ScoreFormat format, IReadOnlyList<ScoreSet> sets, int? retirementWinner)
     {
         if (sets.Count == 0)
@@ -168,7 +154,7 @@ public static class ScoreRules
         return SetResult.Unfinished($"A set ends at {games} games, or {games}–{games - 1} on a tiebreak.");
     }
 
-    /// <summary>A first-to-<paramref name="target"/>, 2-clear race: null once won, or why it isn't.</summary>
+    /// <summary>A race to the target, 2 clear. Null once won, or why it isn't.</summary>
     private static SetResult? Race(int high, int low, int target, string name)
     {
         if (high < target)
@@ -187,7 +173,6 @@ public static class ScoreRules
     }
 }
 
-/// <summary>What <see cref="ScoreRules.Check"/> found: the winning Side, or one problem with where it is.</summary>
 public sealed record ScoreCheck(int Winner, string? Field, string? Message)
 {
     public bool IsValid => Field is null;

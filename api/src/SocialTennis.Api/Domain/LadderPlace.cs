@@ -1,10 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Competitor's place on a Stage's ladder, 1 at the top, and its
-/// Division there. Divisions are runs of places down the ladder, of sizes the
-/// Manager set at the start, so each place stores its own. There
-/// is no Bye on a Divisional ladder.
+/// Divisions are runs of consecutive places, of sizes the Manager set, so each place stores its own. There is no Bye.
 /// </summary>
 public class LadderPlace
 {
@@ -14,13 +11,13 @@ public class LadderPlace
 
     public int Position { get; set; }
 
-    /// <summary>1 at the top. A Division's places are consecutive.</summary>
     public int Division { get; set; }
 
-    /// <summary>With <see cref="StageId"/> and <see cref="TeamId"/>, keeps the Stage and the Team in one League.</summary>
+    /// <summary>
+    /// With <see cref="StageId"/> and <see cref="TeamId"/>, keeps the Stage and the Team in one League.
+    /// </summary>
     public Guid LeagueId { get; set; }
 
-    /// <summary>The Competitor: a Team, a Team of one in singles and in Foursomes, where it is the Player.</summary>
     public Guid TeamId { get; set; }
 
     public Team Team { get; set; } = null!;

@@ -1,10 +1,6 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>
-/// One place in a week's draw: its number, the same in every round, and the name on the list that holds it. A
-/// place is numbered from the top of the list the draw was made from, so place 1 was the first on it. Empty once its
-/// holder left, until a manager gives it to someone: deleting the holder's name empties it in the database.
-/// </summary>
+/// <summary>The same in every round. Numbered from the top of the list the draw was made from.</summary>
 public class SocialDrawPlace
 {
     public Guid SocialId { get; set; }
@@ -13,10 +9,9 @@ public class SocialDrawPlace
 
     public SocialDraw Draw { get; set; } = null!;
 
-    /// <summary>From 1.</summary>
     public int Place { get; set; }
 
-    /// <summary>The name that holds it: its id on the week's list (<see cref="SocialReply"/>); none when it's empty.</summary>
+    /// <summary>Null when it's empty: deleting the holder's name empties it in the database.</summary>
     public Guid? EntryId { get; set; }
 
     public SocialReply? Entry { get; set; }

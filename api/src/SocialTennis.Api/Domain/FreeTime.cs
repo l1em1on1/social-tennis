@@ -1,17 +1,11 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>
-/// When a Player is free on a day: any time (neither end), or from
-/// <see cref="From"/> to <see cref="To"/>, the same day.
-/// </summary>
+/// <summary>Any time, with neither end.</summary>
 public readonly record struct FreeWindow(TimeOnly? From, TimeOnly? To)
 {
     public static FreeWindow AnyTime => default;
 
-    /// <summary>
-    /// The time both windows share, or none if they don't overlap. Windows
-    /// that only touch ("18:00–20:00" and "20:00–22:00") leave no time to play.
-    /// </summary>
+    /// <summary>Windows that only touch leave no time to play.</summary>
     public FreeWindow? Overlap(FreeWindow other)
     {
         if (From is not { } from || To is not { } to)
@@ -30,13 +24,7 @@ public readonly record struct FreeWindow(TimeOnly? From, TimeOnly? To)
     }
 }
 
-/// <summary>
-/// What a Player has said about their time in a Stage (CONTEXT.md,
-/// Availability): the days they picked, and their default times, which set
-/// the time of a picked day that has none of its own.
-/// </summary>
-/// <param name="Own">The days they picked: a window or any time of the day's own, or none for the default.</param>
-/// <param name="Defaults">Their default time on each weekday; a weekday not listed is any time.</param>
+/// <summary>A null in Own is the default. A weekday not in Defaults is any time.</summary>
 public sealed record PlayerFreeTime(IReadOnlyDictionary<DateOnly, FreeWindow?> Own, IReadOnlyDictionary<Weekday, FreeWindow> Defaults)
 {
     public static PlayerFreeTime Of(IEnumerable<AvailableDay> own, IEnumerable<DefaultTime> defaults) =>
@@ -50,27 +38,20 @@ public sealed record PlayerFreeTime(IReadOnlyDictionary<DateOnly, FreeWindow?> O
             defaults.ToDictionary(d => d.Weekday, d => new FreeWindow(d.From, d.To)));
 
     /// <summary>
-    /// Whether they've picked any day. Until they do, no date can suit everyone in their Games: default
-    /// times alone don't say a Player is free.
+    /// Until they've picked a day, no date can suit everyone in their Games: default times alone don't say a Player is
+    /// free.
     /// </summary>
     public bool Given => Own.Count > 0;
 
-    /// <summary>Their default time on a weekday: any time if they have none.</summary>
     public FreeWindow DefaultOn(Weekday weekday) => Defaults.TryGetValue(weekday, out var window) ? window : FreeWindow.AnyTime;
 
-    /// <summary>What counts on a date: none if they didn't pick it, else its own time or the default for its weekday.</summary>
     public FreeWindow? On(DateOnly date) =>
         Own.TryGetValue(date, out var own) ? own ?? DefaultOn(Weekdays.Of(date)) : null;
 }
 
-/// <summary>The days that suit everyone in a Game.</summary>
 public static class FreeTime
 {
-    /// <summary>
-    /// The dates from <paramref name="first"/> to <paramref name="last"/> that every one
-    /// of <paramref name="players"/> is free, with the time they all share. A date
-    /// whose windows don't overlap isn't one. No Players, no dates.
-    /// </summary>
+    /// <summary>A date whose windows don't overlap isn't one. No Players, no dates.</summary>
     public static IReadOnlyList<(DateOnly Date, FreeWindow Window)> Shared(
         IReadOnlyCollection<PlayerFreeTime> players, DateOnly first, DateOnly last)
     {
