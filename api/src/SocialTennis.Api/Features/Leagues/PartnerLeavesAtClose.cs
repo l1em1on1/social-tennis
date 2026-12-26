@@ -12,8 +12,8 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// The Team plays on with subs, and the Stage can't close until the Manager names the new partner
-/// (<see cref="SwapPartner"/>) or withdraws the Team. Kept as the Team's withdrawal request,
-/// <see cref="WithdrawalStatus.PartnerLeaving"/>.
+/// (<see cref="SwapPartner"/>), takes the leaving back (<see cref="CancelPartnerLeaving"/>) or withdraws the Team.
+/// Kept as the Team's withdrawal request, <see cref="WithdrawalStatus.PartnerLeaving"/>.
 /// </summary>
 public static class PartnerLeavesAtClose
 {
