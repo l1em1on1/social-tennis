@@ -21,7 +21,54 @@ public static class GetLeague
         ManagerAccess access,
         CancellationToken cancellationToken)
     {
-        var league = await db.Leagues
+        if (await ReadAsync(db, leagueId, cancellationToken) is not { } league)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var runsClub = await access.RunsClubAsync(user, league.ClubId, cancellationToken);
+        var managers = await LeagueManagerList.OfAsync(db, leagueId, cancellationToken);
+        var places = league.Stage is null
+            ? new Dictionary<Guid, (int Position, int Division)>()
+            : await db.LadderPlaces
+                .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
+                .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);
+
+        var ratings = await ClubRatings.ReadAsync(
+            db,
+            league.ClubId,
+            [
+                .. league.Participants.Select(p => p.PlayerId),
+                .. league.JoinRequests.Select(r => r.PlayerId),
+                .. league.JoinRequests.Where(r => r.Partner is not null).Select(r => r.Partner!.PlayerId),
+            ],
+            cancellationToken);
+
+        return TypedResults.Ok(league with
+        {
+            Participants = [.. league.Participants.Select(p => p with { Rating = ratings.Of(p.PlayerId) })],
+            JoinRequests =
+            [
+                .. league.JoinRequests.Select(r => r with
+                {
+                    Rating = ratings.Of(r.PlayerId),
+                    Partner = r.Partner is null ? null : r.Partner with { Rating = ratings.Of(r.Partner.PlayerId) },
+                }),
+            ],
+            Teams =
+            [
+                .. league.Teams.Select(team => (places.TryGetValue(team.Id, out var place)
+                    ? team with { Position = place.Position, Division = place.Division }
+                    : team) with { Rating = ratings.AverageOf(team.PlayerIds) }),
+            ],
+            Managers = [.. managers.Select(m => new LeagueManagerSummary(m.UserId, m.Name, runsClub ? m.Email : null))],
+            RunsClub = runsClub,
+        });
+    }
+
+    /// <summary>All but the Ratings, the places on the ladder and the managers.</summary>
+    private static Task<GetLeagueResponse?> ReadAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
+        db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new GetLeagueResponse(
                 l.Id,
@@ -46,7 +93,7 @@ public static class GetLeague
                         p.PlayerId,
                         p.Player.Name,
                         p.Player.User != null ? p.Player.User.Email : null,
-                        // Ratings are filled in below, from the League's Club.
+                        // Ratings are filled in after, from the League's Club.
                         0,
                         p.JoinedAt,
                         p.Player.Gender,
@@ -103,48 +150,4 @@ public static class GetLeague
                     .ToList()))
             .AsSplitQuery()
             .SingleOrDefaultAsync(cancellationToken);
-        if (league is null)
-        {
-            return TypedResults.NotFound();
-        }
-
-        var runsClub = await access.RunsClubAsync(user, league.ClubId, cancellationToken);
-        var managers = await LeagueManagerList.OfAsync(db, leagueId, cancellationToken);
-        var places = league.Stage is null
-            ? new Dictionary<Guid, (int Position, int Division)>()
-            : await db.LadderPlaces
-                .Where(p => p.LeagueId == leagueId && p.Stage.Number == league.Stage.Number)
-                .ToDictionaryAsync(p => p.TeamId, p => (p.Position, p.Division), cancellationToken);
-
-        var ratings = await ClubRatings.ReadAsync(
-            db,
-            league.ClubId,
-            [
-                .. league.Participants.Select(p => p.PlayerId),
-                .. league.JoinRequests.Select(r => r.PlayerId),
-                .. league.JoinRequests.Where(r => r.Partner is not null).Select(r => r.Partner!.PlayerId),
-            ],
-            cancellationToken);
-
-        return TypedResults.Ok(league with
-        {
-            Participants = [.. league.Participants.Select(p => p with { Rating = ratings.Of(p.PlayerId) })],
-            JoinRequests =
-            [
-                .. league.JoinRequests.Select(r => r with
-                {
-                    Rating = ratings.Of(r.PlayerId),
-                    Partner = r.Partner is null ? null : r.Partner with { Rating = ratings.Of(r.Partner.PlayerId) },
-                }),
-            ],
-            Teams =
-            [
-                .. league.Teams.Select(team => (places.TryGetValue(team.Id, out var place)
-                    ? team with { Position = place.Position, Division = place.Division }
-                    : team) with { Rating = ratings.AverageOf(team.PlayerIds) }),
-            ],
-            Managers = [.. managers.Select(m => new LeagueManagerSummary(m.UserId, m.Name, runsClub ? m.Email : null))],
-            RunsClub = runsClub,
-        });
-    }
 }
