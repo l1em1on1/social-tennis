@@ -113,7 +113,6 @@ public partial class NotificationsTests
         await factory.DisposeAsync();
 
         Assert.Equal([cat.UserId], await ToldAsync(inbox, "Cat didn't get into Summer Ladder"));
-        // A pair turned down: only whoever asked hears.
         Assert.Equal([dee.UserId], await ToldAsync(inbox, "Dee didn't get into Summer Ladder"));
         // These six, and that it started.
         Assert.Equal(7, inbox.Deliveries.Count(d => d.Message.Subject.LeagueId == game.LeagueId));
@@ -157,15 +156,13 @@ public partial class NotificationsTests
         Assert.Equal(0, await CountAsync(game.Manager, waiting.Title));
     }
 
-    /// <summary>The Player asks to withdraw their Team, and the request's ID.</summary>
     private static async Task<Guid> AskToWithdrawAsync(Arranged game, Member member)
     {
         (await member.Client.PostAsync($"/leagues/{game.LeagueId}/players/{member.PlayerId}/withdrawal", null)).EnsureSuccessStatusCode();
         return Assert.Single((await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.WithdrawalRequests).Id;
     }
 
-    /// <summary>The Player asks to withdraw their Team, and the manager answers.</summary>
-    private static async Task DecideAsync(Arranged game, Member asker, bool accept)
+    private static async Task AskToWithdrawAndAnswerAsync(Arranged game, Member asker, bool accept)
     {
         var requestId = await AskToWithdrawAsync(game, asker);
         (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/withdrawals/{requestId}", new { accept })).EnsureSuccessStatusCode();
@@ -181,12 +178,12 @@ public partial class NotificationsTests
         var game = await GameAsync(factory, doubles: true);
         var (ann, bob, cat) = (game.Members[0], game.Members[1], game.Members[2]);
 
-        await DecideAsync(game, ann, accept);
+        await AskToWithdrawAndAnswerAsync(game, ann, accept);
         Assert.Equal(Users(ann, bob), await ToldAsync(inbox, title));
 
         // Cat holds Dan too, and has turned Leagues off.
         await TurnLeaguesOffAsync(cat);
-        await DecideAsync(game, cat, accept);
+        await AskToWithdrawAndAnswerAsync(game, cat, accept);
         await factory.DisposeAsync();
         Assert.DoesNotContain(inbox.Deliveries, d => d.Message.Title.StartsWith("Cat and Dan", StringComparison.Ordinal));
         Assert.Empty(push.Deliveries);
@@ -224,7 +221,7 @@ public partial class NotificationsTests
         var una = game.Members[0];
         const string No = "Una is still in Summer Ladder";
         const string Yes = "Una has withdrawn from Summer Ladder";
-        await DecideAsync(game, una, accept: false);
+        await AskToWithdrawAndAnswerAsync(game, una, accept: false);
         Assert.Equal(
             "Your request to withdraw wasn't approved. Think it's a mix-up? Have a word with whoever runs the league.",
             (await SeesAsync(una.Client, No)).Lines[0]);
@@ -236,9 +233,9 @@ public partial class NotificationsTests
         Assert.Equal(0, await CountAsync(una.Client, No));
 
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
-        await DecideAsync(game, una, accept: true);
+        await AskToWithdrawAndAnswerAsync(game, una, accept: true);
         await SeesAsync(una.Client, Yes);
-        await EndAsync(factory, game);
+        await EndLeagueAsync(factory, game);
         Assert.Equal(0, await CountAsync(una.Client, Yes));
     }
 
@@ -252,23 +249,22 @@ public partial class NotificationsTests
         const string Anns = "Ann and Bob are still in Summer Ladder";
         const string Cats = "Cat and Dan are still in Summer Ladder";
         // Ann had asked to join, alone: that yes still holds, but isn't what she's told of last.
-        await ApprovedAsync(factory, game, ann);
-        await DecideAsync(game, ann, accept: false);
-        await DecideAsync(game, cat, accept: false);
+        await AddApprovedJoinRequestAsync(factory, game, ann);
+        await AskToWithdrawAndAnswerAsync(game, ann, accept: false);
+        await AskToWithdrawAndAnswerAsync(game, cat, accept: false);
         await SeesAsync(ann.Client, Anns);
         await SeesAsync(bob.Client, Anns);
         await SeesAsync(cat.Client, Cats);
 
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
-        await SwapAsync(game, leaving: bob, joining: eve);
+        await SwapPartnerAsync(game, leaving: bob, joining: eve);
         Assert.Equal((0, 0), (await CountAsync(ann.Client, Anns), await CountAsync(bob.Client, Anns)));
 
         await WithdrawAsync(factory, game, cat);
         Assert.Equal(0, await CountAsync(cat.Client, Cats));
     }
 
-    /// <summary>The Player asked to join, with a partner or alone, and was let in.</summary>
-    private static async Task ApprovedAsync(Factory factory, Arranged game, Member asker, Member? partner = null)
+    private static async Task AddApprovedJoinRequestAsync(Factory factory, Arranged game, Member asker, Member? partner = null)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
@@ -294,9 +290,9 @@ public partial class NotificationsTests
         var (ann, bob) = (game.Members[0], game.Members[1]);
         await MakeLeagueManagerAsync(game.Manager, game.ClubId, bob);
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{bob.UserId}", null)).EnsureSuccessStatusCode();
-        await ApprovedAsync(factory, game, ann, partner: bob);
+        await AddApprovedJoinRequestAsync(factory, game, ann, partner: bob);
         // An old no, which stands again once the next request is cancelled.
-        await DecideAsync(game, ann, accept: false);
+        await AskToWithdrawAndAnswerAsync(game, ann, accept: false);
         await SeesAsync(ann.Client, "Ann and Bob are still in Summer Ladder");
         const string Asking = "Ann is asking to withdraw from Summer Ladder";
 
@@ -318,9 +314,9 @@ public partial class NotificationsTests
         var game = await GameAsync(factory, doubles: true);
         var ann = game.Members[0];
         var eve = await MemberAsync(factory, game.Manager, game.ClubId, "Eve");
-        await DecideAsync(game, ann, accept: false);
+        await AskToWithdrawAndAnswerAsync(game, ann, accept: false);
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
-        await SwapAsync(game, leaving: ann, joining: eve);
+        await SwapPartnerAsync(game, leaving: ann, joining: eve);
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
         await AskForLeagueAsync(ann, game.LeagueId);
         const string Joining = "Ann is asking to join Summer Ladder";
@@ -332,8 +328,7 @@ public partial class NotificationsTests
         Assert.Equal(1, await CountAsync(game.Manager, Joining));
     }
 
-    /// <summary>The manager swaps a new partner into the leaving Player's Team.</summary>
-    private static async Task SwapAsync(Arranged game, Member leaving, Member joining)
+    private static async Task SwapPartnerAsync(Arranged game, Member leaving, Member joining)
     {
         var team = (await game.Manager.GetFromJsonAsync<GetLeagueResponse>($"/leagues/{game.LeagueId}"))!.Teams
             .Single(t => t.PlayerIds.Contains(leaving.PlayerId)).Id;
@@ -342,8 +337,7 @@ public partial class NotificationsTests
             .EnsureSuccessStatusCode();
     }
 
-    /// <summary>The League ends: its last Stage has closed.</summary>
-    private static async Task EndAsync(Factory factory, Arranged game)
+    private static async Task EndLeagueAsync(Factory factory, Arranged game)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<TennisDbContext>().Stages
@@ -472,8 +466,8 @@ public partial class NotificationsTests
         await SeesAsync(eve.Client, No);
 
         // Bob's place in his Team goes to Eve, then hers to Fay.
-        await SwapAsync(game, leaving: game.Members[1], joining: eve);
-        await SwapAsync(game, leaving: eve, joining: fay);
+        await SwapPartnerAsync(game, leaving: game.Members[1], joining: eve);
+        await SwapPartnerAsync(game, leaving: eve, joining: fay);
         Assert.Equal(0, await CountAsync(eve.Client, No));
     }
 
@@ -522,7 +516,7 @@ public partial class NotificationsTests
         await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
         await SeesAsync(ann.Client, LetIn);
 
-        await EndAsync(factory, game);
+        await EndLeagueAsync(factory, game);
         Assert.Equal(0, await CountAsync(ann.Client, LetIn));
     }
 

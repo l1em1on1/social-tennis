@@ -79,8 +79,7 @@ internal static class LeagueEntry
         return null;
     }
 
-    /// <summary>The Players a request lets in once it's approved: whoever asked, and any partner they named.</summary>
-    public static Guid[] LetIn(LeagueJoinRequest request) =>
+    public static Guid[] PlayersLetInBy(LeagueJoinRequest request) =>
         request.PartnerId is { } partnerId ? [request.PlayerId, partnerId] : [request.PlayerId];
 
     /// <summary>

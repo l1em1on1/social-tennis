@@ -70,12 +70,12 @@ public static class WithdrawTeam
         }
         team.WithdrawnAt = now;
         await db.SaveChangesAsync(cancellationToken);
-        await Withdrawals.TakeBackNewsAsync(db, teamId, cancellationToken);
-        var askers = await Withdrawals.AskersAsync(db, teamId, user.UserId(), cancellationToken);
+        await Withdrawals.DeleteNewsOfRequestsAsync(db, teamId, cancellationToken);
+        var teamsHolders = await Withdrawals.TeamsHoldersAsync(db, teamId, user.UserId(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (asked is not null)
         {
-            notifier.Raise(new WithdrawalAnswered(asked.Id), askers);
+            notifier.Raise(new WithdrawalAnswered(asked.Id), teamsHolders);
         }
 
         return TypedResults.NoContent();

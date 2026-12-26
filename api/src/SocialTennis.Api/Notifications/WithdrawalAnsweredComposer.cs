@@ -5,16 +5,11 @@ using SocialTennis.Api.Features.Leagues;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="WithdrawalAnswered"/> says, on any channel: whether the Team is out of the League or still in it, and
-/// a link to it. In doubles it names both, and who asked, as it goes to both. Read as it's sent: nothing once the answer
-/// no longer stands (<see cref="Withdrawals.AnswersStanding"/>).
-/// </summary>
 public sealed class WithdrawalAnsweredComposer(TennisDbContext db) : NotificationComposer<WithdrawalAnswered>
 {
     public override async Task<NotificationMessage?> ComposeAsync(WithdrawalAnswered answered, CancellationToken cancellationToken)
     {
-        var request = await Withdrawals.AnswersStanding(db)
+        var request = await Withdrawals.AnswersStillTrue(db)
             .Where(r => r.Id == answered.RequestId && r.PlayerId != null)
             .Select(r => new
             {

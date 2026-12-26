@@ -37,7 +37,7 @@ public static class GetPlayerLeagues
 
         var members = ClubMembers.Active(db);
         var endedLeagues = LeagueEnd.Ended(db);
-        var withdrawals = Withdrawals.OfCurrentPair(db);
+        var withdrawals = Withdrawals.RequestsOfCurrentPair(db);
         var leagues = await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
             // An ended League is nothing to join: it's listed only for a Player in it, or with a request on it, to see

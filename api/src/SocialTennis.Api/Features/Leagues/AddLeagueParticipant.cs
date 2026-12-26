@@ -82,7 +82,7 @@ public static class AddLeagueParticipant
         {
             notifier.Raise(
                 new LeagueJoinAnswered(leagueId, playerId),
-                NotificationAudience.HoldersOf(LeagueEntry.LetIn(pending), league.ClubId, user.UserId()));
+                NotificationAudience.HoldersOf(LeagueEntry.PlayersLetInBy(pending), league.ClubId, user.UserId()));
         }
 
         return TypedResults.NoContent();

@@ -21,7 +21,7 @@ internal static class NotificationInbox
     /// Player still asking to join a Club or a League, or to withdraw from one, for those who run it now; the answer, for
     /// whoever asked, and the partner let in with them, until either leaves, is removed or withdraws, or whoever asked asks again
     /// or is added after a no, or the League they're in ends; the answer to withdrawing, for the Team's Players, while it stands
-    /// (<see cref="Withdrawals.AnswersStanding"/>); a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
+    /// (<see cref="Withdrawals.AnswersStillTrue"/>); a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
     /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
     /// </summary>
@@ -35,7 +35,7 @@ internal static class NotificationInbox
     /// A no from a Club or a League goes as the Player later leaves it (<see cref="ClubMembers.RemoveAsync"/>,
     /// <see cref="LeagueEntry.ForgetEntryAsync"/>), or it would show again.
     /// What was told of a request to withdraw goes as the next is made, or this one is answered or taken back
-    /// (<see cref="Withdrawals.TakeBackNewsAsync"/>), for the same reason.
+    /// (<see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>), for the same reason.
     /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
     /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
     /// </remarks>
@@ -55,7 +55,7 @@ internal static class NotificationInbox
             && ClubMembers.Active(db).Any(m => m.PlayerId == r.PlayerId && m.Player.UserId == userId && m.ClubId == r.Session.Social.ClubId));
         var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
         var ended = LeagueEnd.Ended(db);
-        var withdrawals = Withdrawals.AnswersStanding(db);
+        var withdrawals = Withdrawals.AnswersStillTrue(db);
         // In a League still: one whose Team withdrew keeps their row, and one not paired yet has no Team.
         var playing = db.LeagueParticipants.Where(p => p.Team!.WithdrawnAt == null);
         // Which of the two a Substitute was told last is the one kept (Substitutions.TakeBackNewsAsync).

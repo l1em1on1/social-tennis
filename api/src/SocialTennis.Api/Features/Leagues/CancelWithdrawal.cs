@@ -28,12 +28,11 @@ public static class CancelWithdrawal
             return TypedResults.NotFound();
         }
 
-        // One waits per Team at most.
         var waiting = db.WithdrawalRequests
             .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending && asPlayer.Any(p => p.TeamId == r.TeamId));
         if (await waiting.Select(r => (Guid?)r.TeamId).SingleOrDefaultAsync(cancellationToken) is { } teamId)
         {
-            await Withdrawals.TakeBackNewsAsync(db, teamId, cancellationToken);
+            await Withdrawals.DeleteNewsOfRequestsAsync(db, teamId, cancellationToken);
             await waiting.ExecuteDeleteAsync(cancellationToken);
         }
 

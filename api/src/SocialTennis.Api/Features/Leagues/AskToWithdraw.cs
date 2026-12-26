@@ -70,7 +70,7 @@ public static class AskToWithdraw
             RequestedAt = clock.GetUtcNow(),
             Status = WithdrawalStatus.Pending,
         });
-        await Withdrawals.TakeBackNewsAsync(db, team.Id, cancellationToken);
+        await Withdrawals.DeleteNewsOfRequestsAsync(db, team.Id, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(new LeagueRequestWaiting(leagueId, playerId), NotificationAudience.LeagueRunnersOf(leagueId, team.ClubId, user.UserId()));
