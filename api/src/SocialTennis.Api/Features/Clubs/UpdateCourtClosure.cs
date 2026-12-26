@@ -5,7 +5,6 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>A Club's Manager changes the days one of its courts is closed: it reopens sooner, say, or stays shut longer.</summary>
 public static class UpdateCourtClosure
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

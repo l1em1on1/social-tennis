@@ -40,7 +40,6 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.Admin)
             .WithName(nameof(RemoveClubManager));
 
-        // A League manager creates Leagues there.
         group.MapPut("/{clubId:guid}/league-managers/{userId:guid}", GrantLeagueManagerRole.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ProducesRefusal()
@@ -50,7 +49,6 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(RemoveLeagueManagerRole));
 
-        // A Social manager creates Socials there.
         group.MapPut("/{clubId:guid}/social-managers/{userId:guid}", GrantSocialManagerRole.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ProducesRefusal()
@@ -72,13 +70,11 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(RemoveClubMember));
 
-        // A Player's Level in this Club: each Club gives its own, to a member or someone asking to join.
         group.MapPut("/{clubId:guid}/members/{playerId:guid}/level", SetClubMemberLevel.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<SetClubMemberLevelRequest, SetClubMemberLevelRequest.Validator>()
             .WithName(nameof(SetClubMemberLevel));
 
-        // Whether its draws and proposed ladders go by Level or by the Rating worked out from results.
         group.MapPut("/{clubId:guid}/rating-switch", SetClubRatingSwitch.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<SetClubRatingSwitchRequest, SetClubRatingSwitchRequest.Validator>()
@@ -102,7 +98,6 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(WithdrawClubInvite));
 
-        // The Club's join link: PUT turns it on and keeps a working code; reset makes a new one.
         group.MapGet("/{clubId:guid}/join-link", GetJoinLink.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(GetJoinLink));
@@ -119,7 +114,6 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(TurnOffJoinLink));
 
-        // Its courts: its managers list and change them; whoever sees its Socials sees them, to pick a Social's.
         group.MapGet("/{clubId:guid}/courts", GetClubCourts.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)
             .WithName(nameof(GetClubCourts));
@@ -136,7 +130,6 @@ public static class ClubsEndpoints
             .ProducesRefusal()
             .WithName(nameof(UpdateClubCourt));
 
-        // When a court is closed: its managers' to say, a heads-up for whoever picks courts.
         group.MapPost("/{clubId:guid}/courts/{courtId:guid}/closures", AddCourtClosure.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddCourtClosureRequest, AddCourtClosureRequest.Validator>()

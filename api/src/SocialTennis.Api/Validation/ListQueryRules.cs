@@ -1,6 +1,5 @@
 namespace SocialTennis.Api.Validation;
 
-/// <summary>What a list's query may ask for (ADR-0010). Each check adds what's wrong to the errors, by parameter.</summary>
 public static class ListQueryRules
 {
     public static void CheckPage(this Dictionary<string, string[]> errors, int offset, int limit, int maxLimit)
@@ -15,7 +14,7 @@ public static class ListQueryRules
         }
     }
 
-    /// <param name="maxLength">The longest text searched: a search longer than that can't match anything.</param>
+    /// <summary>A search longer than MaxLength can't match anything.</summary>
     public static void CheckSearch(this Dictionary<string, string[]> errors, string? q, int maxLength)
     {
         if (q is not null && (q.Length > maxLength || !TextRules.HasNoControlCharacters(q)))

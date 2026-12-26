@@ -3,12 +3,9 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Players.Contracts;
 
-/// <summary>A Player's default time on one weekday: any time, or from and to.</summary>
-/// <param name="From">From when ("18:00"), with To; neither is any time.</param>
-/// <param name="To">Until when, after From.</param>
+/// <summary>Neither From nor To is any time.</summary>
 public record WeekdayTimes(Weekday Weekday, TimeOnly? From, TimeOnly? To)
 {
-    /// <summary>What's wrong with it, or none.</summary>
     internal string? Problem() =>
         Enum.IsDefined(Weekday) ? TimeRules.WindowProblem(From, To) : "Pick a day of the week, Monday to Sunday.";
 }

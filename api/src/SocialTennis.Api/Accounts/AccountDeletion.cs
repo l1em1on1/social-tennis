@@ -14,35 +14,13 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Accounts;
 
 /// <summary>
-/// Deleting a User (ADR-0024): an Admin does it for someone who asked to
-/// be forgotten, and the 24-month retention job uses it too. Its own
-/// top-level folder, since a job calls it as well as an endpoint
-/// (docs/agents/api-endpoints.md).
+/// ADR-0024. Places on ladders, Teams, Games, Scores and their history stay, under the name "Former player", so nobody
+/// else's results change. The email can sign up again as a new, empty account. A top-level folder, since a job calls it
+/// as well as an endpoint (docs/agents/api-endpoints.md).
+/// Locks in this order, so it can't deadlock with anything taking a subset of them: roles, the email's sign-in links,
+/// its admission, then for each League by id its entry lock and its results lock, then each Social by id, then each
+/// Player's default times by id.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Their Players become Former players:</b> named "Former player", Gender cleared, held by
-/// nobody. Places on ladders, Teams, Games, Scores and their history stay, so nobody else's
-/// results change. A running ladder still gives them Games at the next Stage: the Manager withdraws
-/// their Team, or marks each Game not played.</item>
-/// <item><b>Memberships and requests go:</b> the Players leave their Clubs, with the Level and Rating
-/// each Club gave them, and their League join requests go, with waiting requests that name one of
-/// them as partner.</item>
-/// <item><b>Substitutes:</b> one of their Players named to stand in a Game not yet played is taken
-/// off it, so its regular plays again; who played a Game already scored stays recorded.</item>
-/// <item><b>Replies to Socials:</b> their Players' replies to the weeks still to start go, so the next one
-/// waiting moves up, as a Substitute in a Game not yet played does; those to weeks started stay, as "Former player",
-/// like a Game they played. A week's draw made already leaves their place empty.</item>
-/// <item><b>The User leaves no trace:</b> Scores, changes, not-played marks and Substitutes they made keep no
-/// pointer to them (a Manager's override then reads "A manager"). Their sessions, sign-in links and
-/// the invites for their email go, then the User. The email can sign up again as a new, empty
-/// account.</item>
-/// </list>
-/// Locks, in this order, so it can't deadlock with anything taking a subset of them: roles (the
-/// last-Admin check), the email's sign-in links, its admission, then for each League it touches,
-/// by id, the entry lock and the results lock, then each Social it touches, by id, then each of their Players'
-/// default times, by id.
-/// </remarks>
 public static class AccountDeletion
 {
     public enum Outcome
@@ -50,25 +28,22 @@ public static class AccountDeletion
         Deleted,
         NotFound,
 
-        /// <summary>An Admin can't delete themselves: another Admin can.</summary>
         OwnAccount,
 
-        /// <summary>Their email is an Admin in the app's configuration, which would let them straight back.</summary>
+        /// <summary>The configuration would let them straight back.</summary>
         AdminBySetting,
 
-        /// <summary>They are the only Admin, and no address is configured to fall back on.</summary>
+        /// <summary>No address is configured to fall back on.</summary>
         LastAdmin,
 
-        /// <summary>For the retention job: they have signed in since it chose them, so they stay.</summary>
+        /// <summary>For the retention job: since it chose them.</summary>
         SignedInSince,
     }
 
-    /// <param name="byUserId">The Admin deleting, refused for their own account; none for a job.</param>
-    /// <param name="now">From the injected clock (ADR-0016): which weeks of a Social have started.</param>
-    /// <param name="lastSignedInBefore">
-    /// For the retention job: delete only if they last signed in before this, checked under the
-    /// email's sign-in lock, so someone signing in as the job runs stays.
-    /// </param>
+    /// <summary>
+    /// ByUserId is null for a job. LastSignedInBefore is checked under the email's sign-in lock, so someone signing in
+    /// as the retention job runs stays.
+    /// </summary>
     public static async Task<Outcome> DeleteAsync(
         TennisDbContext db,
         AuthOptions auth,
@@ -205,12 +180,7 @@ public static class AccountDeletion
         return Outcome.Deleted;
     }
 
-    /// <summary>
-    /// A Former player won't come to a Social: their replies to the weeks still to start go, those past the range
-    /// too. The next one waiting moves up, or once there's a draw, their place stays empty for a manager to fill. Those
-    /// to weeks started stay, as Former player's.
-    /// </summary>
-    /// <returns>The gaps that leaves, by Club, to raise after the commit.</returns>
+    /// <summary>Replies to weeks started stay, as a Former player's.</summary>
     private static async Task<List<(Guid ClubId, IReadOnlyList<SocialGap> Made)>> LeaveSocialsAsync(
         TennisDbContext db,
         List<Guid> socials,

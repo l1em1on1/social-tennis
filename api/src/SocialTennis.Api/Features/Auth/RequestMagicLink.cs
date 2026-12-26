@@ -10,21 +10,9 @@ using SocialTennis.Api.Features.Auth.Contracts;
 namespace SocialTennis.Api.Features.Auth;
 
 /// <summary>
-/// Always 202: the response must not reveal whether the address has an account
-/// (no user enumeration). Asking for a link creates nothing but the link: the
-/// User is created when a link is redeemed, so sign-up and login stay
-/// the same gesture without an unanswered request leaving a User behind. An
-/// address that already holds its quota of live links gets the same 202 and
-/// no new email.
-/// <para>
-/// 429 when this client has asked too often (the rate-limiting middleware,
-/// per client) or every client together has (<see cref="MagicLinkCeiling"/>).
-/// </para>
-/// <para>
-/// 503 when the email could not be handed to the mail provider. That says
-/// nothing about the address either: every address is sent to. The link that
-/// reached nobody is deleted, so retrying doesn't use up the address's quota.
-/// </para>
+/// Always 202, whether or not the address has an account or has used up its quota of live links: no user enumeration. A
+/// 503 says nothing of it either, since every address is sent to. The User is created when a link is redeemed, so an
+/// unanswered request leaves none behind.
 /// </summary>
 public static class RequestMagicLink
 {

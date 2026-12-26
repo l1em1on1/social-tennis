@@ -6,11 +6,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's Manager closes one of its courts for some days (works, repairs), or until further notice. It changes no
-/// week, draw or pick: the Socials' managers see it as a heads-up on the weeks it covers, and where they pick courts.
-/// Closures may overlap.
-/// </summary>
+/// <summary>It changes no week, draw or pick: a heads-up for those who pick courts. Closures may overlap.</summary>
 public static class AddCourtClosure
 {
     public static async Task<Results<Created<AddCourtClosureResponse>, NotFound>> HandleAsync(

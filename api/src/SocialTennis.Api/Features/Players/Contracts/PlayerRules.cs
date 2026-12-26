@@ -4,7 +4,6 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Players.Contracts;
 
-/// <summary>The rules for a Player's own fields, shared by every request that carries them.</summary>
 public static class PlayerRules
 {
     public static void PlayerName<T>(this IRuleBuilderInitial<T, string> rule) =>

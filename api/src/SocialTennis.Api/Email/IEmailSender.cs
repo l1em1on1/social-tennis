@@ -1,13 +1,8 @@
 namespace SocialTennis.Api.Email;
 
-/// <summary>One email to one recipient, with both bodies a mail client may pick from, and any files it carries.</summary>
-/// <param name="Attachments">Files sent with it, such as a Game's calendar file; none when left out.</param>
 public record OutgoingEmail(
     string To, string Subject, string PlainText, string Html, IReadOnlyList<OutgoingAttachment>? Attachments = null);
 
-/// <summary>A file sent with an email.</summary>
-/// <param name="Name">The file's name as the recipient sees it, such as <c>game-2030-12-12.ics</c>.</param>
-/// <param name="ContentType">Its media type, such as <c>text/calendar</c>.</param>
 public record OutgoingAttachment(string Name, string ContentType, byte[] Content);
 
 /// <summary>

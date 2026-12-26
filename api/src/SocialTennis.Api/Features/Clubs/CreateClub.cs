@@ -5,7 +5,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>An Admin creates a Club. A fresh deployment has none until one does.</summary>
+/// <summary>A fresh deployment has no Club until an Admin creates one.</summary>
 public static class CreateClub
 {
     public static async Task<Created<CreateClubResponse>> HandleAsync(

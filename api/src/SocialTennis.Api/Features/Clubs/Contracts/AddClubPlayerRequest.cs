@@ -4,7 +4,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <param name="Email">Whose Player it is: the address they will sign in with.</param>
+/// <summary>Email is the address they will sign in with.</summary>
 public record AddClubPlayerRequest(string Name, string Email)
 {
     public sealed class Validator : AbstractValidator<AddClubPlayerRequest>

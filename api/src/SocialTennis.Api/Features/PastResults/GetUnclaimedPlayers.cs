@@ -7,10 +7,6 @@ using SocialTennis.Api.Features.PastResults.Contracts;
 
 namespace SocialTennis.Api.Features.PastResults;
 
-/// <summary>
-/// A Club's unclaimed Players, for its managers only: those its saved Past results made, by name, with their Level and
-/// Rating, for a manager to give each to the person by email (<see cref="ClaimUnclaimedPlayer"/>).
-/// </summary>
 public static class GetUnclaimedPlayers
 {
     public static async Task<Results<Ok<GetUnclaimedPlayersResponse>, NotFound>> HandleAsync(

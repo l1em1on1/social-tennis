@@ -7,34 +7,12 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// Works out each Club's Rating for each of its members and unclaimed Players from every result in that Club, and stores
-/// it on their membership, replacing last night's. Each Club on its own: its saved Past results, its scored League Games and
-/// its Socials' scored games, replayed in date order from each member's Levels as they were given (<see cref="RatingReplay"/>).
+/// A full replay each run, so a corrected Score changes the Ratings at the next one, with nothing to undo, and running
+/// it twice, or late, gives the same.
+/// Who played is what each Score kept. Within a date Past results go first, by sheet and row, then League Games by id,
+/// then each Social's games by round and court, so the same results always give the same Ratings. A Social that stopped
+/// keeping scores still counts its scored games, by the weight it kept.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Who played</b> is what each Score kept: a League Game's Players as recorded with its Score, a Substitute
-/// included (<see cref="GamePlayed"/>), and a Social round's holders once it had a score (<see cref="SocialRoundPlace"/>),
-/// a guest by their name on the week's list, from the Level given them there, if any. A guest whose name has since been
-/// taken off is someone new at 1,000.</item>
-/// <item><b>Within a date,</b> Past results go first, by sheet and row, then League Games, by id, then each Social's
-/// games by round and court, so the same results always give the same Ratings.</item>
-/// <item><b>A Past result's names</b> are matched to the Player saving bound them to, and the rest to the Club's members
-/// and unclaimed Players as they are at the run (<see cref="PastResultNames"/>), so a member's past games count from the
-/// night their name in the app matches. A first Level counts from their first past game
-/// (<see cref="RatingReplay.FirstLevelsBefore"/>).</item>
-/// <item><b>A Social's games</b> count by its weight, as its managers set it (<see cref="RatingReplay.WeightOf"/>); one
-/// that stopped keeping scores still has its scored games, and they still count by the weight it kept.</item>
-/// </list>
-/// A full replay each run, so a corrected or overridden Score changes the Ratings at the next one, with nothing to undo,
-/// and running it twice, or late, gives the same. Only current members and unclaimed Players get one: a Player who has left, or asked and
-/// not been let in yet, is replayed, and gets none. A Club whose run throws keeps last night's Ratings, and doesn't
-/// stop the others (<see cref="JobItems"/>).
-/// <para>
-/// The same run works out each Social's own rating (<see cref="SocialRating"/>): that Social's scored games alone, all in
-/// full, whatever its weight toward the Club's Rating, by a set of numbers of its own (<see cref="RatingFormula.Social"/>).
-/// </para>
-/// </remarks>
 public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
 {
     public string Name => "work-out-ratings";
@@ -53,7 +31,6 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         items.ThrowIfAnyFailed();
     }
 
-    /// <summary>Works out one Club's Ratings and stores them in one transaction: how many members got one.</summary>
     private async Task<int> RateAsync(Guid clubId, string timeZone, CancellationToken cancellationToken)
     {
         // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
@@ -65,7 +42,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var levels = members.ToDictionary(m => m.PlayerId, m => m.Level);
         var past = await PastGamesAsync(clubId, members.Select(m => (m.PlayerId, m.Name)), cancellationToken);
         var socials = await SocialGamesAsync(clubId, cancellationToken);
-        // Past results first: on a date they share, they came before the Club's own games.
+        // On a date they share, they came before the Club's own games.
         var games = past
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
             .Concat(socials.Select(s => s.Game));
@@ -96,8 +73,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     }
 
     /// <summary>
-    /// Each Social's own ratings: its games alone, each in full, for everyone with one that counts, guests and those who
-    /// have left included.
+    /// Its games alone, each in full, for everyone with one that counts, guests and those who have left included.
     /// </summary>
     private static List<SocialRating> SocialRatingsOf(
         Guid clubId, IEnumerable<(Guid SocialId, RatingGame Game)> socials, IReadOnlyList<RatingLevel> given) =>
@@ -117,8 +93,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         ];
 
     /// <summary>
-    /// Replaces the Club's Socials' ratings with these, for its members alone, in the caller's transaction. One worked
-    /// out from a Level that has changed since <paramref name="levels"/> was read is fitted to the new one, as the save
+    /// One worked out from a Level that has changed since the Levels were read is fitted to the new one, as the save
     /// fitted the rating this replaces.
     /// </summary>
     private async Task StoreSocialRatingsAsync(
@@ -145,10 +120,6 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// The rows of the Past results the Club's Admin saved, in date order, then as they were on the spreadsheet, each name
-    /// as it's bound or else as one of <paramref name="players"/>.
-    /// </summary>
     private async Task<List<RatingGame>> PastGamesAsync(
         Guid clubId, IEnumerable<(Guid PlayerId, string Name)> players, CancellationToken cancellationToken)
     {
@@ -191,7 +162,6 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         ];
     }
 
-    /// <summary>Every scored game of the Club's Socials, each with its Social, counting by that Social's weight.</summary>
     private async Task<List<(Guid SocialId, RatingGame Game)>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
     {
         var weights = await db.Socials
@@ -230,8 +200,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     }
 
     /// <summary>
-    /// Each Level the Club's managers gave, on its date in the Club's calendar, in the order given; then each Level given
-    /// a guest on a week of its Socials, as given before every game, by their name's id there, as their games know them
+    /// A guest's Level is given as before every game, by their name's id on the week, as their games know them
     /// (<see cref="SocialDrawing.HolderKey"/>).
     /// </summary>
     private async Task<List<RatingLevel>> LevelsAsync(Guid clubId, string timeZone, CancellationToken cancellationToken) =>

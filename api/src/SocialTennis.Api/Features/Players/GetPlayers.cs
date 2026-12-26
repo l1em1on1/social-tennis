@@ -8,7 +8,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.Features.Players;
 
-/// <summary>The Players the signed-in User holds, oldest first: the first one made is the default Acting Player.</summary>
+/// <summary>Oldest first: the first one made is the default Acting Player.</summary>
 public static class GetPlayers
 {
     public static async Task<GetPlayersResponse> HandleAsync(

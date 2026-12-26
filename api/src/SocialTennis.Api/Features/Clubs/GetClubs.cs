@@ -7,7 +7,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>The Clubs the caller has any standing in, and what they may do in each; every Club, for an Admin (ADR-0003).</summary>
+/// <summary>Every Club, for an Admin (ADR-0003).</summary>
 public static class GetClubs
 {
     public static async Task<GetClubsResponse> HandleAsync(

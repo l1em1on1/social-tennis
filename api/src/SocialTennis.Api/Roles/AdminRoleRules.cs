@@ -4,27 +4,20 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Roles;
 
-/// <summary>
-/// When the Admin role may be taken from a User. The app must never be left
-/// with nobody able to act.
-/// </summary>
+/// <summary>The app must never be left with nobody able to act.</summary>
 public static class AdminRoleRules
 {
     public enum Refusal
     {
-        /// <summary>The role can be removed.</summary>
         None,
 
-        /// <summary>Their email is in Auth:AdminEmails, which only a deployment can change.</summary>
+        /// <summary>Only a deployment can change that.</summary>
         AdminBySetting,
 
-        /// <summary>They are the only Admin, and no address is configured to fall back on.</summary>
+        /// <summary>No address is configured to fall back on.</summary>
         LastAdmin,
     }
 
-    /// <param name="isAdminBySetting">The User's email is in Auth:AdminEmails.</param>
-    /// <param name="anyAdminBySetting">Auth:AdminEmails lists at least one address.</param>
-    /// <param name="otherGrantedAdmins">Other Users granted the Admin role.</param>
     public static Refusal CanRemoveAdmin(bool isAdminBySetting, bool anyAdminBySetting, int otherGrantedAdmins)
     {
         if (isAdminBySetting)
@@ -45,7 +38,6 @@ public static class AdminRoleRules
     public static Task<IDbContextTransaction> LockRolesAsync(TennisDbContext db, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 
-    /// <summary>Takes the roles lock in the transaction already open, as deleting a User does first.</summary>
     public static Task TakeRolesLockAsync(TennisDbContext db, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.AdminRole, cancellationToken);
 }

@@ -3,16 +3,11 @@ using System.Text.Json;
 namespace SocialTennis.Api.Validation;
 
 /// <summary>
-/// A request the endpoint couldn't bind is refused as a validator refuses one:
-/// a 400 naming the field, when the JSON says which (a number sent as text, say).
-/// </summary>
-/// <remarks>
-/// Binding fails before any endpoint filter runs, so <see cref="ValidationFilter{TRequest, TValidator}"/>
-/// can't see it. Minimal APIs throw <see cref="BadHttpRequestException"/> for it only
-/// when <c>ThrowOnBadRequest</c> is set, which outside Development it isn't by default;
-/// left to the exception handler, it would be a 500 (ASP.NET Core docs, "Handle errors
+/// Binding fails before any endpoint filter runs, so <see cref="ValidationFilter{TRequest, TValidator"/>} can't see it.
+/// Minimal APIs throw <see cref="BadHttpRequestException"/> for it only when ThrowOnBadRequest is set, which outside
+/// Development it isn't by default; left to the exception handler, it would be a 500 (ASP.NET Core docs, "Handle errors
 /// in ASP.NET Core APIs", ThrowOnBadRequest).
-/// </remarks>
+/// </summary>
 public static class BindingFailures
 {
     public const string WrongTypeMessage = "This value isn't the type it should be.";

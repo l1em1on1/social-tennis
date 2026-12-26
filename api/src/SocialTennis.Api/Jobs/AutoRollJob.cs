@@ -7,27 +7,16 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// Closes every auto-rolling League's Stage once its deadline has passed and
-/// nothing waits on the Manager (ADR-0016, ADR-0019): its Standings
-/// decide the moves, and the next Stage opens on its default dates, with no
-/// Team added. A Stage with a Game nobody scored, a tie that decides who
-/// moves, a doubles partner leaving at the close, or a withdrawn Team only a
-/// replacement can fill stays open and held up: the Manager settles it and
-/// closes it by hand.
+/// ADR-0016, ADR-0019. A Stage waiting on the Manager stays open and held up: they settle it and close it by hand. A
+/// Stage closes once, so running the job twice, or late, does the same.
 /// </summary>
-/// <remarks>
-/// Idempotent: a Stage closes once, so running the job twice, or late, does
-/// the same. It closes through <see cref="StageClose.CloseAsync"/>, as the
-/// Manager's close does, under the same locks. A League whose close throws
-/// doesn't stop the others (<see cref="JobItems"/>).
-/// </remarks>
 public sealed class AutoRollJob(TennisDbContext db, Notifier notifier, TimeProvider clock, ILogger<AutoRollJob> logger) : IJob
 {
     public string Name => "auto-roll";
 
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        // By id, so every run takes them in the same order.
+        // So every run takes them in the same order.
         var candidates = await db.Leagues
             .Where(l => l.Structure == LeagueStructure.Divisional && l.StageRoll == StageRoll.Automatic)
             .OrderBy(l => l.Id)

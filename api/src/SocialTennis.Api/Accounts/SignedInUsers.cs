@@ -3,7 +3,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Accounts;
 
-/// <summary>The Users who have ever signed in, for the lists that show who hasn't yet.</summary>
 public static class SignedInUsers
 {
     /// <summary>

@@ -3,7 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <param name="Level">1 to 5, 5 the strongest; none clears it.</param>
+/// <summary>Level is 1 to 5, 5 the strongest. Null clears it.</summary>
 public record SetClubMemberLevelRequest(int? Level)
 {
     public sealed class Validator : AbstractValidator<SetClubMemberLevelRequest>

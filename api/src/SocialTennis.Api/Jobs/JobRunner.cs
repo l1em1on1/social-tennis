@@ -2,16 +2,14 @@ namespace SocialTennis.Api.Jobs;
 
 public static class JobRunner
 {
-    /// <summary>Exit code for a job that finished.</summary>
     public const int Succeeded = 0;
 
     /// <summary>
-    /// Exit code for a job that threw, at once or after carrying on past an item that did (<see cref="JobItems"/>). The
-    /// Container Apps Job counts it a failed execution.
+    /// At once, or after carrying on past an item that did (<see cref="JobItems"/>). The Container Apps Job counts it a
+    /// failed execution.
     /// </summary>
     public const int Failed = 1;
 
-    /// <summary>Exit code for a name no job has.</summary>
     public const int UnknownJob = 2;
 
     /// <summary>

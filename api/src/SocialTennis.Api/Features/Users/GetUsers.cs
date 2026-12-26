@@ -14,18 +14,13 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Users;
 
 /// <summary>
-/// Users with their roles and Players, for an Admin granting roles: those who
-/// haven't signed in yet, then Club managers and Admins, then everyone else, each
-/// by name. Optionally searched by email or Player name and limited to a Club,
-/// one page at a time, since all of them in one response grows with the Club
-/// until the Admin page is too slow to use.
+/// Those who haven't signed in yet, then Club managers and Admins, then everyone else, each by name.
 /// </summary>
 public static class GetUsers
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 100;
 
-    /// <summary>The longest an email or a Player's name can be.</summary>
     public const int MaxSearchLength = 320;
 
     /// <summary>
@@ -33,16 +28,10 @@ public static class GetUsers
     /// </summary>
     private const string AnyCase = "und-x-icu";
 
-    /// <param name="q">Part of an email or of a Player's name, any case. Empty: everyone.</param>
-    /// <param name="offset">How many matching Users to skip.</param>
-    /// <param name="limit">How many to return, 1 to <see cref="MaxLimit"/>.</param>
-    /// <param name="clubId">
-    /// Only Users of this Club: with a Player in it or asking to be, or a role there, which a League of its
-    /// they run comes with. One that isn't there matches nobody.
-    /// </param>
-    /// <param name="includeMembers">
-    /// False leaves out everyone else: those who have signed in, and are neither a Club manager nor an Admin.
-    /// </param>
+    /// <summary>
+    /// Without IncludeMembers, only those who haven't signed in, Club managers and Admins. A Club's Users are those
+    /// with a Player in it or asking to be, or a role there.
+    /// </summary>
     public static async Task<Results<Ok<GetUsersResponse>, ValidationProblem>> HandleAsync(
         TennisDbContext db,
         IOptions<AuthOptions> authOptions,
@@ -119,7 +108,6 @@ public static class GetUsers
                     .Where(r => r.UserId == row.User.Id)
                     .OrderBy(r => r.Club.Name)
                     .ThenBy(r => r.ClubId)
-                    // A League manager can be a Social manager there too: one entry each.
                     .ThenBy(r => r.Kind)
                     .Select(r => new UserClubRole(r.ClubId, r.Club.Name, r.Kind))
                     .ToList(),

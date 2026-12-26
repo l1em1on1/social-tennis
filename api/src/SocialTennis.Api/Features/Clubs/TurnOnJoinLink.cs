@@ -6,11 +6,7 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Manager turns the Club's join link on: a new code if it was off,
-/// and the same one if it was on, so turning it on twice, or two Managers at
-/// once, give one link that works. Resetting it is <see cref="ResetJoinLink"/>.
-/// </summary>
+/// <summary>A new code only if it was off, so two Managers at once give one link that works.</summary>
 public static class TurnOnJoinLink
 {
     public static async Task<Results<Ok<ClubJoinLink>, NotFound>> HandleAsync(

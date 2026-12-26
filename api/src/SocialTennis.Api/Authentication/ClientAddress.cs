@@ -4,24 +4,18 @@ using System.Net.Sockets;
 namespace SocialTennis.Api.Authentication;
 
 /// <summary>
-/// The client a request came from, as the BFF reports it. Every request
-/// reaches the API from the BFF over the environment's internal ingress, so the
-/// API never sees a browser's address itself. The BFF sends the address the
-/// platform's ingress observed in <see cref="HeaderName"/>; the API reads only
-/// that header, never X-Forwarded-For.
+/// Every request reaches the API from the BFF, so the API never sees a browser's address itself. The BFF sends the
+/// address the platform's ingress observed; the API reads only that header, never X-Forwarded-For.
 /// </summary>
 public static class ClientAddress
 {
-    /// <summary>Set by the BFF on calls made for a browser: the browser's address.</summary>
     public const string HeaderName = "X-Client-Address";
 
     /// <summary>
-    /// Every request without a usable address shares this one key, so a missing
-    /// header gets the tightest limit rather than none.
+    /// Shared by every request without a usable address, so a missing header gets the tightest limit rather than none.
     /// </summary>
     public const string Unknown = "unknown";
 
-    /// <summary>The key this request's client is limited and counted by.</summary>
     public static string KeyOf(HttpContext context) => Normalize(context.Request.Headers[HeaderName].ToString());
 
     /// <summary>

@@ -7,9 +7,7 @@ namespace SocialTennis.Api.Features.Players;
 public static class PlayersEndpoints
 {
     /// <summary>
-    /// The signed-in User's own Players. Every route is scoped to the caller:
-    /// there is no way to list another User's Players or change their Name or
-    /// Gender. Level and Rating are each Club's to give (ClubsEndpoints).
+    /// Every route is scoped to the caller: there is no way to list another User's Players or change them.
     /// </summary>
     public static IEndpointRouteBuilder MapPlayersEndpoints(this IEndpointRouteBuilder app)
     {

@@ -9,11 +9,8 @@ using SocialTennis.Api.Features.Players.Contracts;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// A Player's default times, for the User who holds them: a parent reads
-/// each child's. Nobody else reads them; a Game's other Players see only the
-/// times everyone in it shares (<see cref="Games.GetGame"/>).
+/// Theirs alone: a Game's other Players see only the times everyone in it shares (<see cref="Games.GetGame"/>).
 /// </summary>
-/// <remarks>Another User's Player, or none: 404.</remarks>
 public static class GetDefaultTimes
 {
     public static async Task<Results<Ok<DefaultTimes>, NotFound>> HandleAsync(

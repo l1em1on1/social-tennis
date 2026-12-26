@@ -11,21 +11,12 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's members, for its managers: by name, one page at a time, optionally
-/// searched by name and limited to a Level or a Gender. Someone still asking
-/// to join is the Club's (<see cref="GetClub"/>).
-/// </summary>
+/// <summary>Someone still asking to join is in <see cref="GetClub"/>.</summary>
 public static class GetClubMembers
 {
     public const int DefaultLimit = 50;
     public const int MaxLimit = 100;
 
-    /// <param name="q">Part of a Player's name, any case. Empty: everyone.</param>
-    /// <param name="level">Only members of this Level in the Club.</param>
-    /// <param name="gender">Only members of this Gender.</param>
-    /// <param name="offset">How many matching members to skip.</param>
-    /// <param name="limit">How many to return, 1 to <see cref="MaxLimit"/>.</param>
     public static async Task<Results<Ok<GetClubMembersResponse>, NotFound, ValidationProblem>> HandleAsync(
         Guid clubId,
         TennisDbContext db,
