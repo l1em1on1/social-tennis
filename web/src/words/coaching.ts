@@ -31,14 +31,10 @@ export const coachingWords = {
   laterWeeks: "Later weeks",
   full: "This one's full.",
   fullAskCoach: "This one's full. Email the coach in case a place comes up.",
-  leave: "Can't make it",
-  you: { in: "You're in", join: "I'm in" },
-  player: {
-    in: (name: string) => `${name} is in`,
-    join: (name: string) => `${name}'s in`,
-    forWhom: (name: string) => ` for ${name}`,
-  },
-  onDay: (date: string) => ` on ${formatShortDay(date)}`,
+  you: { coming: "Are you coming?", said: { In: "You're in", Maybe: "You're a maybe" } },
+  player: (name: string) => ({ coming: `Is ${name} coming?`, said: { In: `${name} is in`, Maybe: `${name} is a maybe` } }),
+  onDay: (date: string) => ` ${formatShortDay(date)}`,
+  next: { title: "Your next coaching", see: "See coaching" },
   pending: "Saving…",
   coaches: { title: "Coaches", email: (name: string) => `Email ${name}` },
 };
@@ -68,13 +64,14 @@ export const manageCoachingWords = {
   nextOff: (date: string) => `Next: ${formatShortDay(date)} · Off`,
   session: {
     newTitle: "New session",
-    intro: "It runs every week on its day. Members say each week whether they're in.",
+    intro: "It runs every week on its day. Members say each week whether they're coming.",
     weeksTitle: "Who's coming",
     nobody: "Nobody yet",
+    maybes: (names: string) => `Maybe: ${names}`,
     callOff: "Call it off",
     bringBack: "Bring it back",
     onDay: (date: string) => ` on ${formatShortDay(date)}`,
-    callOffHint: "Calling a week off tells everyone who's in. You can bring it back later.",
+    callOffHint: "Calling a week off tells everyone who's in or a maybe. You can bring it back later.",
     detailsTitle: "Details",
     remove: {
       word: "Remove",
@@ -96,7 +93,7 @@ export const manageCoachingWords = {
     refusedTitle: "That didn't save",
     refused: "Fix the fields marked below and try again.",
     unknown: "Something in the form didn't look right. Reload and try again.",
-    playersIn: "People are in for a week still to come. Call those weeks off first so they know, then change the day.",
+    playersIn: "People are in, or a maybe, for a week still to come. Call those weeks off first so they know, then change the day.",
     save: "Save",
     pending: "Saving…",
     session: {
@@ -131,12 +128,14 @@ export const coachingNotices = notices("coaching", {
 export const manageCoachingNotices = notices("coaching", {
   refused: {
     "session-started": didntSave("That week has started already, so it can't change now."),
-    "coaching-players-in": didntSave("People are in for a week still to come. Call those weeks off first so they know, then remove it."),
+    "coaching-players-in": didntSave(
+      "People are in, or a maybe, for a week still to come. Call those weeks off first so they know, then remove it.",
+    ),
   },
   done: {
     saved: "All set! Members can see it now.",
     removed: "Done! It's gone.",
-    "called-off": "Got it. That week is off, and everyone who was in will hear.",
-    "back-on": "It's back on, and everyone who's in will hear.",
+    "called-off": "Got it. That week is off, and everyone who was in or a maybe will hear.",
+    "back-on": "It's back on, and everyone who's in or a maybe will hear.",
   },
 });

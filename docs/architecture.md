@@ -228,9 +228,9 @@ A feature's routes and who may call them are in its `<Feature>Endpoints.cs`, its
 | Players and their default times | `Features/Players/` | `app/(app)/profiles/` |
 | Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` |
 | Games: Scores, who plays, Substitutes, arranging, corrections, confirming, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` |
-| Home | `Features/Leagues/GetPlayerGames.cs`, and the Socials reads | `app/(app)/page.tsx` |
+| Home | `Features/Leagues/GetPlayerGames.cs`, and the Socials and Coaching reads | `app/(app)/page.tsx` |
 | Socials: weeks, replies, the list, the draw, scores, invitations | `Features/Socials/`; `Domain/SocialWeeks.cs`, `SocialPlaces.cs`, `SocialDraw.cs`, `SocialRounds.cs` | `app/(app)/socials/`, `app/(app)/manage/socials/` |
-| Coaching: the timetable, who's in each week, the coaches | `Features/Coaching/`; `Domain/CoachingWeeks.cs` | `app/(app)/coaching/`, `app/(app)/manage/clubs/[clubId]/coaching/`; its words are in `words/coaching.ts` |
+| Coaching: the timetable, the replies to each week, the coaches | `Features/Coaching/`; `Domain/CoachingWeeks.cs` | `app/(app)/coaching/`, `app/(app)/manage/clubs/[clubId]/coaching/`; its words are in `words/coaching.ts` |
 | Roles and Admin | `Access/`, `Features/Users/`, the role routes in `Features/Clubs/` | `app/(app)/admin/`, `app/(app)/manage/` |
 
 What ties them together:
@@ -242,7 +242,7 @@ What ties them together:
 - **What the other side says of a Score is kept beside it** (`ScoreConfirmation`), not in it, so the Score counts the same whether or not a League asks. Its status is worked out when read, from the time to answer and the Stage: no job lets a Score stand.
 - **Social Games are stored apart from League Games.** A League Game belongs to a Stage and a Division, its Sides are Teams and its Score follows the League's format. A Social Game is places in a draw for one round, with two numbers for a score. One table would make every League query filter Socials out, and most columns nullable.
 - **A Social's weeks and a week's places are worked out on read; its draw follows the list on write.** A week has a row only once it has something of its own, and nothing runs in the background. The draw's places are saved, since only what its managers did says who has which: someone leaving leaves theirs empty until a manager fills it.
-- **Coaching is stored apart from Socials.** It has a week, a time and who's coming too, but no replies to weigh, list, draw or courts, so sharing a Social's tables would leave most of them empty. As there, a week has a row only once someone is in or it's called off.
+- **Coaching is stored apart from Socials.** It has a week, a time and the same three replies (`SocialAnswer`, `components/answer-buttons.tsx`), but no list, draw or courts, so sharing a Social's tables would leave most of them empty. As there, a week has a row only once someone replies or it's called off.
 - **Locks** (ADR-0018). Every advisory lock is in `Data/AdvisoryLocks.cs`, and the class that takes one says what it protects. A League's results lock puts its Game writes, the close and a Manager's move in turn. Locks taken together go in one order, which `AdvisoryLocks.cs` gives, so none deadlocks against another.
 - **One way to sort a list:** tap to pick and tap where it goes, or drag, with a save per change (`components/ui/drag-sort.tsx`, `pick-bar.tsx`). A League's start ladder and a Social week's list share it, and the draw swaps two names by the same tap to pick.
 

@@ -89,7 +89,7 @@ internal static class NotificationInbox
                     && withdrawals.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
                         && members.Any(m => m.ClubId == n.League.ClubId
                             && db.LeagueParticipants.Any(p => p.TeamId == r.TeamId && p.PlayerId == m.PlayerId))))
-                || (n.CoachingWeek != null && n.CoachingWeek.Players.Any(p => p.Membership.Player.UserId == userId))
+                || (n.CoachingWeek != null && n.CoachingWeek.Replies.Any(r => r.Answer != SocialAnswer.Out && r.Membership.Player.UserId == userId))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
                 || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))

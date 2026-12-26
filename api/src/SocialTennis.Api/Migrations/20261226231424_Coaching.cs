@@ -90,26 +90,27 @@ namespace SocialTennis.Api.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "CoachingPlaces",
+                name: "CoachingReplies",
                 columns: table => new
                 {
                     SessionId = table.Column<Guid>(type: "uuid", nullable: false),
                     Date = table.Column<DateOnly>(type: "date", nullable: false),
                     PlayerId = table.Column<Guid>(type: "uuid", nullable: false),
                     ClubId = table.Column<Guid>(type: "uuid", nullable: false),
-                    SaidAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                    Answer = table.Column<int>(type: "integer", nullable: false),
+                    RepliedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_CoachingPlaces", x => new { x.SessionId, x.Date, x.PlayerId });
+                    table.PrimaryKey("PK_CoachingReplies", x => new { x.SessionId, x.Date, x.PlayerId });
                     table.ForeignKey(
-                        name: "FK_CoachingPlaces_ClubMemberships_PlayerId_ClubId",
+                        name: "FK_CoachingReplies_ClubMemberships_PlayerId_ClubId",
                         columns: x => new { x.PlayerId, x.ClubId },
                         principalTable: "ClubMemberships",
                         principalColumns: new[] { "PlayerId", "ClubId" },
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
-                        name: "FK_CoachingPlaces_CoachingWeeks_SessionId_Date",
+                        name: "FK_CoachingReplies_CoachingWeeks_SessionId_Date",
                         columns: x => new { x.SessionId, x.Date },
                         principalTable: "CoachingWeeks",
                         principalColumns: new[] { "SessionId", "Date" },
@@ -140,8 +141,8 @@ namespace SocialTennis.Api.Migrations
                 column: "ClubId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_CoachingPlaces_PlayerId_ClubId",
-                table: "CoachingPlaces",
+                name: "IX_CoachingReplies_PlayerId_ClubId",
+                table: "CoachingReplies",
                 columns: new[] { "PlayerId", "ClubId" });
 
             migrationBuilder.CreateIndex(
@@ -169,7 +170,7 @@ namespace SocialTennis.Api.Migrations
                 name: "Coaches");
 
             migrationBuilder.DropTable(
-                name: "CoachingPlaces");
+                name: "CoachingReplies");
 
             migrationBuilder.DropTable(
                 name: "CoachingWeeks");

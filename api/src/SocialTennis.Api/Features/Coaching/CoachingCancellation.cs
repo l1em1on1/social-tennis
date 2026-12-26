@@ -33,7 +33,7 @@ internal static class CoachingCancellation
             return CoachingTimetable.Started();
         }
 
-        var week = await db.CoachingWeeks.Include(w => w.Players)
+        var week = await db.CoachingWeeks.Include(w => w.Replies)
             .SingleOrDefaultAsync(w => w.SessionId == sessionId && w.Date == date, cancellationToken);
         if (week?.CancelledAt is not null == cancelled)
         {
@@ -55,7 +55,7 @@ internal static class CoachingCancellation
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
             new CoachingWeekCancelled(sessionId, date, BackOn: !cancelled),
-            NotificationAudience.HoldersOf(week.Players.Select(p => p.PlayerId), clubId, user.UserId()));
+            NotificationAudience.HoldersOf(week.Replies.Where(r => r.Answer != SocialAnswer.Out).Select(r => r.PlayerId), clubId, user.UserId()));
         return TypedResults.NoContent();
     }
 }

@@ -28,10 +28,11 @@ public static class GetClubCoaching
                 w.SessionId,
                 w.Date,
                 Cancelled = w.CancelledAt != null,
-                Players = w.Players
-                    .OrderBy(p => p.SaidAt)
-                    .ThenBy(p => p.PlayerId)
-                    .Select(p => new CoachingPlayer(p.PlayerId, p.Membership.Player.Name))
+                Coming = w.Replies
+                    .Where(r => r.Answer != SocialAnswer.Out)
+                    .OrderBy(r => r.RepliedAt)
+                    .ThenBy(r => r.PlayerId)
+                    .Select(r => new { r.Answer, Player = new CoachingPlayer(r.PlayerId, r.Membership.Player.Name) })
                     .ToList(),
             })
             .ToDictionaryAsync(w => (w.SessionId, w.Date), cancellationToken);
@@ -39,8 +40,13 @@ public static class GetClubCoaching
         ManagedCoachingWeek Week(CoachingSession session, DateOnly date)
         {
             var saved = weeks.GetValueOrDefault((session.Id, date));
+            var coming = (saved?.Coming ?? []).ToLookup(r => r.Answer, r => r.Player);
             return new ManagedCoachingWeek(
-                date, saved?.Cancelled == true, CoachingWeeks.HasStarted(session, date, timeZone, now), saved?.Players ?? []);
+                date,
+                saved?.Cancelled == true,
+                CoachingWeeks.HasStarted(session, date, timeZone, now),
+                [.. coming[SocialAnswer.In]],
+                [.. coming[SocialAnswer.Maybe]]);
         }
 
         return TypedResults.Ok(new GetClubCoachingResponse(

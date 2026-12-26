@@ -25,9 +25,9 @@ const IMPROVERS = {
 export const MANAGED_IMPROVERS: ManagedSession = {
   ...IMPROVERS,
   weeks: [
-    { date: "2026-11-24", cancelled: false, started: false, players: [ALEX, SAM] },
-    { date: "2026-12-01", cancelled: true, started: false, players: [SAM] },
-    { date: "2026-12-08", cancelled: false, started: false, players: [] },
+    { date: "2026-11-24", cancelled: false, started: false, players: [ALEX], maybes: [SAM] },
+    { date: "2026-12-01", cancelled: true, started: false, players: [SAM], maybes: [] },
+    { date: "2026-12-08", cancelled: false, started: false, players: [], maybes: [] },
   ],
 };
 
@@ -38,10 +38,10 @@ export const RIVERSIDE_COACHING: MemberClubCoaching = {
     {
       ...IMPROVERS,
       weeks: [
-        { date: "2026-11-24", cancelled: false, started: false, playersIn: 2, yourPlayersIn: [ALEX.id] },
-        { date: "2026-12-01", cancelled: true, started: false, playersIn: 1, yourPlayersIn: [] },
-        { date: "2026-12-08", cancelled: false, started: false, playersIn: 3, yourPlayersIn: [] },
-        { date: "2026-12-15", cancelled: false, started: false, playersIn: 0, yourPlayersIn: [] },
+        { date: "2026-11-24", cancelled: false, started: false, playersIn: 2, yourReplies: [{ playerId: ALEX.id, answer: "In" }] },
+        { date: "2026-12-01", cancelled: true, started: false, playersIn: 1, yourReplies: [{ playerId: ALEX.id, answer: "Maybe" }] },
+        { date: "2026-12-08", cancelled: false, started: false, playersIn: 3, yourReplies: [] },
+        { date: "2026-12-15", cancelled: false, started: false, playersIn: 0, yourReplies: [] },
       ],
     },
   ],

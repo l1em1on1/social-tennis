@@ -5,17 +5,20 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Coaching.Contracts;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Coaching;
 
-public static class JoinCoachingWeek
+/// <summary>Only an In takes a place, and only one that's new is refused for want of one.</summary>
+public static class ReplyToCoachingWeek
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid clubId,
         Guid sessionId,
         DateOnly date,
         Guid playerId,
+        ReplyToCoachingWeekRequest request,
         ClaimsPrincipal user,
         TennisDbContext db,
         TimeProvider clock,
@@ -32,9 +35,11 @@ public static class JoinCoachingWeek
             return TypedResults.NotFound();
         }
 
-        var week = await db.CoachingWeeks.Include(w => w.Players)
+        var week = await db.CoachingWeeks.Include(w => w.Replies)
             .SingleOrDefaultAsync(w => w.SessionId == sessionId && w.Date == date, cancellationToken);
-        if (week?.Players.Any(p => p.PlayerId == playerId) == true)
+        var answer = request.Answer;
+        var reply = week?.Replies.SingleOrDefault(r => r.PlayerId == playerId);
+        if (reply?.Answer == answer)
         {
             return TypedResults.NoContent();
         }
@@ -49,7 +54,7 @@ public static class JoinCoachingWeek
             return Refusals.Conflict(RefusalCode.SessionCancelled, title: "The week is cancelled.");
         }
 
-        if (week?.Players.Count >= session.Places)
+        if (answer == SocialAnswer.In && week?.Replies.Count(r => r.Answer == SocialAnswer.In) >= session.Places)
         {
             return Refusals.Conflict(RefusalCode.WeekFull, title: "The week has no places left.");
         }
@@ -59,7 +64,14 @@ public static class JoinCoachingWeek
             db.CoachingWeeks.Add(new CoachingWeek { SessionId = sessionId, Date = date });
         }
 
-        db.CoachingPlaces.Add(new CoachingPlace { SessionId = sessionId, Date = date, PlayerId = playerId, ClubId = clubId, SaidAt = now });
+        if (reply is null)
+        {
+            reply = new CoachingReply { SessionId = sessionId, Date = date, PlayerId = playerId, ClubId = clubId };
+            db.CoachingReplies.Add(reply);
+        }
+
+        reply.Answer = answer;
+        reply.RepliedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

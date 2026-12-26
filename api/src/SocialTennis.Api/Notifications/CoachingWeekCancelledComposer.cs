@@ -26,7 +26,7 @@ public sealed class CoachingWeekCancelledComposer(TennisDbContext db) : Notifica
                 ?
                 [
                     $"{session.Name} at {session.ClubName} was off on {day}. Now it's on again, {GameNews.Times(session.StartTime, session.EndTime)}.",
-                    "You're still down as in, so say if you can't make it.",
+                    "The answer you gave still stands, so change it if you need to.",
                 ]
                 : [$"There's no {session.Name} at {session.ClubName} on {day}."],
             new NotificationLink("See coaching", "/coaching"),

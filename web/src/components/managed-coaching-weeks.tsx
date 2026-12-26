@@ -10,6 +10,8 @@ import { coachingWords, manageCoachingWords } from "@/words/coaching";
 
 const { session: words } = manageCoachingWords;
 
+const namesOf = (players: ManagedWeek["players"]): string => players.map((player) => player.name).join(", ");
+
 function Week({ clubId, session, week }: { clubId: string; session: ManagedSession; week: ManagedWeek }): ReactNode {
   const { length: coming } = week.players;
   return (
@@ -23,7 +25,8 @@ function Week({ clubId, session, week }: { clubId: string; session: ManagedSessi
         )}
         {week.started && !week.cancelled && <Badge>{coachingWords.started}</Badge>}
       </div>
-      <p className="text-sm break-words">{coming === 0 ? words.nobody : week.players.map((player) => player.name).join(", ")}</p>
+      <p className="text-sm break-words">{coming === 0 ? words.nobody : namesOf(week.players)}</p>
+      {week.maybes.length > 0 && <p className="text-sm break-words text-fg-muted">{words.maybes(namesOf(week.maybes))}</p>}
       {!week.started && (
         <form action={week.cancelled ? bringBackCoachingWeek : callOffCoachingWeek}>
           <HiddenFields fields={{ clubId, sessionId: session.id, date: week.date }} />

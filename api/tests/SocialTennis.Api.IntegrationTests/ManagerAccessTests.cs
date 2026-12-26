@@ -219,7 +219,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["DELETE /clubs/{clubId}/coaching/coaches/{coachId}"] = Policies.CoachingManager,
         // The handler answers 404 for a Player who isn't the User's, or isn't in the Club.
         ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}"] = SignedIn,
-        ["DELETE /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}"] = SignedIn,
     };
 
     [Fact]

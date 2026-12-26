@@ -1820,9 +1820,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["JoinCoachingWeek"];
+        put: operations["ReplyToCoachingWeek"];
         post?: never;
-        delete: operations["LeaveCoachingWeek"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2914,6 +2914,7 @@ export interface components {
             cancelled: boolean;
             started: boolean;
             players: components["schemas"]["CoachingPlayer"][];
+            maybes: components["schemas"]["CoachingPlayer"][];
         };
         MarkNotificationsReadRequest: {
             /** Format: date-time */
@@ -2961,7 +2962,7 @@ export interface components {
             started: boolean;
             /** Format: int32 */
             playersIn: number;
-            yourPlayersIn: string[];
+            yourReplies: components["schemas"]["YourCoachingReply"][];
         };
         MemberSocial: {
             social: components["schemas"]["ClubSocial"];
@@ -3280,6 +3281,9 @@ export interface components {
         };
         ReorderSocialListRequest: {
             order: string[];
+        };
+        ReplyToCoachingWeekRequest: {
+            answer: components["schemas"]["SocialAnswer"];
         };
         ReplyToSocialSessionRequest: {
             answer: components["schemas"]["SocialAnswer"];
@@ -3781,6 +3785,11 @@ export interface components {
         };
         /** @enum {unknown} */
         WithdrawalStatus: "Pending" | "Accepted" | "Declined" | "PartnerLeaving" | "PartnerSwapped";
+        YourCoachingReply: {
+            /** Format: uuid */
+            playerId: string;
+            answer: components["schemas"]["SocialAnswer"];
+        };
         YourSocialRating: {
             /** Format: uuid */
             playerId: string;
@@ -12000,7 +12009,7 @@ export interface operations {
             };
         };
     };
-    JoinCoachingWeek: {
+    ReplyToCoachingWeek: {
         parameters: {
             query?: never;
             header?: never;
@@ -12012,7 +12021,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyToCoachingWeekRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -12021,53 +12034,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Unauthorized */
-            401: {
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["RefusalProblem"];
-                };
-            };
-        };
-    };
-    LeaveCoachingWeek: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                clubId: string;
-                sessionId: string;
-                date: string;
-                playerId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Unauthorized */
             401: {

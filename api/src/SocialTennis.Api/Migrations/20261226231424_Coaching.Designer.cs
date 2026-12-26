@@ -13,7 +13,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261226171601_Coaching")]
+    [Migration("20261226231424_Coaching")]
     partial class Coaching
     {
         /// <inheritdoc />
@@ -197,7 +197,7 @@ namespace SocialTennis.Api.Migrations
                     b.ToTable("Coaches");
                 });
 
-            modelBuilder.Entity("SocialTennis.Api.Domain.CoachingPlace", b =>
+            modelBuilder.Entity("SocialTennis.Api.Domain.CoachingReply", b =>
                 {
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uuid");
@@ -208,17 +208,20 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("PlayerId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Answer")
+                        .HasColumnType("integer");
+
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateTimeOffset>("SaidAt")
+                    b.Property<DateTimeOffset>("RepliedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("SessionId", "Date", "PlayerId");
 
                     b.HasIndex("PlayerId", "ClubId");
 
-                    b.ToTable("CoachingPlaces");
+                    b.ToTable("CoachingReplies");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.CoachingSession", b =>
@@ -1992,7 +1995,7 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Club");
                 });
 
-            modelBuilder.Entity("SocialTennis.Api.Domain.CoachingPlace", b =>
+            modelBuilder.Entity("SocialTennis.Api.Domain.CoachingReply", b =>
                 {
                     b.HasOne("SocialTennis.Api.Domain.ClubMembership", "Membership")
                         .WithMany()
@@ -2001,7 +2004,7 @@ namespace SocialTennis.Api.Migrations
                         .IsRequired();
 
                     b.HasOne("SocialTennis.Api.Domain.CoachingWeek", "Week")
-                        .WithMany("Players")
+                        .WithMany("Replies")
                         .HasForeignKey("SessionId", "Date")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -2766,7 +2769,7 @@ namespace SocialTennis.Api.Migrations
 
             modelBuilder.Entity("SocialTennis.Api.Domain.CoachingWeek", b =>
                 {
-                    b.Navigation("Players");
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.Court", b =>

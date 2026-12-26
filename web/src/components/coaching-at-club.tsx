@@ -1,11 +1,20 @@
 import type { ReactNode } from "react";
+import { AnswerButtons } from "@/components/answer-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { HiddenFields } from "@/components/ui/hidden-fields";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { joinCoachingWeek, leaveCoachingWeek } from "@/lib/actions/coaching";
-import { placesLeft, type Coach, type MemberClubCoaching, type MemberSession, type MemberWeek } from "@/lib/coaching";
+import { replyToCoachingWeek } from "@/lib/actions/coaching";
+import {
+  ANSWER_TONES,
+  answerOf,
+  placesLeft,
+  type Coach,
+  type MemberClubCoaching,
+  type MemberSession,
+  type MemberWeek,
+} from "@/lib/coaching";
 import { formatShortDay } from "@/lib/dates";
+import { SOCIAL_ANSWERS } from "@/lib/social";
 import { audienceWords, coachingWords as words } from "@/words/coaching";
 
 interface YourPlayer {
@@ -14,14 +23,13 @@ interface YourPlayer {
 }
 
 /** `named` where they've more than one Player in the Club. */
-function YourAnswer({
+function YourReply({
   clubId,
   sessionId,
   week,
   player,
   named,
   full,
-  main,
 }: {
   clubId: string;
   sessionId: string;
@@ -29,27 +37,33 @@ function YourAnswer({
   player: YourPlayer;
   named: boolean;
   full: boolean;
-  /** The one a card's button is for: at most one stands out. */
-  main: boolean;
 }): ReactNode {
-  const isIn = week.yourPlayersIn.includes(player.id);
-  if (!isIn && (full || week.cancelled || week.started)) return null;
+  const answer = answerOf(week, player.id);
+  const open = !week.cancelled && !week.started;
+  const who = named ? words.player(player.name) : words.you;
+  if (!open) {
+    return (
+      (answer === "In" || answer === "Maybe") && (
+        <div>
+          <Badge tone={ANSWER_TONES[answer]}>{who.said[answer]}</Badge>
+        </div>
+      )
+    );
+  }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      {isIn && <Badge tone="success">{named ? words.player.in(player.name) : words.you.in}</Badge>}
-      {!week.started && (
-        <form action={isIn ? leaveCoachingWeek : joinCoachingWeek}>
-          <HiddenFields fields={{ clubId, sessionId, date: week.date, playerId: player.id }} />
-          <SubmitButton variant={isIn ? "ghost" : main ? "primary" : "secondary"} pendingLabel={words.pending}>
-            {isIn ? words.leave : named ? words.player.join(player.name) : words.you.join}
-            <span className="sr-only">
-              {isIn && named && words.player.forWhom(player.name)}
-              {words.onDay(week.date)}
-            </span>
-          </SubmitButton>
-        </form>
-      )}
-    </div>
+    <form action={replyToCoachingWeek}>
+      <HiddenFields fields={{ clubId, sessionId, date: week.date, playerId: player.id }} />
+      <AnswerButtons
+        question={
+          <>
+            {who.coming}
+            <span className="sr-only">{words.onDay(week.date)}</span>
+          </>
+        }
+        answers={full && answer !== "In" ? SOCIAL_ANSWERS.filter((offered) => offered !== "In") : SOCIAL_ANSWERS}
+        current={answer}
+      />
+    </form>
   );
 }
 
@@ -59,14 +73,12 @@ function Week({
   week,
   players,
   hasCoach,
-  next = false,
 }: {
   clubId: string;
   session: MemberSession;
   week: MemberWeek;
   players: YourPlayer[];
   hasCoach: boolean;
-  next?: boolean;
 }): ReactNode {
   const left = placesLeft(session.places, week.playersIn);
   const full = left === 0;
@@ -83,7 +95,7 @@ function Week({
         {week.started && !week.cancelled && <Badge>{words.started}</Badge>}
       </div>
       {players.map((player) => (
-        <YourAnswer
+        <YourReply
           key={player.id}
           clubId={clubId}
           sessionId={session.id}
@@ -91,10 +103,9 @@ function Week({
           player={player}
           named={players.length > 1}
           full={full}
-          main={next && players.length === 1}
         />
       ))}
-      {open && full && week.yourPlayersIn.length < players.length && (
+      {open && full && players.some((player) => answerOf(week, player.id) !== "In") && (
         <p className="text-sm text-fg-muted">{hasCoach ? words.fullAskCoach : words.full}</p>
       )}
     </li>
@@ -121,9 +132,7 @@ function SessionCard({
       <div className="flex flex-col gap-3">
         <p className="font-medium">{words.when(session.weekday, session.startTime, session.endTime)}</p>
         {session.note && <p className="text-sm break-words whitespace-pre-line">{session.note}</p>}
-        <ul aria-label={words.weeks(session.name)}>
-          {next && <Week clubId={clubId} session={session} week={next} players={players} hasCoach={hasCoach} next />}
-        </ul>
+        <ul aria-label={words.weeks(session.name)}>{next && row(next)}</ul>
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-accent underline">{words.laterWeeks}</summary>
           <ul className="divide-y divide-border pt-2">{later.map(row)}</ul>

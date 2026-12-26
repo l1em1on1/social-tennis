@@ -91,7 +91,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<CoachingWeek> CoachingWeeks => Set<CoachingWeek>();
 
-    public DbSet<CoachingPlace> CoachingPlaces => Set<CoachingPlace>();
+    public DbSet<CoachingReply> CoachingReplies => Set<CoachingReply>();
 
     public DbSet<Coach> Coaches => Set<Coach>();
 
@@ -314,15 +314,15 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             week.HasKey(w => new { w.SessionId, w.Date });
             week.HasOne(w => w.Session).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
-        modelBuilder.Entity<CoachingPlace>(place =>
+        modelBuilder.Entity<CoachingReply>(reply =>
         {
-            place.HasKey(p => new { p.SessionId, p.Date, p.PlayerId });
-            place.HasOne(p => p.Week).WithMany(w => w.Players)
-                .HasForeignKey(p => new { p.SessionId, p.Date })
+            reply.HasKey(r => new { r.SessionId, r.Date, r.PlayerId });
+            reply.HasOne(r => r.Week).WithMany(w => w.Replies)
+                .HasForeignKey(r => new { r.SessionId, r.Date })
                 .OnDelete(DeleteBehavior.Cascade);
             // Leaving the Club, or deleting the account, frees the place.
-            place.HasOne(p => p.Membership).WithMany()
-                .HasForeignKey(p => new { p.PlayerId, p.ClubId })
+            reply.HasOne(r => r.Membership).WithMany()
+                .HasForeignKey(r => new { r.PlayerId, r.ClubId })
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Coach>(coach =>

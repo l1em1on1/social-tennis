@@ -183,6 +183,11 @@ test.describe("a member, with a child on the same login", () => {
       "href",
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
     );
+    // Alex's next coaching: Improvers, on Tuesday.
+    const coaching = page.getByRole("region", { name: "Your next coaching" });
+    await expect(coaching).toContainText("Improvers");
+    await expect(coaching).toContainText("Tuesday 24 November 2026, 19:00–20:30");
+    await expect(coaching).toContainText("You're in");
     // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to arrange, with no day agreed yet.
     const standingIn = page.getByRole("region", { name: "Standing in" });
     await expect(standingIn.getByRole("listitem")).toContainText(/v Ella Grant.*For Nia Brooks/);
@@ -736,7 +741,9 @@ test.describe("a League manager who plays too", () => {
     await expect(h1(page, "Coaching")).toBeVisible();
     const improvers = page.getByRole("region", { name: "Improvers" });
     await expect(improvers.getByText("Tuesdays, 19:00–20:30")).toBeVisible();
-    await expect(improvers.getByText("Alex Morgan is in")).toBeVisible();
+    await expect(
+      improvers.getByRole("group", { name: /^Is Alex Morgan coming\?/ }).getByRole("button", { name: "In (your reply now)" }),
+    ).toBeVisible();
     await improvers.getByText("Later weeks").click();
     await expect(improvers.getByText("3 coming · Full")).toBeVisible();
     await expect(page.getByRole("link", { name: /^Email Casey Lane/ })).toBeVisible();

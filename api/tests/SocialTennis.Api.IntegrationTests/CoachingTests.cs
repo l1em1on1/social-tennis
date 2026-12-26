@@ -37,11 +37,17 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     private static string PathOf(Guid clubId, Guid sessionId, DateOnly date) =>
         $"/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date:yyyy-MM-dd}";
 
+    private static Task<HttpResponseMessage> SaysAsync(object answer, Person person, Guid clubId, Guid sessionId, DateOnly date) =>
+        person.Client.PutAsJsonAsync($"{PathOf(clubId, sessionId, date)}/players/{person.PlayerId}", new { answer });
+
     private static Task<HttpResponseMessage> InAsync(Person person, Guid clubId, Guid sessionId, DateOnly date) =>
-        person.Client.PutAsync($"{PathOf(clubId, sessionId, date)}/players/{person.PlayerId}", null);
+        SaysAsync("In", person, clubId, sessionId, date);
+
+    private static Task<HttpResponseMessage> MaybeAsync(Person person, Guid clubId, Guid sessionId, DateOnly date) =>
+        SaysAsync("Maybe", person, clubId, sessionId, date);
 
     private static Task<HttpResponseMessage> OutAsync(Person person, Guid clubId, Guid sessionId, DateOnly date) =>
-        person.Client.DeleteAsync($"{PathOf(clubId, sessionId, date)}/players/{person.PlayerId}");
+        SaysAsync("Out", person, clubId, sessionId, date);
 
     private static async Task<MemberCoachingSession> SeenAsync(HttpClient client) =>
         Assert.Single(Assert.Single((await client.GetFromJsonAsync<GetMemberCoachingResponse>("/coaching"))!.Clubs).Sessions);
@@ -75,15 +81,40 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         var seen = Assert.Single(club.Sessions);
         Assert.Equal(("Junior Aces", CoachingAudience.Juniors, 8, "Bring water"), (seen.Name, seen.Audience, seen.Places, seen.Note));
         Assert.Equal([Today, Today.AddDays(7), Today.AddDays(14), Today.AddDays(21)], seen.Weeks.Select(w => w.Date));
-        Assert.Equal((1, ann.PlayerId), (seen.Weeks[0].PlayersIn, Assert.Single(seen.Weeks[0].YourPlayersIn)));
+        Assert.Equal((1, new YourCoachingReply(ann.PlayerId, SocialAnswer.In)), (seen.Weeks[0].PlayersIn, Assert.Single(seen.Weeks[0].YourReplies)));
         var bobs = (await SeenAsync(bob.Client)).Weeks[0];
         Assert.Equal(1, bobs.PlayersIn);
-        Assert.Empty(bobs.YourPlayersIn);
+        Assert.Empty(bobs.YourReplies);
         Assert.Equal(HttpStatusCode.Forbidden, (await bob.Client.GetAsync($"/clubs/{clubId}/coaching")).StatusCode);
         Assert.Equal(["Ann"], (await ManagedAsync(manager, clubId)).Weeks[0].Players.Select(p => p.Name));
 
         Assert.Equal(HttpStatusCode.NoContent, (await OutAsync(ann, clubId, sessionId, Today)).StatusCode);
-        Assert.Equal(0, (await SeenAsync(ann.Client)).Weeks[0].PlayersIn);
+        var dropped = (await SeenAsync(ann.Client)).Weeks[0];
+        Assert.Equal((0, SocialAnswer.Out), (dropped.PlayersIn, Assert.Single(dropped.YourReplies).Answer));
+    }
+
+    [Fact]
+    public async Task A_maybe_takes_no_place_and_whoever_changes_from_in_frees_theirs()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var (ann, bob) = (await MemberAsync(manager, clubId, "Ann"), await MemberAsync(manager, clubId, "Bob"));
+        var sessionId = await SessionAsync(manager, clubId, ASession(places: 1));
+        (await MaybeAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await InAsync(bob, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+
+        var full = (await ManagedAsync(manager, clubId)).Weeks[0];
+        Assert.Equal(("Bob", "Ann"), (Assert.Single(full.Players).Name, Assert.Single(full.Maybes).Name));
+        Assert.Equal(1, (await SeenAsync(ann.Client)).Weeks[0].PlayersIn);
+        await RefusedAsync("week-full", InAsync(ann, clubId, sessionId, Today));
+        // Said again, and to a full week, neither needs a place.
+        (await InAsync(bob, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await OutAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await MaybeAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+
+        (await MaybeAsync(bob, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.BadRequest, (await SaysAsync(9, ann, clubId, sessionId, Today)).StatusCode);
+        Assert.Equal("Ann", Assert.Single((await ManagedAsync(manager, clubId)).Weeks[0].Players).Name);
     }
 
     [Fact]
@@ -140,6 +171,8 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         var next = Today.AddDays(7);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"{PathOf(clubId, sessionId, next)}/cancelled", null)).StatusCode);
         await RefusedAsync("session-cancelled", InAsync(ann, clubId, sessionId, next));
+        await RefusedAsync("session-cancelled", MaybeAsync(ann, clubId, sessionId, next));
+        await RefusedAsync("session-cancelled", OutAsync(ann, clubId, sessionId, next));
         Assert.Equal([false, true, false, false], (await SeenAsync(ann.Client)).Weeks.Select(w => w.Cancelled));
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"{PathOf(clubId, sessionId, next)}/cancelled")).StatusCode);
         (await InAsync(ann, clubId, sessionId, next)).EnsureSuccessStatusCode();
@@ -194,6 +227,20 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_maybe_keeps_a_session_where_it_is_and_an_out_doesnt()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var sessionId = await SessionAsync(manager, clubId);
+        var path = $"/clubs/{clubId}/coaching/sessions/{sessionId}";
+        (await MaybeAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        await RefusedAsync("coaching-players-in", manager.DeleteAsync(path));
+
+        (await OutAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(path)).StatusCode);
+    }
+
+    [Fact]
     public async Task A_session_with_players_in_changes_its_time_but_not_its_day_and_stays_until_its_weeks_are_off()
     {
         var (clubId, manager) = await ClubAsync();
@@ -238,14 +285,14 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
         (await manager.DeleteAsync($"/clubs/{clubId}/coaching/sessions/{removedId}")).EnsureSuccessStatusCode();
 
-        async Task<(int Places, int Sessions)> KeptAfterAsync(int days)
+        async Task<(int Replies, int Sessions)> KeptAfterAsync(int days)
         {
             factory.Clock.Now = ClockedTestFactory.Start.AddDays(days);
             Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "purge-inactive-accounts", CancellationToken.None));
             await using var scope = factory.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
             return (
-                await db.CoachingPlaces.CountAsync(p => p.SessionId == sessionId),
+                await db.CoachingReplies.CountAsync(r => r.SessionId == sessionId),
                 await db.CoachingSessions.CountAsync(s => s.ClubId == clubId));
         }
 

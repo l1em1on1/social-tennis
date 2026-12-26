@@ -38,8 +38,11 @@ public static class GetMemberCoaching
                 w.SessionId,
                 w.Date,
                 Cancelled = w.CancelledAt != null,
-                PlayersIn = w.Players.Count,
-                YourPlayersIn = w.Players.Where(p => p.Membership.Player.UserId == userId).Select(p => p.PlayerId).ToList(),
+                PlayersIn = w.Replies.Count(r => r.Answer == SocialAnswer.In),
+                YourReplies = w.Replies
+                    .Where(r => r.Membership.Player.UserId == userId)
+                    .Select(r => new YourCoachingReply(r.PlayerId, r.Answer))
+                    .ToList(),
             })
             .ToDictionaryAsync(w => (w.SessionId, w.Date), cancellationToken);
 
@@ -51,7 +54,7 @@ public static class GetMemberCoaching
                 saved?.Cancelled == true,
                 CoachingWeeks.HasStarted(session, date, timeZone, now),
                 saved?.PlayersIn ?? 0,
-                saved?.YourPlayersIn ?? []);
+                saved?.YourReplies ?? []);
         }
 
         var read = clubs

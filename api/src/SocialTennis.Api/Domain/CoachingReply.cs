@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>A Player who said they're in for a week. It goes with their membership of the Club.</summary>
-public class CoachingPlace
+/// <summary>What a Player said to a week: an In takes a place, a Maybe doesn't. It goes with their membership of the Club.</summary>
+public class CoachingReply
 {
     public Guid SessionId { get; set; }
 
@@ -15,5 +15,7 @@ public class CoachingPlace
 
     public ClubMembership Membership { get; set; } = null!;
 
-    public DateTimeOffset SaidAt { get; set; }
+    public SocialAnswer Answer { get; set; }
+
+    public DateTimeOffset RepliedAt { get; set; }
 }

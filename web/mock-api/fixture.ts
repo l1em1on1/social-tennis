@@ -1549,11 +1549,18 @@ export const FIXTURE_COACHES: Schemas["CoachSummary"][] = [
   { id: id("1", 1), name: "Casey Lane", email: "casey.lane@example.com", about: "Runs the adult groups. Email any time." },
 ];
 
-const coachingWeek = (date: string, players: FixtureMember[] = [], cancelled = false): Schemas["ManagedCoachingWeek"] => ({
+const coachingPlayers = (members: FixtureMember[]): Schemas["CoachingPlayer"][] =>
+  members.map(({ playerId, name }) => ({ id: playerId, name }));
+
+const coachingWeek = (
+  date: string,
+  { players = [], maybes = [], cancelled = false }: { players?: FixtureMember[]; maybes?: FixtureMember[]; cancelled?: boolean } = {},
+): Schemas["ManagedCoachingWeek"] => ({
   date,
   cancelled,
   started: false,
-  players: players.map(({ playerId, name }) => ({ id: playerId, name })),
+  players: coachingPlayers(players),
+  maybes: coachingPlayers(maybes),
 });
 
 /** Riverside's: a small group with a full week to come, and a juniors' one with a week called off. */
@@ -1568,8 +1575,8 @@ export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
     places: null,
     note: "Ages 5 to 8. We have rackets to borrow.",
     weeks: [
-      coachingWeek("2026-11-21", [ella]),
-      coachingWeek("2026-11-28", [], true),
+      coachingWeek("2026-11-21", { players: [ella] }),
+      coachingWeek("2026-11-28", { cancelled: true }),
       coachingWeek("2026-12-05"),
       coachingWeek("2026-12-12"),
     ],
@@ -1584,8 +1591,8 @@ export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
     places: 3,
     note: null,
     weeks: [
-      coachingWeek("2026-11-24", [alex, sam]),
-      coachingWeek("2026-12-01", [sam, chris, jo]),
+      coachingWeek("2026-11-24", { players: [alex, sam], maybes: [nia] }),
+      coachingWeek("2026-12-01", { players: [sam, chris, jo], maybes: [alex] }),
       coachingWeek("2026-12-08"),
       coachingWeek("2026-12-15"),
     ],

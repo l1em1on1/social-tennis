@@ -46,14 +46,11 @@ public static class CoachingEndpoints
             .ProducesRefusal()
             .WithName(nameof(UncancelCoachingWeek));
 
-        // The handlers check the User holds the Player, a member: a 404 to anyone else.
-        club.MapPut("/sessions/{sessionId:guid}/weeks/{date:datetime}/players/{playerId:guid}", JoinCoachingWeek.HandleAsync)
+        // The handler checks the User holds the Player, a member: a 404 to anyone else.
+        club.MapPut("/sessions/{sessionId:guid}/weeks/{date:datetime}/players/{playerId:guid}", ReplyToCoachingWeek.HandleAsync)
+            .ValidatesBody<ReplyToCoachingWeekRequest, ReplyToCoachingWeekRequest.Validator>()
             .ProducesRefusal()
-            .WithName(nameof(JoinCoachingWeek));
-
-        club.MapDelete("/sessions/{sessionId:guid}/weeks/{date:datetime}/players/{playerId:guid}", LeaveCoachingWeek.HandleAsync)
-            .ProducesRefusal()
-            .WithName(nameof(LeaveCoachingWeek));
+            .WithName(nameof(ReplyToCoachingWeek));
 
         club.MapPost("/coaches", AddCoach.HandleAsync)
             .RequireAuthorization(Policies.CoachingManager)

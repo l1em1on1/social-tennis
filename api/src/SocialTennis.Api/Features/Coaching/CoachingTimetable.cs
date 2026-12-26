@@ -39,8 +39,8 @@ internal static class CoachingTimetable
     }
 
     /// <summary>
-    /// Moving to another day, or going, would leave them expecting it: called off first, its weeks tell them. One being
-    /// held can't be called off any more, so it doesn't count.
+    /// Moving to another day, or going, would leave those in, and the Maybes, expecting it: called off first, its weeks tell
+    /// them. One being held can't be called off any more, so it doesn't count.
     /// </summary>
     public static async Task<ProblemHttpResult?> PlayersInAsync(
         TennisDbContext db, CoachingSession session, DateTimeOffset now, CancellationToken cancellationToken)
@@ -48,8 +48,8 @@ internal static class CoachingTimetable
         var zone = session.Club.TimeZone;
         var dates = CoachingWeeks.Upcoming(session, zone, now).Where(date => !CoachingWeeks.HasStarted(session, date, zone, now)).ToList();
         return await db.CoachingWeeks.AnyAsync(
-            w => w.SessionId == session.Id && dates.Contains(w.Date) && w.CancelledAt == null && w.Players.Any(), cancellationToken)
-            ? Refusals.Conflict(RefusalCode.CoachingPlayersIn, title: "Players are in for a week still to come.")
+            w => w.SessionId == session.Id && dates.Contains(w.Date) && w.CancelledAt == null && w.Replies.Any(r => r.Answer != SocialAnswer.Out), cancellationToken)
+            ? Refusals.Conflict(RefusalCode.CoachingPlayersIn, title: "Players are in, or a Maybe, for a week still to come.")
             : null;
     }
 

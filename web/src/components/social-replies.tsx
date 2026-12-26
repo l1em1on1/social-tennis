@@ -1,13 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AnswerButtons } from "@/components/answer-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { Checkbox } from "@/components/ui/field";
 import { replyToSocialWeek } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
-import { cx } from "@/lib/cx";
 import {
   REPLIES_CLOSED,
   SOCIAL_ANSWERS,
@@ -27,18 +26,6 @@ import {
 
 type Schemas = components["schemas"];
 type YourPlayer = Schemas["SocialSessionPlayer"];
-
-/**
- * The answers share a form, so a tap sends its answer with the singles tick.
- */
-function AnswerButton({ answer, current }: { answer: SocialAnswer; current: boolean }): ReactNode {
-  return (
-    <SubmitButton name="answer" value={answer} variant={current ? "primary" : "secondary"} className="px-2">
-      {answer}
-      {current && <span className="sr-only"> (your reply now)</span>}
-    </SubmitButton>
-  );
-}
 
 function ReplyFields({ socialId, date, playerId }: { socialId: string; date: string; playerId: string }): ReactNode {
   return (
@@ -119,14 +106,7 @@ function PlayerReply({
               hint="Two left over get a singles court if two or more tick this. Everyone who ticked takes turns on it. It saves with your In or Maybe."
             />
           )}
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-medium">Are you coming?</legend>
-            <div className={cx("grid gap-2", answers.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
-              {answers.map((option) => (
-                <AnswerButton key={option} answer={option} current={answer === option} />
-              ))}
-            </div>
-          </fieldset>
+          <AnswerButtons question="Are you coming?" answers={answers} current={answer} />
         </form>
       )}
     </section>

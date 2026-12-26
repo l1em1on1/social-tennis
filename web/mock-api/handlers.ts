@@ -564,10 +564,13 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
 const memberCoaching = (yours: string[]): Schemas["MemberCoachingSession"][] =>
   fixtureCoaching.map((session) => ({
     ...session,
-    weeks: session.weeks.map(({ players, ...week }) => ({
+    weeks: session.weeks.map(({ players, maybes, ...week }) => ({
       ...week,
       playersIn: players.length,
-      yourPlayersIn: players.map(({ id }) => id).filter((id) => yours.includes(id)),
+      yourReplies: [
+        ...players.map(({ id }) => ({ playerId: id, answer: "In" as const })),
+        ...maybes.map(({ id }) => ({ playerId: id, answer: "Maybe" as const })),
+      ].filter(({ playerId }) => yours.includes(playerId)),
     })),
   }));
 

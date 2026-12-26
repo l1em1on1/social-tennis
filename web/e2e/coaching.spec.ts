@@ -5,6 +5,8 @@ import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
+import { coachingWords as words } from "@/words/coaching";
+import { replyWords } from "@/words/replies";
 
 test.use({ disableAutoSnapshot: true });
 
@@ -12,7 +14,7 @@ const COACHING = `/manage/clubs/${process.env.E2E_CLUB_ID}/coaching`;
 
 const said = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
 
-test("a coaching manager sets the timetable, a member says they're in, and hears when the week is called off", async ({
+test("a coaching manager sets the timetable, a member replies, sees it on Home, and hears when the week is called off", async ({
   page,
   browser,
 }, testInfo) => {
@@ -58,12 +60,18 @@ test("a coaching manager sets the timetable, a member says they're in, and hears
   const card = page.getByRole("region", { name: session });
   await expect(page.getByRole("link", { name: `Email ${coachName}: ${coachEmail}` })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
-  await card
-    .getByRole("button", { name: /^I'm in/ })
-    .first()
-    .click();
-  await expect(card.getByText("You're in")).toBeVisible();
-  await expect(card.getByText("1 coming · Full")).toBeVisible();
+  const reply = card.getByRole("group", { name: words.you.coming }).first();
+  await reply.getByRole("button", { name: "Maybe" }).click();
+  await expect(reply.getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
+  await expect(card.getByText(words.howMany(0, 1)).first()).toBeVisible();
+  await reply.getByRole("button", { name: "In" }).click();
+  await expect(card.getByText(words.howMany(1, 0))).toBeVisible();
+  await page.goto("/");
+  const next = page.getByRole("region", { name: words.next.title });
+  await expect(next).toContainText(session);
+  await expect(next).toContainText(words.you.said.In);
+  await next.getByRole("link", { name: words.next.see }).click();
+  await expect(card).toBeVisible();
 
   await coach.getByRole("link", { name: session }).click();
   await expect(coach.getByText(memberName)).toBeVisible();
@@ -71,7 +79,7 @@ test("a coaching manager sets the timetable, a member says they're in, and hears
     .getByRole("button", { name: /^Call it off/ })
     .first()
     .click();
-  await expect(said(coach, "everyone who was in will hear")).toBeVisible();
+  await expect(said(coach, "everyone who was in or a maybe will hear")).toBeVisible();
 
   await page.reload();
   await expect(card.getByText("Off", { exact: true })).toBeVisible();
@@ -110,13 +118,11 @@ test("coaching works without script, and only for those who manage it", async ({
   const plain = await (await browser.newContext({ javaScriptEnabled: false, storageState: await scripted.storageState() })).newPage();
   await plain.goto("/coaching");
   const card = plain.getByRole("region", { name: session });
-  await card
-    .getByRole("button", { name: /^I'm in/ })
-    .first()
-    .click();
-  await expect(card.getByText("You're in")).toBeVisible();
-  await card.getByRole("button", { name: /^Can't make it/ }).click();
-  await expect(card.getByText("You're in")).toHaveCount(0);
+  const reply = card.getByRole("group", { name: words.you.coming }).first();
+  await reply.getByRole("button", { name: "In" }).click();
+  await expect(reply.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
+  await reply.getByRole("button", { name: "Out" }).click();
+  await expect(reply.getByRole("button", { name: `Out${replyWords.now}` })).toBeVisible();
 
   expect((await plain.goto(COACHING))?.status()).toBe(404);
   const { data } = await asAdmin().GET("/clubs/{clubId}/coaching", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } });

@@ -3,6 +3,7 @@
 import { COACHING, COACHING_AUDIENCES, coachingSessionHref, manageCoachingHref } from "@/lib/coaching";
 import type { components } from "@/lib/api/schema";
 import { isDay } from "@/lib/dates";
+import { SOCIAL_ANSWERS } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, write, writeForm, type FormState, type Reply, type Triage } from "@/lib/writes";
 import { coachingNotices, manageCoachingNotices, manageCoachingWords } from "@/words/coaching";
@@ -30,23 +31,14 @@ function weekFrom<const K extends string>(formData: FormData, ...names: K[]): (R
   return path && isDay(date) ? { ...path, date } : null;
 }
 
-const joining: Triage = { refused: [coachingNotices.at(COACHING).on(409)], refreshRefused: true, land: COACHING };
-
-export async function joinCoachingWeek(formData: FormData): Promise<void> {
+export async function replyToCoachingWeek(formData: FormData): Promise<void> {
   const path = weekFrom(formData, "clubId", "sessionId", "playerId");
-  if (!path) return;
+  const answer = SOCIAL_ANSWERS.find((offered) => offered === formData.get("answer"));
+  if (!path || !answer) return;
   await write(
-    (api) => api.PUT("/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}", { params: { path } }),
-    joining,
-  );
-}
-
-export async function leaveCoachingWeek(formData: FormData): Promise<void> {
-  const path = weekFrom(formData, "clubId", "sessionId", "playerId");
-  if (!path) return;
-  await write(
-    (api) => api.DELETE("/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}", { params: { path } }),
-    joining,
+    (api) =>
+      api.PUT("/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}", { params: { path }, body: { answer } }),
+    { refused: [coachingNotices.at(COACHING).on(409)], refreshRefused: true, land: COACHING },
   );
 }
 
