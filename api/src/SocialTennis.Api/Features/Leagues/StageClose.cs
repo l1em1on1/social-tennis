@@ -56,7 +56,7 @@ public static class StageClose
 
     /// <summary>
     /// The auto-roll job passes ordersTies false: a tie that decides who moves is the Manager's to order. The close
-    /// screen checks the replacements first, as this refuses them (web/src/components/stage-close-form.tsx): change
+    /// screen checks the replacements first, as this refuses them (web/src/components/stage-close-form.tsx, stage-close-sections.tsx): change
     /// one, change the other.
     /// </summary>
     public static async Task<CloseResult> CloseAsync(

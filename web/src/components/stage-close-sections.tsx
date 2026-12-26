@@ -129,7 +129,8 @@ export function WithdrawnPlaces({
   children: ReactNode;
 }): ReactNode {
   const nameOf = (teamId: string): string => replaceable.find((team) => team.teamId === teamId)?.name ?? "";
-  // A Team takes one place: not two withdrawn Teams' places, and not a place and a joiner's too.
+  // A Team takes one place: not two withdrawn Teams' places, and not a place and a joiner's too. The API's close refuses
+  // it too (`StageClose.CloseAsync`): change one, change the other.
   const canReplace = (teamId: string, forTeam: string): boolean =>
     !joining.includes(teamId) && !Object.entries(replacements).some(([withdrawnId, id]) => id === teamId && withdrawnId !== forTeam);
   return (
