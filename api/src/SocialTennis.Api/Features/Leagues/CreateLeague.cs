@@ -9,12 +9,6 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Club's manager, or someone with the League manager role there, creates
-/// a League for it. Its Type, Structure, Stage length,
-/// roll mode and Score format are fixed here; the request's validator has
-/// already refused Foursomes + Knockout and a Match Tiebreak on a one-Set Game.
-/// </summary>
 public static class CreateLeague
 {
     public static async Task<Results<Created<CreateLeagueResponse>, NotFound>> HandleAsync(
@@ -45,7 +39,6 @@ public static class CreateLeague
             StageLength = request.StageLength,
             StageRoll = request.StageRoll,
             ScoreFormat = request.ScoreFormat,
-            // The size the Manager's Divisions are about, where it's theirs to choose.
             DivisionSize = divisional && format.FixedDivisionSize is null
                 ? request.DivisionSize ?? League.DefaultDivisionSize
                 : null,

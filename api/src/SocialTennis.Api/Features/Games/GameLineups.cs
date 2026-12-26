@@ -4,14 +4,13 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>Reads a Game's <see cref="GameLineup"/>: the one place that turns its Sides into Players.</summary>
+/// <summary>The one place that turns a Game's Sides into Players.</summary>
 public static class GameLineups
 {
-    /// <summary>The lineup of a Game; empty for no such Game.</summary>
     public static async Task<GameLineup> OfAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         (await OfAsync(db, [gameId], cancellationToken))[gameId];
 
-    /// <summary>The lineups of several Games in three queries, by Game; an empty one for an id that isn't a Game.</summary>
+    /// <summary>Three queries, however many Games. An id that isn't a Game has an empty lineup.</summary>
     public static async Task<IReadOnlyDictionary<Guid, GameLineup>> OfAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> gameIds, CancellationToken cancellationToken)
     {
@@ -61,7 +60,7 @@ public static class GameLineups
                     .Where(e => e.GameId == gameId)
                     .Select(e => new GameLineup.Entry(e.Side, e.TeamId, e.PlayerId, e.Name, e.UserId, e.Withdrawn))
                     .ToList();
-                // Who played, in the order of the regulars they were or stood in for; anyone no longer on the Team last.
+                // In the order of the regulars they were or stood in for; anyone no longer on the Team last.
                 var order = onTeams.Select((e, index) => (e.PlayerId, index)).ToDictionary(p => p.PlayerId, p => p.index);
                 var played = recorded
                     .Where(p => p.GameId == gameId)
@@ -82,10 +81,7 @@ public static class GameLineups
             });
     }
 
-    /// <summary>
-    /// The Games one of these members plays, in their own Club, by <see cref="GameLineup.Plays"/>'s rule: recorded with
-    /// its Score, or until then a regular nobody stands in for, or a Substitute.
-    /// </summary>
+    /// <summary>The same rule as <see cref="GameLineup.Plays"/>: change one, change the other.</summary>
     public static IQueryable<Game> PlayedBy(TennisDbContext db, IQueryable<ClubMembership> members) =>
         db.Games.Where(g => members.Any(m => m.ClubId == g.Stage.League.ClubId
             && (g.Score != null
@@ -95,8 +91,8 @@ public static class GameLineups
                         && !db.GameSubstitutes.Any(s => s.GameId == g.Id && s.ReplacedPlayerId == m.PlayerId)))));
 
     /// <summary>
-    /// Records who played the Game (<see cref="GamePlayed"/>), as its lineup has it now: in the transaction that
-    /// gives it its Score, under the League's results lock, so it is what the Score was entered for.
+    /// In the transaction that gives the Game its Score, under the League's results lock, so it's what the Score was
+    /// entered for.
     /// </summary>
     public static void Record(TennisDbContext db, Guid leagueId, Guid gameId, GameLineup lineup) =>
         db.GamesPlayed.AddRange(lineup.Plays.Select(e => new GamePlayed

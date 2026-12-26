@@ -10,11 +10,10 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 internal static class LeagueEntryLock
 {
-    /// <summary>Opens a transaction holding the lock for this League, released at commit or rollback.</summary>
     public static Task<IDbContextTransaction> BeginAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 
-    /// <summary>Takes the lock for this League in the transaction already open, as deleting a User does with several.</summary>
+    /// <summary>For deleting a User, which takes several in one transaction.</summary>
     public static Task TakeAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 }

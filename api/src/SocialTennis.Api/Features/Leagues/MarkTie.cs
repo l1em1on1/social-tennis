@@ -11,24 +11,9 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Foursomes Player marks who goes up, or down, of the Players level on games
-/// at a place that moves in their Division: the
-/// Players decide, a coin toss or otherwise, and say so with the scores. The
-/// last answer stands. It holds while the same Players are level there; the
-/// Manager can still order the tie at the close.
+/// The Players decide, a coin toss or otherwise. It holds while the same Players are level there, and the Manager can
+/// still order the tie at the close.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, one not in the League, or one no longer in its Club: 404, as for its ladder.</item>
-/// <item>A Player not on the ladder in that Division: 403 <c>not-in-division</c>. A Manager orders ties at the close.</item>
-/// <item>The League has ended: 409 <c>stage-closed</c>.</item>
-/// <item>Nobody level there that the Players settle: 409 <c>no-tie-to-mark</c>. That's before every Game in
-/// the Division has a Score, once a Game wasn't played (the Manager decides), or once a Score changed the tie.</item>
-/// <item>A Team not level there, or the one already marked to go the other way: 400 under <c>teamId</c>.</item>
-/// </list>
-/// It holds the League's entry and results locks, as closing does, so no Score
-/// or close lands between reading the tie and marking it.
-/// </remarks>
 public static class MarkTie
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

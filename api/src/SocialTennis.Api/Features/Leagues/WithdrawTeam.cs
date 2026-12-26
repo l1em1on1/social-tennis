@@ -10,16 +10,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager withdraws a Team directly, without a request,
-/// as accepting one would. A request already waiting for
-/// it is accepted, and its Players told; otherwise an accepted one is recorded that nobody asked
-/// for, so the Players see what happened.
-/// Nobody is told then, nor when a partner was to leave at the close: that request had its answer (<see cref="PartnerLeavesAtClose"/>).
+/// With no request waiting, an accepted one is kept that nobody asked for, so the Players see what happened.
 /// </summary>
-/// <remarks>
-/// Managers only, by the routing table's policy. No such Team in the League: 404. Off the running ladder:
-/// 409 <c>not-on-the-ladder</c>. Already withdrawn: 409 <c>already-withdrawn</c>.
-/// </remarks>
 public static class WithdrawTeam
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

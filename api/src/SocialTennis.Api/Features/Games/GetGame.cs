@@ -10,16 +10,7 @@ using SocialTennis.Api.Features.Games.Contracts;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// A League Game for its Match screen: both Sides with who plays them
-/// and who stands in for whom, its Score once entered with every change
-/// to it, which of the signed-in User's Players play in it or are on its Teams, and what
-/// the User may do with it, as <see cref="GameRules"/> answers each write. Seen by
-/// whoever can see its League's ladder, the League's Players in its Club and its Managers, and
-/// by whoever in the Club plays it (<see cref="GameAccess"/>): a Substitute from outside the
-/// League sees this Game alone.
-/// </summary>
-/// <remarks>Anyone else gets a 404, as if the Game weren't there (ADR-0017).</remarks>
+/// <summary>Anyone who can't see it gets a 404, as if it weren't there (ADR-0017).</summary>
 public static class GetGame
 {
     public static async Task<Results<Ok<GetGameResponse>, NotFound>> HandleAsync(
@@ -36,7 +27,6 @@ public static class GetGame
             return TypedResults.NotFound();
         }
 
-        // Who plays: each Side's Players, the ones the signed-in User holds, and whose free days make the shared ones.
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         var viewer = await GameAccess.ViewerAsync(db, access, user, game.LeagueId, lineup, cancellationToken);
         if (!viewer.Sees)
@@ -47,12 +37,11 @@ public static class GetGame
         var managers = await LeagueManagerList.NamesAsync(db, game.LeagueId, cancellationToken);
         var history = await HistoryAsync(db, game, cancellationToken);
 
-        // Only the User's Players who count for it: one who left the Club plays on, but isn't theirs to act as here.
+        // One who left the Club plays on, but isn't theirs to act as here.
         var manages = viewer.RunsLeague;
         var yours = lineup.Plays.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
         var yourRegulars = lineup.Regulars.Where(e => viewer.Counted.Contains(e.PlayerId)).Select(e => e.PlayerId).ToList();
         var today = ClubCalendar.Today(game.TimeZone, clock);
-        // The last read, as only the Game's own Players need it, while there's still a Stage to play it in.
         var availability = yours.Count > 0 && !game.Stage.Closed
             ? await SharedDaysAsync(db, game, lineup, today, clock, cancellationToken)
             : null;
@@ -99,7 +88,6 @@ public static class GetGame
             availability));
     }
 
-    /// <summary>The Game with its League's, Stage's and Club's facts, its Sides and its Score; null if there's none.</summary>
     private static Task<GameRow?> ReadAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         db.Games
             .Where(g => g.Id == gameId)
@@ -157,10 +145,6 @@ public static class GetGame
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-    /// <summary>
-    /// The days that suit everyone who plays it, from today, or the Stage's start if later, to the last day its Players
-    /// can set (Availability.CurrentStage), and who of them hasn't said when they're free.
-    /// </summary>
     private static async Task<GameAvailability> SharedDaysAsync(
         TennisDbContext db,
         GameRow game,
@@ -185,7 +169,6 @@ public static class GetGame
             [.. needed.Where(p => !times[p.PlayerId].Given).Select(p => p.Name)]);
     }
 
-    /// <summary>Every change to its Score, the latest first, with who made it.</summary>
     private static async Task<List<ScoreHistoryEntry>> HistoryAsync(TennisDbContext db, GameRow game, CancellationToken cancellationToken)
     {
         var changes = await db.ScoreChanges
@@ -209,10 +192,7 @@ public static class GetGame
         return [.. changes.Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))];
     }
 
-    /// <summary>
-    /// Its two Sides, each with its Team or, in Foursomes, its two, in the order read: grouping keeps the order of the
-    /// groups and of the Teams in each.
-    /// </summary>
+    /// <summary>Grouping keeps the order read, of the Sides and of the Teams in each.</summary>
     private static List<GameSideSummary> SidesOf(GameRow game, GameLineup lineup) =>
     [
         .. game.Sides
@@ -230,11 +210,7 @@ public static class GetGame
                 teams.Any(t => t.Withdrawn))),
     ];
 
-    /// <summary>
-    /// Whether the User may name a Substitute now, as <see cref="Substitutions"/> decides who and when, for the screens
-    /// to offer it: a regular names only for their own Side, and only while someone on it hasn't withdrawn; a Manager
-    /// names for either Side.
-    /// </summary>
+    /// <summary>By the rule of <see cref="Substitutions"/>, for the screens to offer it.</summary>
     private static bool MayNameSubstitute(GameRow game, GameLineup lineup, List<Guid> yourRegulars, bool manages) =>
         (yourRegulars.Any(lineup.CanNameOnSideOf) || (manages && lineup.AnyoneToNameFor))
         && game.SubstitutesAllowed && game.Score is null && !game.NotPlayed && !game.Stage.Closed;

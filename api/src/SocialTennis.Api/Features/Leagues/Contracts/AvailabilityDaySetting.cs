@@ -3,14 +3,9 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A day a Player picks as free, with its time.</summary>
-/// <param name="Date">The day, inside the Stage.</param>
-/// <param name="Times">The default for its weekday, any time, or its own window.</param>
-/// <param name="From">With Window: from when.</param>
-/// <param name="To">With Window: until when, after From.</param>
+/// <summary>From and To only with Window.</summary>
 public record AvailabilityDaySetting(DateOnly Date, DayTimes Times, TimeOnly? From, TimeOnly? To)
 {
-    /// <summary>What's wrong with it, or none.</summary>
     internal string? Problem() => Times switch
     {
         DayTimes.Window when From is null || To is null => "Give a window both a from and a to time.",

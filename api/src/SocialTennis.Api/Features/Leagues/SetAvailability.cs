@@ -11,22 +11,9 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Player picks the days they're free in their League's current Stage,
-/// each with its time: the default for its weekday, any time, or its
-/// own window. Every one of them, replacing what they picked before; a day
-/// left out isn't free. A Stage held up past its deadline takes days
-/// for the next week only, so its late Games are played soon
-/// (<see cref="StageDates.LastDayToPick"/>).
+/// Replaces what they picked before. A Stage held up past its deadline takes days for the next week only, so its late
+/// Games are played soon.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, one not in the League's Club, one not in the League (nor standing in one of
-/// its Games this Stage not yet played), or a League not started: 404.</item>
-/// <item>The League has ended: 409 <c>stage-closed</c>.</item>
-/// <item>A day outside the Stage: 400 under <c>days</c>.</item>
-/// </list>
-/// It holds the League's results lock, so two saves at once don't both write.
-/// </remarks>
 public static class SetAvailability
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

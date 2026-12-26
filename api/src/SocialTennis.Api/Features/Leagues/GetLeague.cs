@@ -10,9 +10,7 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A League as a Manager runs it: format, participants, Join Requests and Teams. Each Player's Rating is the one the
-/// League's Club counts (<see cref="ClubRatings"/>), by Level or worked out: a Player who has left it reads as anyone
-/// new, since their Level and Rating went with the membership.
+/// A Player who has left the Club reads as anyone new: their Level and Rating went with the membership.
 /// </summary>
 public static class GetLeague
 {
@@ -48,7 +46,6 @@ public static class GetLeague
                         p.PlayerId,
                         p.Player.Name,
                         p.Player.User != null ? p.Player.User.Email : null,
-                        // Ratings are filled in below, from the League's Club.
                         0,
                         p.JoinedAt,
                         p.Player.Gender,
@@ -61,7 +58,6 @@ public static class GetLeague
                     .Select(r => new LeagueJoinRequestSummary(
                         r.PlayerId,
                         r.Player.Name,
-                        // A Former player's own requests are deleted with their User.
                         r.Player.User!.Email,
                         0,
                         r.Player.Gender,
@@ -112,7 +108,6 @@ public static class GetLeague
 
         var runsClub = await access.RunsClubAsync(user, league.ClubId, cancellationToken);
         var managers = await LeagueManagerList.OfAsync(db, leagueId, cancellationToken);
-        // The Teams' places on the current Stage's ladder: none before the start.
         var places = league.Stage is null
             ? new Dictionary<Guid, (int Position, int Division)>()
             : await db.LadderPlaces

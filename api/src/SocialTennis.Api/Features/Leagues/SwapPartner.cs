@@ -12,28 +12,10 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager swaps a new partner into a doubles Team on the running ladder, in place of one of its Players.
-/// It's the same Team: its place, results and Standings stay, and
-/// Games already scored keep who played them. The Team's Games still to play are the new partner's, and a sub named
-/// for the Player leaving in one of them goes. The Player who left leaves the League, with their free days.
+/// The same Team: its place, results and Standings stay, and Games already scored keep who played them. Its request to
+/// leave is settled, and its requests from before are the old pair's, so its Players aren't shown them
+/// (<see cref="Team.PartnerSwappedAt"/>).
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>The new partner: an active member of the League's Club, in no Team of the League (an unpaired Player in it,
-/// or someone not in it yet, who joins), and not in a request to join it.</item>
-/// <item>The Team's request to leave, waiting or leaving at the close (<see cref="PartnerLeavesAtClose"/>), must be
-/// the Player leaving's, and the swap settles it: <see cref="WithdrawalStatus.PartnerSwapped"/>. The Team's requests
-/// from before the swap are the old pair's, and its Players aren't shown them (<see cref="Team.PartnerSwappedAt"/>).</item>
-/// <item>Refusals: no such League or Team, or no such new partner: 404. 409 <c>not-doubles</c>,
-/// <c>already-withdrawn</c>, <c>not-on-the-ladder</c>, <c>not-a-club-member</c>, <c>in-a-team</c>,
-/// <c>in-a-request</c>, <c>not-the-asker</c> (the other Player asked to leave), <c>already-leaving</c> (the other
-/// Player leaves at the close), or <c>already-in-game</c> when the new partner stands in against the Team, or for its
-/// other Player, in a Game it has to play. 400 under <c>leavingPlayerId</c> for someone not in the Team, and under
-/// <c>newPlayerId</c> for someone who is.</item>
-/// <item>Locks: the new partner's admission lock, then the League's entry and results locks, as adding a Player to a
-/// League takes them, so neither a deletion nor a Score crosses it.</item>
-/// </list>
-/// </remarks>
 public static class SwapPartner
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

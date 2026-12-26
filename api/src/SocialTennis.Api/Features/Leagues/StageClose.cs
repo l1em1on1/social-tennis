@@ -9,20 +9,13 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>What closing a Stage reads, for its screen and for the close itself.</summary>
 public static class StageClose
 {
-    /// <summary>
-    /// Of the Teams off the current ladder (<see cref="OffLadderAsync"/>), those the Manager can add at close. None in
-    /// Foursomes: nobody joins a running ladder. A Player leaving for good is replaced in their place instead.
-    /// </summary>
+    /// <summary>None in Foursomes: a Player leaving for good is replaced in their place instead.</summary>
     public static List<CloseWaitingTeam> Waiting(LeagueType type, List<CloseWaitingTeam> offLadder) =>
         LeagueFormat.Of(type).FixedDivisionSize is not null ? [] : offLadder;
 
-    /// <summary>
-    /// Teams in the League, complete for its Type and off the current ladder, that haven't withdrawn:
-    /// those who can take a withdrawn Team's place at the close, in Foursomes too.
-    /// </summary>
+    /// <summary>Complete for the League's Type, and not withdrawn.</summary>
     public static async Task<List<CloseWaitingTeam>> OffLadderAsync(
         TennisDbContext db, Guid leagueId, Guid stageId, LeagueType type, CancellationToken cancellationToken)
     {
@@ -43,7 +36,6 @@ public static class StageClose
             RefusalCode.StageClosed,
             title: "This League's last Stage has closed: the League has ended.");
 
-    /// <summary>A Stage can't close while anything waits on the Manager.</summary>
     public static ProblemHttpResult QueueNotEmpty() =>
         Refusals.Conflict(
             RefusalCode.StageQueueNotEmpty,
@@ -63,15 +55,9 @@ public static class StageClose
             detail: "Look at the close again.");
 
     /// <summary>
-    /// Closes the League's current Stage with <paramref name="order"/>, every
-    /// Division's final order as the Manager confirmed it (or, for auto-roll,
-    /// its Standings), <paramref name="joining"/> Teams added at the bottom,
-    /// and the next Stage's dates: what <see cref="CloseStage"/> describes,
-    /// for the endpoint and the auto-roll job alike. The job passes
-    /// <paramref name="ordersTies"/> false: a tie that decides who moves is the
-    /// Manager's to order, so it refuses one, checked under the locks. The close
-    /// screen checks the replacements first, as this refuses them (the web
-    /// app's <c>stage-close-form.tsx</c>): change one, change the other.
+    /// The auto-roll job passes ordersTies false: a tie that decides who moves is the Manager's to order. The close
+    /// screen checks the replacements first, as this refuses them (web/src/components/stage-close-form.tsx): change
+    /// one, change the other.
     /// </summary>
     public static async Task<CloseResult> CloseAsync(
         TennisDbContext db,
@@ -125,7 +111,6 @@ public static class StageClose
             return new CloseResult(CloseRefusal.LeagueChanged);
         }
 
-        // Withdrawn Teams leave the ladder, or a Team off it takes each one's place.
         var withdrawn = divisions.SelectMany(d => d.Competitors).Where(c => c.Withdrawn).Select(c => c.TeamId).ToHashSet();
         var given = replacements ?? [];
         // Checked before the map is built, which a Team named twice would throw on.
@@ -167,14 +152,9 @@ public static class StageClose
         return new CloseResult(CloseRefusal.None, Opened: news);
     }
 
-    /// <summary>The next Stage: its dates, and its ladder's Divisions, each a list of Team ids top first.</summary>
     private sealed record Opening(DateOnly StartDate, DateOnly EndDate, IReadOnlyList<IReadOnlyList<Guid>> Ladder);
 
-    /// <summary>
-    /// What holds the close up, if anything: Games with no score; for the automatic close, a tie that decides a move;
-    /// or a doubles partner who leaves at it, for whom the Manager names the new one, takes it back, or withdraws the
-    /// Team first, which the automatic close waits for too.
-    /// </summary>
+    /// <summary>The automatic close orders no ties.</summary>
     private static CloseRefusal? HeldUpBy(LadderAwaiting awaiting, bool ordersTies) =>
         awaiting.UnscoredGameIds.Count > 0 ? CloseRefusal.QueueNotEmpty
         : !ordersTies && awaiting.Ties.Count > 0 ? CloseRefusal.TiesOpen
@@ -182,9 +162,8 @@ public static class StageClose
         : null;
 
     /// <summary>
-    /// Whether the confirmed order may close the Stage. The automatic close orders no tie of its own: its order must
-    /// be the Standings' exactly, as rebuilt under the locks, so a Players' mark changed since it read the ladder can't
-    /// be passed over.
+    /// The automatic close's order must be the Standings' exactly, as rebuilt under the locks, so a Players' mark
+    /// changed since it read the ladder can't be passed over.
     /// </summary>
     private static bool Follows(IReadOnlyList<LadderDivision> divisions, IReadOnlyList<IReadOnlyList<Guid>> order, bool ordersTies) =>
         ordersTies
@@ -199,8 +178,7 @@ public static class StageClose
     private static CloseResult InvalidReplacements(string problem) =>
         new(CloseRefusal.InvalidReplacements, new Dictionary<string, string[]> { ["replacements"] = [problem] });
 
-    /// <summary>The next Stage's dates' problems, by wire name.</summary>
-    /// <param name="last">This is the League's last Stage.</param>
+    /// <summary>By wire name.</summary>
     private static Dictionary<string, string[]> DateErrors(
         DateOnly stageEnds, DateOnly leagueEnds, bool last, DateOnly? nextStartDate, DateOnly? nextEndDate)
     {
@@ -230,8 +208,7 @@ public static class StageClose
     }
 
     /// <summary>
-    /// The next Stage's ladder. Who moves is worked out with the withdrawn Teams still in place, so their leaving moves
-    /// nobody else; then each one's landing place goes to its replacement, or goes.
+    /// Who moves is worked out with the withdrawn Teams still in place, so their leaving moves nobody else.
     /// </summary>
     private static List<IReadOnlyList<Guid>> NextLadder(
         IReadOnlyList<IReadOnlyList<Guid>> order, IReadOnlyList<Guid> joining, HashSet<Guid> withdrawn, Dictionary<Guid, Guid> replacing) =>
@@ -243,7 +220,6 @@ public static class StageClose
             ])
             .ToList();
 
-    /// <summary>Why the next ladder can't open with the replacements given, if it can't.</summary>
     private static string? Unfilled(
         IReadOnlyList<IReadOnlyList<Guid>> ladder, HashSet<Guid> withdrawn, Dictionary<Guid, Guid> replacing, LeagueType type)
     {
@@ -258,7 +234,7 @@ public static class StageClose
                     : $"Division {small.index + 1} would be left with one Team: name a replacement for a Team that has withdrawn.";
     }
 
-    /// <summary>Closes the Stage, and opens the next if there's one, which it returns; with none, the League has ended.</summary>
+    /// <summary>Null when the League has ended.</summary>
     private static async Task<Stage?> CloseAndOpenAsync(
         TennisDbContext db, Guid leagueId, Stage stage, LeagueType type, Opening? opening, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -290,11 +266,7 @@ public static class StageClose
         return null;
     }
 
-    /// <summary>
-    /// Whether the confirmed order is every Division's Teams, and still follows
-    /// its Standings: no Team after one ranked below it. Tied Teams may be in
-    /// any order: the Manager's.
-    /// </summary>
+    /// <summary>Tied Teams may be in any order: the Manager's.</summary>
     private static bool FollowsStandings(IReadOnlyList<LadderDivision> divisions, IReadOnlyList<IReadOnlyList<Guid>> confirmed)
     {
         if (confirmed.Count != divisions.Count)
@@ -324,23 +296,19 @@ public static class StageClose
     }
 }
 
-/// <summary>Why a close was refused, if it was (<see cref="StageClose.CloseAsync"/>).</summary>
 public enum CloseRefusal
 {
     None,
     NotFound,
     AlreadyClosed,
     QueueNotEmpty,
-    /// <summary>A tie decides who moves, and the auto-roll job doesn't order ties.</summary>
     TiesOpen,
     StandingsChanged,
     LeagueChanged,
     InvalidDates,
-    /// <summary>A replacement for a withdrawn Team that doesn't fit.</summary>
     InvalidReplacements,
-    /// <summary>A doubles partner leaves at this close, and the Manager hasn't named the new one yet.</summary>
     PartnersLeaving,
 }
 
-/// <summary>A close's outcome: refused or not, the dates' problems by wire name, and the next Stage it opened, for its Players to hear of.</summary>
+/// <summary>Errors are the dates' problems, by wire name.</summary>
 public sealed record CloseResult(CloseRefusal Refusal, Dictionary<string, string[]>? Errors = null, StageNews? Opened = null);

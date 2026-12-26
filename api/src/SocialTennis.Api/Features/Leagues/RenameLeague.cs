@@ -5,10 +5,6 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Manager changes a League's name, at any point in its life. Its
-/// participants, Join Requests, dates and format are untouched.
-/// </summary>
 public static class RenameLeague
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

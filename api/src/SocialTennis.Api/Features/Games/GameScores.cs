@@ -9,17 +9,8 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// What the writes to a Game's Score share, once the Game is read (<see cref="LockedGame"/>): the refusals with
-/// their stable <c>type</c> (ADR-0017), the checks on what was entered, and a Score's creation and changes with their
-/// history entries.
-/// </summary>
 public static class GameScores
 {
-    /// <summary>
-    /// The problem for what <see cref="GameRules"/> refused, worded for a Score: 403 <c>not-in-game</c> to a Player
-    /// not in the Game, or the 409 with its type.
-    /// </summary>
     public static ProblemHttpResult Refused(GameAnswer answer) => answer switch
     {
         { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(
@@ -41,11 +32,7 @@ public static class GameScores
             title: "The score changed after you opened it.",
             detail: "Open it again to see it as it is now, and make your change again.");
 
-    /// <summary>
-    /// The entry's Sets against the League's format (<see cref="ScoreRules"/>), and its Date
-    /// played from the Stage's first day to today where the Club is. The winning Side, and the
-    /// problems by wire name: none when it can be saved.
-    /// </summary>
+    /// <summary>Errors are by wire name.</summary>
     public static (int Winner, Dictionary<string, string[]> Errors) Check(
         ScoreFormat format, int stageNumber, DateOnly stageStart, DateOnly today, IScoreEntry entry)
     {
@@ -69,11 +56,8 @@ public static class GameScores
     }
 
     /// <summary>
-    /// Gives the Game its Score: the entry, made by <paramref name="byUserId"/> acting as
-    /// <paramref name="byPlayerId"/> (none when a Manager records it), recorded as <paramref name="kind"/> to start its
-    /// history, with who played it as <paramref name="lineup"/> has it now. Saved and committed. Nobody else gives
-    /// it one meanwhile: <paramref name="game"/> holds the League's results lock, and was read without a Score under it. Returns
-    /// the Score's version.
+    /// Saves and commits. The Game must be read under the League's results lock, with no Score, so nobody else gives it
+    /// one meanwhile.
     /// </summary>
     public static async Task<uint> CreateAsync(
         TennisDbContext db,
@@ -118,11 +102,8 @@ public static class GameScores
     }
 
     /// <summary>
-    /// Changes <paramref name="score"/> to the entry, made from <paramref name="version"/>, and
-    /// records it as <paramref name="kind"/> by <paramref name="byUserId"/> (acting as
-    /// <paramref name="byPlayerId"/>, unless a Manager's override), with the value before. An entry
-    /// that says what the Score already does changes and records nothing. Refused when the Score
-    /// has changed since that version. Changing it takes back what its Players were told of the one before.
+    /// Refused when the Score has changed since the version given (ADR-0018). An entry that says what the Score already
+    /// does changes and records nothing.
     /// </summary>
     public static async Task<ScoreChanging> ChangeAsync(
         TennisDbContext db,
@@ -182,15 +163,12 @@ public static class GameScores
         return new ScoreChanging(score.Version);
     }
 
-    /// <summary>
-    /// Tells the Game's other Players of its Score, once it's saved: who played it, but not the Player who entered or
-    /// changed it (none for a Manager), nor any other that User holds.
-    /// </summary>
+    /// <summary>Not the Player who entered or changed it, nor any other that User holds.</summary>
     public static void Tell(Notifier notifier, LockedGame game, GameLineup lineup, uint version, Guid byUserId, Guid? byPlayerId, bool changed) =>
         notifier.Raise(
             new GameScored(game.Id, version, byPlayerId, changed),
             NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId), game.ClubId, byUserId));
 }
 
-/// <summary>What became of a change to a Score: its version once changed, none if it said the same already or was refused.</summary>
+/// <summary>Version is null when nothing changed.</summary>
 public readonly record struct ScoreChanging(uint? Version, ProblemHttpResult? Refused = null);

@@ -13,25 +13,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// One of the signed-in User's Players asks to join a League at a Club it is a
-/// member of, alone or, in a doubles League, naming a partner. The request
-/// waits for a Manager; approving it puts a pair in as a Team.
+/// The partner doesn't agree in the app: the pair agree beforehand. A Player is in at most one waiting request per
+/// League, as asker or partner.
 /// </summary>
-/// <remarks>
-/// A League at a Club the Player isn't in is a 404, as if it weren't there
-/// (ADR-0017), and so is a partner who isn't a member of it. A League that has
-/// ended is a 409: its last close deleted the requests still waiting.
-/// Asking twice is a 409, whatever became of the first request: a rejected
-/// Player can't ask again, though a Manager can still add them.
-/// <para>
-/// The partner doesn't agree in the app; the pair agree beforehand.
-/// They may be held by the same User. A Player is in at most one
-/// waiting request per League, as asker or partner: one already named can't
-/// ask, and can't be named again, until that request is decided or taken back.
-/// A partner already in the League without a partner is fine; one in a Team
-/// is a 409.
-/// </para>
-/// </remarks>
 public static class AskToJoinLeague
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
@@ -60,10 +44,8 @@ public static class AskToJoinLeague
             return TypedResults.NotFound();
         }
 
-        // The asker's and the partner's admission locks first, as deleting a User
-        // takes them, then the League's: a deletion and this request run one after
-        // the other, so neither leaves a request for a Former player. Holding them,
-        // the asker is checked again, since their User may have been deleted since.
+        // The admission locks first, as deleting a User takes them, so neither leaves a request for a Former player.
+        // Holding them, the asker is checked again, since their User may have been deleted since.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await ClubAdmission.TakeEmailLocksAsync(db, named.Select(p => p.Email), cancellationToken);
         await LeagueEntryLock.TakeAsync(db, leagueId, cancellationToken);

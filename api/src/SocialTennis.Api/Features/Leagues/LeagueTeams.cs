@@ -6,21 +6,11 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The one place participants come and go with their Teams. Every caller
-/// holds the League's lock (<see cref="LeagueEntryLock.BeginAsync"/>), so these
-/// hold together: a singles participant has a Team of one; a doubles Team has
-/// two Players, and a doubles participant is in one or is unpaired; a
-/// <see cref="LeagueType.Foursomes"/> participant has a Team of one too, never
-/// a partner, since partners change every Game.
+/// The one place participants come and go with their Teams, under <see cref="LeagueEntryLock.BeginAsync"/>. A singles
+/// or Foursomes participant has a Team of one; a doubles one is in a Team of two, or unpaired.
 /// </summary>
 internal static class LeagueTeams
 {
-    /// <summary>
-    /// Adds a participant, with a Team of one in a singles or a Foursomes League
-    /// (in Foursomes it holds the Player's place and Sides). In a doubles
-    /// League they start unpaired, for the Manager to pair; a pair joining
-    /// together comes in through <see cref="EnterAsPairAsync"/>.
-    /// </summary>
     public static void AddParticipant(
         TennisDbContext db, League league, Guid playerId, DateTimeOffset joinedAt, DateTimeOffset now)
     {
@@ -34,11 +24,7 @@ internal static class LeagueTeams
         db.LeagueParticipants.Add(participant);
     }
 
-    /// <summary>
-    /// Takes a participant out with their Team: a Team of one goes, and a
-    /// doubles partner goes back to the unpaired Players. False if they
-    /// weren't in the League.
-    /// </summary>
+    /// <summary>A doubles partner goes back to the unpaired Players. False if they weren't in the League.</summary>
     public static async Task<bool> RemoveParticipantAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken)
     {
@@ -61,9 +47,8 @@ internal static class LeagueTeams
     }
 
     /// <summary>
-    /// Deletes a Team, leaving its members in the League unpaired. Their TeamId
-    /// is cleared first: the reference has no cascade, because a cascade would
-    /// also clear the League's id, which is part of their key.
+    /// Their TeamId is cleared first: the reference has no cascade, because a cascade would also clear the League's id,
+    /// which is part of their key.
     /// </summary>
     public static async Task<bool> BreakUpAsync(
         TennisDbContext db, Guid leagueId, Guid teamId, CancellationToken cancellationToken)
@@ -77,10 +62,7 @@ internal static class LeagueTeams
     }
 
     /// <summary>
-    /// Puts two Players in a doubles League as a Team, from a request naming a
-    /// partner. One already in the League without a partner (the Manager added
-    /// them) keeps their join time; the other joins at <paramref name="joinedAt"/>.
-    /// Null when done; a 409 if either already has a partner, with nothing changed.
+    /// One already in the League, unpaired, keeps their join time. Null when done, or a refusal with nothing changed.
     /// </summary>
     public static async Task<Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult?> EnterAsPairAsync(
         TennisDbContext db,
@@ -125,7 +107,6 @@ internal static class LeagueTeams
         return null;
     }
 
-    /// <summary>The 409 for pairing, unpairing or naming a partner in a League that isn't doubles.</summary>
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotDoubles() =>
         Refusals.Conflict(
             RefusalCode.NotADoublesLeague,

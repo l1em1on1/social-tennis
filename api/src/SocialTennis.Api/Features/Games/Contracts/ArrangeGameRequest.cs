@@ -4,13 +4,10 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>A Player in a Game says when it's played, and may note where.</summary>
-/// <param name="Date">The agreed Date; none clears it.</param>
-/// <param name="StartTime">
-/// When it starts on that Date, in the Club's time zone, in whole minutes: required with a Date, and only
-/// with one. A Game arranged before start times came in keeps its Date with none until it's arranged again.
-/// </param>
-/// <param name="Court">Where, for the Players' own reference ("6 - astro"): free text, optional.</param>
+/// <summary>
+/// A null Date clears it. StartTime is in the Club's time zone, required with a Date and only with one. Court is free
+/// text, for the Players' own reference.
+/// </summary>
 public record ArrangeGameRequest(DateOnly? Date, TimeOnly? StartTime, string? Court)
 {
     public sealed class Validator : AbstractValidator<ArrangeGameRequest>

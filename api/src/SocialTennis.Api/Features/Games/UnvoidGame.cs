@@ -5,15 +5,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// A Manager undoes marking a Game not played, while its Stage is
-/// open: it can be scored again, and holds up the close until it is or is
-/// marked again. Undoing one that isn't marked changes nothing.
-/// </summary>
-/// <remarks>
-/// Managers only, by the routing table's policy. No such Game: 404. Otherwise <see cref="GameRules"/>: a closed Stage,
-/// 409 <c>stage-closed</c>.
-/// </remarks>
 public static class UnvoidGame
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

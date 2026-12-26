@@ -11,29 +11,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager starts a Divisional League with the ladder they confirmed:
-/// Stage 1 opens (<see cref="StageDates.First"/>), each Team takes its place
-/// in that order, in the Divisions the Manager sized, and every pair in a
-/// Division gets a Game. There is no Bye. Teams left out stay in
-/// the League without a place. Doubles Players still without a
-/// partner are removed, with their approved Join Requests, so they may ask
-/// again.
+/// Every Team is placed or left out, and every Player without a partner removed, as the Manager saw it: a 409 if the
+/// League has changed since. The lock serialises two starts, and the unique Stage number backs it.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The request says what the Manager saw happen to everyone: every Team placed
-/// or left out, and every Player removed. If that no longer matches the League
-/// (a Team was paired, or someone added, since the Start screen loaded), it's
-/// a 409 <c>league-changed</c> and nothing happens, so nobody is left out or
-/// removed unseen.
-/// </para>
-/// <para>
-/// A League starts once: a second start is a 409 <c>already-started</c>. The
-/// League's lock serialises two at once, and the unique Stage number backs it.
-/// Knockout Leagues can't start yet. A Foursomes ladder is
-/// Divisions of exactly 4 Players, with no Bye: any other size is a 400.
-/// </para>
-/// </remarks>
 public static class StartLeague
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
@@ -95,7 +75,6 @@ public static class StartLeague
             OpenedAt = clock.GetUtcNow(),
         };
         db.Stages.Add(stage);
-        // Each Division in turn down the ladder, at the sizes the Manager confirmed.
         var position = 0;
         var divisions = new List<IReadOnlyList<Guid>>();
         foreach (var size in request.Divisions)

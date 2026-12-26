@@ -2,18 +2,11 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>The Manager confirms closing the current Stage, as the close screen showed it.</summary>
-/// <param name="Divisions">
-/// Every Division, top first, as Team ids in its final order: its Standings,
-/// with the Manager's order where a tie decides who moves.
-/// </param>
-/// <param name="Joining">Waiting Teams the Manager adds, in the order they join the bottom.</param>
-/// <param name="NextStartDate">The next Stage's first day; none when this Stage is the League's last.</param>
-/// <param name="NextEndDate">Its last day, the deadline.</param>
-/// <param name="Replacements">
-/// Who takes each withdrawn Team's place, if anyone: required in Foursomes. A withdrawn Team
-/// with none leaves the ladder.
-/// </param>
+/// <summary>
+/// Divisions are Team ids in their final order, top first, with the Manager's order where a tie decides who moves. The
+/// next dates are null when this Stage is the League's last. Replacements are required in Foursomes; elsewhere a
+/// withdrawn Team with none leaves the ladder.
+/// </summary>
 public record CloseStageRequest(
     IReadOnlyList<IReadOnlyList<Guid>> Divisions,
     IReadOnlyList<Guid> Joining,

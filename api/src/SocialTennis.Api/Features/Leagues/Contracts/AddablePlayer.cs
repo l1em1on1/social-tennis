@@ -2,7 +2,5 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A member of the League's Club who isn't in the League, for whoever runs it to add.</summary>
-/// <param name="Email">Only for a manager of the Club: a League manager adds by name alone (ADR-0024). Null otherwise.</param>
-/// <param name="Gender">For the mixed-doubles warning when a Manager picks a new partner, as when pairing.</param>
+/// <summary>Email only for a manager of the Club (ADR-0024). Gender is for the mixed doubles warning.</summary>
 public record AddablePlayer(Guid PlayerId, string Name, string? Email, PlayerGender? Gender = null);
