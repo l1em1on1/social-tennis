@@ -13,9 +13,8 @@ const CHOICES = [
 ];
 
 /**
- * A Player's default times: for each weekday, any time or from one time to another. A day they pick in a League takes
- * the time for its weekday unless they give it its own. They never say which days the Player plays. One save for the
- * week.
+ * A day they pick in a League takes the time for its weekday unless they give
+ * it its own. They never say which days the Player plays.
  */
 export function DefaultTimesForm({
   playerId,
@@ -23,9 +22,9 @@ export function DefaultTimesForm({
   defaults,
 }: {
   playerId: string;
-  /** The League page to go back to, if the Player came from one. */
+  /** To go back to, if the Player came from one. */
   leagueId?: string;
-  /** The weekdays with a time set; the rest are any time. */
+  /** A weekday not listed is any time. */
   defaults: WeekdayTimes[];
 }): ReactNode {
   const byDay = new Map(defaults.map((day) => [day.weekday, day]));

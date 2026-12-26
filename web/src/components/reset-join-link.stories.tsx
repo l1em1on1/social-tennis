@@ -14,7 +14,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** It says what follows, and only then resets it: the Club's page refreshes, with the new link. */
 export const AsksFirst: Story = {
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/join-link/reset": { status: 200, body: { code: "AbCdEfGhIjKlMnOpQrStUv" } } }),
   play: async ({ canvas, userEvent }) => {

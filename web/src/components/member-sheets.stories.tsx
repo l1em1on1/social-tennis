@@ -3,7 +3,6 @@ import { expect, within } from "storybook/test";
 import { MemberSheets, RemoveButton, RoleButton } from "./member-sheets";
 
 const CLUB = { id: "00000000-0000-4000-8000-0000000000a1", name: "Riverside" };
-/** A parent's login, holding two Players, and a League manager's, holding one. */
 const BENNETTS = {
   email: "jo@example.com",
   userId: "00000000-0000-4000-8000-0000000000b1",
@@ -48,7 +47,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A page of members: one role sheet and one remove sheet, which each row's button opens with theirs. */
 export const OneSheetOfEachKind: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);

@@ -8,16 +8,16 @@ import { SwitchStatus } from "@/components/ui/switch";
 import { offersPush, turnDown } from "@/lib/push";
 import { CANT_PUSH, onReturn, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
 
-/** The first thing that would come, as a reason to turn them on. */
 function offerTitle({ games, socials }: PushGroups): string {
   if (games) return "Know when your game's on";
   return socials ? "Know if your social's off" : "Know when you're needed";
 }
 
 /**
- * Offers notifications on the phone or browser in hand, on Home, so nobody has to find the switch in Profiles
- * (`PushDeviceSwitch`). Not where they're on, turned down or off here before, or can't be had: only the browser knows, so it
- * comes once the page is running. Nor with every group off, as nothing would come. Turned on, it says so, until the page is next opened.
+ * On Home, so nobody has to find `PushDeviceSwitch` in Profiles. Not where
+ * they're on, turned down or off here before, or can't be had: only the browser
+ * knows, so it comes once the page is running. Nor with every group off, as
+ * nothing would come.
  */
 export function PushOfferCard({
   on,
@@ -28,7 +28,7 @@ export function PushOfferCard({
   on: boolean;
   publicKey: string;
   userId: string;
-  /** Their switches for each group in Profiles: it offers only what would come. */
+  /** It offers only what would come. */
   groups: PushGroups;
 }): ReactNode {
   const { support, turnOn } = usePushDevice({ on, publicKey, userId });
@@ -47,7 +47,6 @@ export function PushOfferCard({
   if (!news || dismissed || support === null || support === "none") return null;
   if (!answering && (on || !offered || support === "blocked")) return null;
 
-  /** Takes the offer away, and has this browser remember the no. */
   function dismiss(): void {
     turnDown();
     setDismissed(true);

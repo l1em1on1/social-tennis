@@ -12,12 +12,6 @@ import { describeStructure, typeLabel } from "@/lib/league";
 
 type ClubLeague = components["schemas"]["ClubLeague"];
 
-/**
- * A Club's Leagues on Manage that still need their managers, ended ones someone's asking to join among them: each
- * opening its own page, a link to the others, which have ended, and "New league" for whoever may create one there. A
- * Club's managers run every League; a League manager the ones they created or were given. Nothing for someone who
- * helps run the Club but runs no League there and can't create one.
- */
 export function ClubLeagues({
   club,
   leagues,
@@ -42,7 +36,6 @@ export function ClubLeagues({
   );
 }
 
-/** Leagues, each opening its own page, and "Ended" on one that has, or "Started" on one under way. */
 export function LeagueRows({ leagues }: { leagues: ClubLeague[] }): ReactNode {
   return (
     <ul className="divide-y divide-border">

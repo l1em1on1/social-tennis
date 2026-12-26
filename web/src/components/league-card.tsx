@@ -12,7 +12,7 @@ import { andList } from "@/lib/list";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 
-/** Where the Player stands, beside the League's name. Once they've withdrawn, the card says that itself. */
+/** Once they've withdrawn, the card says that itself. */
 function StatusBadge({ league }: { league: PlayerLeague }): ReactNode {
   if (league.ended) return <Badge>Ended</Badge>;
   if (hasWithdrawn(league)) return null;
@@ -21,10 +21,6 @@ function StatusBadge({ league }: { league: PlayerLeague }): ReactNode {
   return <Badge tone="accent">Division {league.place.division}</Badge>;
 }
 
-/**
- * What the Player does next: who they play and by when; or that the ladder comes with the start, that they're off it,
- * or that it's over.
- */
 function WhatsNext({ league }: { league: PlayerLeague }): ReactNode {
   const { stage, place } = league;
   if (league.ended) {
@@ -55,10 +51,6 @@ function WhatsNext({ league }: { league: PlayerLeague }): ReactNode {
   );
 }
 
-/**
- * A League the Player is in, on Leagues, laid out as a Social's card is: its name and where they stand, when it runs,
- * what they do next, the way to its page, and last, leaving. How it's played and who runs it are on that page.
- */
 export function LeagueCard({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   return (
     <Card title={league.name} aria-label={league.name} aside={<StatusBadge league={league} />}>

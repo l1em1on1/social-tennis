@@ -7,12 +7,10 @@ import { Approve, Decline, RequestRow } from "./request-row";
 
 const act = fn(async () => {});
 
-/** The rows a manager acts on: who's waiting for an answer, and who can be taken off a list. */
 const meta = { title: "UI/Rows", args: {} } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Waiting for an answer: Approve first, Decline quieter beside it, whatever they asked for. */
 export const Requests: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
@@ -43,7 +41,6 @@ export const Requests: Story = {
   },
 };
 
-/** What can be done to each is an icon with its word. Remove asks first, and only then sends its form. */
 export const Actions: Story = {
   render: () => (
     <ul className="divide-y divide-border">
@@ -80,7 +77,6 @@ export const Actions: Story = {
 
 const other = fn(() => new Promise<void>(() => {}));
 
-/** Two things it could do: the sheet asks which, sends that one alone, and the row shows it's working. */
 export const RemoveWhich: Story = {
   render: () => (
     <ul>
@@ -113,7 +109,6 @@ export const RemoveWhich: Story = {
   },
 };
 
-/** With a mark before each name, one of two digits included, the names line up. */
 export const Marked: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
@@ -131,7 +126,6 @@ export const Marked: Story = {
   },
 };
 
-/** Sent: the sheet closes, and the row's own button shows it's working until it's done. */
 export const Removing: Story = {
   render: () => (
     <ul>

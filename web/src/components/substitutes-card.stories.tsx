@@ -25,7 +25,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Singles: the Player can't make it, and picks who plays for them. */
 export const ForYou: Story = {
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Subs" });
@@ -40,7 +39,6 @@ export const ForYou: Story = {
   },
 };
 
-/** Doubles: either of the pair can't make it, so they say which. They start as the one who can't. */
 export const Doubles: Story = {
   args: {
     replaceable: [
@@ -57,7 +55,6 @@ export const Doubles: Story = {
   },
 };
 
-/** A sub is in for the partner: shown, and the pair can take them out or change who plays for the other. */
 export const WithASub: Story = {
   args: {
     named: [{ replacedPlayerId: PARTNER, replaced: "Bea Moss", substitute: "Sam Lee", canRemove: true }],
@@ -73,7 +70,6 @@ export const WithASub: Story = {
   },
 };
 
-/** The League's manager: for either side, acting as no Player, with nobody picked to start. */
 export const Manager: Story = {
   args: {
     playerId: null,
@@ -95,7 +91,6 @@ export const Manager: Story = {
   },
 };
 
-/** Subs turned off with one already in: it still plays, and can be taken out, but nobody new is named. */
 export const SubsOff: Story = {
   args: {
     named: [{ replacedPlayerId: YOU, replaced: "Alex Hart", substitute: "Sam Lee", canRemove: true }],

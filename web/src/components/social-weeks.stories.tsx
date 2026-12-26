@@ -44,10 +44,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * Its weeks to come, four weeks ahead, on one page: each opens its own page, says its times and courts, what it
- * changed, and how it stands.
- */
 export const ToCome: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Weeks to come (4)" })).toBeVisible();
@@ -63,7 +59,6 @@ export const ToCome: Story = {
   },
 };
 
-/** Past weeks, played or cancelled, a page at a time. */
 export const Past: Story = {
   args: {
     title: "Past weeks",
@@ -79,10 +74,6 @@ export const Past: Story = {
   },
 };
 
-/**
- * Coming up, as a member sees it: the open week and the one played after it, with the weeks off before them. Each
- * opens the page where they reply. The weeks further off, not open yet, aren't there, nor is a count.
- */
 export const ComingUp: Story = {
   args: {
     basePath: `/socials/${SOCIAL_ID}`,
@@ -106,7 +97,6 @@ export const ComingUp: Story = {
   },
 };
 
-/** A week off after the open one: the week played after it shows too, so members see their next game. */
 export const ComingUpAWeekOffBetween: Story = {
   args: {
     basePath: `/socials/${SOCIAL_ID}`,
@@ -128,7 +118,6 @@ export const ComingUpAWeekOffBetween: Story = {
   },
 };
 
-/** On the night: tonight's week and the next, and a later one its managers opened early, which members can reply to. */
 export const ComingUpOnTheNight: Story = {
   args: {
     basePath: `/socials/${SOCIAL_ID}`,

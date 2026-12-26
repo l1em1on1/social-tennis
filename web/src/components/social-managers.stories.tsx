@@ -31,7 +31,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager: who runs it, with emails, each taken off it behind a sheet that asks first, and given to another Social manager. */
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list", { name: "Managers of Thursday Club Night" })).toHaveTextContent("jo.bennett@example.com");
@@ -41,7 +40,6 @@ export const ClubManager: Story = {
   },
 };
 
-/** No Social managers to give it to yet: the Club's manager makes one on Manage first. */
 export const NoneToGive: Story = {
   args: {
     social: {
@@ -60,10 +58,6 @@ export const NoneToGive: Story = {
   },
 };
 
-/**
- * One of its own Social managers: who else runs it by name only, given to another Social manager for when they're
- * away, and taken from the others, never from themselves.
- */
 export const SocialManager: Story = {
   args: {
     social: {
@@ -90,16 +84,11 @@ export const SocialManager: Story = {
   },
 };
 
-/*
- * The real `assignSocialManager` and `unassignSocialManager` (ADR-0042), with the API's reply scripted. They land on
- * the Social's page, so these render what it says above its cards, for who's reading it.
- */
 const PAGE = `/manage/socials/${meta.args.social.id}`;
 const GIVE = "PUT /socials/{socialId}/managers/{userId}";
 const TAKE_BACK = "DELETE /socials/{socialId}/managers/{userId}";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the Social's page reads the redirect's query. */
 function Landed({ runsClub }: { runsClub: boolean }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -131,7 +120,6 @@ async function giveNia({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Give them the social" }));
 }
 
-/** Given: the whole app refreshes, and the page lists Nia, without any message from before. */
 export const Given: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [GIVE]: { status: 204 } }),
@@ -146,7 +134,6 @@ export const Given: Story = {
   },
 };
 
-/** Whoever gave it doesn't run it any more (a 403): a lost race, as if it went through, and the page isn't theirs now. */
 export const NotTheirsToGive: Story = {
   args: SocialManager.args,
   render: landing,
@@ -159,14 +146,12 @@ export const NotTheirsToGive: Story = {
   },
 };
 
-/** Refused: back to the Social's page, unrefreshed, saying why. */
 async function refusedOn({ canvas }: Play, notice: string, says: RegExp): Promise<void> {
   await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=managers.${notice}`);
   await expect(revalidatePath).not.toHaveBeenCalled();
 }
 
-/** Nia isn't a Social manager any more: a Club's manager reads where to make her one again. */
 export const NoLongerASocialManager: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [GIVE]: { status: 409, body: { type: "not-a-social-manager" } } }),
@@ -180,7 +165,6 @@ export const NoLongerASocialManager: Story = {
   },
 };
 
-/** The same to one of its own managers, who can't make anyone one: only a manager of the Club can. */
 export const NoLongerASocialManagerToItsOwn: Story = {
   args: SocialManager.args,
   render: landing,
@@ -195,7 +179,6 @@ export const NoLongerASocialManagerToItsOwn: Story = {
   },
 };
 
-/** Taking it back refused by a type the page has no words for: things moved. */
 export const ManagersChanged: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [TAKE_BACK]: { status: 409, body: { type: "something-new" } } }),

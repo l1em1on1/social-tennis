@@ -13,8 +13,8 @@ interface UnpairedPlayer {
 }
 
 /**
- * A Manager pairs two of a doubles League's unpaired Players into a Team. In mixed doubles it warns about two Players
- * of the same gender but still lets the Manager pair them, to make up the numbers.
+ * In mixed doubles it warns about two Players of the same gender but still lets
+ * the Manager pair them, to make up the numbers.
  */
 export function TeamPairingForm({ leagueId, mixed, players }: { leagueId: string; mixed: boolean; players: UnpairedPlayer[] }): ReactNode {
   const [first, setFirst] = useState("");

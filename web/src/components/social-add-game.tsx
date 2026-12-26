@@ -9,12 +9,12 @@ import { addSocialGame } from "@/lib/actions/socials";
 import { courtLabel, type SocialCourt, type SocialDraw } from "@/lib/social";
 
 /**
- * In the river, a game added with its score by picking its players: for scores put in after the night, when the next
- * round isn't there yet because a score before it is missing, or isn't what was played. Its round and court, two a
- * side on a doubles court and one on a singles court, then the games each side won. The players are the draw's
- * places, each by who held it in the round picked: a round with a score keeps who played it, someone who left since
- * included, and any other round has the draw's holders now. A member's own Player starts on the first side; the API
- * asks that they're in it, and that a game it replaces has no score. Behind a sheet, under the draw.
+ * For scores put in after the night, when the next round isn't there yet
+ * because a score before it is missing, or isn't what was played. The players
+ * are the draw's places, each by who held it in the round picked: a round with
+ * a score keeps who played it, and any other has the draw's holders now. The
+ * API asks that a member's own Player is in it, and that a game it replaces has
+ * no score.
  */
 export function SocialAddGame({
   socialId,
@@ -26,10 +26,10 @@ export function SocialAddGame({
 }: {
   socialId: string;
   date: string;
-  /** From its managers' page: they add any game. */
+  /** They add any game. */
   manage: boolean;
   draw: Pick<SocialDraw, "roundCount" | "doublesCourts" | "singlesCourts" | "places" | "rounds" | "placesVersion">;
-  /** The week's courts, the top court first: the draw's court 1 is the first it plays on. */
+  /** The top court first: the draw's court 1 is the first it plays on. */
   courts: readonly SocialCourt[];
   /** The member's own Players, by id: the first in the draw starts on the first side. */
   yours: ReadonlySet<string>;
@@ -50,7 +50,6 @@ export function SocialAddGame({
   const own = names.find((place) => place.playerId && yours.has(place.playerId));
   const id = (part: string): string => `add-game-${date}-${part}`;
 
-  /** One player's box: a place in the draw, by who held it in that round. */
   const pick = (side: 1 | 2, seat: 1 | 2, label: string, start = ""): ReactNode => (
     <Field id={id(`side${side}-${seat}`)} label={label}>
       {(control) => (

@@ -7,20 +7,14 @@ import { drawPlaces, waitingForDraw } from "@/lib/social";
 
 type Week = components["schemas"]["GetSocialSessionResponse"];
 
-/**
- * Whether a week has room nobody is waiting for: a court its list doesn't fill, or an empty place in its draw. The API
- * refuses a call by the same rule (`CallForPlayers.HasRoomAsync`).
- */
+/** The API refuses a call by the same rule (`CallForPlayers.HasRoomAsync`). */
 function needsPlayers({ list, draw, courts }: Pick<Week, "list" | "draw" | "courts">): boolean {
   return (
     list.doublesCourts + list.singlesCourts < courts.length || (draw !== null && drawPlaces(draw).empty > waitingForDraw(list, draw).length)
   );
 }
 
-/**
- * Calling for players, for whoever runs a week that's taking replies and has room (`needsPlayers`). It's behind a
- * sheet, since it goes to everyone who could play; once sent, it says so instead until they can call again.
- */
+/** Behind a sheet, since it goes to everyone who could play. */
 export function SocialCall({ socialId, week, ended }: { socialId: string; week: Week; ended: boolean }): ReactNode {
   if (ended || week.status !== "Open" || !needsPlayers(week)) return null;
   if (week.calledLately) {

@@ -6,11 +6,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Note } from "@/components/ui/note";
 import { closureOn, courtName, describeClash, describeClosure, describeCourt, type ClubCourt, type CourtClash } from "@/lib/social";
 
-/** Whether courts are in number order, so a court picked joins them in it. */
 const inNumberOrder = (courts: readonly ClubCourt[]): boolean =>
   courts.every((court, index) => index === 0 || courts[index - 1].number < court.number);
 
-/** The courts picked, with one more: in number order while they are, or after them once they've been moved. */
 function pickCourt(picked: readonly string[], courtId: string, courts: readonly ClubCourt[]): string[] {
   const byId = new Map(courts.map((court) => [court.id, court]));
   const court = byId.get(courtId);
@@ -21,7 +19,6 @@ function pickCourt(picked: readonly string[], courtId: string, courts: readonly 
   return at < 0 ? [...picked, courtId] : [...picked.slice(0, at), courtId, ...picked.slice(at)];
 }
 
-/** The courts picked, with the one at `index` moved one place up (-1) or down (+1). */
 function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string[] {
   const to = index + by;
   if (to < 0 || to >= picked.length) return [...picked];
@@ -31,10 +28,10 @@ function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string
 }
 
 /**
- * A Social's or a week's courts, picked from its Club's, in order: the first is the top court, where the draw's court
- * 1 is, and a singles court comes after the doubles. Picked, a court goes in number order while the picks are, and
- * its up and down buttons move it. Each says when it's closed, and each picked which other Socials have it at the
- * same time, as heads-ups that stop no pick. The form sends the picks as `courtIds`, in order.
+ * The first is the top court, where the draw's court 1 is. Picked, a court goes
+ * in number order while the picks are. What it says of a closed or clashing
+ * court is a heads-up that stops no pick. The form sends the picks as
+ * `courtIds`, in order.
  */
 export function CourtPicker({
   id,
@@ -47,13 +44,15 @@ export function CourtPicker({
   error,
 }: {
   id: string;
-  /** The Club's courts, in number order, with their closures not over yet. */
+  /** In number order, with their closures not over yet. */
   courts: readonly ClubCourt[];
-  /** A week's date, for the closure each court is in that day. Without one, for a Social, every closure. */
+  /**
+   * For the closure each court is in that day. Without one, for a Social, every
+   * closure.
+   */
   date?: string;
-  /** The courts the Club's other Socials have at the same time, on a Social's or a week's edit page. */
   clashes?: readonly CourtClash[];
-  /** The courts picked, by id, the top court first. */
+  /** By id, the top court first. */
   picked: readonly string[];
   onChange: (picked: string[]) => void;
   hint?: string;

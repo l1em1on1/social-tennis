@@ -33,7 +33,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 
-/** Typing filters by any part of the name; the arrow keys move through what's left. */
 export const Suggesting: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
@@ -45,7 +44,6 @@ export const Suggesting: Story = {
   },
 };
 
-/** Enter chooses the highlighted name; the form gets its id, not the text. */
 export const Chosen: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const box = canvas.getByRole("combobox", { name: "Partner" });
@@ -58,7 +56,6 @@ export const Chosen: Story = {
   },
 };
 
-/** Text that names nobody can't be submitted as if the box were empty. */
 export const NoMatch: Story = {
   play: async ({ canvas, userEvent }) => {
     const box = canvas.getByRole("combobox", { name: "Partner" });
@@ -73,8 +70,8 @@ const many = ["Alex Morgan", "Jo Bennett", "Priya Shah", "Sam Morgan", "Nia Broo
 );
 
 /**
- * On a card near its foot, as on the Leagues page's "You can join": the open list runs past the card's edge, and
- * every option in it can still be tapped. The arrow keys move through it without moving the card.
+ * Near the card's foot: the open list runs past its edge, and every option can
+ * still be tapped.
  */
 export const OnACard: Story = {
   args: { options: many },

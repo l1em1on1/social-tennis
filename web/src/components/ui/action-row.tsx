@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 
 /**
- * A row of a list about someone or something, with what can be done to it at the end: icon buttons that show their
- * word, as an icon alone doesn't say enough on a phone. A `mark` goes before the name, so the names line up. For a row that
- * opens something, `LinkRow`.
+ * The icon buttons show their word, as an icon alone doesn't say enough on a
+ * phone. For a row that opens something, `LinkRow`.
  */
 export function ActionRow({
   mark,

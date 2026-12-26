@@ -10,11 +10,6 @@ import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/soc
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 
-/**
- * A Club's Socials on Manage: those the caller runs, each opening its own page, and "New social" for whoever may
- * create one there. A Club's managers run every Social; a Social manager the ones they created or were given. Ended
- * ones stay listed, last.
- */
 export function ClubSocials({
   club,
 }: {

@@ -4,10 +4,8 @@ import { assignSocialManager, unassignSocialManager } from "@/lib/actions/social
 import type { components } from "@/lib/api/schema";
 
 /**
- * Who runs a Social, besides its Club's managers, as a League's Managers card says it. Whoever runs it gives it to
- * another Social manager of the Club, and takes it back: a manager of the Club, or one of its own managers, for when
- * they're away. Only someone holding the Social manager role is offered: a Social is given to a Social manager. Its
- * own managers can't take it from themselves, so their own row has no Remove: a manager of the Club does that.
+ * Only someone holding the Social manager role is offered. Its own managers
+ * can't take it from themselves: a manager of the Club does that.
  */
 export function SocialManagers({
   social,
@@ -20,12 +18,12 @@ export function SocialManagers({
     clubName: string;
     ended: boolean;
     managers: components["schemas"]["SocialManagerSummary"][];
-    /** The viewer runs the Club: sees emails, and takes it from anyone, themselves too. */
+    /** Sees emails, and takes it from anyone, themselves too. */
     runsClub: boolean;
   };
-  /** The Club's Social managers who don't run it yet, one per login: their Players' names, and their email for a Club manager. */
+  /** One per login. The email is for a Club manager. */
   couldRun: { userId: string; names: string[]; email: string | null }[];
-  /** Who's looking, so their own row has no Remove unless they run the Club. */
+  /** So their own row has no Remove unless they run the Club. */
   viewerId: string;
 }): ReactNode {
   const { managers, runsClub } = social;

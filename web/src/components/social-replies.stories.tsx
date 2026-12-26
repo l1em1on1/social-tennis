@@ -49,10 +49,6 @@ type Story = StoryObj<typeof meta>;
 const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name: string): ReturnType<typeof within> =>
   within(canvas.getByRole("region", { name }));
 
-/**
- * An open week, for two Players on one login: each says In, Maybe or Out, with the singles tick, and where they
- * stand. A tap shows it's working on that answer alone, and holds the others.
- */
 export const Open: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
@@ -70,7 +66,6 @@ export const Open: Story = {
   },
 };
 
-/** Waiting for a place: every court is full, and Ella is first in line. Her singles tick stays as she left it. */
 export const Waiting: Story = {
   args: { players: [yours(PLAYERS.ella, "In", { singles: true })] },
   play: async ({ canvas }) => {
@@ -80,10 +75,6 @@ export const Waiting: Story = {
   },
 };
 
-/**
- * In, with a court free but too few to fill it: on Friday Mornings' early week, Nia's in with Ella, and they wait for
- * two more. No singles there, so no tick.
- */
 export const NotEnoughYet: Story = {
   args: {
     socialId: FRIDAY_ID,
@@ -101,10 +92,6 @@ export const NotEnoughYet: Story = {
   },
 };
 
-/**
- * Kept out by the limits: Alex can reply to Friday Mornings, Sam can't without a level, and sees who it's for, with
- * no buttons at all.
- */
 export const KeptOut: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { ...NotEnoughYet.args, players: FRIDAY_WEEK.yourPlayers },
@@ -121,11 +108,6 @@ export const KeptOut: Story = {
   },
 };
 
-/**
- * Kept out by gender, but a manager put them on the list: they can drop out, and only a manager can put them back.
- * Their own answer is still theirs to send again, with the singles tick where singles are allowed, but not the other
- * of In and Maybe.
- */
 export const KeptOutButIn: Story = {
   args: { ...NotEnoughYet.args, singles: "Allowed", players: [yours(PLAYERS.jo, "In", { keptOutBy: "Gender" })] },
   play: async ({ canvas }) => {
@@ -137,7 +119,6 @@ export const KeptOutButIn: Story = {
   },
 };
 
-/** One of their Players isn't invited to an invitation-only social: no reply to give, and who sends the invitations. */
 export const NotInvited: Story = {
   args: { ...NotEnoughYet.args, players: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NotInvited" })] },
   play: async ({ canvas }) => {
@@ -149,7 +130,6 @@ export const NotInvited: Story = {
   },
 };
 
-/** Under way: replies are closed, and each Player's place stays shown. */
 export const UnderWay: Story = {
   args: { status: "Started" },
   play: async ({ canvas }) => {
@@ -159,7 +139,6 @@ export const UnderWay: Story = {
   },
 };
 
-/** Played: who played, who didn't get a place, and no reply is just that, with nothing to come. */
 export const Played: Story = {
   args: {
     status: "Ended",
@@ -174,10 +153,6 @@ export const Played: Story = {
   },
 };
 
-/**
- * Cancelled: no replies, the answers kept for when it's back on. Nobody is playing, or waiting for a place, on a week
- * that's off: whoever's in reads that it's off.
- */
 export const Cancelled: Story = {
   args: {
     status: "Cancelled",
@@ -193,10 +168,6 @@ export const Cancelled: Story = {
   },
 };
 
-/**
- * The draw's made: Alex plays, by the draw. Their rounds are their night's cards in the draw, so the reply card says
- * where they stand, and no more. Ella, not in the draw, waits first.
- */
 export const Drawn: Story = {
   args: {
     draw: CLUB_NIGHT_DRAW,
@@ -214,10 +185,6 @@ export const Drawn: Story = {
   },
 };
 
-/**
- * After someone left with nobody waiting, the draw keeps its places: Ella holds one, though the list's cut by the
- * courts leaves her waiting, so she's playing, by the draw.
- */
 export const DrawnAfterADropOut: Story = {
   args: {
     courts: courtsOf(1, 2),
@@ -232,7 +199,6 @@ export const DrawnAfterADropOut: Story = {
   },
 };
 
-/** The river under way, round 1 drawn: Alex plays, and the reply is closed. */
 export const DrawnInTheRiver: Story = {
   args: {
     ...NotEnoughYet.args,
@@ -248,7 +214,6 @@ export const DrawnInTheRiver: Story = {
   },
 };
 
-/** Not open yet: it opens when the week before it ends. */
 export const NotOpenYet: Story = {
   args: { status: "Upcoming", players: [yours(PLAYERS.alex, null)] },
   play: async ({ canvas }) => {
@@ -258,10 +223,6 @@ export const NotOpenYet: Story = {
   },
 };
 
-/*
- * The real `replyToSocialWeek` (ADR-0042), with the API's reply scripted, for a login that holds Alex and Sam. It
- * lands on the week's page for members, so these render what it says above its cards.
- */
 const REPLY = "PUT /socials/{socialId}/sessions/{date}/replies/{playerId}";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
 const repliedWith =
@@ -279,7 +240,6 @@ const repliedWith =
       [REPLY]: answer,
     });
 
-/** Where the action landed, as the week's page reads the redirect's query: both Players are Maybes there now. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -296,7 +256,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Alex says Maybe, and would play singles: the whole app refreshes, and the page says where they stand. */
 export const Replied: Story = {
   render: landing,
   beforeEach: repliedWith({ status: 204 }),
@@ -314,7 +273,6 @@ export const Replied: Story = {
   },
 };
 
-/** Sam's reply refused: back to the week's page, unrefreshed, saying whose it was, and why. */
 const replyRefused = (answer: Reply, notice: string, says: RegExp): Story => ({
   render: landing,
   beforeEach: repliedWith(answer),
@@ -326,21 +284,18 @@ const replyRefused = (answer: Reply, notice: string, says: RegExp): Story => ({
   },
 });
 
-/** The Social set levels meanwhile, and Sam has none: the API's type has words of its own. */
 export const ReplyRefused = replyRefused(
   { status: 409, body: { type: "no-level" } },
   "no-level",
   /^Sam Morgan's reply didn't saveThis social is for set levels, and this player hasn't got one yet\. A club manager sets levels\.$/,
 );
 
-/** Refused by a type the page has no words for: things moved. */
 export const ReplyChanged = replyRefused(
   { status: 409, body: { type: "something-new" } },
   "changed",
   /^Sam Morgan's reply didn't saveThings moved while you were replying\. Have a look and try again\.$/,
 );
 
-/** The week dropped singles meanwhile (a 400): things moved too. */
 export const ReplyOutOfDate = replyRefused(
   { status: 400, body: { errors: { happyToPlaySingles: ["This week has no singles."] } } },
   "changed",

@@ -33,7 +33,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-/** A Player's cards, in order, each as its words read. */
 const cards = (canvas: Canvas, name: string): string[] =>
   within(canvas.getByRole("list", { name: `${name}'s night` }))
     .getAllByRole("listitem")
@@ -42,14 +41,8 @@ const cards = (canvas: Canvas, name: string): string[] =>
       [...card.querySelectorAll(":scope > p")].map((line) => (line.textContent ?? "").replace(/\s+/g, " ").trim()).join(" / "),
     );
 
-/** The row of a Player's cards: it scrolls sideways when they don't all fit. */
 const row = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("list", { name: `${name}'s night` });
 
-/**
- * Your night: each round a card, its time large, the round, the court, "with" a partner and "v" the other side, the
- * guest by name. Sam, a Maybe, has no night; the row of cards takes focus to scroll by keyboard. Four cards don't fit
- * a phone, so ‹ and › beside the heading move them a card at a time, earlier unavailable at the first.
- */
 export const YourNight: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("heading", { name: "Alex Morgan's night" })).toBeVisible();
@@ -79,10 +72,6 @@ export const YourNight: Story = {
   },
 };
 
-/**
- * Two Players on one login, both in the draw, on Club Night's courts 3 and 4: a night each, each court by its number
- * at the club. A singles turn says "singles", and has nobody "with" them.
- */
 export const TwoPlayersOnTwoCourts: Story = {
   args: {
     players: [
@@ -102,7 +91,6 @@ export const TwoPlayersOnTwoCourts: Story = {
   },
 };
 
-/** An empty place across the net, after someone left with nobody waiting: said as one. */
 export const AgainstAnEmptyPlace: Story = {
   args: { players: [{ ...yours(PLAYERS.ella, "In", { singles: true }), rounds: roundsIn(EMPTY_PLACE_DRAW, PLAYERS.ella.id) }] },
   play: async ({ canvas }) => {
@@ -110,10 +98,6 @@ export const AgainstAnEmptyPlace: Story = {
   },
 };
 
-/**
- * The river, round 1 only: one card; the draw's card says how the rest of the night goes. It fills the row, with
- * nothing to scroll and no arrows.
- */
 export const River: Story = {
   args: { players: [{ ...yours(PLAYERS.alex, "In"), rounds: roundsIn(RIVER_DRAW, PLAYERS.alex.id) }] },
   play: async ({ canvas }) => {
@@ -125,10 +109,6 @@ export const River: Story = {
   },
 };
 
-/**
- * Scores in the river: round 1's from Alex's side, "Won 6–4", and a button to change it; round 2's to put in. Each
- * button says which round and court, for a screen reader among several.
- */
 export const WithScores: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -145,7 +125,6 @@ export const WithScores: Story = {
   },
 };
 
-/** Nia's side lost: the same score, from the other side, is "Lost 4–6". */
 export const ScoreFromTheOtherSide: Story = {
   args: { players: [{ ...yours(PLAYERS.nia, "In"), rounds: roundsIn(RIVER_SCORED_DRAW, PLAYERS.nia.id) }] },
   play: async ({ canvas }) => {
@@ -155,7 +134,6 @@ export const ScoreFromTheOtherSide: Story = {
   },
 };
 
-/** A long name across the net: it wraps on the card, and nothing runs off a phone. */
 export const LongNames: Story = {
   args: {
     players: [

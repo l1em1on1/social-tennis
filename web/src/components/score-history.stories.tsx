@@ -41,7 +41,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Entered, then corrected by the other side: the latest first, from what to what, at the Club's time. */
 export const Corrected: Story = {
   play: async ({ canvas }) => {
     const items = within(canvas.getByRole("list", { name: "Changes to the score" })).getAllByRole("listitem");
@@ -51,7 +50,6 @@ export const Corrected: Story = {
   },
 };
 
-/** A Manager's override, after the month closed, to a Retirement on another day: the day shows because it moved. */
 export const Overridden: Story = {
   args: { history: [overridden, corrected, entered] },
   play: async ({ canvas }) => {
@@ -61,7 +59,6 @@ export const Overridden: Story = {
   },
 };
 
-/** A Manager holding no Player of their own. */
 export const ByAManager: Story = {
   args: { history: [{ ...overridden, by: null }] },
   play: async ({ canvas }) => {
@@ -69,7 +66,6 @@ export const ByAManager: Story = {
   },
 };
 
-/** A Manager recorded a Game nobody scored, then a Player in it corrected it. */
 export const RecordedByAManager: Story = {
   args: {
     history: [

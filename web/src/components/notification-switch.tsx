@@ -12,7 +12,6 @@ const SAID = {
   failed: { tone: "bad", words: "That didn't save. Try again." },
 } as const;
 
-/** Each group's switch, in the order Profiles shows them. */
 const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off: string } }[] = [
   {
     group: "Games",
@@ -49,10 +48,10 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
 ];
 
 /**
- * One of the signed-in User's own switches. A tap flips it at once (react.dev, `useOptimistic`) and saves it in a
- * transition, with a spinner until the server answers; a second tap meanwhile flips it back, and Next.js sends the two
- * saves one after the other. Only the last tap's answer is said. A save that fails puts the switch back as it was
- * saved, and says so. A session that has gone lands on signing in.
+ * A tap flips it at once (react.dev, `useOptimistic`) and saves it in a
+ * transition; a second tap meanwhile flips it back, and Next.js sends the two
+ * saves one after the other. Only the last tap's answer is said. A save that
+ * fails puts the switch back.
  */
 function PreferenceSwitch({
   label,
@@ -62,7 +61,6 @@ function PreferenceSwitch({
 }: {
   label: string;
   on: boolean;
-  /** What it does, as it stands. */
   hint: { on: string; off: string };
   save: (on: boolean) => Promise<Written>;
 }): ReactNode {
@@ -74,7 +72,6 @@ function PreferenceSwitch({
   // Which tap is the latest: only its save's answer is said.
   const latestTap = useRef(0);
 
-  /** Flips the switch at once, and saves it. */
   function toggle(): void {
     const next = !shown;
     const tap = ++latestTap.current;
@@ -104,8 +101,8 @@ function PreferenceSwitch({
 }
 
 /**
- * One Social's own switch, on its page: whether the member hears when a week of it opens for replies, or needs players. On unless they turn
- * it off, for every Player they hold. The Socials group, in Profiles, stands above it.
+ * On unless they turn it off, for every Player they hold. The Socials group, in
+ * Profiles, stands above it.
  */
 export function SocialNotificationSwitch({ socialId, on }: { socialId: string; on: boolean }): ReactNode {
   return (
@@ -121,7 +118,10 @@ export function SocialNotificationSwitch({ socialId, on }: { socialId: string; o
   );
 }
 
-/** The main switch, on Profiles (ADR-0040): on unless they turn it off, for every Player they hold and every group. */
+/**
+ * On unless they turn it off, for every Player they hold and every group
+ * (ADR-0040).
+ */
 export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
   return (
     <PreferenceSwitch
@@ -137,8 +137,8 @@ export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
 }
 
 /**
- * A switch for each group, under the main one while that's on. A group turned off comes nowhere, the bell included. One
- * that's null isn't theirs to have, as managers' for someone who runs no Club, League or Social.
+ * A group turned off comes nowhere, the bell included. One that's null isn't
+ * theirs to have, as managers' for someone who runs no Club, League or Social.
  */
 export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup, boolean | null> }): ReactNode {
   return (

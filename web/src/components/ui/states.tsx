@@ -7,7 +7,6 @@ interface StateProps {
   action?: ReactNode;
 }
 
-/** "Nothing here yet", said usefully: what's missing, and what happens next. */
 export function EmptyState({ title, description, action }: StateProps): ReactNode {
   return (
     <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-accent bg-surface-muted px-4 py-8 text-center">
@@ -18,7 +17,7 @@ export function EmptyState({ title, description, action }: StateProps): ReactNod
   );
 }
 
-/** Something failed. `role="alert"` so a screen reader announces it on arrival. */
+/** `role="alert"`, so a screen reader announces it on arrival. */
 export function ErrorState({ title, description, action }: StateProps): ReactNode {
   return (
     <div role="alert" className="flex flex-col gap-2 rounded-md border border-danger bg-danger-muted px-4 py-4">
@@ -36,9 +35,8 @@ const doneTones = {
 };
 
 /**
- * How things stand after a write, or where the reader stands. `role="status"`, so a screen reader says it without
- * breaking in. Its `tone` is its edge and fill: neutral, success, or accent for the reader's own place. `compact` is the
- * smaller box, for inside a Card.
+ * `role="status"`, so a screen reader says it without breaking in. The accent
+ * `tone` is for the reader's own place. `compact` is for inside a Card.
  */
 export function DoneState({
   tone = "neutral",

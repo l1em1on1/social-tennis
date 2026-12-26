@@ -9,11 +9,9 @@ import type { DrawPlace, GameScore } from "@/lib/social";
 type Scored = { id: string; side1: readonly DrawPlace[]; side2: readonly DrawPlace[]; score: GameScore | null };
 
 /**
- * A game's score, put in or changed, behind a sheet: the games each side won, a box for each, labelled by the side's
- * names, a partner to a line. Anyone in the game, or whoever runs the Social, puts it in, and it's final at once; a
- * change sends the version it was read with, so two at once can't overwrite each other unseen (ADR-0018). In the
- * river a game can't end level, and the sheet says so. The button's name says which game, for a screen reader among
- * many: "Put the score in, round 2, Astro 3".
+ * A change sends the version it was read with, so two at once can't overwrite
+ * each other unseen (ADR-0018). The button's name says which game, for a screen
+ * reader among many.
  */
 export function SocialScoreSheet({
   socialId,
@@ -29,20 +27,20 @@ export function SocialScoreSheet({
 }: {
   socialId: string;
   date: string;
-  /** From its managers' page: the sheet sends them back there. */
+  /** The sheet sends them back there. */
   manage: boolean;
   round: number;
-  /** The court as it's said: its name, or "Court 2". */
+  /** Its name, or "Court 2". */
   court: string;
   game: Scored;
-  /** On a court of the river, where a game can't end level. */
+  /** Where a game can't end level. */
   river: boolean;
   /** A word on the button, for a court's narrow card: "Score", "Change". */
   short?: boolean;
   triggerClassName?: string;
   /**
-   * Whose card it's on, where the same game can be on two: two Players on one login in one game each have a night, so
-   * each sheet's boxes need ids of their own.
+   * Two Players on one login in one game each have a night, so each sheet's
+   * boxes need ids of their own.
    */
   whose?: string;
 }): ReactNode {

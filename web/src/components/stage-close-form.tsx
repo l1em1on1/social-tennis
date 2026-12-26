@@ -18,17 +18,20 @@ interface CloseTeam {
   teamId: string;
   name: string;
   rank: number;
-  /** "2–1, +5", or "5 pts, 2–1, +5" where points rank: its record, for the Manager to judge a tie by. */
+  /** "2–1, +5", or "5 pts, 2–1, +5" where points rank. */
   record: string;
-  /** Withdrawn: it leaves at the close, from the place it would have moved to, so nobody else moves for it. */
+  /**
+   * It leaves at the close, from the place it would have moved to, so nobody
+   * else moves for it.
+   */
   withdrawn: boolean;
 }
 
 interface CloseDivision {
   number: number;
-  /** Its Teams in Standings order, ties in ladder order. */
+  /** In Standings order, ties in ladder order. */
   teams: CloseTeam[];
-  /** Ties that decide who moves: Team ids, for the Manager to order. */
+  /** Ties that decide who moves, by Team id. */
   ties: string[][];
 }
 
@@ -38,17 +41,15 @@ export interface StageCloseFormProps {
   stageEnd: string;
   leagueEnd: string;
   divisions: CloseDivision[];
-  /** Teams off the ladder the Manager can add. */
   waiting: { teamId: string; name: string }[];
-  /** Teams off the ladder that can take a withdrawn Team's place: in Foursomes, Players. */
+  /** In Foursomes, Players. */
   replaceable: { teamId: string; name: string }[];
-  /** Foursomes: a withdrawn Player must be replaced, so the Division stays 4. */
+  /** A withdrawn Player must be replaced, so the Division stays 4. */
   foursomes: boolean;
-  /** The next Stage's proposed dates; none when this Stage is the League's last. */
+  /** None when this Stage is the League's last. */
   nextStage: { startDate: string; endDate: string } | null;
 }
 
-/** Where a Team goes next Stage, beside its arrow in words, with the Division's mark to save the row's space. */
 function destination(from: number, to: number): ReactNode {
   if (to !== from) {
     return (
@@ -61,11 +62,8 @@ function destination(from: number, to: number): ReactNode {
 }
 
 /**
- * Closing a Stage: each Division in its final order, with ▲ ▼ to order the Teams of a tie that decides
- * who moves, and where each Team goes, as the close will do it (`relegate`), or that it leaves, where it has
- * withdrawn; who takes each withdrawn Team's place, if anyone (in Foursomes someone must); the Teams waiting for a
- * place to tick; and the next Stage's dates. Confirming sends that order, and the API refuses it if the Standings
- * have changed since.
+ * Where each Team goes is as the close will do it (`relegate`). Confirming
+ * sends the order, and the API refuses it if the Standings have changed since.
  */
 export function StageCloseForm({
   leagueId,

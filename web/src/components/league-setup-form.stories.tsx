@@ -20,7 +20,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 
-/** The API refused it: the messages sit next to the fields they name, with a summary on top. */
 export const Refused: Story = {
   beforeEach: () =>
     scriptApi({
@@ -45,14 +44,12 @@ export const Refused: Story = {
 
 const CREATED = "00000000-0000-4000-8000-000000000002";
 
-/** Where the real `createLeague` landed (ADR-0042): the new League's page, reading the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice = typeof landed === "string" ? leagueNotices.read(queryOf(landed)) : undefined;
   return notice?.code === "created" ? <p role="status">{notice.words("Winter Ladder")}</p> : null;
 }
 
-/** Created: the whole app refreshes, then the new League's page, by the id the API gave it, says it's ready. */
 export const Created: Story = {
   render: (args) => (
     <div className="flex flex-col gap-4">
@@ -74,8 +71,9 @@ export const Created: Story = {
 };
 
 /**
- * A conflict, which the API never sends for a new League (ADR-0042): with no page to land on but the one its
- * answer would name, it's the error page's, rather than a press that seems to do nothing. Called as the form would.
+ * The API never sends one for a new League (ADR-0042). With no page to land on,
+ * it's the error page's, rather than a press that seems to do nothing. Called
+ * as the form would.
  */
 export const Conflict: Story = {
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 409, body: { type: "something-new" } } }),
@@ -99,7 +97,6 @@ export const Conflict: Story = {
   },
 };
 
-/** Standings: Standard unless Bonus points is picked, which says how it counts; Foursomes has no choice. */
 export const BonusPoints: Story = {
   play: async ({ canvas, userEvent }) => {
     const standings = canvas.getByRole("group", { name: "Standings" });

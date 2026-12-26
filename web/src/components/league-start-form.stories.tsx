@@ -40,10 +40,8 @@ const division = (canvas: Canvas, n: number): HTMLElement[] =>
 const namesIn = (canvas: Canvas, n: number): (string | undefined)[] =>
   division(canvas, n).map((row) => row.querySelector(".sr-only")?.textContent?.replace(/, place \d+$/, ""));
 
-/** A Team's toggle, to drag or to tap: heard as its name, then its place. */
 const toggle = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-/** Ten in Divisions of about 4: no Bye, the bigger Division at the bottom, and each Division's Games. */
 export const Proposed: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -52,7 +50,6 @@ export const Proposed: Story = {
   },
 };
 
-/** Moving the line between Divisions 1 and 2 down gives Division 1 a fourth Team; Division 2 can't go under 2, so its arrow turns off. */
 export const LineMoved: Story = {
   play: async ({ canvas, userEvent }) => {
     // Division 2 has 3, so it can give one: 4, 2 and 4.
@@ -65,10 +62,6 @@ export const LineMoved: Story = {
   },
 };
 
-/**
- * Fewer Divisions re-splits the ladder evenly. A Team tapped, then the one above it tapped, crosses into the Division
- * above: the Divisions keep their sizes, so the one it passed goes down.
- */
 export const Reordered: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Fewer Divisions" }));
@@ -82,10 +75,6 @@ export const Reordered: Story = {
   },
 };
 
-/**
- * The whole row is the Team's toggle, to drag or to tap, as on a Social week's list: no arrows, nothing dnd kit would
- * make it into, and a swipe on it still scrolls the page. Leave out is its own button beside it.
- */
 export const DragTheWholeRow: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button", { name: /^Move Tom Reid/ })).toBeNull();
@@ -104,10 +93,6 @@ export const DragTheWholeRow: Story = {
   },
 };
 
-/**
- * Tap a Team, then where it goes: the first tap picks it, in the ball's yellow, and the bar pinned above the nav says
- * so; the second moves it to the place tapped, everyone between shifting by one, here down across a line.
- */
 export const TapToMove: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(toggle(canvas, "Omar Ali"));
@@ -124,7 +109,6 @@ export const TapToMove: Story = {
   },
 };
 
-/** A pick is let go by a second tap on it, by Escape, or by the bar's Cancel, which puts focus back on the Team. */
 export const Unpicked: Story = {
   play: async ({ canvas, userEvent }) => {
     const tom = toggle(canvas, "Tom Reid");
@@ -143,7 +127,6 @@ export const Unpicked: Story = {
   },
 };
 
-/** A Team picked, then left out, is let go: put back, it's at the bottom and not picked. */
 export const LeaveOutPicked: Story = {
   args: { competitors: singles(6), divisions: [3, 3] },
   play: async ({ canvas, userEvent }) => {
@@ -157,7 +140,6 @@ export const LeaveOutPicked: Story = {
   },
 };
 
-/** Leaving Teams out keeps the number of Divisions and re-splits what's left; they're listed apart, to put back. */
 export const LeftOut: Story = {
   args: { competitors: singles(6), divisions: [3, 3] },
   play: async ({ canvas, userEvent }) => {
@@ -171,7 +153,6 @@ export const LeftOut: Story = {
   },
 };
 
-/** Doubles: the Players without a partner are named, since starting removes them, and waiting requests are flagged. */
 export const DoublesWithUnpaired: Story = {
   args: {
     competitors: [
@@ -187,7 +168,6 @@ export const DoublesWithUnpaired: Story = {
   },
 };
 
-/** Fewer than two on the ladder: Confirm is off. */
 export const TooFew: Story = {
   args: { competitors: singles(3), divisions: [3] },
   play: async ({ canvas, userEvent }) => {
@@ -204,10 +184,6 @@ export const TooFew: Story = {
   },
 };
 
-/**
- * Foursomes: ten Players make two Divisions of 4, with no line to move or number of Divisions to change. The two
- * below them must be left out, or two more found, before it can start.
- */
 export const Foursomes: Story = {
   args: { foursomes: true, divisions: [4, 4] },
   play: async ({ canvas, userEvent }) => {
@@ -233,14 +209,9 @@ export const Foursomes: Story = {
   },
 };
 
-/*
- * The real `startLeague` (ADR-0042), with the API's reply scripted: four Teams in two Divisions of 2. Where it lands
- * is the League's page, or the Start screen again.
- */
 const START = "POST /leagues/{leagueId}/start";
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 const four = { competitors: singles(4), divisions: [2, 2] };
-/** Where the action landed, as that page reads the redirect's query: the League's page, or the Start screen. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   if (typeof landed !== "string") return null;
@@ -262,7 +233,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Started: the whole app refreshes, then the League's page says so, with the first Stage's deadline. */
 export const Started: Story = {
   args: four,
   render: landing,
@@ -281,7 +251,6 @@ export const Started: Story = {
   },
 };
 
-/** Started already (another Manager, another tab): the whole app refreshes, and the League's page says nothing. */
 export const StartedAlready: Story = {
   args: four,
   render: landing,
@@ -294,7 +263,6 @@ export const StartedAlready: Story = {
   },
 };
 
-/** Someone was added, paired or removed meanwhile: the Start screen again, unrefreshed, with the new proposal. */
 export const LeagueChanged: Story = {
   args: four,
   render: landing,
@@ -309,7 +277,6 @@ export const LeagueChanged: Story = {
   },
 };
 
-/** The API refused the ladder (in Foursomes, a Division that isn't 4): the Start screen says what it takes. */
 export const LadderRefused: Story = {
   args: four,
   render: landing,

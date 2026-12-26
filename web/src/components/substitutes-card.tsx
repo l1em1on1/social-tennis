@@ -15,15 +15,15 @@ export interface NamedSub {
   replacedPlayerId: string;
   replaced: string;
   substitute: string;
-  /** Whoever views it may take them out: someone on that Side, or the League's manager, before the Game has a score. */
+  /**
+   * Someone on that Side, or the League's manager, before the Game has a score.
+   */
   canRemove: boolean;
 }
 
 /**
- * A League Game's subs, on its Match screen, for whoever may name one: a regular Player of the Game for their own
- * Side, or the League's manager for either. A sub plays at once, with nothing to accept, and the Team is the same for
- * every other Game. Who may stand in is agreed outside the app, so the form, in a sheet as most Games need none, only
- * says who.
+ * A sub plays at once, with nothing to accept. Who may stand in is agreed
+ * outside the app, so the form only says who.
  */
 export function SubstitutesCard({
   gameId,
@@ -33,13 +33,13 @@ export function SubstitutesCard({
   candidates,
 }: {
   gameId: string;
-  /** The Acting Player, a regular of the Game; null when the League's manager acts. */
+  /** Null when the League's manager acts. */
   playerId: string | null;
-  /** Who stands in already, and for whom: those the viewer may take out (the page lists every sub for everyone). */
+  /** Those the viewer may take out: the page lists every sub for everyone. */
   named: NamedSub[];
-  /** The regulars a sub could play for, from the viewer's side; empty when naming isn't offered. */
+  /** From the viewer's side; empty when naming isn't offered. */
   replaceable: SubPlayer[];
-  /** Club members who could stand in; null when naming isn't offered. */
+  /** Null when naming isn't offered. */
   candidates: SubPlayer[] | null;
 }): ReactNode {
   const naming = candidates !== null && replaceable.length > 0;

@@ -6,19 +6,13 @@ import { courtCount, describeCourtsFilled, notEnoughIn, type SocialSingles } fro
 
 export type SocialListEntry = components["schemas"]["SocialListEntry"];
 
-/** The courts a week's places fill, and how many of its Ins play: the list's cut, or the draw's. */
+/** The list's cut, or the draw's. */
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
- * A week's list as its members see it: who's playing, cut from the top by the week's courts, who's waiting
- * in order, and the Maybes, who are never placed; by name, guests with a badge, each Player with a game in this Social
- * beside their rating in it. Its managers plan it on their own
- * page (`SocialListPlanner`).
- *
- * Once the draw's made, the draw says who plays: those with a place in it are the top of the list (the API's follow
- * step), so the line between playing and waiting is the draw's, not the courts' cut. After someone leaves, their
- * place is empty until a manager fills it, whoever's waiting, and the list says so. On a week that's off, nobody
- * plays: the Ins in order, kept for its coming back.
+ * Once the draw's made, the draw says who plays: those with a place in it are
+ * the top of the list (the API's follow step), so the line between playing and
+ * waiting is the draw's, not the courts' cut.
  */
 export function SocialList({
   date,
@@ -32,19 +26,18 @@ export function SocialList({
   off = false,
 }: {
   date: string;
-  /** The week's courts and singles, as they are. */
   courts: number;
   singles: SocialSingles;
-  /** The Ins, top first: `playing`, then `waiting`. */
+  /** Top first: `playing`, then `waiting`. */
   ins: SocialListEntry[];
   maybes: SocialListEntry[];
-  /** The list's places as the API cut them. */
+  /** As the API cut them. */
   cut: Places;
   /** Once there's a draw: its places and how many are empty (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; empty: number; doublesCourts: number; singlesCourts: number } | null;
-  /** The week is under way or played, so replies are closed: nothing is "yet". */
+  /** So replies are closed: nothing is "yet". */
   over?: boolean;
-  /** The week is off: its Ins in order, with no places, since nobody plays. */
+  /** Its Ins are in order, with no places, since nobody plays. */
   off?: boolean;
 }): ReactNode {
   const places = drawn ? { ...drawn, playing: drawn.places - drawn.empty } : cut;

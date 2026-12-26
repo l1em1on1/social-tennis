@@ -14,7 +14,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** How it's played, to decide by, then asking. */
 export const CanAsk: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Winter Singles" })).toHaveTextContent("Divisions of 4");
@@ -22,7 +21,6 @@ export const CanAsk: Story = {
   },
 };
 
-/** Doubles: they may name a partner. */
 export const WithAPartner: Story = {
   args: { league: { ...DOUBLES, partnerCandidates: [{ playerId: "00000000-0000-4000-8000-000000000009", name: "Sam Cole" }] } },
   play: async ({ canvas }) => {
@@ -37,7 +35,6 @@ export const AlreadyStarted: Story = {
   },
 };
 
-/** Waiting on a manager. */
 export const Asked: Story = {
   args: {
     league: {
@@ -64,7 +61,6 @@ export const NotAccepted: Story = {
   },
 };
 
-/** Someone asked for the two of them. */
 export const NamedAsPartner: Story = {
   args: {
     league: {

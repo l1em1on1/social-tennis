@@ -3,13 +3,9 @@
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/cx";
 
-/** Whether a row that scrolls sideways has more before what shows, after it, or neither: it all fits. */
 export type ScrollEdges = { before: boolean; after: boolean };
 
-/**
- * The fades for a side with more: the last 2.5rem of that side goes to nothing, so a card or a column cut by the edge
- * reads as "there's more". Tailwind's mask utilities, which combine when both sides fade.
- */
+/** Tailwind's mask utilities combine when both sides fade. */
 export const FADE_BEFORE = "mask-l-from-[calc(100%_-_2.5rem)]";
 export const FADE_AFTER = "mask-r-from-[calc(100%_-_2.5rem)]";
 
@@ -22,8 +18,8 @@ export const FADE_AFTER = "mask-r-from-[calc(100%_-_2.5rem)]";
 export const RING_FOR_ROW = "has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-offset-2 [&>:focus-visible]:outline-none";
 
 /**
- * Follows a sideways scroller's edges: on scroll, and when it or what it holds changes size. Until the browser runs
- * it, neither side has more, so the page as served shows no arrows and no fade, and still scrolls.
+ * Until the browser runs it, neither side has more, so the page as served shows
+ * no arrows and no fade, and still scrolls.
  */
 export function useScrollEdges<T extends HTMLElement>(): [RefObject<T | null>, ScrollEdges] {
   const ref = useRef<T>(null);
@@ -55,11 +51,12 @@ export function useScrollEdges<T extends HTMLElement>(): [RefObject<T | null>, S
 }
 
 /**
- * A region that scrolls sideways on its own, labelled by `labelledBy`, and takes focus so a keyboard scrolls it too
- * (axe, scrollable-region-focusable). Its end fades while there's more that way. Its start never fades: the board
- * keeps its names there. `className` places it, and its ring's colour, on the wrapper that shows its ring
- * (`RING_FOR_ROW`); `scrollerClassName` is for what scrolls. It's a stacking context of its own (`isolate`), faded or
- * not, so what it holds that's raised, the board's names, stays under the page's sticky header and its tab bar.
+ * It takes focus so a keyboard scrolls it too (axe,
+ * scrollable-region-focusable). Its start never fades: the board keeps its
+ * names there. `className` places it, and its ring's colour, on the wrapper
+ * that shows its ring (`RING_FOR_ROW`); `scrollerClassName` is for what
+ * scrolls. It's a stacking context of its own (`isolate`), so the board's
+ * raised names stay under the page's sticky header and its tab bar.
  */
 export function ScrollRegion({
   labelledBy,

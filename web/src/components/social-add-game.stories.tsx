@@ -38,10 +38,6 @@ type Body = ReturnType<typeof within>;
 const sheetOf = (canvasElement: HTMLElement): Body =>
   within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a game" }));
 
-/**
- * A game added by picking its players: its round (the next one, to start with) and court, two a side on a doubles
- * court from the names in the draw, Alex on the first side to start with, then each side's games.
- */
 export const AsAMember: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Add a game you played" }));
@@ -63,7 +59,6 @@ export const AsAMember: Story = {
   },
 };
 
-/** For its managers: "Add a game", and nobody picked to start with. */
 export const AsAManager: Story = {
   args: { manage: true, yours: new Set() },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -72,10 +67,6 @@ export const AsAManager: Story = {
   },
 };
 
-/**
- * A round with a score keeps who played it: Pat played round 1 and has left since, and Ella has Pat's place now.
- * Picking round 1 offers Pat, as round 1 was played; round 2, Ella.
- */
 export const AKeptRound: Story = {
   args: { manage: true, draw: KEPT_ROUND_DRAW, yours: new Set() },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -93,7 +84,6 @@ export const AKeptRound: Story = {
   },
 };
 
-/** A singles court beside the river: picking it asks for one a side, the courts by their numbers at the club. */
 export const OnASinglesCourt: Story = {
   args: { draw: { ...CLUB_NIGHT_COURTS_DRAW, roundCount: 4 }, courts: CLUB_NIGHT_COURTS, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -106,15 +96,10 @@ export const OnASinglesCourt: Story = {
   },
 };
 
-/*
- * The real `addSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, so
- * these render what that page says above its cards.
- */
 const ADD = "POST /socials/{socialId}/sessions/{date}/games";
 const PAGE = `/socials/${FRIDAY_ID}/weeks/2026-11-20`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -131,7 +116,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Adds round 3's game, Alex and Sam against Nia and Ella, from the sheet. */
 async function addGame({ canvas, canvasElement, userEvent }: Play, [first, second]: [string, string]): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a game you played" }));
   const sheet = sheetOf(canvasElement);
@@ -145,7 +129,6 @@ async function addGame({ canvas, canvasElement, userEvent }: Play, [first, secon
   await userEvent.click(sheet.getByRole("button", { name: "Add the game" }));
 }
 
-/** Added: the whole app refreshes, and the page says so. */
 export const Added: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: "00000000-0000-4000-8000-000000000901" } } }),
@@ -163,7 +146,6 @@ export const Added: Story = {
   },
 };
 
-/** Refused: back to the week's page, refreshed with the draw as it is now, saying why. */
 const addRefused = (games: [string, string], reply: Reply, notice: string, says: RegExp): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: reply }),
@@ -175,7 +157,6 @@ const addRefused = (games: [string, string], reply: Reply, notice: string, says:
   },
 });
 
-/** A 400 with a level score, on a court of the river: that's why. */
 export const LevelGame = addRefused(
   ["5", "5"],
   { status: 400, body: { errors: { side1Games: ["A river game can't end level."] } } },
@@ -183,7 +164,6 @@ export const LevelGame = addRefused(
   /^That game wasn't addedA river game can't end level: settle it on court, then put in the winning score\.$/,
 );
 
-/** Any other 400: the round, the court or a side doesn't fit. */
 export const GameDoesntFit = addRefused(
   ["6", "4"],
   { status: 400, body: { errors: { side1: ["Two a side on a doubles court."] } } },
@@ -191,7 +171,6 @@ export const GameDoesntFit = addRefused(
   /^That game wasn't addedPick the round and court it was played on, and who played, two a side on a doubles court\.$/,
 );
 
-/** One of them has a score in that round already: the API's type has words of its own. */
 export const GameScored = addRefused(
   ["6", "4"],
   { status: 409, body: { type: "game-scored" } },
@@ -199,7 +178,6 @@ export const GameScored = addRefused(
   /^That game wasn't addedOne of these players' games in that round has a score already\. Change that one instead\.$/,
 );
 
-/** Refused by a type the page has no words for: things moved. */
 export const GameChanged = addRefused(
   ["6", "4"],
   { status: 409, body: { type: "something-new" } },
@@ -207,10 +185,6 @@ export const GameChanged = addRefused(
   /^That game wasn't addedThings moved while you were looking at the draw\. Have a look and try again\.$/,
 );
 
-/**
- * A side's games left out (the browser asks for them first, so called as a form changed by hand would): nothing is
- * sent, and the page says what it takes.
- */
 export const GamesLeftOut: Story = {
   play: async () => {
     const form = new FormData();

@@ -22,15 +22,14 @@ import {
 import type { Weekday } from "@/lib/times";
 
 /**
- * A Social's settings on its page, with "Change the settings" and "End the social" while it runs. Ending is behind a
- * sheet: it can't be undone, and the weeks to come go with their lists. Members see how it runs, and nothing to
- * change (`forMembers`).
+ * Ending is behind a sheet: it can't be undone, and the weeks to come go with
+ * their lists.
  */
 export function SocialSettingsCard({
   social,
   forMembers = false,
 }: {
-  /** The members' page: how it runs, with nothing of its managers'. */
+  /** With nothing of its managers'. */
   forMembers?: boolean;
   social: {
     id: string;
@@ -39,7 +38,7 @@ export function SocialSettingsCard({
     startTime: string;
     endTime: string;
     roundMinutes: number;
-    /** Its usual courts, the top court first. */
+    /** The top court first. */
     courts: readonly SocialCourt[];
     format: SocialFormat;
     riverStart: RiverStart | null;

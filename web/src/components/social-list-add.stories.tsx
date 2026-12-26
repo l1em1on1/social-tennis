@@ -27,13 +27,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Context = Parameters<NonNullable<Story["play"]>>[0];
 
-/** One button under the list opens both forms in a sheet. */
 async function openSheet({ canvas, canvasElement, userEvent }: Context): Promise<ReturnType<typeof within>> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a member or a guest" }));
   return within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add to the list" }));
 }
 
-/** An open week: a member who isn't In, whatever the limits, or a guest by name, with a level if you know it. */
 export const MembersAndGuests: Story = {
   play: async (context) => {
     const sheet = await openSheet(context);
@@ -54,7 +52,6 @@ export const MembersAndGuests: Story = {
   },
 };
 
-/** An invitation-only Social: adding a member not invited invites them too, and the form says so. */
 export const InvitationOnly: Story = {
   args: { invitationOnly: true },
   play: async (context) => {
@@ -65,7 +62,6 @@ export const InvitationOnly: Story = {
   },
 };
 
-/** Everyone in the Club is In already: only a guest can be added. */
 export const EveryoneIn: Story = {
   args: { addable: [] },
   play: async (context) => {
@@ -75,16 +71,11 @@ export const EveryoneIn: Story = {
   },
 };
 
-/*
- * The real `addPlayerToSocialList` and `addGuestToSocialList` (ADR-0042), with the API's reply scripted. They land on
- * the week's page for its managers, so these render what it says above its cards, with Sam on its list.
- */
 const { socialId, date } = meta.args;
 const [SAM] = meta.args.addable;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const ADD = "PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}";
 const ADD_GUEST = "POST /socials/{socialId}/sessions/{date}/list/guests";
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -114,7 +105,6 @@ async function addPat(context: Context): Promise<void> {
   await context.userEvent.click(sheet.getByRole("button", { name: "Add the guest" }));
 }
 
-/** A member added: the whole app refreshes, and the page names them, from its list. */
 export const MemberAdded: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 204 } }),
@@ -131,7 +121,6 @@ export const MemberAdded: Story = {
   },
 };
 
-/** A guest added, with a level: the page names them as they were typed. */
 export const GuestAdded: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD_GUEST]: { status: 201, body: { id: "00000000-0000-4000-8000-000000000601" } } }),
@@ -149,7 +138,6 @@ export const GuestAdded: Story = {
   },
 };
 
-/** The member, or the week, is gone: a lost race, back to the page, refreshed, saying nothing. */
 export const MemberGone: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 404 } }),
@@ -161,7 +149,6 @@ export const MemberGone: Story = {
   },
 };
 
-/** Refused: back to the week's page, unrefreshed, saying why. */
 const addRefused = (add: (context: Context) => Promise<void>, script: ApiScript, notice: string, says: RegExp): Story => ({
   render: landing,
   beforeEach: () => scriptApi(script),
@@ -173,7 +160,6 @@ const addRefused = (add: (context: Context) => Promise<void>, script: ApiScript,
   },
 });
 
-/** The API wouldn't take the guest's name or level: the page says what it takes. */
 export const GuestRefused = addRefused(
   addPat,
   { [ADD_GUEST]: { status: 400, body: { errors: { name: ["Give the guest a name."] } } } },
@@ -181,7 +167,6 @@ export const GuestRefused = addRefused(
   /^That guest wasn't addedGive them a name of up to 100 characters, and a level from 1 to 5, or none\.$/,
 );
 
-/** Another manager called the week off meanwhile: the API's type has words of its own. */
 export const AddRefused = addRefused(
   addSam,
   { [ADD]: { status: 409, body: { type: "session-off" } } },
@@ -189,7 +174,6 @@ export const AddRefused = addRefused(
   /^That didn't saveThis week's social is off, so its list stays as it is\. Bring it back first\.$/,
 );
 
-/** Refused by a type the page has no words for: things moved. */
 export const AddChanged = addRefused(
   addSam,
   { [ADD]: { status: 409, body: { type: "something-new" } } },
@@ -197,10 +181,6 @@ export const AddChanged = addRefused(
   /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
 );
 
-/**
- * Nobody picked (the browser asks for one first, so called as a form changed by hand would): nothing is sent, and the
- * page says to pick one.
- */
 export const NobodyPicked: Story = {
   play: async () => {
     const form = new FormData();

@@ -19,42 +19,40 @@ type League = components["schemas"]["PlayerGamesLeague"];
 type Game = components["schemas"]["PlayerGame"];
 type StandingIn = components["schemas"]["StandingInGame"];
 
-/** One of the Player's Games, with the League it's in: Home lists them across their Leagues. */
 interface LeagueGame {
   league: League;
   game: Game;
 }
 
-/** Nothing more happens in it: played, marked not played, or left by someone in it, which a manager then marks. */
+/**
+ * Played, marked not played, or left by someone in it, which a manager then
+ * marks.
+ */
 const over = (game: Game | StandingIn): boolean => Boolean(game.score) || game.notPlayed || game.withdrawn;
 
-/** The Games still owing the Player a Score: not over, and not one a sub plays for them. */
+/** Not one a sub plays for them. */
 export const owedGames = (games: Game[], playerId: string): Game[] =>
   games.filter((game) => !over(game) && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
-/** The Games the Player stands in for still owing a Score: theirs to enter. */
 export const owedStandingIn = (games: StandingIn[]): StandingIn[] => games.filter((game) => !over(game));
 
 /**
- * By date, a Game with no start time first on its day, as the Games the Player stands in for are; those with no date
- * last. Otherwise as listed: by League, then ladder order.
+ * A Game with no start time is first on its day, as the Games the Player stands
+ * in for are; those with no date last. Otherwise as listed: by League, then
+ * ladder order.
  */
 function byDate({ game: a }: LeagueGame, { game: b }: LeagueGame): number {
   if (!a.date || !b.date) return Number(!a.date) - Number(!b.date);
   return a.date.localeCompare(b.date) || (a.startTime ?? "").localeCompare(b.startTime ?? "");
 }
 
-/** A Score from the side the Player plays: their games first, and whether they won. */
+/** Their games first. */
 function fromSide(score: Game["score"], yourSide: Game["yourSide"]): { line: string; won: boolean; retired: boolean } | null {
   if (!score) return null;
   const side = yourSide === 1 ? 1 : 2;
   return { line: formatSets(score.sets, side), won: score.winner === side, retired: score.retired };
 }
 
-/**
- * A Game on Home, opening its Match screen: who's in it, then the lines about it (the children), and its result or,
- * still to play, when it's agreed for, and where its result stands.
- */
 function GameRow({ game, children }: { game: Game | StandingIn; children: ReactNode }): ReactNode {
   const score = fromSide(game.score, game.yourSide);
   return (
@@ -88,10 +86,7 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
   );
 }
 
-/**
- * What's next for the first of the Games owing a Score, as a card's main button: agree a day where it has none, or
- * enter its score. With more than one, it says whose Game it opens.
- */
+/** With more than one, it says whose Game it opens. */
 function NextButton({ owed }: { owed: (Game | StandingIn)[] }): ReactNode {
   if (owed.length === 0) return null;
   const [{ gameId, date, opponents }] = owed;
@@ -104,10 +99,7 @@ function NextButton({ owed }: { owed: (Game | StandingIn)[] }): ReactNode {
   );
 }
 
-/**
- * A League's Stage past its deadline and still open, above every card on Home ("held up"): what holds
- * it up, counted; the ladder names each. Not a live region: it says how things stand when the page loads.
- */
+/** Not a live region: it says how things stand when the page loads. */
 export function HeldUpNotice({ league }: { league: League }): ReactNode {
   const { stage } = league;
   const unscored = league.unscoredGames;
@@ -140,10 +132,6 @@ export function HeldUpNotice({ league }: { league: League }): ReactNode {
   );
 }
 
-/**
- * One League on Home: the Player's Division and where they stand in it so far, as the ladder ranks them,
- * and the deadline. Their Games are in Home's lists, with every League's.
- */
 export function PlayerLeagueCard({ league }: { league: League }): ReactNode {
   const { stage, standing } = league;
   const division = league.division ?? null;
@@ -183,10 +171,6 @@ export function PlayerLeagueCard({ league }: { league: League }): ReactNode {
   );
 }
 
-/**
- * A list of the Player's Games across their Leagues, each naming its League. A card with Games owing a Score is the
- * loudest thing on the page: an amber edge, the "Score needed" badge, and a primary button for what's next.
- */
 function GamesCard({ title, label, games, playerId }: { title: string; label: string; games: LeagueGame[]; playerId: string }): ReactNode {
   const owed = owedGames(
     games.map(({ game }) => game),
@@ -214,10 +198,6 @@ function GamesCard({ title, label, games, playerId }: { title: string; label: st
   );
 }
 
-/**
- * The Player's Games this Stage on Home, across their Leagues, in up to three lists: to play, with an agreed date, the
- * soonest first; to arrange, with none; and those over: played, marked not played, or left by someone in it. Each shows only when it has a Game.
- */
 export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId: string }): ReactNode {
   const games = leagues.flatMap((league) => league.games.map((game) => ({ league, game })));
   const toPlay = games.filter(({ game }) => !over(game) && game.date).sort(byDate);
@@ -233,8 +213,8 @@ export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId
 }
 
 /**
- * The Games the Player stands in for, on Home beside their own: in Leagues they may not be in, so each opens its
- * Match screen, never the ladder. One still to play is theirs to arrange and score, as in their own Leagues.
+ * In Leagues they may not be in, so each opens its Match screen, never the
+ * ladder.
  */
 export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
   const owed = owedStandingIn(games);

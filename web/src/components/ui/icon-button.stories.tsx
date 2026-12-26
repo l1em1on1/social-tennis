@@ -31,7 +31,6 @@ export const Icons: Story = {
   ),
 };
 
-/** Each tone on a row's line: quiet, useful, remove. 44px, and named by its label alone. */
 export const Tones: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
@@ -48,7 +47,6 @@ export const Tones: Story = {
   },
 };
 
-/** With a word under the icon: as high as the others, and only as wide as the word needs. */
 export const WithAWord: Story = {
   render: () => (
     <div className="flex gap-2">

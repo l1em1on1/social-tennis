@@ -44,7 +44,6 @@ type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 const order = (canvas: Canvas, division: number): HTMLElement[] =>
   within(canvas.getByRole("list", { name: `Division ${division} order` })).getAllByRole("listitem");
 
-/** Where everyone goes: Ravi down, Omar up for now, and the next Stage's dates proposed. */
 export const Proposed: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -55,7 +54,6 @@ export const Proposed: Story = {
   },
 };
 
-/** The Manager orders the tie: Tom goes up instead. Only the tied Teams have arrows. */
 export const TieOrdered: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByRole("button", { name: "Move Josh Lee up" })).not.toBeInTheDocument();
@@ -66,7 +64,6 @@ export const TieOrdered: Story = {
   },
 };
 
-/** Cat has withdrawn. She leaves from the place she would have gone down to, so Bob stays, and Dan still comes up. */
 export const TeamWithdrawn: Story = {
   args: {
     divisions: [
@@ -92,7 +89,6 @@ export const TeamWithdrawn: Story = {
   },
 };
 
-/** Dev, waiting, takes Cat's place: where Cat would have gone, Division 2; he can't also join at the bottom. */
 export const ReplacementNamed: Story = {
   args: TeamWithdrawn.args,
   play: async ({ canvas, userEvent }) => {
@@ -103,7 +99,6 @@ export const ReplacementNamed: Story = {
   },
 };
 
-/** A waiting Team ticked to join can't also take a place. */
 export const JoinerCantReplace: Story = {
   args: TeamWithdrawn.args,
   play: async ({ canvas, userEvent }) => {
@@ -112,7 +107,6 @@ export const JoinerCantReplace: Story = {
   },
 };
 
-/** Foursomes: a Player who withdrew must be replaced, so the choice starts at "Pick a player" and is required. */
 export const FoursomesReplacement: Story = {
   args: {
     ...TeamWithdrawn.args,
@@ -128,7 +122,6 @@ export const FoursomesReplacement: Story = {
   },
 };
 
-/** A waiting Team ticked: it joins the bottom of the bottom Division. */
 export const TeamJoining: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
@@ -138,7 +131,6 @@ export const TeamJoining: Story = {
   },
 };
 
-/** The League's last Stage: closing ends the League, nobody moves, and there are no dates to set. */
 export const LastStage: Story = {
   args: { nextStage: null, waiting: [] },
   play: async ({ canvas }) => {
@@ -148,7 +140,6 @@ export const LastStage: Story = {
   },
 };
 
-/** Foursomes with nobody waiting: it says so, and the close waits until a Player is added. */
 export const FoursomesNobodyWaiting: Story = {
   args: { ...TeamWithdrawn.args, foursomes: true, waiting: [], replaceable: [] },
   play: async ({ canvas }) => {
@@ -158,7 +149,6 @@ export const FoursomesNobodyWaiting: Story = {
   },
 };
 
-/** A Division of 2 where one Team withdraws: nobody instead would leave one Team, so it says so and waits. */
 export const DivisionTooSmall: Story = {
   args: {
     divisions: [{ number: 1, teams: [team("a", "Ann Cole", 1, "1–0, +4"), team("b", "Bob Hart", 2, "0–1, -4", true)], ties: [] }],
@@ -172,7 +162,6 @@ export const DivisionTooSmall: Story = {
   },
 };
 
-/** The same Division with a Team waiting: naming it fixes the size, and the close can go ahead. */
 export const DivisionTooSmallUntilReplaced: Story = {
   args: { ...DivisionTooSmall.args, waiting: [{ teamId: "e", name: "Dev Shah" }], replaceable: [{ teamId: "e", name: "Dev Shah" }] },
   play: async ({ canvas, userEvent }) => {
@@ -183,7 +172,6 @@ export const DivisionTooSmallUntilReplaced: Story = {
   },
 };
 
-/** Ann, top of Division 1, withdraws, and the only Team waiting is ticked to join Division 2: untick it. */
 export const DivisionTooSmallJoinerTicked: Story = {
   args: {
     divisions: [
@@ -199,11 +187,6 @@ export const DivisionTooSmallJoinerTicked: Story = {
   },
 };
 
-/*
- * The real `closeStage` (ADR-0042), through each way its write can go, with the API's reply scripted. Its Teams have
- * ids the API could have issued, or the action wouldn't send the close. A redirect mounts the form again as it was,
- * and the page it lands on isn't here.
- */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const teamId = (n: number): string => `00000000-0000-4000-8000-0000000000${n}`;
 const SENT = {
@@ -250,7 +233,6 @@ export const Closed: Story = {
   },
 };
 
-/** The API refused the dates: its words sit by the field they name, what was typed stays, and nothing refreshes. */
 export const DatesRefused: Story = {
   args: { ...SENT, nextStage: { startDate: "2026-11-30", endDate: "2026-12-31" } },
   beforeEach: () =>
@@ -270,7 +252,6 @@ export const DatesRefused: Story = {
   },
 };
 
-/** A Score or a waiting Team changed since the screen loaded: back to it, keeping the dates, saying so. Nothing refreshes. */
 export const ThingsChanged: Story = {
   args: SENT,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "standings-changed" } } }),
@@ -283,7 +264,6 @@ export const ThingsChanged: Story = {
   },
 };
 
-/** A Game has no Score after all: back to the screen, saying so, without the dates. */
 export const GameUnscored: Story = {
   args: SENT,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "stage-queue-not-empty" } } }),
@@ -300,8 +280,8 @@ export const GameUnscored: Story = {
 };
 
 /**
- * The Teams waiting for a place changed since the screen loaded: back to it, keeping the dates, as for a changed Score.
- * Each type a rule names has a story, so one dropped from its list falls through to the generic notice and fails here.
+ * Each type a rule names has a story, so one dropped from its list falls
+ * through to the generic notice and fails here.
  */
 export const LeagueChanged: Story = {
   args: SENT,
@@ -315,7 +295,6 @@ export const LeagueChanged: Story = {
   },
 };
 
-/** A doubles Team's partner leaves at this close: back to the screen, without the dates, saying what to do. */
 export const PartnerLeaving: Story = {
   args: SENT,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "partner-leaving" } } }),
@@ -331,7 +310,6 @@ export const PartnerLeaving: Story = {
   },
 };
 
-/** Someone got there first, and it was the last Stage: the League's page, refreshed, without "closed". */
 export const ClosedAlready: Story = {
   args: SENT,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 409, body: { type: "stage-closed" } } }),
@@ -342,7 +320,7 @@ export const ClosedAlready: Story = {
   },
 };
 
-/** Anything else is the error page's: the error names the call. Called here as the form would, since it throws. */
+/** Called as the form would, since it throws. */
 export const CloseFails: Story = {
   args: SENT,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 500 } }),

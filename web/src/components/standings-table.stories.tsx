@@ -52,7 +52,6 @@ const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]): HTML
     .getAllByRole("row")
     .slice(1);
 
-/** Mid-Stage: first goes up, last goes down, the Acting Player's Team in bold. */
 export const MidStage: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -87,7 +86,6 @@ export const TiedForFirst: Story = {
   },
 };
 
-/** Before any score: no places or arrows yet, and it says why. */
 export const NoScoresYet: Story = {
   args: { standings: ids.map((teamId) => row(teamId, 1, 0, 0, 0, 0, null, true)) },
   play: async ({ canvas }) => {
@@ -106,9 +104,8 @@ function onOneLine(cell: HTMLElement, word: string): boolean {
 }
 
 /**
- * On a card on a phone, as the ladder shows it. A name breaks between its
- * words, and inside one only when that word alone is wider than the column:
- * then it must, or the table would be wider than the card.
+ * A name breaks inside a word only when that word alone is wider than the
+ * column: then it must, or the table would be wider than the card.
  */
 export const LongNames: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
@@ -163,10 +160,6 @@ export const BonusPoints: Story = {
   },
 };
 
-/**
- * A Foursomes Division: each Player's Games and the games they banked, which alone rank them, under the Players'
- * names.
- */
 export const Foursomes: Story = {
   args: {
     foursomes: { gameNotPlayed: false },
@@ -188,7 +181,6 @@ export const Foursomes: Story = {
   },
 };
 
-/** A Foursomes Division with a game not played: everyone level, for the Manager to order. */
 export const FoursomesGameNotPlayed: Story = {
   args: {
     foursomes: { gameNotPlayed: true },
@@ -205,7 +197,6 @@ export const FoursomesGameNotPlayed: Story = {
   },
 };
 
-/** A Team that has withdrawn keeps its row until the close, marked beside its name. */
 export const Withdrawn: Story = {
   args: { withdrawn: ["t4"] },
   play: async ({ canvas }) => {

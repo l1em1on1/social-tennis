@@ -29,10 +29,6 @@ const pills = (canvas: Canvas): string[] =>
     .getAllByRole("listitem")
     .map((pill) => pill.textContent);
 
-/**
- * The week on one line, what it means now, its note, and the pills; "Change ⋯" shows its settings and today's actions
- * under it, and hides them again. Cancelling is still behind a sheet.
- */
 export const OpenAndDrawn: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByText("Open · Court 3 · Full redraw")).toBeVisible();
@@ -57,7 +53,6 @@ export const OpenAndDrawn: Story = {
   },
 };
 
-/** A week to come, not open yet, with no draw: open it early, under "Change ⋯"; its pills count who's in and waiting. */
 export const NotOpenYet: Story = {
   args: { week: weekOf({ canManage: true, status: "Upcoming", note: null, changed: false }) },
   play: async ({ canvas, userEvent }) => {
@@ -68,7 +63,6 @@ export const NotOpenYet: Story = {
   },
 };
 
-/** After someone left with nobody waiting: the empty place is a dashed amber pill. Its courts under Change. */
 export const AnEmptyPlace: Story = {
   args: {
     week: weekOf({
@@ -86,10 +80,6 @@ export const AnEmptyPlace: Story = {
   },
 };
 
-/**
- * A week on courts closed that day, for its managers: a heads-up naming each and its days, and the week still plays
- * on them, with a way to pick others. Members aren't told.
- */
 export const ClosedCourts: Story = {
   args: {
     week: weekOf({
@@ -114,7 +104,6 @@ export const ClosedCourts: Story = {
   },
 };
 
-/** A week that's off: bring it back; its pills count the list kept for it, since nobody plays. */
 export const Cancelled: Story = {
   args: { week: weekOf({ canManage: true, status: "Cancelled", draw: CLUB_NIGHT_DRAW }) },
   play: async ({ canvas, userEvent }) => {
@@ -125,10 +114,6 @@ export const Cancelled: Story = {
   },
 };
 
-/**
- * The river under way, for Nia who runs it: its settings stay, so "Details ⋯" shows them with nothing to change; the
- * line says names can still be swapped, and the list changed.
- */
 export const UnderWay: Story = {
   args: {
     socialId: FRIDAY_ID,
@@ -146,7 +131,6 @@ export const UnderWay: Story = {
   },
 };
 
-/** A week of an ended Social: as it was, with nothing to change. */
 export const SocialEnded: Story = {
   args: { ended: true },
   play: async ({ canvas, userEvent }) => {

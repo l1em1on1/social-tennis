@@ -39,7 +39,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Who asked and when; in doubles, for which Team. Each Approve is named for its Team. */
 export const Waiting: Story = {
   play: async ({ canvas }) => {
     const rows = within(canvas.getByRole("list", { name: "Requests to leave" })).getAllByRole("listitem");
@@ -59,7 +58,6 @@ export const AskedLateInTheClubsDay: Story = {
   },
 };
 
-/** Approve opens a sheet that says what follows before anything changes. */
 export const ApproveSheet: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
@@ -70,7 +68,6 @@ export const ApproveSheet: Story = {
   },
 };
 
-/** In Foursomes, a replacement is named at the close: the sheet says so. */
 export const Foursomes: Story = {
   args: { foursomes: true },
   play: async ({ canvas, userEvent }) => {
@@ -80,7 +77,6 @@ export const Foursomes: Story = {
   },
 };
 
-/** Nobody asking: no card at all. */
 export const NoneWaiting: Story = {
   args: { requests: [] },
   play: async ({ canvas }) => {
@@ -88,20 +84,14 @@ export const NoneWaiting: Story = {
   },
 };
 
-/*
- * The real `decideWithdrawal` (ADR-0042), declining Vic's request with the API's reply scripted. A refusal lands on
- * the League's Manager page, so these render what it says above its cards.
- */
 const DECIDE = "PUT /leagues/{leagueId}/withdrawals/{requestId}";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 
-/** Where the action landed, as the League's Manager page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <LeagueRefusal query={queryOf(landed)} /> : null;
 }
 
-/** Declined, and refused: back to the League's page, unrefreshed, saying why. */
 const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
   render: (args) => (
     <div className="flex flex-col gap-4">
@@ -128,12 +118,10 @@ export const DecidedAlready = declineRefused(
   /^Someone got there firstAnother manager approved or declined it first\. The lists below are up to date\.$/,
 );
 
-/** The Stage closed, or the League ended, since the page loaded. */
 export const DecideOffTheLadder = declineRefused(
   "not-on-the-ladder",
   "not-on-the-ladder",
   /^That team can't withdraw nowIt isn't on the ladder of an open Stage any more/,
 );
 
-/** A conflict the page has no words of its own for (its last Stage closed): the generic one. */
 export const DecideConflict = declineRefused("stage-closed", "conflict", /^That didn't go throughSomeone else may have decided it first/);

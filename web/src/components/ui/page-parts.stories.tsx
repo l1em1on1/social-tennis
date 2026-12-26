@@ -6,12 +6,10 @@ import { Note } from "./note";
 import { Section } from "./section";
 import { TextLink } from "./text-link";
 
-/** The small parts every page is built from: the way back, a note, a heading inside a card and a link on its own line. */
 const meta = { title: "UI/Page parts" } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Above the title: an arrow, and where it goes, 44px high to tap. */
 export const WayBack: Story = {
   render: () => <BackLink href="/manage">Back to Manage</BackLink>,
   play: async ({ canvas }) => {
@@ -30,7 +28,6 @@ export const Notes: Story = {
   ),
 };
 
-/** A heading, how many, a few quiet words, and what's under it. */
 export const Sections: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (

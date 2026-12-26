@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-/**
- * The app's mark: a tennis ball in its own yellow, its seams in ink, so it reads on the header's blue and on the page
- * alike. Decorative: the app's name always sits beside it.
- */
+/** Decorative: the app's name always sits beside it. */
 export function BallMark({ className }: { className?: string }): ReactNode {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={cx("size-7 shrink-0", className)}>

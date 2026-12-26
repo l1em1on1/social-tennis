@@ -5,7 +5,7 @@ import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { SwitchForm } from "@/components/ui/switch-form";
 import { turnOffJoinLink, turnOnJoinLink } from "@/lib/actions/clubs";
 
-/** Turns a Club's join link on at a tap, and off once asked: the link already shared never works again. */
+/** Off asks first: the link already shared never works again. */
 export function JoinLinkSwitch({ clubId, on }: { clubId: string; on: boolean }): ReactNode {
   const fields = { clubId };
   return (

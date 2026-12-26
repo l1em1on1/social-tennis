@@ -7,9 +7,8 @@ import { andList } from "@/lib/list";
 type PlayersTie = components["schemas"]["LadderPlayersTie"];
 
 /**
- * In a middle Division where all four are level, one group decides both who
- * goes up and who goes down: the Player marked for one can't be marked for
- * the other, so the form leaves them out.
+ * Where all four are level, one group decides both who goes up and who goes
+ * down: the Player marked for one can't be marked for the other.
  */
 export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | undefined {
   const same = (a: string[], b: string[]): boolean => [...a].sort().join() === [...b].sort().join();
@@ -17,9 +16,8 @@ export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | un
 }
 
 /**
- * A Foursomes tie the Division's Players settle themselves: Players level on games at a place that moves, once every
- * Game has a score. Any of the four says who goes up, or down, however they decided it; the last answer stands, and
- * the Manager can still change it at the close. Shown on the ladder and on each of the Division's Game pages.
+ * However they decided it, the last answer stands, and the Manager can still
+ * change it at the close.
  */
 export function TieMarkForm({
   leagueId,
@@ -31,15 +29,17 @@ export function TieMarkForm({
   otherWay,
 }: {
   leagueId: string;
-  /** The Acting Player, in this Division. */
   playerId: string;
   division: number;
   tie: PlayersTie;
-  /** Each Player's name, by their Team of one. */
+  /** By their Team of one. */
   names: Record<string, string>;
   /** The Game it's said from, to come back to; the ladder otherwise. */
   gameId?: string;
-  /** The Player already marked to go the other way from the same group (`markedOtherWay`): not offered. */
+  /**
+   * Already marked to go the other way from the same group (`markedOtherWay`):
+   * not offered.
+   */
   otherWay?: string;
 }): ReactNode {
   const direction = tie.place === "Up" ? "up" : "down";
@@ -86,7 +86,7 @@ export function TieMarkForm({
   );
 }
 
-/** A Players' tie in words, for anyone not in that Division. */
+/** For anyone not in that Division. */
 export function describePlayersTie(tie: PlayersTie, names: Record<string, string>): string {
   const direction = tie.place === "Up" ? "up" : "down";
   return tie.mark

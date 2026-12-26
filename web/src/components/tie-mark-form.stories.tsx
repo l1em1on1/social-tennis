@@ -26,7 +26,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Three level for last once every Game is scored: any of them says who goes down. */
 export const Unmarked: Story = {
   play: async ({ canvas }) => {
     const group = canvas.getByRole("group", { name: "Who goes down from Division 1?" });
@@ -36,7 +35,6 @@ export const Unmarked: Story = {
   },
 };
 
-/** Marked: who said it, the choice ticked, and any of them can change it. */
 export const Marked: Story = {
   args: { tie: { place: "Up", teamIds: ["t1", "t2"], mark: { teamId: "t2", markedBy: "Bob Hart", markedAt: "2026-11-26T20:00:00Z" } } },
   play: async ({ canvas }) => {
@@ -46,10 +44,6 @@ export const Marked: Story = {
   },
 };
 
-/**
- * A middle Division where all four are level: Bob is marked to go up, so the
- * question of who goes down doesn't offer him.
- */
 export const OtherWayMarked: Story = {
   args: { tie: { place: "Down", teamIds: ["t1", "t2", "t3"], mark: null }, otherWay: "t1" },
   play: async ({ canvas }) => {
@@ -58,18 +52,12 @@ export const OtherWayMarked: Story = {
   },
 };
 
-/*
- * The real `markTie` (ADR-0042), with the API's reply scripted, for Teams with ids the API could have issued. The
- * Player saying it is one the login holds. It lands where it was said, the ladder or a Game's Match screen, so these
- * render what those pages say.
- */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
 const BOB = "00000000-0000-4000-8000-000000000002";
 const CAT = "00000000-0000-4000-8000-000000000003";
 const GAME = "00000000-0000-4000-8000-000000000009";
 const MARK = "PUT /leagues/{leagueId}/players/{playerId}/tie-marks";
 
-/** The login holds Bob, who's level with Cat for who goes down. */
 const signedInAsBob =
   (reply: { status: number; body?: unknown }): (() => () => void) =>
   () =>
@@ -89,7 +77,6 @@ const level = {
   tie: { place: "Down" as const, teamIds: [BOB, CAT], mark: null },
 };
 
-/** Where the action landed, as the ladder or the Match screen reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const notice = typeof landed === "string" ? tieNotices.read(queryOf(landed)) : undefined;
@@ -103,7 +90,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Cat goes down, said from a Game: the whole app refreshes, and the Match screen shows the tie as marked. */
 export const TieMarked: Story = {
   args: { ...level, gameId: GAME },
   render: landing,
@@ -120,7 +106,6 @@ export const TieMarked: Story = {
   },
 };
 
-/** Refused, said from the ladder: back to it, unrefreshed, saying why. */
 const tieRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
   args: level,
   render: landing,
@@ -134,28 +119,24 @@ const tieRefused = (reply: { status: number; body?: unknown }, notice: string, s
   },
 });
 
-/** Not one of those level, or one marked to go the other way since. */
 export const TieRefused = tieRefused(
   { status: 400, body: { errors: { teamId: ["Bob Hart is marked to go up."] } } },
   "invalid",
   /^That didn't savePick one of the players who are level, and not one already going the other way\.$/,
 );
 
-/** A Score changed, so there's no tie to mark now. */
 export const TieChanged = tieRefused(
   { status: 409, body: { type: "no-tie-to-mark" } },
   "changed",
   /^That didn't saveThings moved while you were picking: the tie changed, or the Stage closed\./,
 );
 
-/** The Stage closed, so Bob isn't in that Division now (a 403): things moved, as for a changed Score. */
 export const NotInTheDivisionNow = tieRefused(
   { status: 403, body: { type: "not-in-division" } },
   "changed",
   /^That didn't saveThings moved while you were picking: the tie changed, or the Stage closed\./,
 );
 
-/** Nobody picked (the browser asks first, so called as a form changed by hand would): nothing is sent, and it asks. */
 export const PickWhoGoes: Story = {
   args: level,
   beforeEach: signedInAsBob({ status: 204 }),

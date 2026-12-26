@@ -37,14 +37,9 @@ const CHOICES = [
 ];
 
 /**
- * The days a Player is free in their League's current Stage, and each one's time. A calendar of tick boxes picks the
- * days, from today to the last the Stage takes, and shows only those, each under its weekday; a day not ticked isn't
- * free. Below, every picked day is listed with its time: the Player's default for its weekday, any time, or its own
- * "From – to", behind "Change". One save sends them all, replacing the last ones.
- *
- * A newly ticked day starts at its default. Every listed day's fields stay in the form when its row is folded away, so
- * its own time is never lost; a day unticked is ignored, whatever its row says (`saveAvailability`). Key it by the
- * days saved, so a save starts it afresh.
+ * Every listed day's fields stay in the form when its row is folded away, so
+ * its own time is never lost; a day unticked is ignored, whatever its row says
+ * (`saveAvailability`). Key it by the days saved, so a save starts it afresh.
  */
 export function AvailabilityForm({
   leagueId,
@@ -56,16 +51,13 @@ export function AvailabilityForm({
   defaults,
 }: {
   leagueId: string;
-  /** The Acting Player. */
   playerId: string;
-  /** The Stage's first day. */
   firstDay: string;
-  /** The last day the Stage takes (the API's `lastDay`). */
   lastDay: string;
-  /** Today in the Club's time zone: the days before it can't be picked. */
+  /** In the Club's time zone. */
   today: string;
   days: AvailabilityDay[];
-  /** The Player's default times; a weekday not listed is any time. */
+  /** A weekday not listed is any time. */
   defaults: WeekdayTimes[];
 }): ReactNode {
   const saved = new Map(days.filter((day) => day.date >= today).map((day) => [day.date, day]));

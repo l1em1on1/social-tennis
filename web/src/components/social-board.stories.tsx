@@ -30,7 +30,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-/** The board's rows as a screen reader reads them: each row's name, then each cell's court, by its words. */
 const rows = (canvas: Canvas): string[] =>
   within(canvas.getByRole("table"))
     .getAllByRole("row")
@@ -41,10 +40,6 @@ const rows = (canvas: Canvas): string[] =>
         .join(" | "),
     );
 
-/**
- * The board: a table with a caption, a row per name by name, a column per round by its start, and each cell the
- * court. Alex's row is marked, in the ball's yellow and with a ball, and heard as Alex's.
- */
 export const OneCourt: Story = {
   play: async ({ canvas }) => {
     const table = canvas.getByRole("table", { name: "The board: everyone's court, round by round" });
@@ -64,10 +59,6 @@ export const OneCourt: Story = {
   },
 };
 
-/**
- * Club Night on its courts 3 and 4, the second for singles: a cell shows the court's number at the club, S for
- * singles, and is heard as "Court 4, singles"; the key under the board says what the numbers and S are.
- */
 export const ClubCourtsAndSingles: Story = {
   args: { draw: CLUB_NIGHT_COURTS_DRAW, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas }) => {
@@ -83,7 +74,6 @@ export const ClubCourtsAndSingles: Story = {
   },
 };
 
-/** After someone left with nobody waiting: the empty place is the last row, muted and in italics. */
 export const AnEmptyPlace: Story = {
   args: { draw: EMPTY_PLACE_DRAW, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas }) => {
@@ -94,10 +84,6 @@ export const AnEmptyPlace: Story = {
   },
 };
 
-/**
- * A round with a score keeps who played it: Pat, a guest, left after round 1, and Ella took Pat's place in round 2. A
- * row is a person, so Pat's has round 1 only, and Ella's round 2 only.
- */
 export const AfterSomeoneLeft: Story = {
   args: { draw: KEPT_ROUND_DRAW, yours: new Set([PLAYERS.alex.id]) },
   play: async ({ canvas }) => {
@@ -111,10 +97,6 @@ export const AfterSomeoneLeft: Story = {
   },
 };
 
-/**
- * A long night, eight rounds, with long names: the names wrap, and the board scrolls sideways on its own, so the page
- * doesn't, and it takes focus to scroll by keyboard. Scrolled to its last round, the names are where they were.
- */
 export const ManyRoundsAndLongNames: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {

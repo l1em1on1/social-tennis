@@ -11,7 +11,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The title is in the display face, which a story only gets if the font variable resolves at the element. */
+/**
+ * The display face, which a story only gets if the font variable resolves at
+ * the element.
+ */
 export const WithTitle: Story = {
   args: { title: "Clubs" },
   play: async ({ canvas }) => {

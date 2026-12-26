@@ -15,7 +15,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Too narrow for all of it, it breaks at the dots: "play by 4 Dec 2026" stays whole. */
 export const Narrow: Story = {
   play: async ({ canvas }) => {
     const [first, second] = [canvas.getByText("Summer Doubles ·"), canvas.getByText("play by 4 Dec 2026 ·")];

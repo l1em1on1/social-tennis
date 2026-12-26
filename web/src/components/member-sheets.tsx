@@ -10,15 +10,11 @@ import type { components } from "@/lib/api/schema";
 type Schemas = components["schemas"];
 type Club = Pick<Schemas["ClubSummary"], "id" | "name">;
 type Member = Pick<Schemas["ClubMember"], "playerId" | "name">;
-/** A login, the roles it holds and the names of the Players it holds, for the role sheet. */
 type Login = Pick<Schemas["ClubMember"], "email" | "userId" | "roles"> & { names: string[] };
 
 const Open = createContext<{ role: (login: Login) => void; remove: (member: Member) => void } | null>(null);
 
-/**
- * The role sheet and the remove sheet for a page of a Club's members, which each row's `RoleButton` and `RemoveButton`
- * open with theirs: one of each for the page, as `LevelSheet` is.
- */
+/** One of each for the page, as `LevelSheet` is. */
 export function MemberSheets({ club, children }: { club: Club; children: ReactNode }): ReactNode {
   const role = useSheetFor<Login>();
   const remove = useSheetFor<Member>();
@@ -36,7 +32,9 @@ export function MemberSheets({ club, children }: { club: Club; children: ReactNo
   );
 }
 
-/** Opens the role sheet for a login. None for a Club manager, whose role covers both, or for someone who has both. */
+/**
+ * None for a Club manager, whose role covers both, or for someone who has both.
+ */
 export function RoleButton({ login }: { login: Login }): ReactNode {
   const open = useContext(Open);
   const { roles } = login;
@@ -44,7 +42,7 @@ export function RoleButton({ login }: { login: Login }): ReactNode {
   return <IconButton icon="more" word="Role" label={`Role for ${login.email}`} aria-haspopup="dialog" onClick={() => open?.role(login)} />;
 }
 
-/** Opens the remove sheet for a member: behind a sheet, so a slip on a name in a list removes no one. */
+/** Behind a sheet, so a slip on a name in a list removes no one. */
 export function RemoveButton({ member }: { member: Member }): ReactNode {
   const open = useContext(Open);
   return (
@@ -59,7 +57,6 @@ export function RemoveButton({ member }: { member: Member }): ReactNode {
   );
 }
 
-/** Makes whoever holds a login a League or Social manager, whichever they aren't yet. */
 function RoleForms({ club, login: { email, userId, roles } }: { club: Club; login: Login }): ReactNode {
   const ofWhom = (
     <span className="sr-only">

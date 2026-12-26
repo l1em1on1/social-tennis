@@ -34,7 +34,6 @@ export const Off: Story = {};
 
 export const On: Story = { args: { on: true }, beforeEach: () => browser("granted") };
 
-/** Only what's on above comes here, so that's all it says. */
 export const GamesOff: Story = {
   args: { on: true, groups: { games: false, socials: true, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
@@ -52,7 +51,6 @@ export const SocialsOff: Story = {
   },
 };
 
-/** What would come here is all turned off above. */
 export const BothOff: Story = {
   args: { on: true, groups: { games: false, socials: false, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
@@ -63,7 +61,6 @@ export const BothOff: Story = {
   },
 };
 
-/** Under the Games and Socials switches, as on Profiles, which shows this device on once it's saved. */
 function UnderGroups({ on: startsOn, groups: startsWith, ...args }: ComponentProps<typeof PushDeviceSwitch>): ReactNode {
   const [on, setOn] = useState(startsOn);
   const [groups, setGroups] = useState(startsWith);
@@ -91,7 +88,6 @@ function GroupSwitch({ label, on, onToggle }: { label: string; on: boolean; onTo
   );
 }
 
-/** Turned on, it promises only what will come, and keeps to that as Games and Socials are turned off and on. */
 export const TurnedOn: Story = {
   render: (args) => <UnderGroups {...args} />,
   beforeEach: () => {
@@ -119,7 +115,6 @@ export const TurnedOn: Story = {
   },
 };
 
-/** The browser asked, and the member closed the question without allowing it. */
 export const NotAllowed: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("switch", { name: "Notifications on this device" }));

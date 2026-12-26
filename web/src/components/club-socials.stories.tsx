@@ -69,7 +69,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager runs every Social: each with its night, who it's for and its next week; an ended one last. */
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     const rows = canvas.getAllByRole("listitem");
@@ -83,7 +82,6 @@ export const ClubManager: Story = {
   },
 };
 
-/** An invitation-only Social says it's for those invited, whatever its limits. */
 export const InvitationOnly: Story = {
   args: {
     club: {
@@ -98,7 +96,6 @@ export const InvitationOnly: Story = {
   },
 };
 
-/** A Social manager sees the Socials they run, and none of the others. */
 export const SocialManager: Story = {
   args: {
     club: {
@@ -115,7 +112,6 @@ export const SocialManager: Story = {
   },
 };
 
-/** One who hasn't created or been given one yet. */
 export const NoneYet: Story = {
   args: { club: { id: "00000000-0000-4000-8000-000000000001", canManage: false, canCreateSocials: true, socials: [] } },
   play: async ({ canvas }) => {
