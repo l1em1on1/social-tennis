@@ -9,36 +9,18 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>The Notifications a User may read in the app.</summary>
 internal static class NotificationInbox
 {
     /// <summary>
-    /// The User's own that still hold: a Game which a Player of theirs in its Club plays, and which has been played or
-    /// still can be (not marked not played, no Side withdrawn; a Stage can't close with one still to play); an
-    /// invitation to a Social that hasn't ended; a week of one whose list a Player of theirs in its Club is on, or isn't,
-    /// when it says they were taken off it; that a week is open for replies, or needs players, until its date is over, for a Social a Player of
-    /// theirs in its Club may see; whether a Player of theirs in its Club stands in for a Game, which has been played or still can be; a
-    /// Player still asking to join a Club or a League, or to withdraw from one, for those who run it now; the answer, for
-    /// whoever asked, and the partner let in with them, until either leaves, is removed or withdraws, or whoever asked asks again
-    /// or is added after a no, or the League they're in ends; the answer to withdrawing, for the Team's Players, while it stands
-    /// (<see cref="Withdrawals.AnswersStillTrue"/>); a League's Stage, until it closes, for a User with a Player still in the League; a week still short of players, for those who run its Social now. Decided as they're
-    /// read, so nothing that changes who plays, or ends a Social, has to know of Notifications. A new
+    /// Decided as they're read, so what changes a Game or ends a Social needn't know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
+    /// News this can't tell is out of date is deleted by what changes it: <see cref="ArrangeGame"/>,
+    /// <see cref="GameScores.ChangeAsync"/>, <see cref="Substitutions.TakeBackNewsAsync"/>,
+    /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Socials.WeekTimes"/>,
+    /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="Features.Socials.SocialList.AnswerAsync"/>,
+    /// <see cref="ClubMembers.RemoveAsync"/>, <see cref="LeagueEntry.ForgetEntryAsync"/> and
+    /// <see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>.
     /// </summary>
-    /// <remarks>
-    /// The rest goes by itself: a deleted Game, week, membership or invitation (which leaving the Club deletes) takes its Notifications
-    /// with it (<see cref="TennisDbContext"/>), and arranging a Game takes back those about its old Date,
-    /// changing its Score those about the old one (<see cref="Features.Games.GameScores.ChangeAsync"/>),
-    /// as cancelling a week, bringing it back or moving its times does those about that week,
-    /// and changing its singles does that it's a court short (<see cref="Features.Socials.WeekTimes"/>).
-    /// Who has a place in a week's draw is taken back by what changes it (<see cref="Features.Socials.DrawnPlaces"/>).
-    /// A no from a Club or a League goes as the Player later leaves it (<see cref="ClubMembers.RemoveAsync"/>,
-    /// <see cref="LeagueEntry.ForgetEntryAsync"/>), or it would show again.
-    /// What was told of a request to withdraw goes as the next is made, or this one is answered or taken back
-    /// (<see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>), for the same reason.
-    /// The other exception is a Substitute: whatever changes who stands in for a Game must take back what that Player was told
-    /// before (<see cref="Features.Games.Substitutions.TakeBackNewsAsync"/>), since this shows whichever is kept.
-    /// </remarks>
     public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {
         var userId = user.UserId();
@@ -46,8 +28,8 @@ internal static class NotificationInbox
         var managed = ClubManagers.ManagedBy(db, userId);
         var given = LeagueRunners.Given(db).Where(m => m.UserId == userId);
         var utcNow = clock.GetUtcNow().UtcDateTime;
-        var gaps = GapsStanding(db, userId, managed, utcNow);
-        var standing = GameNews.Standing(db);
+        var gaps = GapsStillToFill(db, userId, managed, utcNow);
+        var standing = GameNews.PlayedOrStillToPlay(db);
         var games = GameLineups.PlayedBy(db, ClubMembers.Active(db).Where(m => m.Player.UserId == userId))
             .Where(g => standing.Any(s => s.Id == g.Id));
         var weeks = db.SocialReplies.Where(r => r.Answer != SocialAnswer.Out
@@ -119,11 +101,10 @@ internal static class NotificationInbox
     }
 
     /// <summary>
-    /// A User's news that a week is short of players, while it is, for a Social they run: until the week's date is over, in
-    /// its Club's time zone. After the draw, while a place is empty; before it, while the list fills fewer courts than it
-    /// did, of those the week still has, by the rule of <see cref="SocialPlaces"/>.
+    /// After the draw, while a place is empty; before it, while the list fills fewer courts than it did, by the rule of
+    /// <see cref="SocialPlaces"/>.
     /// </summary>
-    private static IQueryable<UserNotification> GapsStanding(TennisDbContext db, Guid userId, IQueryable<Guid> managed, DateTime utcNow)
+    private static IQueryable<UserNotification> GapsStillToFill(TennisDbContext db, Guid userId, IQueryable<Guid> managed, DateTime utcNow)
     {
         var given = SocialRunners.Given(db).Where(m => m.UserId == userId);
         return db.UserNotifications

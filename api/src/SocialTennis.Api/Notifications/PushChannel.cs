@@ -10,15 +10,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// Notifications on Users' phones and browsers (ADR-0040): sends each device they turned on
-/// (<see cref="PushDevice"/>) the message's <see cref="NotificationMessage.LockScreen"/> line, which names nobody, and
-/// where a tap goes. Encrypted for the device, so its push service can't read it.
-/// </summary>
-/// <remarks>
-/// A device its service says has gone is deleted. Any other failure is logged, without the device's address, and the
-/// rest are still sent to. Nothing is tried again: the news is in the app as well.
-/// </remarks>
+/// <summary>Nothing is tried again: the news is in the app as well.</summary>
 public sealed class PushChannel(
     TennisDbContext db,
     IHttpClientFactory clients,
@@ -26,10 +18,9 @@ public sealed class PushChannel(
     IOptions<AuthOptions> authOptions,
     ILogger<PushChannel> logger) : INotificationChannel
 {
-    /// <summary>The name of the HTTP client it sends with (<see cref="NotificationsServiceCollectionExtensions"/>).</summary>
     public const string ClientName = "push";
 
-    /// <summary>How long a push service keeps one for a phone that's off, before dropping it.</summary>
+    /// <summary>How long a push service keeps one for a phone that's off.</summary>
     private static readonly TimeSpan KeptFor = TimeSpan.FromDays(3);
 
     public DeliveryChannel Channel => DeliveryChannel.Push;
@@ -67,10 +58,8 @@ public sealed class PushChannel(
     }
 
     /// <summary>
-    /// A Game's, a Player's standing in for one, a Player's request to join a Club, or a Social's week's; an
-    /// invitation has none. A topic is at most 32
-    /// characters, so one of two ids has the second half of each, and a week's gives up the end of the Social's id for
-    /// its date.
+    /// At most 32 characters, so one of two ids has the second half of each. An invitation, a League's news and a Club's
+    /// no have none, so a later one doesn't replace them.
     /// </summary>
     private static string? TopicOf(NotificationSubject subject) => subject switch
     {
@@ -113,8 +102,7 @@ public sealed class PushChannel(
     }
 
     /// <summary>
-    /// Whom a push service can contact about these pushes (RFC 8292, "sub"): the web app's own address, as
-    /// <see cref="EmailChannel"/>'s links have it. Only https will do, so none in local dev.
+    /// The contact a push service asks for (RFC 8292, "sub"). Only https will do, so none in local dev.
     /// </summary>
     private string? Site()
     {

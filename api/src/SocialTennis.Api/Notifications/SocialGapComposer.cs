@@ -5,10 +5,6 @@ using SocialTennis.Api.Features.Socials;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialGap"/> says, on any channel: which week of which Social is short, by how many, and a link to
-/// it. Read as it's sent: nothing when the gap is filled, or the week is over, off, or gone with its Social's end.
-/// </summary>
 public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialGap>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialGap gap, CancellationToken cancellationToken)
@@ -50,8 +46,7 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
     }
 
     /// <summary>
-    /// How many courts the list is to fill again: the most any gap still kept for the week says, so losing a second court
-    /// doesn't forget the first, and no more than the week has now.
+    /// The most any gap still kept for the week says, so losing a second court doesn't forget the first.
     /// </summary>
     private async Task<int> CourtsWantedAsync(SocialGap gap, int courts, SocialWeek week, CancellationToken cancellationToken)
     {

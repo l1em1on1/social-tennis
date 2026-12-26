@@ -2,7 +2,6 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>Someone waiting, by their id on the week's list, to take a place in the draw for every round.</summary>
 public record GiveSocialDrawPlaceRequest(Guid EntryId)
 {
     public sealed class Validator : AbstractValidator<GiveSocialDrawPlaceRequest>

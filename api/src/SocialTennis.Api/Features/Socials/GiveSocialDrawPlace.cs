@@ -10,22 +10,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager gives someone waiting a place in a week's draw, for every round. Whoever held it waits instead:
-/// the two swap places on the list too. An empty place, which only this fills, moves them up the list instead, to just
-/// below those playing. Either way the list shows who's playing, and the draw made again keeps it, as one of the
-/// manager's moves on the list. Whoever has the place now is told, and whoever hasn't any more (<see cref="DrawnPlaces"/>).
+/// For every round, since nobody sits one out: to change one round, the manager swaps two places in it.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Every round, not one:</b> nobody sits out a round, so someone waiting plays all of a place's
-/// games or none. To change one round, the manager swaps two places in it.</item>
-/// <item><b>Until the week ends, on the night too,</b> as swaps are, and as its managers change the list.
-/// A cancelled week is a 409 <c>session-off</c>, one played <c>session-ended</c>, an ended Social
-/// <c>social-ended</c>, and a week with no draw <c>no-draw</c>.</item>
-/// <item>A place the draw hasn't is a 404. A name that isn't waiting (it has a place, is a Maybe, or isn't on the list)
-/// is a 409 <c>not-waiting</c>.</item>
-/// </list>
-/// </remarks>
 public static class GiveSocialDrawPlace
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
@@ -79,7 +65,7 @@ public static class GiveSocialDrawPlace
         schedule.KeepOpen(db, now);
         if (holderId is { } id)
         {
-            // They swap places on the list; the draw follows it, so the one waiting takes this place in every round.
+            // The draw follows the list, so the one waiting takes this place in every round.
             var holder = await db.SocialReplies.SingleAsync(r => r.Id == id, cancellationToken);
             (holder.Position, waiting.Position) = (waiting.Position, holder.Position);
             await db.SaveChangesAsync(cancellationToken);

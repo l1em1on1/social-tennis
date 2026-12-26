@@ -7,11 +7,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its manager opens a week of a Social for replies early: any week to come, not cancelled, until it starts.
-/// It stays open, whatever happens to the weeks before it, and the members it's for are told at once. One open already
-/// changes nothing, and tells nobody: the morning's job does (<see cref="Jobs.TellOpenWeeksJob"/>).
-/// </summary>
+/// <summary>One open already tells nobody: the morning's job does (<see cref="Jobs.TellOpenWeeksJob"/>).</summary>
 public static class OpenSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

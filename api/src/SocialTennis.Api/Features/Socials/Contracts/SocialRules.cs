@@ -4,14 +4,12 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>What a week of a Social can set for itself, and the Social for every week.</summary>
 public interface IWeekSettings
 {
     TimeOnly StartTime { get; }
 
     TimeOnly EndTime { get; }
 
-    /// <summary>The courts picked, the top court first.</summary>
     IReadOnlyList<Guid> CourtIds { get; }
 
     SocialFormat Format { get; }
@@ -21,7 +19,6 @@ public interface IWeekSettings
     SocialSingles Singles { get; }
 }
 
-/// <summary>What a Social sets, beyond its weeks' settings.</summary>
 public interface ISocialSettings : IWeekSettings
 {
     string Name { get; }
@@ -43,7 +40,6 @@ public interface ISocialSettings : IWeekSettings
     bool DrawsUseSocialRating { get; }
 }
 
-/// <summary>The rules a Social's settings and a week's share, for creating and changing either.</summary>
 internal static class SocialRules
 {
     public static void WeekSettings<T>(AbstractValidator<T> validator)
@@ -151,7 +147,6 @@ internal static class SocialRules
             .OverridePropertyName("ratingWeight");
     }
 
-    /// <summary>A week's note: free text, on more than one line if need be.</summary>
     public static void Note<T>(this IRuleBuilderInitial<T, string?> rule) =>
         rule.Cascade(CascadeMode.Stop)
             .Must(note => note is null || note.Trim().Length <= SocialSession.NoteMaxLength)

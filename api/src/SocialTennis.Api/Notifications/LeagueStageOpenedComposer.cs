@@ -4,11 +4,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="LeagueStageOpened"/> says, on any channel: which League started, or which Stage it's on, from when to
-/// when, and a link to it. Nothing once that Stage has closed. It names nobody's Division or opponents: it's one message
-/// for everyone on the ladder.
-/// </summary>
+/// <summary>One message for everyone on the ladder, so it names nobody's Division or opponents.</summary>
 public sealed class LeagueStageOpenedComposer(TennisDbContext db) : NotificationComposer<LeagueStageOpened>
 {
     internal static NotificationLink LinkTo(Guid leagueId) => new("See the league", $"/leagues/{leagueId}");

@@ -9,14 +9,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Who had a place in the draws of a Social's weeks before a change, and who was waiting. What that change makes untrue is
-/// taken back, and those it gives a place, or puts back on the waiting list, are told (<see cref="SocialPlaceGiven"/>,
-/// <see cref="SocialPlaceLost"/>). Nobody has a place until there's a draw, so a list before one tells nobody.
+/// Taken before anything that can take a name out of a draw, or put one in, is saved. Making the draw, giving a place
+/// and ordering the list commit through it. The others only empty places, so they only take back.
 /// </summary>
-/// <remarks>
-/// Every change that can take a name out of a draw, or put one in, takes one of these before it saves anything. Making the draw,
-/// giving a place and ordering the list commit through it. The others only empty places, so they only take back.
-/// </remarks>
 internal sealed class DrawnPlaces
 {
     private readonly TennisDbContext db;
@@ -32,15 +27,14 @@ internal sealed class DrawnPlaces
         this.before = before;
     }
 
-    /// <summary>As they stand, under the Social's lock.</summary>
+    /// <summary>Under the Social's lock.</summary>
     public static async Task<DrawnPlaces> BeforeAsync(
         TennisDbContext db, SocialSchedule schedule, DateTimeOffset now, CancellationToken cancellationToken) =>
         new(db, schedule, now, await ReadAsync(db, schedule, now, cancellationToken));
 
     /// <summary>
-    /// The Players In on each drawn week that's open or being played, and whether each has a place in its draw or is
-    /// waiting. None once every round has a score: a round keeps who played it, so a place given then has no game in it.
-    /// Read from the database, so a change is saved first.
+    /// None once every round has a score: a round keeps who played it, so a place given then has no game in it. Read
+    /// from the database, so save a change first.
     /// </summary>
     public static Task<Dictionary<(DateOnly Date, Guid PlayerId), bool>> ReadAsync(
         TennisDbContext db, SocialSchedule schedule, DateTimeOffset now, CancellationToken cancellationToken)
@@ -65,10 +59,7 @@ internal sealed class DrawnPlaces
             .ToDictionaryAsync(r => (r.Date, r.PlayerId), r => r.HasPlace, cancellationToken);
     }
 
-    /// <summary>
-    /// Once the change is saved: takes back what it makes untrue, commits, and tells each User holding a Player it gave
-    /// a place, once a week for all of theirs, and likewise those whose Players lost theirs and are still In.
-    /// </summary>
+    /// <summary>Save the change first.</summary>
     public async Task CommitAsync(IDbContextTransaction transaction, Notifier notifier, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var after = await TakeBackAsync(cancellationToken);
@@ -99,10 +90,9 @@ internal sealed class DrawnPlaces
     }
 
     /// <summary>
-    /// Once the change is saved: the news of a place goes when anyone it names isn't where it said any more, whether
-    /// they've lost it, been given one, or left. The User who made the change hears nothing new, so nothing would replace theirs.
+    /// Save the change first. The User who made the change hears nothing new, so nothing would replace the news of
+    /// theirs.
     /// </summary>
-    /// <returns>Who has a place now, and who is waiting (<see cref="ReadAsync"/>).</returns>
     public async Task<Dictionary<(DateOnly Date, Guid PlayerId), bool>> TakeBackAsync(CancellationToken cancellationToken)
     {
         var after = await ReadAsync(db, schedule, now, cancellationToken);

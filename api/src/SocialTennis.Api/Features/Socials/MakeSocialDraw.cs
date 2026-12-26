@@ -7,17 +7,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager makes a week's draw, or makes it again, from the week's places: who is playing, in list order. The
-/// rounds are the week's length divided by its round, in the week's format (<see cref="Domain.SocialRounds"/>). Made
-/// again, it starts over from the list, keeping its order and the manager's moves on it; only swaps in the draw go. The
-/// same list always gives the same draw. Those with a place who weren't in the last draw are told, and those who lost one
-/// (<see cref="DrawnPlaces"/>).
+/// The same list always gives the same draw. Made again, it keeps the manager's moves on the list, and loses the swaps
+/// in the draw.
 /// </summary>
-/// <remarks>
-/// As for replies, only while the week is open, until it starts: a week not open yet is a 409 <c>session-not-open</c>,
-/// a cancelled one <c>session-off</c>, one started <c>session-started</c>, and an ended Social <c>social-ended</c>. With
-/// nobody placed yet (fewer than a court's worth In, or no court picked), a 409 <c>too-few-to-draw</c>.
-/// </remarks>
 public static class MakeSocialDraw
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

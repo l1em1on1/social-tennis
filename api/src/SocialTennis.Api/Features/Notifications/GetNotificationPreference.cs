@@ -8,7 +8,6 @@ using SocialTennis.Api.Features.Notifications.Contracts;
 
 namespace SocialTennis.Api.Features.Notifications;
 
-/// <summary>Which notifications the signed-in User gets: all of them, unless they turned them, or a group, off.</summary>
 public static class GetNotificationPreference
 {
     public static async Task<Results<Ok<GetNotificationPreferenceResponse>, NotFound>> HandleAsync(

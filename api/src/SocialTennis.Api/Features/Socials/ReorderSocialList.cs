@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -10,16 +9,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager puts a week's list in the order they want: moved up and down on the screen, and sent whole, as
-/// the League start sends its ladder. The places follow the new order; one empty in the draw stays empty. Once there's a
-/// draw, a move that gives a place in it tells whoever has it now, and whoever hasn't any more (<see cref="DrawnPlaces"/>).
-/// While the week is open, and on the night too, until it ends.
+/// The Ins take the positions they held between them, so the Maybes keep theirs and a new reply still goes to the end.
 /// </summary>
-/// <remarks>
-/// The order must name every In on the list, each once, and nothing else: if someone replied or left since the
-/// screen loaded, it's a 409 <c>list-changed</c> and nothing moves. The Ins take the positions they held between
-/// them, in the new order, so the Maybes keep theirs and a new reply still goes to the end.
-/// </remarks>
 public static class ReorderSocialList
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

@@ -4,16 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A Social's invitations, for its managers: every member of its Club by name, each saying whether they're invited,
-/// so its managers invite them or take them off. A Social manager sees names alone, and a manager of the Club their
-/// emails too, as for a week's list (ADR-0024). Kept while the Social isn't invitation only, for when it is again.
+/// Emails only for a manager of the Club (ADR-0024). Kept while the Social isn't invitation only, for when it is again.
 /// </summary>
 public static class GetSocialInvitations
 {

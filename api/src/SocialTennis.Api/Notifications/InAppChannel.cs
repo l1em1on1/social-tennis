@@ -3,18 +3,15 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// Notifications in the app (ADR-0040): keeps the message for each User to read there
-/// (<see cref="Domain.UserNotification"/>). Files are left out: the page the link opens offers them.
-/// </summary>
+/// <summary>Attachments are left out: the page the link opens offers them.</summary>
 public sealed class InAppChannel(TennisDbContext db, TimeProvider clock) : INotificationChannel
 {
     public DeliveryChannel Channel => DeliveryChannel.InApp;
 
-    /// <remarks>
+    /// <summary>
     /// One statement, so two API instances telling a User about the same thing leave one row. It selects from Users, so
-    /// one deleted since the recipients were read is passed over, and the others are still told.
-    /// </remarks>
+    /// one deleted since the recipients were read is passed over.
+    /// </summary>
     public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
     {
         Guid[] userIds = [.. recipients.Select(r => r.UserId)];

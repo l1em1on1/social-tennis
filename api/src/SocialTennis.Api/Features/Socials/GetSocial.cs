@@ -10,12 +10,6 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// One Social: its settings and its next week, for its Club's members, Social managers and managers. It names
-/// the Social managers who run it, by their Player in the Club, and gives their emails only to a manager of the Club,
-/// who gives it and takes it from anyone, as its own managers do but themselves. Those who run it get the courts the
-/// Club's other Socials have at its times (<see cref="CourtClashes"/>). A member gets their own Players' ratings in it, and their switch for its notifications.
-/// </summary>
 public static class GetSocial
 {
     public static async Task<Results<Ok<GetSocialResponse>, NotFound>> HandleAsync(

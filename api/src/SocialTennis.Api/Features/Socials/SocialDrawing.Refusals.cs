@@ -4,13 +4,9 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>Why a week's draw, or a game's score, can't be made or changed now.</summary>
 internal static partial class SocialDrawing
 {
-    /// <summary>
-    /// Why a game's score can't be entered now: only where the week keeps scores, during or after the session,
-    /// and not on a week that's off. A Social that has ended keeps its weeks played, and their scores can still go in.
-    /// </summary>
+    /// <summary>A Social that has ended keeps its weeks played, and their scores can still go in.</summary>
     public static ProblemHttpResult? ScoringClosed(SocialWeek week) => week.Status switch
     {
         SocialSessionStatus.Cancelled => Refusals.Conflict(RefusalCode.SessionOff, "This week's social is off, so there's nothing to score."),
@@ -19,7 +15,6 @@ internal static partial class SocialDrawing
         _ => Refusals.Conflict(RefusalCode.SessionNotStarted, "This week hasn't started yet, so there's nothing to score."),
     };
 
-    /// <summary>Why the draw can't be made now: as for replies, only while the week is open, before it starts.</summary>
     public static ProblemHttpResult? MakeClosed(SocialSchedule schedule, SocialWeek week) =>
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {
@@ -29,7 +24,6 @@ internal static partial class SocialDrawing
             _ => Refusals.Conflict(RefusalCode.SessionStarted, "This week's social has started, so the draw can't be made again. You can still swap names."),
         };
 
-    /// <summary>Why the draw can't be taken away now: as making it, only while the week is open, before it starts.</summary>
     public static ProblemHttpResult? RemoveClosed(SocialSchedule schedule, SocialWeek week) =>
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {
@@ -39,7 +33,7 @@ internal static partial class SocialDrawing
             _ => Refusals.Conflict(RefusalCode.SessionStarted, "This week's social has started, so its draw stays. You can still swap names."),
         };
 
-    /// <summary>Why the draw can't change now: its manager swaps names until the week ends, on the night too.</summary>
+    /// <summary>On the night too, until the week ends.</summary>
     public static ProblemHttpResult? ChangeClosed(SocialSchedule schedule, SocialWeek week) =>
         schedule.Social.EndedAt is not null ? SocialSchedule.Ended() : week.Status switch
         {
@@ -50,7 +44,6 @@ internal static partial class SocialDrawing
 
     public static ProblemHttpResult NoDraw() => Refusals.Conflict(RefusalCode.NoDraw, "There's no draw yet. Make it first.");
 
-    /// <summary>Someone who sees the Social, but neither plays in the game nor runs it.</summary>
     public static ProblemHttpResult NotInGame() =>
         Refusals.Forbidden(
             RefusalCode.NotInGame,

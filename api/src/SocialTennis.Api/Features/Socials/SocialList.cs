@@ -8,21 +8,12 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// A week's list: the replies and guests on it, in order, and the places cut from its top. What
-/// reads it and what changes it share this.
-/// </summary>
 internal static class SocialList
 {
     /// <summary>
-    /// A name on a week as it's stored, with its Player's name, membership of the Social's Club and gender: a guest has
-    /// no Player, and none of those, but perhaps a Level of their own.
+    /// InClub is null for a guest, and for a Player who has left the Club since, whose reply stays. Held is false for a
+    /// Former player.
     /// </summary>
-    /// <param name="InClub">None for a Player who has left the Club since, whose reply stays.</param>
-    /// <param name="UsesWorkedOutRating">Whether the Social's Club uses the worked-out Rating (<see cref="Club.UsesWorkedOutRating"/>).</param>
-    /// <param name="InSocial">Their rating in the Social itself: none for a guest, with no game there yet, or while it keeps no scores.</param>
-    /// <param name="DrawsUseSocialRating">Whether the Social's draws go by its own rating (<see cref="Social.DrawsUseSocialRating"/>).</param>
-    /// <param name="Held">Whether a User holds the Player: a Former player is held by nobody, and deleting the account cleared their gender.</param>
     internal sealed record Name(
         Guid Id,
         Guid SocialId,
@@ -40,29 +31,19 @@ internal static class SocialList
         PlayerGender? Gender,
         bool Held)
     {
-        /// <summary>Their Level, for the draw and those who run it: a Player's in the Club, or the one given a guest on the week.</summary>
         public int? Level => InClub?.Level ?? GuestLevel;
 
-        /// <summary>
-        /// Their Rating, for the draw and those who run it: theirs in the Social itself, if its draws use that and it's
-        /// from enough games, or else by the Club's switch (<see cref="ClubRatings.InUse"/>). One who has left the Club
-        /// since has no Level there, so reads as anyone new does.
-        /// </summary>
+        /// <summary>One who has left the Club since has no Level there, so reads as anyone new does.</summary>
         public int Rating => DrawsUseSocialRating && InSocial is { } own && own.Games >= SocialRating.MinGamesToDraw
             ? own.Rating
             : ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
     }
 
-    /// <summary>A Player's Level in the Social's Club, and their Rating there worked out from results.</summary>
     internal sealed record InClub(int? Level, int? WorkedOutRating);
 
-    /// <summary>A Player's rating in one Social (<see cref="SocialRating"/>), and how many games it's from.</summary>
     internal sealed record InSocial(int Rating, int Games);
 
-    /// <summary>
-    /// The names on these Socials' weeks on these dates, those Out left off, by week: each week's in the list's order.
-    /// One command, however many weeks.
-    /// </summary>
+    /// <summary>Those Out are left off. One command, however many weeks.</summary>
     public static async Task<ILookup<(Guid SocialId, DateOnly Date), Name>> ReadAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> socialIds, IReadOnlyCollection<DateOnly> dates, CancellationToken cancellationToken) =>
         (await Names(
@@ -75,7 +56,6 @@ internal static class SocialList
             .ToListAsync(cancellationToken))
         .ToLookup(n => (n.SocialId, n.Date));
 
-    /// <summary>These names, by id, in one command: none for one that's gone.</summary>
     public static Task<Dictionary<Guid, Name>> ByIdAsync(TennisDbContext db, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) =>
         Names(db, db.SocialReplies.Where(r => ids.Contains(r.Id))).ToDictionaryAsync(n => n.Id, cancellationToken);
 
@@ -103,12 +83,6 @@ internal static class SocialList
             r.Player.Gender,
             r.Player.UserId != null));
 
-    /// <summary>
-    /// The week's list as the caller sees it, from its names (<see cref="ReadAsync"/>): by name, guests included, and
-    /// with each name's rating in this Social, and its Level, gender and Rating for those who run the Social
-    /// (<paramref name="details"/>). The places
-    /// follow the courts the week plays on and its singles as they are now.
-    /// </summary>
     public static SocialSessionList View(IReadOnlyList<Name> names, Social social, SocialWeek week, bool details)
     {
         SocialListEntry Entry(Name name)
@@ -141,7 +115,6 @@ internal static class SocialList
             places.SinglesCourts);
     }
 
-    /// <summary>The week's Ins, in the list's order, tracked to change.</summary>
     public static Task<List<SocialReply>> InsAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken) =>
         db.SocialReplies
             .Where(r => r.SocialId == socialId && r.Date == date && r.Answer == SocialAnswer.In)
@@ -151,8 +124,7 @@ internal static class SocialList
             .ToListAsync(cancellationToken);
 
     /// <summary>
-    /// Puts the week's Ins in the order given: they take the positions they held between them, so the Maybes keep theirs
-    /// and a new reply still goes to the end.
+    /// They take the positions they held between them, so the Maybes keep theirs and a new reply still goes to the end.
     /// </summary>
     public static void Order(IReadOnlyList<SocialReply> ins)
     {
@@ -162,20 +134,14 @@ internal static class SocialList
         }
     }
 
-    /// <summary>The position after every name on the week: a new answer, or a name added, goes to the end.</summary>
     public static async Task<int> NextPositionAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken) =>
         (await db.SocialReplies.Where(r => r.SocialId == socialId && r.Date == date).MaxAsync(r => (int?)r.Position, cancellationToken) ?? 0) + 1;
 
-    /// <summary>A Player's reply on the week, tracked to change; none if they have none.</summary>
     public static Task<SocialReply?> ReplyOfAsync(
         TennisDbContext db, Guid socialId, DateOnly date, Guid playerId, CancellationToken cancellationToken) =>
         db.SocialReplies.SingleOrDefaultAsync(r => r.SocialId == socialId && r.Date == date && r.PlayerId == playerId, cancellationToken);
 
-    /// <summary>
-    /// Sets a Player's answer, on their reply or a new one. A new answer goes to the end of the order; the same one
-    /// keeps its place.
-    /// </summary>
-    /// <returns>Their reply, tracked.</returns>
+    /// <summary>A new answer goes to the end of the order; the same one keeps its place.</summary>
     public static async Task<SocialReply> AnswerAsync(
         TennisDbContext db, Guid socialId, DateOnly date, Guid playerId, SocialReply? reply, SocialAnswer answer, DateTimeOffset now,
         CancellationToken cancellationToken)
@@ -200,7 +166,6 @@ internal static class SocialList
         return reply;
     }
 
-    /// <summary>A limit's refusal of a Player's own In or Maybe, or the invitations', saying who the Social is for.</summary>
     public static ProblemHttpResult KeptOut(SocialLimit limit, Social social)
     {
         var levels = $"It's for levels {social.MinLevel} to {social.MaxLevel}.";
