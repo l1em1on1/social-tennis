@@ -88,6 +88,7 @@ test("a Manager settles a queried score by keeping it", async ({ page }) => {
   await league.manager.signIn(page);
   await page.goto(`/games/${game.id}`);
   await page.getByRole("link", { name: "Settle the score (manager)" }).click();
+  await expect(page.getByText("The score stays as it is, and the game says a manager settled it.")).toBeVisible();
   await page.getByRole("button", { name: "Keep this score" }).click();
 
   await expect(page.getByRole("region", { name: "Score", exact: true })).toContainText("Una Settle");

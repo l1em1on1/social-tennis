@@ -118,6 +118,7 @@ export function ScoreEntryForm({
   const same = standing === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
   const keeping = same && mayKeep;
   const unchanged = same && !mayKeep;
+  const about = keeping ? "The score stays as it is, and the game says a manager settled it." : ABOUT[mode];
   const dateOk = playedOn >= stageStart && playedOn <= today;
   const summary = sets
     .map((set, index) => ({ set, index }))
@@ -317,7 +318,7 @@ export function ScoreEntryForm({
         {(state.errors.sets ?? state.errors.retirementWinner) && (
           <p className="text-sm font-medium text-danger">{(state.errors.sets ?? state.errors.retirementWinner)?.join(" ")}</p>
         )}
-        {ABOUT[mode] && <p className="text-sm text-fg-muted">{ABOUT[mode]}</p>}
+        {about && <p className="text-sm text-fg-muted">{about}</p>}
         <SubmitButton
           fullWidth
           pendingLabel="Saving…"

@@ -57,6 +57,13 @@ public static class ScoreConfirmations
     public static Task TakeBackNewsAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         db.UserNotifications.Where(n => n.GameId == gameId && n.PlayerId == null).ExecuteDeleteAsync(cancellationToken);
 
+    /// <summary>A Stage that closes ends the asking, waiting or queried: the Score stands.</summary>
+    public static Task TakeBackNewsOfStageAsync(TennisDbContext db, Guid stageId, CancellationToken cancellationToken) =>
+        db.UserNotifications
+            .Where(n => n.PlayerId == null && db.Games.Any(g => g.Id == n.GameId && g.StageId == stageId)
+                && db.ScoreConfirmations.Any(c => c.GameId == n.GameId && (c.AnsweredAt == null || c.Proposed != null)))
+            .ExecuteDeleteAsync(cancellationToken);
+
     /// <summary>Untracked, as the asking that may follow (<see cref="AskAsync"/>) replaces the row.</summary>
     public static Task<ScoreConfirmation?> ReadAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         db.ScoreConfirmations.AsNoTracking().SingleOrDefaultAsync(c => c.GameId == gameId, cancellationToken);

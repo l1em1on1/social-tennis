@@ -246,6 +246,7 @@ public static class StageClose
         TennisDbContext db, Guid leagueId, Stage stage, LeagueType type, Opening? opening, DateTimeOffset now, CancellationToken cancellationToken)
     {
         stage.ClosedAt = now;
+        await ScoreConfirmations.TakeBackNewsOfStageAsync(db, stage.Id, cancellationToken);
         if (opening is not null)
         {
             var opened = new Stage

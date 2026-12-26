@@ -256,4 +256,43 @@ public partial class NotificationsTests
 
         Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
     }
+
+    [Fact]
+    public async Task In_the_app_closing_the_stage_takes_back_the_asking()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        await InboxAsync(vic.Client, i => i.Notifications is [var only] && only.Title == "Can you confirm your game's score?");
+
+        await CloseAsync(game, 1);
+
+        Assert.DoesNotContain((await InboxAsync(vic.Client, _ => true)).Notifications, n => n.Title == "Can you confirm your game's score?");
+    }
+
+    [Fact]
+    public async Task A_score_confirmed_before_the_asking_is_sent_asks_nobody()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        var score = (await GameOfAsync(vic, game.GameId)).Score!;
+        var asked = new ScoreToConfirm(game.GameId, score.Version, una.PlayerId, Changed: false, score.Confirmation!.AnswerBy);
+
+        async Task<NotificationMessage?> ComposeAsync()
+        {
+            await using var scope = factory.Services.CreateAsyncScope();
+            var composer = scope.ServiceProvider.GetServices<INotificationComposer>().Single(c => c.Kind == typeof(ScoreToConfirm));
+            return await composer.ComposeAsync(asked, CancellationToken.None);
+        }
+
+        Assert.NotNull(await ComposeAsync());
+        (await vic.Client.PutAsJsonAsync(
+            $"/games/{game.GameId}/players/{vic.PlayerId}/score/confirmed", new { version = score.Confirmation.Version })).EnsureSuccessStatusCode();
+        Assert.Null(await ComposeAsync());
+    }
 }
