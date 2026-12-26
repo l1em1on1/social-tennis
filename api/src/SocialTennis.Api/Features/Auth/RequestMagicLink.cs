@@ -11,8 +11,8 @@ namespace SocialTennis.Api.Features.Auth;
 
 /// <summary>
 /// Always 202, whether or not the address has an account or has used up its quota of live links: no user enumeration. A
-/// 503 says nothing of it either, since every address is sent to. The User is created when a link is redeemed, so an
-/// unanswered request leaves none behind.
+/// 503 doesn't say whether there's an account either, since the email is sent with or without one. The User is created
+/// when a link is redeemed, so an unanswered request leaves none behind.
 /// </summary>
 public static class RequestMagicLink
 {
