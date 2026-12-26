@@ -6,11 +6,14 @@ import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { SwitchStatus } from "@/components/ui/switch";
 import { offersPush, turnDown } from "@/lib/push";
-import { CANT_PUSH, onReturn, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
+import { pushWords } from "@/words/notifications";
+import { onReturn, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
+
+const { offer } = pushWords;
 
 function offerTitle({ games, socials }: PushGroups): string {
-  if (games) return "Know when your game's on";
-  return socials ? "Know if your social's off" : "Know when you're needed";
+  if (games) return offer.title.games;
+  return socials ? offer.title.socials : offer.title.managing;
 }
 
 /**
@@ -57,27 +60,23 @@ export function PushOfferCard({
       <div className="flex flex-col gap-4">
         {said !== "on" && (
           <>
-            <p className="text-fg-muted">
-              {support === "ready"
-                ? `We can tell you on this device when ${news}, even with the app closed. It won't say who's playing.`
-                : CANT_PUSH[support]}
-            </p>
+            <p className="text-fg-muted">{support === "ready" ? offer.description(news) : pushWords.cant[support]}</p>
             <div className="flex flex-wrap gap-3">
               {support === "ready" && (
                 <Button disabled={saving} onClick={() => startTransition(async () => setSaid(await turnOn()))}>
                   {saving && <Spinner />}
-                  Turn on notifications
+                  {offer.turnOn}
                 </Button>
               )}
               <Button variant="secondary" disabled={saving} onClick={dismiss}>
-                No thanks
+                {offer.dismiss}
               </Button>
             </div>
           </>
         )}
         {/* Blocked just now, the words above say what to do. */}
         <SwitchStatus said={said && support === "ready" ? pushSaid(said, groups) : null} />
-        {support === "ready" && <p className="text-sm text-fg-muted">You can change this in Profiles any time.</p>}
+        {support === "ready" && <p className="text-sm text-fg-muted">{offer.changeLater}</p>}
       </div>
     </Card>
   );

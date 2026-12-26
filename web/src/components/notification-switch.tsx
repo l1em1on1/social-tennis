@@ -6,46 +6,16 @@ import { Switch, SwitchStatus } from "@/components/ui/switch";
 import { setNotificationGroup, setNotifications, setSocialNotifications } from "@/lib/actions/notifications";
 import type { NotificationGroup } from "@/lib/notification-groups";
 import type { Written } from "@/lib/writes";
+import { notificationWords } from "@/words/notifications";
+
+const { switches } = notificationWords;
 
 const SAID = {
-  saved: { tone: "good", words: "Got it! Your preference is saved." },
-  failed: { tone: "bad", words: "That didn't save. Try again." },
+  saved: { tone: "good", words: switches.saved },
+  failed: { tone: "bad", words: switches.failed },
 } as const;
 
-const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off: string } }[] = [
-  {
-    group: "Games",
-    label: "Games",
-    hint: {
-      on: "When your game's date is agreed, moved or cleared, its score goes in or changes, or you're picked as a sub or not needed.",
-      off: "You won't hear about game dates, scores or being a sub.",
-    },
-  },
-  {
-    group: "Socials",
-    label: "Socials",
-    hint: {
-      on: "When a week opens for replies or needs players, you're invited to a social, you get a place or lose it, you're taken off a list, or a week you're on the list for changes.",
-      off: "You won't hear about weeks opening, calls for players, invitations, places or changes to a week.",
-    },
-  },
-  {
-    group: "Leagues",
-    label: "Clubs and leagues",
-    hint: {
-      on: "When a club or league answers a request to join or withdraw, yours or your partner's, or your league starts or moves to a new stage. Under the bell only.",
-      off: "You won't hear when you get into a club or league, whether you can withdraw, or when your league starts or moves on.",
-    },
-  },
-  {
-    group: "Managing",
-    label: "For managers",
-    hint: {
-      on: "When someone asks to join a club or league you look after, or to withdraw from a league, or a social you run is short of players.",
-      off: "You won't hear when someone asks to join or withdraw, or a social is short of players.",
-    },
-  },
-];
+const GROUPS: NotificationGroup[] = ["Games", "Socials", "Leagues", "Managing"];
 
 /**
  * A tap flips it at once (react.dev, `useOptimistic`) and saves it in a
@@ -105,17 +75,7 @@ function PreferenceSwitch({
  * Profiles, stands above it.
  */
 export function SocialNotificationSwitch({ socialId, on }: { socialId: string; on: boolean }): ReactNode {
-  return (
-    <PreferenceSwitch
-      label="Tell me when a week opens or needs players"
-      on={on}
-      hint={{
-        on: "We'll say when you can reply, and when it's short, as long as Socials is on in Profiles.",
-        off: "You'll still hear if a week you're on the list for changes.",
-      }}
-      save={(next) => setSocialNotifications(socialId, next)}
-    />
-  );
+  return <PreferenceSwitch {...switches.social} on={on} save={(next) => setSocialNotifications(socialId, next)} />;
 }
 
 /**
@@ -123,17 +83,7 @@ export function SocialNotificationSwitch({ socialId, on }: { socialId: string; o
  * (ADR-0040).
  */
 export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
-  return (
-    <PreferenceSwitch
-      label="All notifications"
-      on={on}
-      hint={{
-        on: "They show under the bell, at the top. Pick which ones you get below.",
-        off: "You won't get any updates. Sign-in links still come.",
-      }}
-      save={setNotifications}
-    />
-  );
+  return <PreferenceSwitch {...switches.all} on={on} save={setNotifications} />;
 }
 
 /**
@@ -142,12 +92,12 @@ export function NotificationSwitch({ on }: { on: boolean }): ReactNode {
  */
 export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup, boolean | null> }): ReactNode {
   return (
-    <div role="group" aria-label="Which notifications you get" className="flex flex-col gap-4 border-l-2 border-border pl-4">
-      {GROUPS.map(({ group, label, hint }) => {
+    <div role="group" aria-label={switches.groupsLabel} className="flex flex-col gap-4 border-l-2 border-border pl-4">
+      {GROUPS.map((group) => {
         const shown = on[group];
         return (
           shown !== null && (
-            <PreferenceSwitch key={group} label={label} on={shown} hint={hint} save={(next) => setNotificationGroup(group, next)} />
+            <PreferenceSwitch key={group} {...switches.groups[group]} on={shown} save={(next) => setNotificationGroup(group, next)} />
           )
         );
       })}

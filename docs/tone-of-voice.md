@@ -2,6 +2,8 @@
 
 The voice for every word a member reads, the owner's choice on 2026-11-29 (#285): page text, buttons, links, messages, emails, the privacy notice and the how-to guides (`docs/ui/`). #286 brings the existing text into line.
 
+To change words on a screen, look in `web/src/words/`, a file for each area. The areas still to move there (#710) have theirs beside the code that shows them, and notifications and emails have theirs in `api/src/SocialTennis.Api/Notifications/`.
+
 ## A club-mate
 
 Write as a friendly **club-mate** sorting out the games: warm and relaxed, a little personality, a few words.

@@ -4,12 +4,13 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { saveDefaultTimes } from "@/lib/actions/players";
 import type { components } from "@/lib/api/schema";
 import { WEEKDAYS } from "@/lib/times";
+import { usualWeekWords } from "@/words/profiles";
 
 type WeekdayTimes = components["schemas"]["WeekdayTimes"];
 
 const CHOICES = [
-  { value: "AnyTime", label: "Any time" },
-  { value: "Window", label: "From – to" },
+  { value: "AnyTime", label: usualWeekWords.anyTime },
+  { value: "Window", label: usualWeekWords.window },
 ];
 
 /**
@@ -52,8 +53,8 @@ export function DefaultTimesForm({
           );
         })}
       </ul>
-      <SubmitButton fullWidth pendingLabel="Saving…">
-        Save my week
+      <SubmitButton fullWidth pendingLabel={usualWeekWords.pending}>
+        {usualWeekWords.submit}
       </SubmitButton>
     </form>
   );

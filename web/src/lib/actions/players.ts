@@ -9,8 +9,7 @@ import { getViewer } from "@/lib/viewer";
 import { WEEKDAYS, windowOf } from "@/lib/times";
 import { ids, refuse, write } from "@/lib/writes";
 import { welcomeNotices } from "@/app/(app)/notices";
-import { weekNotices } from "@/app/(app)/profiles/[playerId]/default-times/notices";
-import { playerNotices } from "@/app/(app)/profiles/notices";
+import { playerNotices, weekNotices } from "@/words/profiles";
 
 /** An id the User doesn't hold is ignored, not stored. */
 export async function switchActingPlayer(formData: FormData): Promise<void> {

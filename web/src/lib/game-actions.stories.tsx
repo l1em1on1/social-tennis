@@ -6,7 +6,7 @@ import { expect, mocked, waitFor } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/notices";
 import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
 import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
-import { weekNotices } from "@/app/(app)/profiles/[playerId]/default-times/notices";
+import { weekNotices } from "@/words/profiles";
 import { AvailabilityForm } from "@/components/availability-form";
 import { DefaultTimesForm } from "@/components/default-times-form";
 import { GameArrangement } from "@/components/game-arrangement";

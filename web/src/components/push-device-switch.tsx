@@ -2,7 +2,8 @@
 
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { CANT_PUSH, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
+import { pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
+import { pushWords } from "@/words/notifications";
 
 /**
  * Off until the member turns it on, when the browser asks whether to allow
@@ -30,8 +31,8 @@ export function PushDeviceSwitch({
   if (support !== "ready") {
     return (
       <div className="flex flex-col gap-1">
-        <p className="font-medium">Notifications on this device</p>
-        <p className="text-sm text-fg-muted">{CANT_PUSH[support]}</p>
+        <p className="font-medium">{pushWords.label}</p>
+        <p className="text-sm text-fg-muted">{pushWords.cant[support]}</p>
       </div>
     );
   }
@@ -49,13 +50,9 @@ export function PushDeviceSwitch({
 
   return (
     <div className="flex flex-col gap-2">
-      <Switch label="Notifications on this device" on={on} saving={saving} hintId={hintId} onToggle={toggle} />
+      <Switch label={pushWords.label} on={on} saving={saving} hintId={hintId} onToggle={toggle} />
       <p id={hintId} className="text-sm text-fg-muted">
-        {!news
-          ? "Nothing comes here until you pick something to hear about above."
-          : on
-            ? `We'll tell you here when ${news}. It won't say who's playing.`
-            : `Hear when ${news}, even with the app closed.`}
+        {!news ? pushWords.hint.noGroups : on ? pushWords.hint.on(news) : pushWords.hint.off(news)}
       </p>
       <SwitchStatus said={said && pushSaid(said, groups)} />
     </div>

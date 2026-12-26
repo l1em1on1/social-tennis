@@ -5,6 +5,9 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { createPlayer, updatePlayer } from "@/lib/actions/players";
 import type { NameFormPage } from "@/lib/join";
 import type { PlayerGender } from "@/lib/viewer";
+import { playerFormWords } from "@/words/profiles";
+
+const { gender, level } = playerFormWords;
 
 /** Matches the API's limit (Player.NameMaxLength). */
 const NAME_MAX_LENGTH = 100;
@@ -47,39 +50,31 @@ export function PlayerForm({ id, label, hint, submitLabel, from, player }: Playe
           />
         )}
       </Field>
-      <Field
-        id={`${id}-gender`}
-        label="Plays as"
-        hint={
-          player
-            ? "For men's, women's and mixed leagues."
-            : "For men's, women's and mixed leagues. It can wait: change it any time in Profiles."
-        }
-      >
+      <Field id={`${id}-gender`} label={gender.label} hint={player ? gender.hint : gender.newPlayerHint}>
         {(control) => (
           <Select {...control} name="gender" defaultValue={player?.gender ?? ""}>
-            <option value="">Not set</option>
-            <option value="Male">Male</option>
-            <option value="Female">Female</option>
+            <option value="">{gender.none}</option>
+            <option value="Male">{gender.options.Male}</option>
+            <option value="Female">{gender.options.Female}</option>
           </Select>
         )}
       </Field>
       {player && (
         <dl className="flex flex-col gap-1">
-          <dt className="text-sm font-medium">Level</dt>
+          <dt className="text-sm font-medium">{level.label}</dt>
           {player.clubs.length === 0 ? (
-            <dd>Not set yet</dd>
+            <dd>{level.none}</dd>
           ) : (
             player.clubs.map((club) => (
               <dd key={club.id} className="break-words">
-                {`${club.name}: ${club.level ?? "Not set yet"}`}
+                {level.atClub({ club: club.name, level: club.level })}
               </dd>
             ))
           )}
-          <dd className="text-sm text-fg-muted">Each club sets its own, from 1 to 5.</dd>
+          <dd className="text-sm text-fg-muted">{level.hint}</dd>
         </dl>
       )}
-      <SubmitButton fullWidth pendingLabel="Saving…">
+      <SubmitButton fullWidth pendingLabel={playerFormWords.pending}>
         {submitLabel}
       </SubmitButton>
     </form>

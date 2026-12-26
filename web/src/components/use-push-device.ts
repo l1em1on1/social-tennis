@@ -3,12 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { turnOffDevice, turnOnDevice } from "@/lib/actions/notifications";
 import { claim, ownDevice, pushSupport, subscribe, turnDown, unsubscribe, type PushSupport } from "@/lib/push";
 import type { Written } from "@/lib/writes";
-
-export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
-  blocked: "You've blocked notifications for this app. Allow them in your phone or browser's settings, then come back here.",
-  "home-screen": "On an iPhone or iPad, add the app to your Home Screen first. Then open it from there and turn this on.",
-  none: "This browser can't show notifications. Try your phone.",
-};
+import { pushNews, pushWords } from "@/words/notifications";
 
 /** Only groups with news that goes to a device: not Clubs and leagues. */
 export interface PushGroups {
@@ -20,41 +15,29 @@ export interface PushGroups {
   managingPushed: boolean;
 }
 
-/**
- * Follows "when": only news in a group that's on, so none with them all off.
- * What counts as news, the groups' own switches say
- * (`notification-switch.tsx`).
- */
+/** Follows "when": only news in a group that's on, so none with them all off. */
 export function pushedNews({ games, socials, managing, managingPushed }: PushGroups): string | null {
-  const news = [...(games ? ["your games"] : []), ...(socials ? ["your socials"] : [])];
-  const whens = [
-    ...(news.length > 0 ? [`there's news of ${news.join(", or of ")}`] : []),
-    ...(managing && managingPushed ? ["someone asks to join a club you look after, or a social you run is short of players"] : []),
-  ];
-  return whens.length > 0 ? whens.join(", or ") : null;
+  return pushNews({ games, socials, clubs: managing === true && managingPushed });
 }
 
-/** Turning it on isn't here: its words follow the groups (`pushSaid`). */
-const PUSH_SAID = {
-  off: { tone: "good", words: "Got it! No more notifications on this device." },
-  "not-allowed": { tone: "bad", words: "They're still off. To turn them on, tap again and allow notifications." },
-  failed: { tone: "bad", words: "That didn't save. Try again." },
-} as const;
-
-export type PushSaid = "on" | keyof typeof PUSH_SAID;
+export type PushSaid = "on" | "off" | "not-allowed" | "failed";
 
 /**
  * The member may change the groups after it's said, and the words keep to them.
  */
 export function pushSaid(said: PushSaid, groups: PushGroups): { tone: "good" | "bad"; words: string } {
-  if (said !== "on") return PUSH_SAID[said];
-  const news = pushedNews(groups);
-  return {
-    tone: "good",
-    words: news
-      ? `All set! We'll tell you here when ${news}.`
-      : "This device is on. Pick something to hear about above, and we'll tell you here.",
-  };
+  switch (said) {
+    case "on": {
+      const news = pushedNews(groups);
+      return { tone: "good", words: news ? pushWords.said.on(news) : pushWords.said.onWithNoGroups };
+    }
+    case "off":
+      return { tone: "good", words: pushWords.said.off };
+    case "not-allowed":
+      return { tone: "bad", words: pushWords.said.notAllowed };
+    case "failed":
+      return { tone: "bad", words: pushWords.said.failed };
+  }
 }
 
 /** The member may allow or block notifications in the browser's own settings, and come back. */

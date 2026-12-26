@@ -6,8 +6,9 @@ import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
+import { notificationWords } from "@/words/notifications";
 
-export const metadata: Metadata = { title: "Notifications" };
+export const metadata: Metadata = { title: notificationWords.title };
 
 /**
  * For all their Players at once. The bell in the header leads here, and opening
@@ -23,12 +24,9 @@ export default async function NotificationsPage(): Promise<ReactNode> {
 
   return (
     <>
-      <PageTitle>Notifications</PageTitle>
+      <PageTitle>{notificationWords.title}</PageTitle>
       {data.notifications.length === 0 ? (
-        <EmptyState
-          title="Nothing new"
-          description="News of your games, socials, clubs and leagues shows up here. Pick which ones you get in Profiles."
-        />
+        <EmptyState {...notificationWords.none} />
       ) : (
         <Card>
           <NotificationList notifications={data.notifications} />

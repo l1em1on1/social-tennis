@@ -7,11 +7,11 @@ import { DoneState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
-import { weekNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
+import { usualWeekWords, weekNotices } from "@/words/profiles";
 
-export const metadata: Metadata = { title: "Your usual week" };
+export const metadata: Metadata = { title: usualWeekWords.title };
 
 /**
  * Only for a Player this login holds. `league`, a League id, is where "Back"
@@ -41,16 +41,13 @@ export default async function DefaultTimesPage({
   return (
     <PageColumn>
       <BackLink href={leagueId ? `/leagues/${leagueId}/availability` : "/profiles"}>
-        {leagueId ? "Back to your availability" : "Back to Profiles"}
+        {leagueId ? usualWeekWords.backToAvailability : usualWeekWords.backToProfiles}
       </BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>Your usual week</PageTitle>
-        <p className="break-words text-fg-muted">{player.name} · for all your leagues</p>
+        <PageTitle>{usualWeekWords.title}</PageTitle>
+        <p className="break-words text-fg-muted">{usualWeekWords.whose(player.name)}</p>
       </div>
-      <p className="text-sm">
-        When can you usually play? Set your times for each day and we&apos;ll use them whenever you pick days in a league. You can always
-        change a single day.
-      </p>
+      <p className="text-sm">{usualWeekWords.intro}</p>
       {notice?.kind === "done" && <DoneState tone="success">{notice.words}</DoneState>}
       {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       <DefaultTimesForm
