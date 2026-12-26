@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
@@ -330,5 +331,24 @@ export const StandingIn: Story = {
     await expect(games[1]).toHaveTextContent("v Dev ShahPlayedFor Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2");
     await expect(within(games[0]).getByRole("link")).toHaveAttribute("href", "/games/g8");
     await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g8/score");
+  },
+};
+
+const standingInCard = (extra: Partial<Schemas["StandingInGame"]>): ReactElement => (
+  <StandingInGames games={[standing("g10", { ...extra, partners: [], opponents: ["Dev Shah"] })]} />
+);
+
+export const StandingInToConfirm: Story = {
+  render: () => standingInCard(scored("Waiting", 1, "Answer")),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Standing in" })).toHaveClass("border-warning");
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Confirm score");
+  },
+};
+
+export const StandingInForThemToConfirm: Story = {
+  render: () => standingInCard(scored("Waiting", 2, null)),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Standing in" })).not.toHaveClass("border-warning");
   },
 };

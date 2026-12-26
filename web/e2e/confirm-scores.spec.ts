@@ -95,3 +95,40 @@ test("a Manager settles a queried score by keeping it", async ({ page }) => {
   await expect(page.getByText("✓ Settled by a manager.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Score queried" })).toHaveCount(0);
 });
+
+test("an answer sent over a newer one from the same side is refused, and shows the newer one", async ({ page }) => {
+  const league = await startedLeague({ name: "Newer Ladder", players: ["Una Newer", "Vic Newer"] });
+  const [una, vic] = league.players;
+  const [game] = league.games;
+  const set = (second: number): components["schemas"]["ScoreSet"][] => [{ first: 6, second, firstTiebreak: null, secondTiebreak: null }];
+  const asManager = await league.manager.api();
+  await asManager.PUT("/leagues/{leagueId}/confirm-scores", { params: { path: { leagueId: league.id } }, body: { confirm: true } });
+  await (
+    await una.api()
+  ).POST("/games/{gameId}/players/{playerId}/score", {
+    params: { path: { gameId: game.id, playerId: una.playerId } },
+    body: { playedOn: today(), sets: set(3), retirementWinner: null },
+  });
+  await vic.signIn(page);
+  await page.goto(`/games/${game.id}`);
+  await page.getByRole("link", { name: "No, I have a different score" }).click();
+  const fromAnotherPhone = async (second: number): Promise<void> => {
+    const { data } = await asManager.GET("/games/{gameId}", { params: { path: { gameId: game.id } } });
+    const newer = await (
+      await vic.api()
+    ).PUT("/games/{gameId}/players/{playerId}/score/query", {
+      params: { path: { gameId: game.id, playerId: vic.playerId } },
+      body: { playedOn: today(), sets: set(second), retirementWinner: null, note: null, version: data!.score!.confirmation!.version },
+    });
+    expect(newer.response.status).toBe(204);
+  };
+
+  // Twice: the second time the page's address is the same, so only the form can tell there's a newer answer.
+  for (const second of [1, 0]) {
+    await page.getByRole("button", { name: "One more" }).nth(1).click();
+    await fromAnotherPhone(second);
+    await page.getByRole("button", { name: "Send your score" }).click();
+    await expect(page.getByText("Someone changed this score while you had it open.")).toBeVisible();
+    await expect(page.getByLabel("Score so far")).toContainText(`6–${second}`);
+  }
+});
