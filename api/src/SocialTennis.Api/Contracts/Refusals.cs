@@ -3,14 +3,12 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Contracts;
 
-/// <summary>The answer to a request a rule refuses (ADR-0017): a ProblemDetails, with the rule's code as its type.</summary>
+/// <summary>A ProblemDetails with the rule's code as its type (ADR-0017).</summary>
 public static class Refusals
 {
-    /// <summary>The state of things forbids it: a 409.</summary>
     public static ProblemHttpResult Conflict(RefusalCode code, string title, string? detail = null) =>
         Problem(StatusCodes.Status409Conflict, code, title, detail);
 
-    /// <summary>It isn't theirs to do: a 403.</summary>
     public static ProblemHttpResult Forbidden(RefusalCode code, string title, string? detail = null) =>
         Problem(StatusCodes.Status403Forbidden, code, title, detail);
 

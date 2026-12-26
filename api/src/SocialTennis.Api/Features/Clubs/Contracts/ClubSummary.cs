@@ -1,17 +1,8 @@
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
 /// <summary>
-/// One Club as it appears in a list. Deliberately separate from the
-/// <see cref="SocialTennis.Api.Domain.Club"/> entity, so that adding a column —
-/// an internal or audit field, say — is not automatically a public API change.
+/// Apart from the <see cref="SocialTennis.Api.Domain.Club"/> entity, so adding a column isn't a public API change, and
+/// from <see cref="GetClubResponse"/>, so enriching that never widens every row of a list (ADR-0010). Today is where
+/// the Club is (ADR-0016).
 /// </summary>
-/// <remarks>
-/// A summary, not a detail view: one Club's own endpoint answers its own record,
-/// <see cref="GetClubResponse"/>, rather than this one (ADR-0010). Enriching the
-/// detail view must never silently widen every row of a list.
-/// </remarks>
-/// <param name="CanManage">The caller runs this Club: its members, its Leagues and who manages those.</param>
-/// <param name="CanCreateLeagues">The caller may create Leagues in it.</param>
-/// <param name="CanCreateSocials">The caller may create Socials in it: its managers and its Social managers.</param>
-/// <param name="Today">The day it is where the Club is (ADR-0016), by the API's clock: where a new League's start date begins.</param>
 public record ClubSummary(Guid Id, string Name, bool CanManage, bool CanCreateLeagues, bool CanCreateSocials, DateOnly Today);

@@ -6,9 +6,8 @@ namespace SocialTennis.Api.Features.Users;
 public static class UsersEndpoints
 {
     /// <summary>
-    /// Users and their roles: Admins only, every route. The role is part of the
-    /// path, and the constraint is the whole list of roles there are, so an
-    /// unknown one is a 404 and the handlers can parse it without checking.
+    /// The role is in the path, and its constraint lists every role there is, so the handlers can parse it without
+    /// checking.
     /// </summary>
     public static IEndpointRouteBuilder MapUsersEndpoints(this IEndpointRouteBuilder app)
     {

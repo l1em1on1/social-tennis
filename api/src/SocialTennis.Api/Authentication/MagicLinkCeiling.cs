@@ -20,7 +20,6 @@ public sealed class MagicLinkCeiling(IOptions<AuthOptions> options) : IDisposabl
         AutoReplenishment = true,
     });
 
-    /// <summary>Takes one request's place under the ceiling, or says it is reached.</summary>
     public bool TryEnter()
     {
         using var lease = _limiter.AttemptAcquire();

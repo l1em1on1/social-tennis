@@ -1,6 +1,5 @@
 namespace SocialTennis.Api.Access;
 
-/// <summary>What the rule says to a User about one Club, League, Game or Player.</summary>
 public enum ManagerAnswer
 {
     Allowed,

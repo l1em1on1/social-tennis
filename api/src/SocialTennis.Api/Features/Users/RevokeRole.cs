@@ -10,14 +10,9 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Users;
 
 /// <summary>
-/// An Admin takes the Admin role from a User, effective on that User's next
-/// request. Removing a role not held changes nothing.
+/// Refused when it could not take effect (an Admin by configuration) or would leave no Admin at all. An Admin may
+/// remove their own role.
 /// </summary>
-/// <remarks>
-/// Removing Admin is refused with 409 when it could not take effect (the email
-/// is an Admin by configuration) or would leave no Admin at all. An Admin may
-/// remove their own role, under the same rules.
-/// </remarks>
 public static class RevokeRole
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

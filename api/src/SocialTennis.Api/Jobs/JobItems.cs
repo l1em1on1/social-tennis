@@ -3,8 +3,8 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// A job's work, one item at a time (a League, an account, a Club): an item that throws is logged and left for the
-/// next run, the rest are still done, and the job then ends as failed, so the failure shows as a failed execution.
+/// An item that throws is logged and left for the next run, the rest are still done, and the job then ends as failed,
+/// so the failure shows as a failed execution.
 /// </summary>
 internal sealed class JobItems(TennisDbContext db, ILogger logger)
 {
@@ -29,7 +29,6 @@ internal sealed class JobItems(TennisDbContext db, ILogger logger)
         db.ChangeTracker.Clear();
     }
 
-    /// <summary>Ends the job as failed (<see cref="JobRunner.Failed"/>) if any item threw.</summary>
     public void ThrowIfAnyFailed()
     {
         if (failed > 0)

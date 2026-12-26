@@ -6,9 +6,7 @@ namespace SocialTennis.Api.Email;
 public static class EmailServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IEmailSender"/> with the provider named by
-    /// Email:Provider. This method is the only place that knows the providers;
-    /// adding one is a new case here and a new class beside it.
+    /// The only place that knows the providers: adding one is a new case here and a new class beside it.
     /// </summary>
     public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration)
     {

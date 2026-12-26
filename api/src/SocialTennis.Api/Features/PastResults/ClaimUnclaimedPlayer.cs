@@ -12,15 +12,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
-/// A Club's manager gives one of its unclaimed Players to the person, by their email: held by whoever signs in with it,
-/// the Player is a member from now, with its Level, Rating and Past results. It's as a manager adding a Player by name
-/// and email does (<c>AddClubPlayer</c>): the address's other Players come into the Club with it, it joins any Club that
-/// invited the address, and nobody is emailed.
-/// </summary>
-/// <remarks>
 /// A login already holding a Player with that name (any case) is refused, rather than given a second: the two can't be
-/// made one. A Player that isn't one of the Club's unclaimed ones, claimed meanwhile or removed with its upload, is a 404.
-/// </remarks>
+/// made one.
+/// </summary>
 public static class ClaimUnclaimedPlayer
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

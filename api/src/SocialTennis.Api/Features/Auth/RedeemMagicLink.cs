@@ -7,10 +7,6 @@ using SocialTennis.Api.Features.Auth.Contracts;
 
 namespace SocialTennis.Api.Features.Auth;
 
-/// <summary>
-/// Signs in with the emailed link's token, if it's unused and unexpired. <see cref="SignIn"/> does the rest;
-/// <see cref="RedeemSignInCode"/> is the same with the email's code.
-/// </summary>
 public static class RedeemMagicLink
 {
     public static async Task<Results<Ok<RedeemMagicLinkResponse>, UnauthorizedHttpResult>> HandleAsync(

@@ -4,7 +4,6 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>The one rule for a Club's name, shared by creating and renaming.</summary>
 internal static class ClubNameRules
 {
     public static void ClubName<T>(this IRuleBuilderInitial<T, string> rule) =>

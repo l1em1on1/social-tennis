@@ -11,14 +11,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Manager lets an email address into a Club ahead of time. If that email's
-/// User already holds Players, they become members now, including any whose
-/// request was waiting, and nothing is kept: the invite is used up at once.
-/// Otherwise the invite waits for the first Player, who joins as it is added
-/// (<see cref="ClubAdmission.AdmitNewPlayerAsync"/>), and later Players the User
-/// adds follow it in, though not one a Manager of another Club adds. No email
-/// is sent: the person just signs in. Inviting the same address twice is the
-/// same as once.
+/// Kept only while the email's User holds no Player: otherwise their Players are let in now. A waiting invite lets in
+/// the first Player, as it is added (<see cref="ClubAdmission.AdmitNewPlayerAsync"/>). No email is sent.
 /// </summary>
 public static class InviteToClub
 {

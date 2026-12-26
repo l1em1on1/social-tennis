@@ -10,21 +10,10 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Manager declines a request to join, or removes a member: both delete the
-/// row. The Player can ask again, and a Manager decides again. Removing someone
-/// already gone is fine; a Club that isn't there is a 404.
+/// Any invite left for the holder's email is deleted too, so it can't let the Player straight back in. They keep their
+/// Teams' places in the Club's Leagues, listed in <see cref="GetClub"/>, and stay named as a Substitute where they
+/// were.
 /// </summary>
-/// <remarks>
-/// Their invitations to the Club's Socials go with the membership
-/// (<see cref="ClubMembers.RemoveAsync"/>). Any invite left for the holder's
-/// email is deleted too, so it can't let the Player straight back in. Invites
-/// are used up on joining, so normally there is none. The User's other Players stay, and while one of them is a
-/// member, this Player can come back by asking (the app is informal). A
-/// Player removed keeps their Teams' places in the Club's Leagues, listed on
-/// the Club (<see cref="GetClub"/>), but no longer sees those Leagues. They
-/// stay named as a Substitute where they were: a regular on that Side, or a
-/// manager of its League, takes them out.
-/// </remarks>
 public static class RemoveClubMember
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

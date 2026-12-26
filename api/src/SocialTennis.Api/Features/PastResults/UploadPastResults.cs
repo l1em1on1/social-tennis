@@ -7,14 +7,8 @@ using SocialTennis.Api.Features.PastResults.Contracts;
 namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
-/// An Admin uploads a Club's Past results, its spreadsheet as the Club keeps it (<see cref="PastResultsWorkbook"/>): the
-/// rows read, and the rows refused, are kept as the Club's preview, replacing any before, for the Admin to look over
-/// and save (<see cref="SavePastResults"/>) or discard. The nightly run counts nothing of it until it's saved.
+/// Kept as the Club's preview, replacing any before: the nightly run counts nothing of it until it's saved.
 /// </summary>
-/// <remarks>
-/// A row's date is checked against the day it's uploaded in the Club's calendar (ADR-0016). A file that can't be read
-/// at all, too big, not an .xlsx, or with neither sheet, is refused with a 400 naming <c>file</c>, and nothing is kept.
-/// </remarks>
 public static class UploadPastResults
 {
     public static async Task<Results<Created<UploadPastResultsResponse>, ValidationProblem, NotFound>> HandleAsync(

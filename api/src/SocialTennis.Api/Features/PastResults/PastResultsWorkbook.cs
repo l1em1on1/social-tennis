@@ -8,18 +8,10 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
-/// Reads a Club's Past results from its spreadsheet as the Club keeps it: an .xlsx with a "Doubles results" sheet, a
-/// "Singles results" sheet or both, each read by column position, its row 1 headers. A row with nothing in the columns
-/// read is skipped; any other is read, or refused with its reason (<see cref="PastResultRefusalReason"/>).
+/// As the Club keeps it, each sheet read by column position, with headers in row 1. Doubles results: the date, home A,
+/// home B, a "V" column (not read), away A, away B, home games, away games. Singles results: the date (a date, or text
+/// such as "Friday, 19 December 2025"), home, away, home games, away games.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Doubles results:</b> the date (a date), home A, home B, a "V" column (not read), away A, away B, home games,
-/// away games.</item>
-/// <item><b>Singles results:</b> the date (a date, or text such as "Friday, 19 December 2025"), home, away, home games,
-/// away games.</item>
-/// </list>
-/// </remarks>
 internal static class PastResultsWorkbook
 {
     /// <summary>
@@ -41,13 +33,11 @@ internal static class PastResultsWorkbook
     /// </summary>
     public const int MaxRows = 5_000;
 
-    /// <summary>The most games one Side can have won in a set, as a cell's whole number.</summary>
     public const int MaxGames = 99;
 
     /// <summary>How far back a row may go: a Rating moves with recent results, so older ones are refused.</summary>
     public const int MaxYearsBack = 2;
 
-    /// <summary>The text forms a date takes, as in "Friday, 19 December 2025".</summary>
     private static readonly string[] DateTexts = ["dddd, d MMMM yyyy", "d MMMM yyyy"];
 
     private static readonly Layout[] Layouts =
@@ -56,7 +46,7 @@ internal static class PastResultsWorkbook
         new("Singles results", PastResultSheet.Singles, Date: 0, Home: [1], Away: [2], HomeGames: 3, AwayGames: 4),
     ];
 
-    /// <summary>What a file's rows say, or else why the file couldn't be read at all, for the Admin.</summary>
+    /// <summary>Problem is why the file could not be read at all, for the Admin.</summary>
     public static Read ReadFrom(Stream file, DateOnly today)
     {
         try
@@ -76,7 +66,6 @@ internal static class PastResultsWorkbook
         }
     }
 
-    /// <summary>Whether the archive's parts declare more than <see cref="MaxUnpackedBytes"/> unpacked.</summary>
     private static bool UnpacksTooFar(Stream file)
     {
         using var archive = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: true);
@@ -129,7 +118,6 @@ internal static class PastResultsWorkbook
             : new Read(results, refusals, Problem: null);
     }
 
-    /// <summary>One row's game, or why it's refused: the first thing wrong, from the date across to the games.</summary>
     private static (PastResult? Result, PastResultRefusalReason Reason) RowOf(Layout layout, Dictionary<int, object?> cells, DateOnly today)
     {
         var playedOn = DateOf(cells[layout.Date]);
@@ -180,7 +168,6 @@ internal static class PastResultsWorkbook
         }, default);
     }
 
-    /// <summary>A cell's value, or none for an empty cell or one of spaces only.</summary>
     private static object? Blank(object? value) => value is DBNull or null || value is string text && string.IsNullOrWhiteSpace(text) ? null : value;
 
     private static (DateOnly? Date, PastResultRefusalReason? Reason) DateOf(object? cell) => cell switch
@@ -211,10 +198,8 @@ internal static class PastResultsWorkbook
 
     private static Read Unreadable(string problem) => new([], [], problem);
 
-    /// <summary>A file's rows: those read, those refused, or else why none could be.</summary>
     public sealed record Read(IReadOnlyList<PastResult> Results, IReadOnlyList<PastResultRefusal> Refusals, string? Problem);
 
-    /// <summary>Where a sheet's cells are, by their column from 0.</summary>
     private sealed record Layout(string Name, PastResultSheet Sheet, int Date, int[] Home, int[] Away, int HomeGames, int AwayGames)
     {
         public IEnumerable<int> Columns => [Date, .. Home, .. Away, HomeGames, AwayGames];

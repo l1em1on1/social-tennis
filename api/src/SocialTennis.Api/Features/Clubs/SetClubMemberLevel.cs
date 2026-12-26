@@ -7,17 +7,10 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// A Club's manager gives a Player a Level in that Club, or takes it away: the club's grouping, 1 to
-/// 5 with 5 the strongest, which says who its Socials are for, and where their Rating starts. For a member or someone
-/// asking to join; each Club sets its own, so this leaves the Player's Level in any other Club alone. The holder sees
-/// it, and doesn't set it.
+/// Each Club sets its own. A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating
+/// applies each Level from when it was given. It also fits the stored Ratings at once, as the nightly run will
+/// (<see cref="RatingFormula.Fit"/>), so a draw before then sees it.
 /// </summary>
-/// <remarks>
-/// A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating applies each Level from
-/// when it was given. It fits the stored Rating at once too, and their rating in each of the
-/// Club's Socials (<see cref="SocialRating"/>), as the nightly run will (<see cref="RatingFormula.Fit"/>), so a draw
-/// before then sees it; one not worked out yet stays so. The same Level again changes nothing, so it records nothing.
-/// </remarks>
 public static class SetClubMemberLevel
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
@@ -28,7 +21,6 @@ public static class SetClubMemberLevel
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        // The Level, the ratings fitted to it and its record together.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         // A Player who isn't in the Club, or left it meanwhile, is a 404, not a Level for nobody.
         if (await MembershipLock.ReadAsync(db, clubId, playerId, cancellationToken) is not { } membership)
@@ -55,8 +47,8 @@ public static class SetClubMemberLevel
     }
 
     /// <summary>
-    /// Fits the member's rating in each Social to the new Level. Each an update of its own, so one deleted meanwhile
-    /// with its Social is simply not there; the membership's lock keeps the nightly run out.
+    /// Each an update of its own, so one deleted meanwhile with its Social is simply not there. The membership's lock
+    /// keeps the nightly run out.
     /// </summary>
     private static async Task FitSocialRatingsAsync(
         TennisDbContext db, ClubMembership membership, int? level, CancellationToken cancellationToken)

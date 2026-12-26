@@ -7,11 +7,7 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.PastResults;
 
-/// <summary>
-/// A Club's Past results, for its Admin: the saved upload and the preview, each with its rows refused, and how its
-/// names match the Club's Players today, as the nightly run will match them (<see cref="PastResultNames"/>): the names
-/// shared, with whose they may be, for the Admin to pick, and the new names, which saving makes unclaimed Players of.
-/// </summary>
+/// <summary>Names are matched as they are today, as the nightly run will (<see cref="PastResultNames"/>).</summary>
 public static class GetPastResults
 {
     public static async Task<Results<Ok<GetPastResultsResponse>, NotFound>> HandleAsync(

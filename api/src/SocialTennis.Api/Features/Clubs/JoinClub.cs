@@ -12,17 +12,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// One of the signed-in User's Players asks to join a Club, through its join
-/// link: asking needs the link's current code, so a Manager
-/// turning the link off or resetting it stops new requests. The request waits
-/// for a Manager's approval, unless the User is already in the Club (holds an
-/// approved member of it) or a Manager has invited their email: then the
-/// Player is a member at once, and the invite is used up. The app is
-/// informal, so a User's Players aren't guarded against each other. A PUT, so
-/// asking twice is the same as asking once, and never undoes an approval;
-/// asking again after the User got in lets a waiting request in. One that waits
-/// tells those who can answer it (<see cref="ApprovalWaiting"/>). A link that's
-/// off, was reset, or never existed is a 404, as is another User's Player.
+/// Asking needs the link's current code, so turning it off or resetting it stops new requests. A User already in the
+/// Club, or invited, is let in at once: a User's Players aren't guarded against each other.
 /// </summary>
 public static class JoinClub
 {

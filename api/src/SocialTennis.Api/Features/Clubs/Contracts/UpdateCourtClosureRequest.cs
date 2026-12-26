@@ -2,8 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>A closure's days as a Manager changes them: whole days in the Club's time zone.</summary>
-/// <param name="LastDay">On or after its first day; none until further notice.</param>
+/// <summary>In the Club's time zone. LastDay is null until further notice.</summary>
 public record UpdateCourtClosureRequest(DateOnly FirstDay, DateOnly? LastDay) : ICourtClosureDays
 {
     public sealed class Validator : AbstractValidator<UpdateCourtClosureRequest>

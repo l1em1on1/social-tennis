@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.WebUtilities;
-using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Membership;
 
@@ -14,10 +13,6 @@ public static partial class JoinCodes
 {
     public static string New() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(16));
 
-    /// <summary>
-    /// Whether <paramref name="code"/> has a code's shape (<see cref="Club.JoinCodeLength"/>
-    /// base64url characters): any request carrying one is refused without it.
-    /// </summary>
     public static bool IsWellFormed(string? code) => code is not null && Shape().IsMatch(code);
 
     public const string ShapeMessage = "A join link's code is 22 letters, digits, '-' or '_'.";

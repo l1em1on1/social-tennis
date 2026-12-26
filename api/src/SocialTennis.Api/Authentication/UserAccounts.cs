@@ -6,15 +6,9 @@ namespace SocialTennis.Api.Authentication;
 public static class UserAccounts
 {
     /// <summary>
-    /// The id of the User for this email, creating the row if there is none.
-    /// Safe inside a transaction and against a concurrent first sign-in: the
-    /// insert yields to an existing row instead of failing.
+    /// Safe inside a transaction and against a concurrent first sign-in: the insert yields to an existing row. A User
+    /// row is no proof anyone has signed in: one exists too for any address a Manager added a Player for.
     /// </summary>
-    /// <remarks>
-    /// A User row is not proof anyone has signed in. It exists for any address
-    /// that redeemed a sign-in link, or that a Manager added a Player
-    /// for; only someone who can read that address's mail ever acts as it.
-    /// </remarks>
     public static async Task<Guid> EnsureAsync(
         TennisDbContext db, string normalizedEmail, DateTimeOffset now, CancellationToken cancellationToken)
     {

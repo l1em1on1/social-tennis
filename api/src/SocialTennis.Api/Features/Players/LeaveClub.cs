@@ -8,20 +8,9 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Players;
 
 /// <summary>
-/// One of the signed-in User's Players leaves a Club, or takes back a request
-/// that is still waiting: both delete the membership. Leaving a Club the Player
-/// isn't in is fine.
+/// Coming back means asking again: an invite was used up when it let the Player in. They keep their Teams' places in
+/// the Club's Leagues, but no longer see those Leagues.
 /// </summary>
-/// <remarks>
-/// Coming back means asking again: an invite was used up when it let the
-/// Player in, and their invitations to the Club's Socials go with the
-/// membership (<see cref="ClubMembers.RemoveAsync"/>). An unused invite for
-/// another Club is left alone. A Player who leaves keeps their Teams' places
-/// in the Club's Leagues, which its managers see on the Club
-/// (<see cref="Clubs.GetClub"/>), but no longer sees those Leagues, nor any
-/// Game they were to stand in, where they stay named until a regular on that
-/// Side, or a manager of its League, takes them out.
-/// </remarks>
 public static class LeaveClub
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(
@@ -31,7 +20,6 @@ public static class LeaveClub
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        // Whether the User holds the Player, in the read for the email whose lock it takes.
         var userId = user.UserId();
         var email = await db.Players
             .Where(p => p.Id == playerId && p.UserId == userId)

@@ -2,33 +2,20 @@ using System.Net;
 
 namespace SocialTennis.Api.Email;
 
-/// <summary>An email's one button: its words, and the address it opens.</summary>
-/// <param name="Url">The address as it's sent, escaped (<see cref="Uri.AbsoluteUri"/>), never unescaped by <c>ToString</c>.</param>
+/// <summary>Url is as it's sent, escaped (<see cref="Uri.AbsoluteUri"/>), never unescaped by ToString.</summary>
 public sealed record EmailButton(string Text, string Url);
 
-/// <summary>An email's two bodies, for the mail client to pick from.</summary>
 public sealed record EmailBody(string PlainText, string Html);
 
 /// <summary>
-/// The one template every email uses: a heading, a few short paragraphs,
-/// one button, and a footer. The only place with HTML or styles; every value is HTML-encoded here, so a name with
-/// <c>&amp;</c> or <c>&lt;</c> in it reads as written.
+/// The only place with HTML or styles: every value is HTML-encoded here.
+/// In plain text each link sits on a line of its own (docs/tone-of-voice.md): the dev log and the tests read the
+/// sign-in link from there, the first address in the email. In HTML the address is the button's alone: a long one with
+/// a token, printed out, is what a phishing email looks like to a spam filter.
 /// </summary>
-/// <remarks>
-/// In plain text each link sits on a line of its own (docs/tone-of-voice.md): mail clients turn it into a link, and
-/// the dev log and the tests read the sign-in link from there, the first address in the email. In HTML the
-/// address is the button's alone: a long one with a token, printed out, is what a phishing email looks like to a spam
-/// filter. A mail client that shows no HTML shows the plain text. The footer always links the privacy
-/// notice and, for notifications, where to turn them off.
-/// </remarks>
 public static class EmailTemplate
 {
-    /// <summary>Writes both bodies.</summary>
-    /// <param name="site">The web app's root: the footer's links are under it.</param>
-    /// <param name="heading">The first line, as a heading.</param>
-    /// <param name="paragraphs">Short paragraphs of plain text.</param>
-    /// <param name="button">The one thing to do, if any.</param>
-    /// <param name="canTurnOff">Whether the footer says where to turn these emails off: notifications only.</param>
+    /// <summary>CanTurnOff is for notifications only: the footer says where.</summary>
     public static EmailBody Write(Uri site, string heading, IReadOnlyList<string> paragraphs, EmailButton? button, bool canTurnOff)
     {
         List<(string Text, string Url)> footer = [];

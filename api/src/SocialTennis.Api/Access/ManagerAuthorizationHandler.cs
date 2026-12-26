@@ -3,9 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 namespace SocialTennis.Api.Access;
 
 /// <summary>
-/// Answers a <see cref="ManagerRequirement"/> from the ids in the request's
-/// route. With endpoint routing the resource is the HttpContext (ASP.NET Core
-/// docs, "Access MVC request context in handlers").
+/// With endpoint routing the resource is the HttpContext (ASP.NET Core docs, "Access MVC request context in handlers").
 /// </summary>
 public sealed class ManagerAuthorizationHandler(ManagerAccess access) : AuthorizationHandler<ManagerRequirement>
 {
@@ -35,7 +33,7 @@ public sealed class ManagerAuthorizationHandler(ManagerAccess access) : Authoriz
             ManagerStanding.SocialManager => await access.SocialManagerAsync(user, Id(http, "socialId"), cancelled),
             _ => throw new InvalidOperationException($"No rule for {requirement.Standing}."),
         };
-        // Refused leaves the requirement unmet, which is a 403.
+        // Refused leaves the requirement unmet: a 403.
         if (answer == ManagerAnswer.Allowed)
         {
             context.Succeed(requirement);

@@ -8,10 +8,6 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's Manager adds one of its courts: its number, surface and lights. Its Socials can pick it from then on.
-/// Two courts of a Club can't share a number.
-/// </summary>
 public static class AddClubCourt
 {
     public static async Task<Results<Created<AddClubCourtResponse>, NotFound, ProblemHttpResult>> HandleAsync(
@@ -45,7 +41,6 @@ public static class AddClubCourt
         return TypedResults.Created((string?)null, new AddClubCourtResponse(court.Id));
     }
 
-    /// <summary>Another court of the Club has the number.</summary>
     internal static ProblemHttpResult NumberTaken(int number) =>
         Refusals.Conflict(
             RefusalCode.CourtNumberTaken,

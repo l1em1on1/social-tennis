@@ -2,7 +2,6 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-/// <summary>A closure's days, shared by adding one and changing it.</summary>
 public interface ICourtClosureDays
 {
     DateOnly FirstDay { get; }
@@ -10,7 +9,6 @@ public interface ICourtClosureDays
     DateOnly? LastDay { get; }
 }
 
-/// <summary>The rules for a closure's days: a first day, and a last day on or after it, or none.</summary>
 internal static class CourtClosureRules
 {
     public static void Days<T>(AbstractValidator<T> validator)

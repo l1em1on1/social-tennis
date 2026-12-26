@@ -2,8 +2,5 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Players.Contracts;
 
-/// <summary>
-/// One of the signed-in User's Players, with the Clubs it belongs to, each with
-/// its Level. No Rating: that is shown to Managers only.
-/// </summary>
+/// <summary>No Rating: that is shown to Managers only.</summary>
 public record PlayerSummary(Guid Id, string Name, PlayerGender? Gender, IReadOnlyList<PlayerClub> Clubs);

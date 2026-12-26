@@ -2,8 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Players.Contracts;
 
-/// <summary>A Player's default times, all of them: it replaces what they set before.</summary>
-/// <param name="Days">The weekdays with a time, each once; a weekday not listed is any time. None: any time on every day.</param>
+/// <summary>Replaces what they set before. A weekday not in Days is any time.</summary>
 public record SetDefaultTimesRequest(IReadOnlyList<WeekdayTimes> Days)
 {
     public sealed class Validator : AbstractValidator<SetDefaultTimesRequest>

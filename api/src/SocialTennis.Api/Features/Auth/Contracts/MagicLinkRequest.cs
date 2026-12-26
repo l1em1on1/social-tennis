@@ -4,11 +4,10 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Auth.Contracts;
 
-/// <param name="Join">
-/// The code of the Club join link that sent the visitor to sign in, if
-/// any: the emailed link carries it back to that link's page, wherever it's
-/// opened. Only a code's shape is checked; whether it works is the page's to say.
-/// </param>
+/// <summary>
+/// Join is the code of the Club join link that sent the visitor to sign in: the emailed link carries it back to that
+/// link's page. Only its shape is checked.
+/// </summary>
 public record MagicLinkRequest(string Email, string? Join = null)
 {
     /// <summary>

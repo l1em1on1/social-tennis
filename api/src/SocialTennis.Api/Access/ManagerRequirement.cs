@@ -2,31 +2,25 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace SocialTennis.Api.Access;
 
-/// <summary>What a manager policy asks of its caller, about what its route names.</summary>
 public enum ManagerStanding
 {
     /// <summary>Manages something: the route names nothing.</summary>
     Any,
 
-    /// <summary>Runs the route's Club.</summary>
     ClubManager,
 
-    /// <summary>Has any standing in the route's Club: a role there, of any kind.</summary>
+    /// <summary>A role there, of any kind.</summary>
     ClubStaff,
 
-    /// <summary>May create Leagues in the route's Club.</summary>
     LeagueCreator,
 
-    /// <summary>Runs the route's League, or the League of its Game.</summary>
+    /// <summary>Of the route's League, or of its Game's.</summary>
     LeagueManager,
 
-    /// <summary>Sees the Socials of the route's Club, or of the Club of its Social.</summary>
     SocialViewer,
 
-    /// <summary>May create Socials in the route's Club.</summary>
     SocialCreator,
 
-    /// <summary>Runs the route's Social.</summary>
     SocialManager,
 }
 

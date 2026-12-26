@@ -5,9 +5,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
-/// An Admin removes an upload of the Club's Past results, saved or a preview, with its rows: the next nightly run no
-/// longer counts them. Removing the saved one removes the Club's unclaimed Players too, which saving it made; one
-/// claimed since stays. One gone already changes nothing.
+/// Removing the saved one removes the Club's unclaimed Players too, which saving it made; one claimed since stays.
 /// </summary>
 public static class RemovePastResults
 {

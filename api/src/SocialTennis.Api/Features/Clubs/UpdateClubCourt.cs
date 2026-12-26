@@ -6,10 +6,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>
-/// A Club's Manager changes one of its courts: its number, surface and lights. When it's closed is its closures'
-/// (<see cref="AddCourtClosure"/>). A court is never deleted, so past weeks still show it.
-/// </summary>
+/// <summary>A court is never deleted, so past weeks still show it.</summary>
 public static class UpdateClubCourt
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

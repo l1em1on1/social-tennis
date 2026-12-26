@@ -9,15 +9,7 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.Features.Players;
 
-/// <summary>
-/// The holding User sets a Player's default times: each weekday any
-/// time or a window. A day the Player picks in a League takes its weekday's,
-/// unless it has its own; the times never make a day free.
-/// All of them each time: it replaces the ones before.
-/// </summary>
-/// <remarks>
-/// Another User's Player, or none: 404. Two saves at once take turns (<see cref="DefaultTimesLock"/>).
-/// </remarks>
+/// <summary>Replaces the ones before.</summary>
 public static class SetDefaultTimes
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

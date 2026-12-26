@@ -6,11 +6,7 @@ using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Users;
 
-/// <summary>
-/// An Admin makes a User an Admin. It takes effect on that User's next request:
-/// roles are read per request, not at sign-in. Granting a role already held
-/// changes nothing. Managers are made per Club (MakeClubManager).
-/// </summary>
+/// <summary>Takes effect on that User's next request: roles are read per request, not at sign-in.</summary>
 public static class GrantRole
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

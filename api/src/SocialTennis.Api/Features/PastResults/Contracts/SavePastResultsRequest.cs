@@ -3,12 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.PastResults.Contracts;
 
-/// <summary>What the Admin decided about a preview's names, as they look it over.</summary>
-/// <param name="Levels">
-/// A Level for a new name's unclaimed Player, where the Admin gave one; a new name left out has none. One for a name
-/// that isn't new is let be.
-/// </param>
-/// <param name="Picks">Whose each shared name is: one of the Players who have it.</param>
+/// <summary>Levels are for new names, and one left out has none. Picks says whose each shared name is.</summary>
 public record SavePastResultsRequest(IReadOnlyList<PastResultNameLevel> Levels, IReadOnlyList<PastResultNamePick> Picks)
 {
     public sealed class Validator : AbstractValidator<SavePastResultsRequest>

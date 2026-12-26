@@ -1,11 +1,7 @@
 namespace SocialTennis.Api.Email;
 
 /// <summary>
-/// Dev-mode delivery: writes the email to the application log, so a sign-in
-/// link is retrievable locally without a mail provider. An attached file
-/// is named, with its type and size, not written out. The address is masked
-/// (<see cref="MaskAddress"/>): a hosted API without email logs this way too,
-/// and its logs leave the app.
+/// The address is masked: a hosted API without email logs this way too, and its logs leave the app.
 /// </summary>
 public class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : IEmailSender
 {
@@ -28,10 +24,8 @@ public class LoggingEmailSender(ILogger<LoggingEmailSender> logger) : IEmailSend
     }
 
     /// <summary>
-    /// An address as the log shows it: its first character, <c>***</c>,
-    /// then the <c>@</c> and domain, so <c>alex.morgan@example.com</c> is <c>a***@example.com</c>. A one-character
-    /// local part looks the same, its length hidden; with nothing before the <c>@</c>, just <c>***@</c> and the domain.
-    /// Without an <c>@</c> it isn't an address, so nothing of it shows: <c>***</c>.
+    /// alex.morgan@example.com is a***@example.com, and a one-character local part looks the same, its length hidden.
+    /// Without an @ it isn't an address, so nothing of it shows.
     /// </summary>
     public static string MaskAddress(string address)
     {

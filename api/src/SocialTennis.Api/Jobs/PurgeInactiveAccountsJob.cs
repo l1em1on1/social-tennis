@@ -9,30 +9,13 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// The daily 24-month retention job (ADR-0024). It deletes the accounts nobody has signed in to for 24 months,
-/// through the same path as an Admin's delete (<see cref="AccountDeletion"/>): their Players become Former players,
-/// and every result stays. And it forgets the names of guests on Social weeks more than 24 months ago: the list
-/// then calls each one "Guest". It also deletes Notifications sent more than
-/// <see cref="UserNotification.DaysKept"/> days ago.
+/// ADR-0024. Someone who has never signed in stays: a Manager can add a member and record their scores, so a regular
+/// player may never sign in. Guests' names and Notifications are here since it's the same daily schedule. Running it
+/// twice, or late, does the same.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Someone who has never signed in stays</b>: a Manager can add a member
-/// and record their scores, so a regular player may never sign in.</item>
-/// <item><b>An Admin is never deleted by it</b> when that would leave nobody able to act: the deletion
-/// path refuses, as it does for an Admin.</item>
-/// <item><b>Guests' names and Notifications are here, not in jobs of their own:</b> the same daily schedule, with no
-/// other cron entry to deploy.</item>
-/// </list>
-/// Idempotent: a deleted account is gone, and one kept is kept again; a name forgotten stays forgotten. The time
-/// comes from the injected clock (ADR-0016). Someone who signs in while it runs stays: the deletion checks the
-/// last sign-in again under the email's sign-in lock. An account whose deletion throws doesn't stop the others, or
-/// the guests' names (<see cref="JobItems"/>).
-/// </remarks>
 public sealed class PurgeInactiveAccountsJob(
     TennisDbContext db, IOptions<AuthOptions> auth, Notifier notifier, TimeProvider clock, ILogger<PurgeInactiveAccountsJob> logger) : IJob
 {
-    /// <summary>How long an account may go without a sign-in (ADR-0024).</summary>
     public const int Months = 24;
 
     public string Name => "purge-inactive-accounts";

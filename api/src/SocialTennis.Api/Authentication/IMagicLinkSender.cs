@@ -14,10 +14,8 @@ public interface IMagicLinkSender
 }
 
 /// <summary>
-/// Writes the sign-in email with <see cref="EmailTemplate"/> and hands it to <see cref="IEmailSender"/>, which
-/// is the log in dev and a mail provider in production. It links to the
-/// privacy notice on the same site: a Manager may have added the person
-/// before they ever signed in. It isn't a notification, so it has no link to turn emails off.
+/// It links to the privacy notice: a Manager may have added the person before they ever signed in. Not a notification,
+/// so it has no link to turn emails off.
 /// </summary>
 public class EmailMagicLinkSender(IEmailSender emailSender) : IMagicLinkSender
 {

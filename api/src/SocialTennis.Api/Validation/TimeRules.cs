@@ -1,12 +1,11 @@
 namespace SocialTennis.Api.Validation;
 
-/// <summary>
-/// Rules every time a Player gives shares: a weekday's default window, a
-/// date's, and a Game's start time. The database checks a window's ends too.
-/// </summary>
+/// <summary>The database checks a window's ends too (WindowCheck in TennisDbContext): change one with the other.</summary>
 public static class TimeRules
 {
-    /// <summary>What's wrong with a window, or none: any time (neither end), or both, in whole minutes, the second after the first.</summary>
+    /// <summary>
+    /// Null for any time, with neither end, and for a window with both, in whole minutes, the second after the first.
+    /// </summary>
     public static string? WindowProblem(TimeOnly? from, TimeOnly? to) => (from, to) switch
     {
         (null, null) => null,

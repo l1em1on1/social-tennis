@@ -8,20 +8,10 @@ using SocialTennis.Api.Access;
 namespace SocialTennis.Api.OpenApi;
 
 /// <summary>
-/// Declares what authorization answers on every operation, so it reaches the
-/// generated TS client (ADR-0017): the 401 unless it is anonymous, the 403 if
-/// its route names a policy, and the 404 if that policy hides what the route
-/// names from those who can't see it.
+/// These answers come from the authorization middleware, not from a handler's Results&lt;&gt; union, so nothing would
+/// otherwise put them in the document, or the generated client (ADR-0017). Derived from the same metadata the
+/// middleware reads, so the document can't disagree with the behaviour.
 /// </summary>
-/// <remarks>
-/// The API denies by default: the fallback policy requires a signed-in User
-/// unless an endpoint says <c>AllowAnonymous()</c>. These answers come from the
-/// authorization middleware, not from a handler's <c>Results&lt;&gt;</c> union,
-/// so nothing would otherwise put them in the document. Deriving them here from
-/// the same metadata the middleware reads means the document can't disagree
-/// with the behaviour. Each is declared with a ProblemDetails body, which is
-/// what UseStatusCodePages writes for the middleware's bodiless answers.
-/// </remarks>
 internal sealed class AuthorizationResponseTransformer : IOpenApiOperationTransformer
 {
     private const string ProblemSchemaId = nameof(ProblemDetails);

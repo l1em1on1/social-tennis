@@ -8,10 +8,6 @@ namespace SocialTennis.Api.Features.PastResults;
 
 public static class PastResultsEndpoints
 {
-    /// <summary>
-    /// A Club's Past results, its games from before it used the app, which its Rating counts (see CONTEXT.md): an
-    /// Admin's to upload, save and remove; and the unclaimed Players saving makes, its managers' to give away.
-    /// </summary>
     public static IEndpointRouteBuilder MapPastResultsEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/clubs/{clubId:guid}/past-results");
@@ -39,7 +35,6 @@ public static class PastResultsEndpoints
             .RequireAuthorization(Policies.Admin)
             .WithName(nameof(RemovePastResults));
 
-        // The unclaimed Players saving makes: the Club's managers' only, to give each to the person.
         var unclaimed = app.MapGroup("/clubs/{clubId:guid}/unclaimed-players");
 
         unclaimed.MapGet("", GetUnclaimedPlayers.HandleAsync)

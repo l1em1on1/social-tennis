@@ -7,10 +7,7 @@ using SocialTennis.Api.Features.Auth.Contracts;
 
 namespace SocialTennis.Api.Features.Auth;
 
-/// <summary>
-/// Signs in with the emailed code in place of the link, from the browser that asked for it. One answer, 401, for a
-/// wrong code, a used or expired one, too many tries or another browser's: none says which.
-/// </summary>
+/// <summary>One answer, 401, whatever is wrong: none says which.</summary>
 public static class RedeemSignInCode
 {
     public static async Task<Results<Ok<RedeemMagicLinkResponse>, UnauthorizedHttpResult>> HandleAsync(

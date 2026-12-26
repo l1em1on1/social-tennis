@@ -6,11 +6,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Features.Auth;
 
-/// <summary>
-/// Logout revokes the presented session server-side — the credential is dead
-/// even if a copy of the cookie survives somewhere. The phone or browser it's
-/// on gets no more notifications.
-/// </summary>
+/// <summary>Revoked server-side, so the credential is dead even if a copy of the cookie survives somewhere.</summary>
 public static class Logout
 {
     public static async Task<NoContent> HandleAsync(

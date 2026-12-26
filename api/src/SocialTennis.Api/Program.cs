@@ -103,12 +103,9 @@ builder.Services.AddOptions<AuthOptions>()
     .Bind(builder.Configuration.GetSection(AuthOptions.SectionName))
     .ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
-// The magic link goes out as an email; which provider carries it (the log in
-// dev, a mail provider in production) is decided by the Email section alone.
+// Which provider carries it is decided by the Email section alone.
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddScoped<IMagicLinkSender, EmailMagicLinkSender>();
-// Notifications (ADR-0040): features raise them, a queue carries them, and
-// channels (email, through the same IEmailSender) deliver them after the action.
 builder.Services.AddNotifications(builder.Configuration);
 builder.Services
     .AddAuthentication(SessionTokenAuthenticationHandler.SchemeName)
@@ -251,6 +248,5 @@ return 0;
 // Exposes the entry point to WebApplicationFactory in integration tests.
 public partial class Program
 {
-    /// <summary>Tag on health checks that /health/ready runs and /health skips.</summary>
     public const string ReadyTag = "ready";
 }

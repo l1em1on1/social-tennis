@@ -6,13 +6,12 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Membership;
 
 /// <summary>
-/// Telling whoever asked to join a Club that a manager let them in (<see cref="ClubJoinAnswered"/>), whichever way: approving
-/// one Player, inviting or adding by their email, or giving it an Unclaimed player. Each lets in all that User's Players
-/// who wait there (<see cref="ClubAdmission"/>), so each takes who waits first, and tells of them once it's committed.
+/// Every way in lets in all that User's Players who wait there (<see cref="ClubAdmission"/>), so take who waits first,
+/// and tell of them once it's committed.
 /// </summary>
 internal static class ClubAnswers
 {
-    /// <summary>This email's User's Players whose requests wait in the Club. Call it holding <see cref="ClubAdmission.LockEmailAsync"/>.</summary>
+    /// <summary>Call it holding <see cref="ClubAdmission.LockEmailAsync"/>.</summary>
     public static async Task<IReadOnlyList<Guid>> WaitingAsync(
         TennisDbContext db, string normalizedEmail, Guid clubId, CancellationToken cancellationToken) =>
         await db.ClubMemberships
