@@ -58,7 +58,8 @@ public sealed class PushChannel(
     }
 
     /// <summary>
-    /// At most 32 characters, so one of two ids has the second half of each. An invitation has none.
+    /// At most 32 characters, so one of two ids has the second half of each. An invitation, a League's news and a Club's
+    /// no have none, so a later one doesn't replace them.
     /// </summary>
     private static string? TopicOf(NotificationSubject subject) => subject switch
     {
