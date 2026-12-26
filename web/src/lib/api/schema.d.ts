@@ -2053,7 +2053,7 @@ export interface components {
             notGiven: string[];
         };
         /** @enum {unknown} */
-        GameOperationAnswer: "permitted" | "already-so" | "not-played" | "already-scored" | "not-scored" | "side-withdrawn" | "stage-closed" | null;
+        GameOperationAnswer: "permitted" | "already-so" | "not-played" | "already-scored" | "not-scored" | "side-withdrawn" | "stage-closed" | "score-to-answer" | null;
         GameOperations: {
             enterScore: null | components["schemas"]["GameOperationAnswer"];
             correctScore: null | components["schemas"]["GameOperationAnswer"];
@@ -2097,6 +2097,7 @@ export interface components {
             answeredBy: null | string;
             proposed: null | components["schemas"]["ScoreSnapshot"];
             note: null | string;
+            turns: components["schemas"]["PlayerScoreTurn"][];
             /** Format: uint32 */
             version: number;
         };
@@ -2856,6 +2857,7 @@ export interface components {
             substitutes: components["schemas"]["PlayerGameSubstitute"][];
             /** @default false */
             withdrawn: boolean;
+            turn?: null | components["schemas"]["ScoreTurn"];
         };
         PlayerGamesLeague: {
             /** Format: uuid */
@@ -2965,6 +2967,11 @@ export interface components {
             decidedAt: null | string;
             /** Format: uuid */
             playerId?: null | string;
+        };
+        PlayerScoreTurn: {
+            /** Format: uuid */
+            playerId: string;
+            turn: components["schemas"]["ScoreTurn"];
         };
         PlayerSummary: {
             /** Format: uuid */
@@ -3084,6 +3091,8 @@ export interface components {
             /** Format: uint32 */
             version?: null | number;
         };
+        /** @enum {unknown} */
+        ScoreTurn: "Answer" | "Reconsider" | "Decide" | null;
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
         };
@@ -3373,6 +3382,7 @@ export interface components {
             court: null | string;
             /** @default false */
             withdrawn: boolean;
+            turn?: null | components["schemas"]["ScoreTurn"];
         };
         /** @enum {unknown} */
         StandingMove: "Up" | "Down" | "Stays" | null;

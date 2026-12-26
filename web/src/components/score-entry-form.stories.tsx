@@ -153,6 +153,27 @@ export const Correcting: Story = {
   },
 };
 
+export const ChangingWhatYouSaid: Story = {
+  args: {
+    mode: "query",
+    version: 5,
+    initial: { sets: [set(4, 6)], playedOn: "2026-11-20", note: "I got the last two games" },
+    changing: { sets: [set(6, 3)], playedOn: "2026-11-20" },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const send = canvas.getByRole("button", { name: "Send your score" });
+    await expect(canvas.getByLabelText("Anything to add? (optional)")).toHaveValue("I got the last two games");
+    await expect(canvas.getByLabelText("Score so far")).toHaveTextContent("4–6");
+    await expect(send).toBeEnabled();
+    const fewer = (group: string): HTMLElement =>
+      within(canvas.getByRole("group", { name: group })).getByRole("button", { name: "One less" });
+    for (const name of ["Set, Dev Shah", "Set, Dev Shah", "Set, Dev Shah"]) await userEvent.click(fewer(name));
+    for (const name of ["Set, Ben Carter", "Set, Ben Carter"]) await userEvent.click(more(canvas, name));
+    await expect(verdict(canvas)).toHaveTextContent("That's the score they entered. Change it to what you have.");
+    await expect(send).toBeDisabled();
+  },
+};
+
 export const Overriding: Story = {
   args: {
     mode: "override",

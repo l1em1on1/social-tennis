@@ -25,7 +25,6 @@ public sealed class ScoreQueriedComposer(TennisDbContext db) : NotificationCompo
                 $"{game.ChangedBy} has a different score.",
                 game.Match,
                 game.Result(proposed),
-                .. confirmation.Note is { } note ? [$"They said: {note}"] : Array.Empty<string>(),
                 "If theirs is right, accept it. If not, a league manager will sort it out.",
                 game.Where,
             ],

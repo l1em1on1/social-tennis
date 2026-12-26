@@ -9,6 +9,7 @@ const waiting = {
   answeredBy: null,
   proposed: null,
   note: null,
+  turns: [],
   version: 4,
 };
 
@@ -42,7 +43,7 @@ type Story = StoryObj<typeof meta>;
 
 export const YoursToConfirm: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
-  args: { turn: "answer" },
+  args: { turn: "Answer" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Confirm the score" })).toHaveTextContent(
       "If you don't answer by 25 Nov, 18:30, it stands.",
@@ -64,7 +65,7 @@ export const WaitingForTheOtherSide: Story = {
 
 export const QueriedYoursToDecide: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
-  args: { confirmation: queried, turn: "decide" },
+  args: { confirmation: queried, turn: "Decide" },
   play: async ({ canvas }) => {
     const region = canvas.getByRole("region", { name: "Score queried" });
     await expect(region).toHaveTextContent("Dev Shah has a different score");
@@ -75,7 +76,7 @@ export const QueriedYoursToDecide: Story = {
 };
 
 export const QueriedByYou: Story = {
-  args: { confirmation: queried, turn: "answer" },
+  args: { confirmation: queried, turn: "Reconsider" },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Confirm the score above after all" })).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Change what you said" })).toBeVisible();

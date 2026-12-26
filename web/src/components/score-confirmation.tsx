@@ -13,7 +13,7 @@ type Confirmation = components["schemas"]["GameScoreConfirmation"];
 interface ScoreConfirmationProps {
   gameId: string;
   confirmation: Confirmation;
-  /** The Acting Player's, or null when it isn't theirs to answer. */
+  /** The Acting Player's. */
   turn: ScoreTurn | null;
   playerId: string | undefined;
   sides: [string, string];
@@ -27,7 +27,7 @@ export function ScoreConfirmation(props: ScoreConfirmationProps): ReactNode {
     return <p className="text-sm text-fg-muted">✓ Confirmed by {confirmation.answeredBy ?? "the other side"}.</p>;
   }
   if (confirmation.status === "Queried") return <Queried {...props} />;
-  return turn === "answer" ? <AskedYou {...props} /> : <WaitingForThem {...props} />;
+  return turn === "Answer" ? <AskedYou {...props} /> : <WaitingForThem {...props} />;
 }
 
 function AskedYou({ confirmation, gameId, playerId, timeZone }: ScoreConfirmationProps): ReactNode {
@@ -62,12 +62,12 @@ function Queried({ confirmation, turn, gameId, playerId, sides }: ScoreConfirmat
       {proposed && <p className="font-mono">{describeSnapshot(proposed, sides, proposed.playedOn)}</p>}
       {note && <p>“{note}”</p>}
       <p>The score above counts until this is settled. If you can&apos;t agree, a manager decides.</p>
-      {turn === "decide" && (
+      {turn === "Decide" && (
         <Answer gameId={gameId} playerId={playerId} version={version} action={acceptScore} pendingLabel="Accepting…">
           Accept their score
         </Answer>
       )}
-      {turn === "answer" && (
+      {turn === "Reconsider" && (
         <>
           <Answer gameId={gameId} playerId={playerId} version={version} action={confirmScore} pendingLabel="Confirming…" secondary>
             Confirm the score above after all

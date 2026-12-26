@@ -16,7 +16,7 @@ public class GameOperationsTests
                      from closed in both
                      from withdrawn in both
                      select new GameState(scored, notPlayed, closed, withdrawn);
-        var callers = from plays in both from runs in both select new GameCaller(plays, runs);
+        var callers = from plays in both from runs in both from mustAnswer in both select new GameCaller(plays, runs, mustAnswer);
 
         foreach (var state in states)
         {

@@ -38,6 +38,7 @@ public record GameOperations(
         { Refusal: RefusalCode.NotScored } => GameOperationAnswer.NotScored,
         { Refusal: RefusalCode.SideWithdrawn } => GameOperationAnswer.SideWithdrawn,
         { Refusal: RefusalCode.StageClosed } => GameOperationAnswer.StageClosed,
+        { Refusal: RefusalCode.ScoreToAnswer } => GameOperationAnswer.ScoreToAnswer,
         _ => throw new ArgumentOutOfRangeException(nameof(answer), answer, "A refusal the contract has no answer for."),
     };
 }

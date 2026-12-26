@@ -44,9 +44,11 @@ public static class GetGame
         var availability = yours.Count > 0 && !game.Stage.Closed
             ? await SharedDaysAsync(db, game, lineup, today, clock, cancellationToken)
             : null;
+        var now = clock.GetUtcNow();
+        var turns = TurnsOf(game, lineup, yours, now);
         var score = game.Score is { } s
             ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version,
-                ConfirmationOf(game, s, clock.GetUtcNow()))
+                ConfirmationOf(game, s, turns, now))
             : null;
 
         // What the User may do with it: the rule each write asks, about the state LockedGame.LockAsync reads,
@@ -57,7 +59,10 @@ public static class GetGame
                 NotPlayed: game.NotPlayed,
                 StageClosed: game.Stage.Closed,
                 SideWithdrawn: game.Sides.Any(s => s.Withdrawn)),
-            new GameCaller(PlaysInIt: yours.Count > 0, RunsLeague: manages));
+            new GameCaller(
+                PlaysInIt: yours.Count > 0,
+                RunsLeague: manages,
+                MustAnswer: yours.Count > 0 && turns.Count(t => t.Turn is ScoreTurn.Answer or ScoreTurn.Reconsider) == yours.Count));
         return TypedResults.Ok(new GetGameResponse(
             game.Id,
             game.LeagueId,
@@ -193,7 +198,16 @@ public static class GetGame
         return [.. changes.Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? SnapshotOf(game, before) : null, SnapshotOf(game, c.After)))];
     }
 
-    private static GameScoreConfirmation? ConfirmationOf(GameRow game, ScoreRow score, DateTimeOffset now) =>
+    private static List<PlayerScoreTurn> TurnsOf(GameRow game, GameLineup lineup, IEnumerable<Guid> yours, DateTimeOffset now) =>
+    [
+        .. yours
+            .Select(id => (Id: id, Turn: game.Score?.Confirmation?.TurnOf(lineup.SideOf(id)!.Value, now, game.Stage.Closed)))
+            .Where(yours => yours.Turn is not null)
+            .Select(yours => new PlayerScoreTurn(yours.Id, yours.Turn!.Value)),
+    ];
+
+    private static GameScoreConfirmation? ConfirmationOf(
+        GameRow game, ScoreRow score, IReadOnlyList<PlayerScoreTurn> turns, DateTimeOffset now) =>
         score.Confirmation is { } asked && asked.StatusAt(now, game.Stage.Closed) is { } status
             ? new GameScoreConfirmation(
                 status,
@@ -202,6 +216,7 @@ public static class GetGame
                 score.AnsweredBy,
                 asked.Proposed is { } proposed ? SnapshotOf(game, proposed) : null,
                 asked.Note,
+                turns,
                 asked.Version)
             : null;
 

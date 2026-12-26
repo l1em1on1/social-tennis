@@ -201,7 +201,7 @@ export const ScoreQueried = sends(
   { params: { path: { gameId: GAME, playerId: ANN } }, body: { ...entry, note: null, version: 7 } },
 );
 
-const confirmation = (turn: "answer" | "decide"): ReactNode => (
+const confirmation = (turn: "Answer" | "Decide"): ReactNode => (
   <ScoreConfirmation
     gameId={GAME}
     turn={turn}
@@ -209,12 +209,13 @@ const confirmation = (turn: "answer" | "decide"): ReactNode => (
     sides={["Ann Lee", "Bob Ray"]}
     timeZone="Europe/London"
     confirmation={{
-      status: turn === "answer" ? "Waiting" : "Queried",
-      askedSide: turn === "answer" ? 1 : 2,
+      status: turn === "Answer" ? "Waiting" : "Queried",
+      askedSide: turn === "Answer" ? 1 : 2,
       answerBy: "2026-11-25T18:30:00Z",
-      answeredBy: turn === "answer" ? null : "Bob Ray",
+      answeredBy: turn === "Answer" ? null : "Bob Ray",
       proposed: null,
       note: null,
+      turns: [],
       version: 4,
     }}
   />
@@ -224,7 +225,7 @@ const CONFIRMED = "PUT /games/{gameId}/players/{playerId}/score/confirmed";
 
 export const ScoreConfirmed = sends(
   wentThrough({
-    form: confirmation("answer"),
+    form: confirmation("Answer"),
     press: "Yes, confirm it",
     script: { [CONFIRMED]: { status: 204 } },
     landed: `/games/${GAME}?notice=score.confirm`,
@@ -237,7 +238,7 @@ export const ScoreConfirmed = sends(
 
 export const ScoreAccepted = sends(
   wentThrough({
-    form: confirmation("decide"),
+    form: confirmation("Decide"),
     press: "Accept their score",
     script: { "PUT /games/{gameId}/players/{playerId}/score/query/accepted": { status: 204 } },
     landed: `/games/${GAME}?notice=score.accept`,
@@ -249,7 +250,7 @@ export const ScoreAccepted = sends(
 );
 
 export const NothingLeftToConfirm = refused({
-  form: confirmation("answer"),
+  form: confirmation("Answer"),
   press: "Yes, confirm it",
   script: { [CONFIRMED]: { status: 409, body: { type: "nothing-to-answer" } } },
   landed: `/games/${GAME}?notice=score.nothing-to-answer`,

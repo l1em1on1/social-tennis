@@ -1,3 +1,5 @@
+using SocialTennis.Api.Domain;
+
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
@@ -20,4 +22,5 @@ public record StandingInGame(
     DateOnly? Date,
     TimeOnly? StartTime,
     string? Court,
-    bool Withdrawn = false);
+    bool Withdrawn = false,
+    ScoreTurn? Turn = null);

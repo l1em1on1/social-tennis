@@ -12,7 +12,6 @@ import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
-import { scoreTurn } from "@/lib/game";
 import { describeStanding } from "@/lib/ordinal";
 import { formatSets } from "@/lib/score";
 
@@ -35,12 +34,8 @@ const over = (game: Game | StandingIn): boolean => Boolean(game.score) || game.n
 export const owedGames = (games: Game[], playerId: string): Game[] =>
   games.filter((game) => !over(game) && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
-/** Not one a sub played for them: the sub answers. */
-const toConfirm = (game: Game, playerId: string): boolean => {
-  const { confirmation: status, askedSide } = game.score ?? {};
-  if (!status || !askedSide || game.substitutes.some((sub) => sub.subForPlayerId === playerId)) return false;
-  return scoreTurn({ status, askedSide }, game.yourSide) !== null;
-};
+/** Not one their side queried: that waits for the others. */
+const toConfirm = ({ turn }: Game): boolean => turn === "Answer" || turn === "Decide";
 
 export const owedStandingIn = (games: StandingIn[]): StandingIn[] => games.filter((game) => !over(game));
 
@@ -74,7 +69,7 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
           ]}
         />
       }
-      aside={<ResultStatusBadge status={resultStatus(game, game.yourSide)} />}
+      aside={<ResultStatusBadge status={resultStatus(game)} />}
     >
       <UnderVersus>
         {children}
@@ -225,8 +220,8 @@ export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId
   const games = leagues.flatMap((league) => league.games.map((game) => ({ league, game })));
   const toPlay = games.filter(({ game }) => !over(game) && game.date).sort(byDate);
   const toArrange = games.filter(({ game }) => !over(game) && !game.date);
-  const confirming = games.filter(({ game }) => toConfirm(game, playerId)).sort(byDate);
-  const results = games.filter(({ game }) => over(game) && !toConfirm(game, playerId)).sort(byDate);
+  const confirming = games.filter(({ game }) => toConfirm(game)).sort(byDate);
+  const results = games.filter(({ game }) => over(game) && !toConfirm(game)).sort(byDate);
   return (
     <>
       {confirming.length > 0 && <GamesCard title="To confirm" label="Scores to confirm" games={confirming} playerId={playerId} waiting />}

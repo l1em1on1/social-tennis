@@ -23,6 +23,10 @@ public static class GameScores
             RefusalCode.NotScored, "This game has no score to change yet."),
         { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
             RefusalCode.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
+        { Refusal: RefusalCode.ScoreToAnswer } => Refusals.Conflict(
+            RefusalCode.ScoreToAnswer,
+            title: "The other side entered this score, and it's waiting for your answer.",
+            detail: "Confirm it, or give the score you have."),
         _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
     };
 
@@ -182,14 +186,14 @@ public static class GameScores
             .SingleOrDefaultAsync(cancellationToken);
         var askedPlayers = asked is null ? [] : lineup.OnSide(asked.AskedSide).ToList();
         NotificationAudience HoldersOf(IEnumerable<Guid> players) => NotificationAudience.HoldersOf(players, game.ClubId, byUserId);
+        notifier.Raise(
+            new GameScored(game.Id, version, byPlayerId, changed),
+            HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId && !askedPlayers.Contains(id))));
+        // Last: the bell keeps one item for a Game, and for someone with a Player on each side it's the asking.
         if (asked is not null)
         {
             notifier.Raise(new ScoreToConfirm(game.Id, version, byPlayerId, changed, asked.AnswerBy), HoldersOf(askedPlayers));
         }
-
-        notifier.Raise(
-            new GameScored(game.Id, version, byPlayerId, changed),
-            HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId && !askedPlayers.Contains(id))));
     }
 }
 

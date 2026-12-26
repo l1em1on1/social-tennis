@@ -26,6 +26,12 @@ import {
 
 export type ScoreEntryMode = "enter" | "correct" | "override" | "record" | "query";
 
+export interface StartingScore {
+  sets?: SetEntry[];
+  playedOn?: string;
+  retirementWinner?: Side;
+}
+
 export interface ScoreEntryFormProps {
   gameId: string;
   mode?: ScoreEntryMode;
@@ -40,7 +46,9 @@ export interface ScoreEntryFormProps {
   stageStart: string;
   today: string;
   /** By default an empty Score played today. */
-  initial?: { sets?: SetEntry[]; playedOn?: string; retirementWinner?: Side };
+  initial?: StartingScore & { note?: string };
+  /** The Score as it stands, which what's saved must differ from. By default the one the form starts with. */
+  changing?: StartingScore;
   /** A Manager settling a query may keep the Score as it is. */
   mayKeep?: boolean;
 }
@@ -70,6 +78,8 @@ const ABOUT: Partial<Record<ScoreEntryMode, string>> = {
   query: "The side that entered the score can accept yours. If you can't agree, a manager decides. Everyone in the league can see it.",
 };
 
+const threeSets = (score?: StartingScore): SetEntry[] => [0, 1, 2].map((index) => score?.sets?.[index] ?? emptySet());
+
 /** To tell a change from none. */
 const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null): string =>
   JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
@@ -89,22 +99,23 @@ export function ScoreEntryForm({
   stageStart,
   today,
   initial,
+  changing = initial,
   mayKeep = false,
 }: ScoreEntryFormProps): ReactNode {
   const [state, action] = useActionState<SubmitScoreState, FormData>(submitScore, { errors: {} });
-  const [entries, setEntries] = useState<SetEntry[]>(() => [0, 1, 2].map((index) => initial?.sets?.[index] ?? emptySet()));
+  const [entries, setEntries] = useState<SetEntry[]>(() => threeSets(initial));
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
   const [retired, setRetired] = useState(initial?.retirementWinner !== undefined);
   const [retirementWinner, setRetirementWinner] = useState<Side | null>(initial?.retirementWinner ?? null);
-  // A correction or override saves only a change: what it started from, to compare.
-  const [startedFrom] = useState(() =>
-    mode === "enter" || mode === "record" ? null : entryKey(format, entries, playedOn, retired ? retirementWinner : null),
-  );
+  const standing =
+    mode === "enter" || mode === "record"
+      ? null
+      : entryKey(format, threeSets(changing), changing?.playedOn ?? today, changing?.retirementWinner ?? null);
 
   const shown = shownSets(format, entries);
   const sets = setsToSend(format, entries);
   const check = checkScore(format, sets, retired ? retirementWinner : null);
-  const same = startedFrom === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
+  const same = standing === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
   const unchanged = same && !mayKeep;
   const dateOk = playedOn >= stageStart && playedOn <= today;
   const summary = sets
@@ -284,7 +295,7 @@ export function ScoreEntryForm({
 
       {mode === "query" && (
         <Field id="note" label="Anything to add? (optional)" error={state.errors.note?.join(" ")}>
-          {(control) => <Input {...control} name="note" maxLength={NOTE_MAX_LENGTH} autoComplete="off" />}
+          {(control) => <Input {...control} name="note" maxLength={NOTE_MAX_LENGTH} defaultValue={initial?.note} autoComplete="off" />}
         </Field>
       )}
 

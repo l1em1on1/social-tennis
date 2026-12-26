@@ -2,7 +2,6 @@ import type { ScoreEntryMode } from "@/components/score-entry-form";
 import type { components } from "@/lib/api/schema";
 
 type Game = components["schemas"]["GetGameResponse"];
-type Confirmation = components["schemas"]["GameScoreConfirmation"];
 type Operations = components["schemas"]["GameOperations"];
 
 /**
@@ -27,23 +26,12 @@ const SCORE_ENTRIES = [
   ["override", "overrideScore"],
 ] as const satisfies readonly (readonly [ScoreEntryMode, keyof Operations])[];
 
-/** Whose move a Score that isn't settled is: the side asked answers it, the side that entered it decides on a query. */
-export type ScoreTurn = "answer" | "decide";
+export type ScoreTurn = components["schemas"]["ScoreTurn"];
 
-export function scoreTurn(confirmation: Pick<Confirmation, "status" | "askedSide">, side: number): ScoreTurn | null {
-  if (confirmation.status === "Confirmed") return null;
-  if (confirmation.askedSide === side) return "answer";
-  return confirmation.status === "Queried" ? "decide" : null;
-}
-
-/** None for a Player who doesn't play in it, or once its Score can't be changed. */
-export function turnOf(game: Game, may: Operations, actingPlayerId: string | undefined): ScoreTurn | null {
-  const side = game.sides.find(({ players }) => players.some(({ playerId }) => playerId === actingPlayerId))?.side;
-  const confirmation = game.score?.confirmation;
-  return confirmation && side !== undefined && may.correctScore === "permitted" ? scoreTurn(confirmation, side) : null;
-}
+export const turnOf = (game: Game, actingPlayerId: string | undefined): ScoreTurn | null =>
+  game.score?.confirmation?.turns.find(({ playerId }) => playerId === actingPlayerId)?.turn ?? null;
 
 export function scoreEntryMode(operations: Operations, turn: ScoreTurn | null = null): ScoreEntryMode | null {
-  if (turn === "answer") return "query";
+  if (turn === "Answer" || turn === "Reconsider") return "query";
   return SCORE_ENTRIES.find(([, operation]) => operations[operation] === "permitted")?.[0] ?? null;
 }

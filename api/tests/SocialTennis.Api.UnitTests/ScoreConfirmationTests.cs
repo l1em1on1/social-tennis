@@ -41,6 +41,22 @@ public class ScoreConfirmationTests
     }
 
     [Fact]
+    public void The_side_asked_answers_and_after_a_query_the_other_decides_while_it_may_reconsider()
+    {
+        var now = AnswerBy.AddDays(-1);
+        (ScoreTurn?, ScoreTurn?) Turns(ScoreConfirmation of) => (of.TurnOf(1, now, stageClosed: false), of.TurnOf(2, now, stageClosed: false));
+        var confirmation = Asked();
+        Assert.Equal((null, ScoreTurn.Answer), Turns(confirmation));
+
+        confirmation.Query(Guid.NewGuid(), Theirs, null, now);
+        Assert.Equal((ScoreTurn.Decide, ScoreTurn.Reconsider), Turns(confirmation));
+        Assert.Null(confirmation.TurnOf(1, now, stageClosed: true));
+
+        confirmation.Agree(Guid.NewGuid(), now);
+        Assert.Equal((null, null), Turns(confirmation));
+    }
+
+    [Fact]
     public void Nothing_waits_once_the_Stage_has_closed() =>
         Assert.Null(Asked().StatusAt(AnswerBy.AddDays(-1), stageClosed: true));
 }

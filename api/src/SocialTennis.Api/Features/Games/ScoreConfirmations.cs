@@ -12,12 +12,6 @@ namespace SocialTennis.Api.Features.Games;
 /// <summary>Written only under the League's results lock (<see cref="LockedGame"/>), as its Score is.</summary>
 public static class ScoreConfirmations
 {
-    public static ProblemHttpResult AnswerFirst() =>
-        Refusals.Conflict(
-            RefusalCode.ScoreToAnswer,
-            title: "The other side entered this score, and it's waiting for your answer.",
-            detail: "Confirm it, or give the score you have.");
-
     private static ProblemHttpResult NothingToAnswer() =>
         Refusals.Conflict(RefusalCode.NothingToAnswer, title: "There's nothing left to answer about this score.");
 
@@ -100,11 +94,13 @@ public static class ScoreConfirmations
         }
 
         var confirmation = await db.ScoreConfirmations.SingleOrDefaultAsync(c => c.GameId == gameId, cancellationToken);
+        var turn = confirmation?.TurnOf(lineup.SideOf(playerId)!.Value, now, game.State.StageClosed);
+        var theirs = accepting ? turn is ScoreTurn.Decide : turn is ScoreTurn.Answer or ScoreTurn.Reconsider;
         var refused = confirmation?.StatusAt(now, game.State.StageClosed) switch
         {
             null or ScoreConfirmationStatus.Confirmed => NothingToAnswer(),
             ScoreConfirmationStatus.Waiting when accepting => NothingToAnswer(),
-            _ when lineup.SideOf(playerId) == confirmation!.AskedSide == accepting => OtherSides(),
+            _ when !theirs => OtherSides(),
             _ when confirmation!.Version != version => GameScores.ScoreChanged(),
             _ => null,
         };

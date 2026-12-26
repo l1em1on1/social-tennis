@@ -47,7 +47,12 @@ public static class CorrectScore
             return TypedResults.NotFound();
         }
 
-        var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(playerId)));
+        var now = clock.GetUtcNow();
+        var side = lineup.SideOf(playerId);
+        var confirmation = await ScoreConfirmations.ReadAsync(db, gameId, cancellationToken);
+        var mustAnswer = side is { } theirs
+            && confirmation?.TurnOf(theirs, now, game.State.StageClosed) is ScoreTurn.Answer or ScoreTurn.Reconsider;
+        var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(playerId), mustAnswer));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
             return GameScores.Refused(answer);
@@ -60,15 +65,6 @@ public static class CorrectScore
             return TypedResults.ValidationProblem(errors);
         }
 
-        var now = clock.GetUtcNow();
-        var side = lineup.SideOf(playerId)!.Value;
-        var confirmation = await ScoreConfirmations.ReadAsync(db, gameId, cancellationToken);
-        if (confirmation?.AskedSide == side
-            && confirmation.StatusAt(now, game.State.StageClosed) is ScoreConfirmationStatus.Waiting or ScoreConfirmationStatus.Queried)
-        {
-            return ScoreConfirmations.AnswerFirst();
-        }
-
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
         var change = await GameScores.ChangeAsync(
             db, score, GameScores.ValueOf(request, winner), request.Version, ScoreChangeKind.Corrected, now, userId, playerId, cancellationToken);
@@ -79,7 +75,7 @@ public static class CorrectScore
 
         if (change.Version is not null)
         {
-            await ScoreConfirmations.AskAsync(db, game, 3 - side, now, cancellationToken);
+            await ScoreConfirmations.AskAsync(db, game, 3 - side!.Value, now, cancellationToken);
         }
 
         await game.CommitAsync(cancellationToken);

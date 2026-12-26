@@ -154,7 +154,8 @@ public static class GetPlayerGames
             game.Game.StartTime,
             game.Game.Court,
             [.. lineup.Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))],
-            division.Competitors.Any(c => c.Withdrawn && (game.First.Contains(c.TeamId) || game.Second.Contains(c.TeamId))));
+            division.Competitors.Any(c => c.Withdrawn && (game.First.Contains(c.TeamId) || game.Second.Contains(c.TeamId))),
+            lineup.PlaysIn(playerId) ? TurnOf(game.Game.Score, yourSide) : null);
     }
 
     private static async Task<List<SubstituteGame>> StandingInAsync(
@@ -235,8 +236,12 @@ public static class GetPlayerGames
                 g.Game.Date,
                 g.Game.StartTime,
                 g.Game.Court,
-                g.Game.Withdrawn)),
+                g.Game.Withdrawn,
+                TurnOf(g.Game.Score, g.You.Side))),
     ];
+
+    private static ScoreTurn? TurnOf(LadderGameScore? score, int side) =>
+        ScoreConfirmation.TurnOf(score?.Confirmation, score?.AskedSide, side);
 
     private static Guid[] SideOf(Guid team, Guid? partner) => partner is { } other ? [team, other] : [team];
 }

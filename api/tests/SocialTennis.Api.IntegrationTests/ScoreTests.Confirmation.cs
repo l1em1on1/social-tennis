@@ -76,6 +76,37 @@ public partial class ScoreTests
     }
 
     [Fact]
+    public async Task A_League_can_ask_from_the_start()
+    {
+        var (clubId, manager) = await ClubAsync();
+
+        var asks = await CreateLeagueAsync(manager, clubId, ALeague(name: "Confirming", confirmScores: true));
+
+        Assert.True((await LeagueAsync(manager, asks)).ConfirmScores);
+    }
+
+    [Fact]
+    public async Task Each_side_is_told_its_turn_and_only_who_may_change_the_Score_is_offered_it()
+    {
+        var game = await AskedAsync();
+        async Task<(ScoreTurn?, GameOperationAnswer?, ScoreTurn?)> SeesAsync((HttpClient Client, Guid PlayerId) player)
+        {
+            var seen = await GameAsync(player.Client, game.GameId);
+            var home = (await HomeAsync(player.Client, player.PlayerId)).Leagues.Single().Games.Single(g => g.GameId == game.GameId);
+            return (seen.Score!.Confirmation!.Turns.SingleOrDefault(t => t.PlayerId == player.PlayerId)?.Turn, seen.Operations.CorrectScore, home.Turn);
+        }
+
+        Assert.Equal((null, GameOperationAnswer.Permitted, null), await SeesAsync(game.Una));
+        Assert.Equal((ScoreTurn.Answer, GameOperationAnswer.ScoreToAnswer, ScoreTurn.Answer), await SeesAsync(game.Vic));
+
+        var asked = (await ConfirmationAsync(game.Vic.Client, game.GameId))!;
+        (await QueryAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version, [Set(6, 4)])).EnsureSuccessStatusCode();
+
+        Assert.Equal((ScoreTurn.Decide, GameOperationAnswer.Permitted, ScoreTurn.Decide), await SeesAsync(game.Una));
+        Assert.Equal((ScoreTurn.Reconsider, GameOperationAnswer.ScoreToAnswer, ScoreTurn.Reconsider), await SeesAsync(game.Vic));
+    }
+
+    [Fact]
     public async Task The_other_side_is_asked_and_confirms_while_the_Score_counts_at_once()
     {
         var game = await AskedAsync();

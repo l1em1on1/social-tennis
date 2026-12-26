@@ -42,7 +42,7 @@ function ScoreCard({
   acting,
 }: Pick<ResultCardProps, "game" | "sides" | "may" | "acting"> & { score: NonNullable<Game["score"]> }): ReactNode {
   const { confirmation } = score;
-  const turn = turnOf(game, may, acting?.id);
+  const turn = turnOf(game, acting?.id);
   const entry = scoreEntryMode(may, turn);
   const settling = confirmation?.status === "Queried" && may.overrideScore === "permitted";
   const stageName = `Stage ${game.stage.number}`;

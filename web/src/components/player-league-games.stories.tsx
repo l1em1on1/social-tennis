@@ -238,7 +238,12 @@ export const HeldUpOnANewPartner: Story = {
   },
 };
 
-const scored = (confirmation: "Waiting" | "Queried", askedSide: number): Partial<Schemas["PlayerGame"]> => ({
+const scored = (
+  confirmation: "Waiting" | "Queried",
+  askedSide: number,
+  turn: Schemas["ScoreTurn"] | null,
+): Partial<Schemas["PlayerGame"]> => ({
+  turn,
   score: { winner: 2, retired: false, sets: [set(4, 6)], confirmation, askedSide },
 });
 
@@ -250,9 +255,10 @@ export const ToConfirm: Story = {
         {
           ...winterSingles,
           games: [
-            game("asked", ["Vic Kaye"], scored("Waiting", 1)),
-            game("queried", ["Wes Lane"], scored("Queried", 2)),
-            game("theirs", ["Xan Moss"], scored("Waiting", 2)),
+            game("asked", ["Vic Kaye"], scored("Waiting", 1, "Answer")),
+            game("queried", ["Wes Lane"], scored("Queried", 2, "Decide")),
+            game("theirs", ["Xan Moss"], scored("Waiting", 2, null)),
+            game("yours", ["Yan Neal"], scored("Queried", 1, "Reconsider")),
           ],
         },
       ]}
@@ -264,7 +270,7 @@ export const ToConfirm: Story = {
       expect.stringContaining("Confirm score"),
       expect.stringContaining("Score queried"),
     ]);
-    await expect(within(canvas.getByRole("list", { name: "Your results" })).getAllByRole("listitem")).toHaveLength(1);
+    await expect(within(canvas.getByRole("list", { name: "Your results" })).getAllByRole("listitem")).toHaveLength(2);
   },
 };
 

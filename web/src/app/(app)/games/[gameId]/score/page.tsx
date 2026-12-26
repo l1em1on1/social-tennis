@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/dates";
-import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-form";
+import { ScoreEntryForm, type ScoreEntryMode, type StartingScore } from "@/components/score-entry-form";
+import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode, turnOf } from "@/lib/game";
 import { isId } from "@/lib/ids";
@@ -28,6 +29,12 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
   query: "What score do you have?",
 };
 
+const startingFrom = ({ sets, playedOn, retired, winner }: components["schemas"]["ScoreSnapshot"]): StartingScore => ({
+  sets: sets.map(entryOf),
+  playedOn,
+  retirementWinner: retired ? (winner as 1 | 2) : undefined,
+});
+
 /**
  * Anyone the API lets neither enter nor change the Score goes back to the Match
  * screen, which says why.
@@ -51,7 +58,8 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
   const may = operationsFor(game, acting?.id);
   // A Manager who plays in it can still settle a query as its Manager.
   const settling = query.as === "manager" && score?.confirmation?.status === "Queried" && may.overrideScore === "permitted";
-  const mode = settling ? "override" : scoreEntryMode(may, turnOf(game, may, acting?.id));
+  const turn = turnOf(game, acting?.id);
+  const mode = settling ? "override" : scoreEntryMode(may, turn);
   if (!mode) {
     const why = (score ? may.correctScore : may.enterScore) ?? may.recordScore;
     refuse(scoreFormClosedNotices.at(`/games/${gameId}`).on(409, why === "not-played" || why === "stage-closed" ? why : "not-in-game"));
@@ -59,12 +67,9 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
 
   const asPlayer = mode === "enter" || mode === "correct" || mode === "query";
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
+  const theirAnswer = turn === "Reconsider" && mode === "query" ? score?.confirmation : null;
   const initial = score
-    ? {
-        sets: score.sets.map(entryOf),
-        playedOn: score.playedOn,
-        retirementWinner: score.retired ? (score.winner as 1 | 2) : undefined,
-      }
+    ? { ...startingFrom(theirAnswer?.proposed ?? score), note: theirAnswer?.note ?? undefined }
     : // The agreed Date is when it was played, once it has come: a later one can't be entered yet.
       game.date && game.date <= game.today && game.date >= stage.startDate
       ? { playedOn: game.date }
@@ -106,6 +111,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         stageStart={stage.startDate}
         today={game.today}
         initial={initial}
+        changing={score ? startingFrom(score) : undefined}
         mayKeep={settling}
       />
     </PageColumn>

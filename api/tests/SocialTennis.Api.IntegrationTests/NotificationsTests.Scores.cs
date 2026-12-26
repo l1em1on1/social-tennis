@@ -174,7 +174,30 @@ public partial class NotificationsTests
     }
 
     [Fact]
-    public async Task A_queried_score_is_pushed_to_the_side_that_entered_it_with_what_they_said()
+    public async Task Someone_with_a_Player_on_each_side_is_asked_to_confirm_last_so_the_bell_keeps_the_asking()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory, doubles: true);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (ann, bob, cat) = (game.Members[0], game.Members[1], game.Members[2]);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<TennisDbContext>().Players
+                .Where(p => p.Id == bob.PlayerId)
+                .ExecuteUpdateAsync(set => set.SetProperty(p => p.UserId, cat.UserId));
+        }
+
+        await EnterAsync(ann, game.GameId, ASet(6, 4), ASet(6, 4));
+        await channel.WaitForAsync(2);
+        await factory.DisposeAsync();
+
+        Assert.All(channel.Deliveries, delivery => Assert.Equal(Users(cat), UsersOf(delivery.Recipients)));
+        Assert.Equal("Can you confirm your game's score?", channel.Deliveries.Last().Message.Title);
+    }
+
+    [Fact]
+    public async Task A_queried_score_is_pushed_to_the_side_that_entered_it_without_the_note()
     {
         var push = new RecordingChannel(DeliveryChannel.Push);
         await using var factory = new Factory(true, push);
@@ -194,7 +217,28 @@ public partial class NotificationsTests
         Assert.Equal(Users(una), UsersOf(told));
         Assert.Equal("Your game's score has been queried", message.Title);
         Assert.Equal(
-            ["Vic has a different score.", "Una v Vic", "Vic won 6–4 6–4", "They said: Other way round"], message.Lines.Take(4));
+            ["Vic has a different score.", "Una v Vic", "Vic won 6–4 6–4"], message.Lines.Take(3));
+        // It would outlive the account of whoever wrote it.
+        Assert.DoesNotContain(message.Lines, line => line.Contains("Other way round", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task In_the_app_querying_a_score_takes_back_the_asking_and_tells_the_side_that_entered_it()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        await AskToConfirmAsync(game.Manager, game.LeagueId);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await EnterAsync(una, game.GameId, ASet(6, 4), ASet(6, 4));
+        await InboxAsync(vic.Client, i => i.Notifications is [var only] && only.Title == "Can you confirm your game's score?");
+        var version = (await GameOfAsync(vic, game.GameId)).Score!.Confirmation!.Version;
+
+        (await vic.Client.PutAsJsonAsync(
+            $"/games/{game.GameId}/players/{vic.PlayerId}/score/query",
+            new { playedOn = Day(7, 1), sets = new[] { ASet(4, 6), ASet(4, 6) }, version })).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+        await InboxAsync(una.Client, i => i.Notifications is [var only] && only.Title == "Your game's score has been queried");
     }
 
     [Fact]

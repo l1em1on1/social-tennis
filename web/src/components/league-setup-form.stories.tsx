@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
-import { expect, mocked } from "storybook/test";
+import { expect, mocked, waitFor } from "storybook/test";
 import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { createLeague } from "@/lib/actions/leagues";
-import { scriptApi } from "@/lib/api/__mocks__/scripted";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { LeagueSetupForm } from "./league-setup-form";
 
 const meta = {
@@ -67,6 +67,23 @@ export const Created: Story = {
     );
     await expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${CREATED}?notice=league.created`);
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+  },
+};
+
+export const AsksForConfirming: Story = {
+  beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 201, body: { id: CREATED, name: "Winter Ladder" } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText("Name"), "Winter Ladder");
+    await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
+    await userEvent.click(canvas.getByRole("checkbox", { name: /^The other side confirms each score/ }));
+    await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
+    await waitFor(() =>
+      expect(apiCall).toHaveBeenCalledWith(
+        "POST",
+        "/clubs/{clubId}/leagues",
+        expect.objectContaining({ body: expect.objectContaining({ confirmScores: true }) }),
+      ),
+    );
   },
 };
 

@@ -58,4 +58,14 @@ public class ScoreConfirmation
         : queried ? ScoreConfirmationStatus.Queried
         : now < answerBy ? ScoreConfirmationStatus.Waiting
         : null;
+
+    public ScoreTurn? TurnOf(int side, DateTimeOffset now, bool stageClosed) => TurnOf(StatusAt(now, stageClosed), AskedSide, side);
+
+    /// <summary>For a read that takes only these. Null when there's nothing for the side to do.</summary>
+    public static ScoreTurn? TurnOf(ScoreConfirmationStatus? status, int? askedSide, int side) => status switch
+    {
+        ScoreConfirmationStatus.Waiting when side == askedSide => ScoreTurn.Answer,
+        ScoreConfirmationStatus.Queried => side == askedSide ? ScoreTurn.Reconsider : ScoreTurn.Decide,
+        _ => null,
+    };
 }

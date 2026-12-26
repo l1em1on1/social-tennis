@@ -56,6 +56,7 @@ public static class QueryScore
 
         confirmation.Query(playerId, proposed, request.Note, now);
         await db.SaveChangesAsync(cancellationToken);
+        await ScoreConfirmations.TakeBackNewsAsync(db, gameId, cancellationToken);
         await game.CommitAsync(cancellationToken);
         notifier.Raise(
             new ScoreQueried(gameId, confirmation.Version, playerId),

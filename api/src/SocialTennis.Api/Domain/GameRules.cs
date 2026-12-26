@@ -20,10 +20,11 @@ public enum GameOperation
 /// <summary>Read it under the League's results lock.</summary>
 public readonly record struct GameState(bool Scored, bool NotPlayed, bool StageClosed, bool SideWithdrawn);
 
-public readonly record struct GameCaller(bool PlaysInIt, bool RunsLeague)
+/// <summary>MustAnswer: their side was asked about the Score, so it answers rather than changes it.</summary>
+public readonly record struct GameCaller(bool PlaysInIt, bool RunsLeague, bool MustAnswer = false)
 {
     /// <summary>Whether they run the League changes nothing a Player may do.</summary>
-    public static GameCaller Player(bool playsInIt) => new(playsInIt, RunsLeague: false);
+    public static GameCaller Player(bool playsInIt, bool mustAnswer = false) => new(playsInIt, RunsLeague: false, mustAnswer);
 
     /// <summary>
     /// The route's manager policy let them through (ADR-0017). Whether they play changes nothing a Manager may do.
@@ -90,7 +91,7 @@ public static class GameRules
                 { NotPlayed: true } => GameAnswer.Refused(RefusalCode.NotPlayed),
                 { Scored: false } => GameAnswer.Refused(RefusalCode.NotScored),
                 { StageClosed: true } => GameAnswer.Refused(RefusalCode.StageClosed),
-                _ => GameAnswer.Permitted,
+                _ => caller.MustAnswer ? GameAnswer.Refused(RefusalCode.ScoreToAnswer) : GameAnswer.Permitted,
             },
             GameOperation.OverrideScore => state switch
             {
