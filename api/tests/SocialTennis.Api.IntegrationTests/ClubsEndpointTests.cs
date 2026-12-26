@@ -10,15 +10,10 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The project's one testing seam (docs/architecture.md, "Testing seam"): drive the
-/// API over its HTTP boundary against a real Postgres — the compose `postgres`
-/// service — never mocked repositories. The connection string arrives via
-/// ConnectionStrings__Default from docker-compose's api-tests service.
+/// The project's one testing seam (docs/architecture.md, "Testing seam"): the API over HTTP against a real Postgres,
+/// never mocked repositories. The database is shared with every other test class and outlives a run, so these tests
+/// find their own Club among whatever else is there.
 /// </summary>
-/// <remarks>
-/// The database is shared with every other test class and outlives a run, so
-/// these tests find their own Club among whatever else is there.
-/// </remarks>
 public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
     private static async Task<IReadOnlyList<ClubSummary>> ClubsAsync(HttpClient client) =>
@@ -56,7 +51,6 @@ public class ClubsEndpointTests(AuthTestFactory factory) : IClassFixture<AuthTes
         await factory.MakeManagerAsync(manager, created.Id);
         Assert.Contains(await ClubsAsync(manager), club => club.Id == created.Id && club.Name == name);
         Assert.Contains(await ClubsAsync(admin), club => club.Id == created.Id);
-        // A Club's managers only.
         Assert.DoesNotContain(await ClubsAsync(elsewhere), club => club.Id == created.Id);
         // A Player gets into a Club through its join link, not a list of every Club.
         Assert.Equal(HttpStatusCode.Forbidden, (await player.GetAsync("/clubs")).StatusCode);

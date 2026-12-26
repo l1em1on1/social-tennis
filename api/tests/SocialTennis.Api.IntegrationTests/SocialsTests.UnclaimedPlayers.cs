@@ -7,11 +7,7 @@ using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// The unclaimed Players a Club's saved Past results make, one for each name that matches no one: counted in its
-/// Ratings, seen by its managers only, kept out of its Leagues and Socials, and given to the person by a manager, by
-/// email. Every name is made up.
-/// </summary>
+/// <summary>Every name is made up.</summary>
 public partial class SocialsTests
 {
     private static async Task<IReadOnlyList<UnclaimedPlayer>> UnclaimedAsync(HttpClient manager, Guid clubId) =>
@@ -35,7 +31,6 @@ public partial class SocialsTests
             [InWords(Today), "Pip Quill", "Rex Sage", 6, 0]));
         Assert.Equal(["Nell Oak", "Pip Quill", "Rex Sage"], (await PastResultsAsync(clubId)).Preview!.NewNames);
 
-        // A preview makes no one.
         Assert.Empty(await UnclaimedAsync(manager, clubId));
         Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([new("nell oak", 3)], []))).StatusCode);
 
@@ -133,7 +128,6 @@ public partial class SocialsTests
             (await UnclaimedAsync(manager, clubId)).Select(p => (p.Name, p.Level, p.PlayerId == nell)));
         Assert.Contains(rex, (await WorkedOutAsync(manager, clubId)).Keys);
 
-        // Removed, they go; Rex stays.
         Assert.Equal(HttpStatusCode.NoContent, (await (await factory.AdminClientAsync()).DeleteAsync($"/clubs/{clubId}/past-results/{second}")).StatusCode);
         Assert.Empty(await UnclaimedAsync(manager, clubId));
         Assert.Contains(rex, (await WorkedOutAsync(manager, clubId)).Keys);

@@ -2,10 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>
-/// A Club's Ratings worked out from its results: where each starts, how far a game moves it, what counts,
-/// and a Level given mid-history. A Rating with no Level starts at 1,000, Level 2 at 1,400.
-/// </summary>
+/// <summary>With no Level a Rating starts at 1,000; at Level 2, at 1,400.</summary>
 public class RatingReplayTests
 {
     private static readonly Guid A = new("00000000-0000-0000-0000-00000000000a");
@@ -17,12 +14,11 @@ public class RatingReplayTests
 
     private const int Precision = 6;
 
-    /// <summary>A singles game the first won, on a day of July, counted in full unless said.</summary>
     private static RatingGame Beat(
         Guid winner, Guid loser, int winnerGames = 12, int loserGames = 8, int day = 1, double weight = RatingReplay.LeagueGameWeight, bool retired = false) =>
         new(July.AddDays(day - 1), [winner], [loser], 1, winnerGames, loserGames, retired, weight);
 
-    /// <summary>A Level given before every game, as one given before Levels were recorded with their time.</summary>
+    /// <summary>As one given before Levels were recorded with their time.</summary>
     private static RatingLevel Before(Guid player, int level) => new(player, level, null);
 
     private static RatingLevel On(int day, Guid player, int? level) => new(player, level, July.AddDays(day - 1));

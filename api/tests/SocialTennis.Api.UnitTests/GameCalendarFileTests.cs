@@ -24,7 +24,6 @@ public class GameCalendarFileTests
             "Arranging, Riverside Tennis Club. Division 1, Stage 1.",
             court);
 
-    /// <summary>The event's start and end lines, as the file gives them.</summary>
     private static string[] Times(GameCalendarEvent game) =>
         [.. GameCalendarFile.Write(game, Now).Split("\r\n").Where(line => line.StartsWith("DTSTART", StringComparison.Ordinal) || line.StartsWith("DTEND", StringComparison.Ordinal))];
 

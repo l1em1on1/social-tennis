@@ -25,7 +25,6 @@ public class GameRulesTests
         | not played, closed | not-played     | not-played   | not-played     | not-played     | not-played   | stage-closed        | stage-closed |
         """;
 
-    /// <summary>The table's columns, in order.</summary>
     private static readonly GameOperation[] Columns = [EnterScore, CorrectScore, Arrange, RecordScore, OverrideScore, MarkNotPlayed, UndoNotPlayed];
 
     private static readonly Dictionary<string, GameState> States = new()
@@ -38,7 +37,6 @@ public class GameRulesTests
         ["not played, closed"] = new(Scored: false, NotPlayed: true, StageClosed: true, SideWithdrawn: false),
     };
 
-    /// <summary>Every cell of <see cref="Table"/>: its row's state, its column's operation, and what it says.</summary>
     public static TheoryData<string, GameOperation, string> Cells()
     {
         var cells = new TheoryData<string, GameOperation, string>();
@@ -58,7 +56,6 @@ public class GameRulesTests
 
     private static bool IsPlayers(GameOperation operation) => operation is EnterScore or CorrectScore or Arrange;
 
-    /// <summary>The caller each operation is for: a Player in the Game, or someone who runs the League.</summary>
     private static GameCaller CallerFor(GameOperation operation) => IsPlayers(operation) ? GameCaller.Player(true) : GameCaller.Manager;
 
     private static string Say(GameAnswer answer) => answer.Verdict switch

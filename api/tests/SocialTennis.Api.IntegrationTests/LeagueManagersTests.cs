@@ -2,25 +2,17 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
-using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// League managers (ADR-0003): a role that creates Leagues, and Leagues
-/// given to run, which count only with it. Who may call which route is
-/// <see cref="ManagerAccessTests"/>'; this is what each gets.
-/// </summary>
 public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
 
-    /// <summary>A League in the Club, its start still years away.</summary>
     private static object ALeagueNamed(string name) => ALeague(name: name, startDate: "2030-12-01", endDate: "2031-03-31");
 
     private static Task<HttpResponseMessage> CreateAsync(HttpClient client, Guid clubId, string name = "Winter Singles") =>
@@ -50,7 +42,6 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
     }
 
-    /// <summary>The roles the User holds in the Club, as its managers see them.</summary>
     private static async Task<ClubRoleKind[]> RolesAsync(HttpClient manager, Guid clubId, Guid userId) =>
         (await manager.GetClubAsync(clubId)).Roles
             .Where(r => r.UserId == userId)
@@ -128,7 +119,6 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         Assert.Equal((false, true), (club.CanManage, club.CanCreateLeagues));
         Assert.Equal(HttpStatusCode.Created, (await CreateAsync(ada.Client, clubId)).StatusCode);
 
-        // Taken back, the role stays.
         (await manager.DeleteAsync($"/leagues/{theirs}/managers/{ada.UserId}")).EnsureSuccessStatusCode();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await ada.Client.GetAsync($"/leagues/{theirs}")).StatusCode);
@@ -299,7 +289,6 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         Assert.Equal([lee.UserId], await ManagerIdsAsync(manager, own));
         Assert.Equal(["Lee"], (await pia.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{given}/ladder"))!.Managers.Select(m => m.Name));
 
-        // Losing a League keeps the role.
         (await manager.DeleteAsync($"/leagues/{own}/managers/{lee.UserId}")).EnsureSuccessStatusCode();
 
         Assert.Equal([given], await LeagueIdsAsync(lee.Client, clubId));

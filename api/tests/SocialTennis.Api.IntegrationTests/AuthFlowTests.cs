@@ -303,12 +303,10 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         var link = factory.Sender.LinkFor(email);
         Assert.Equal("http://localhost:3000/auth/verify", link.GetLeftPart(UriPartial.Path));
         Assert.Contains(System.Net.WebUtility.HtmlEncode(link.OriginalString), sent.Html, StringComparison.Ordinal);
-        // What the link is for, in both bodies.
         Assert.Contains("tap Sign in below", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("tap Sign in below", sent.Html, StringComparison.Ordinal);
         Assert.Contains("The link works once, and only for a few minutes.", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("because someone asked to sign in with your address", sent.PlainText, StringComparison.Ordinal);
-        // The privacy notice, on the same site as the link.
         Assert.Contains("http://localhost:3000/privacy", sent.PlainText, StringComparison.Ordinal);
         Assert.Contains("href=\"http://localhost:3000/privacy\"", sent.Html, StringComparison.Ordinal);
     }
@@ -344,7 +342,6 @@ public class AuthFlowTests(AuthTestFactory factory) : IClassFixture<AuthTestFact
         await RedeemAsync(client, factory.Sender.TokenFor(email));
     }
 
-    /// <summary>The mail provider is down for the first email, then recovers.</summary>
     private sealed class FailingOnceEmailSender(IEmailSender inner, Exception? failure = null) : IEmailSender
     {
         private int _attempts;

@@ -8,10 +8,6 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Manager creates a League; Players see it, ask to join, and a
-/// Manager approves, rejects, or adds them directly.
-/// </summary>
 public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -211,7 +207,6 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         var joined = Assert.Single(await PlayerLeaguesAsync(player, playerId));
         Assert.Equal((true, LeagueJoinRequestStatus.Approved), (joined.Joined, joined.JoinRequest!.Status));
 
-        // Approving again changes nothing; rejecting it now is refused.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{playerId}/approval", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{playerId}/rejection", null)).StatusCode);
         Assert.Single((await LeagueAsync(manager, leagueId)).Participants);
@@ -235,7 +230,6 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         Assert.Equal(LeagueJoinRequestStatus.Rejected, seen.JoinRequest!.Status);
         Assert.NotNull(seen.JoinRequest.DecidedAt);
 
-        // Approving it afterwards is refused: a Manager adds them directly instead.
         var approve = await manager.PutAsync($"/leagues/{leagueId}/join-requests/{playerId}/approval", null);
         Assert.Equal(HttpStatusCode.Conflict, approve.StatusCode);
     }
@@ -253,7 +247,6 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("already-asked", (await again.Content.ReadFromJsonAsync<ProblemDetails>())!.Type);
 
-        // Nor after a rejection.
         (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{playerId}/rejection", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await AskAsync(player, leagueId, playerId)).StatusCode);
 
@@ -281,7 +274,6 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         var clubId = await NewClubAsync(manager);
         var leagueId = await CreateLeagueAsync(manager, clubId);
 
-        // Not a member at all, and only asking to be one.
         using var outsider = await factory.CreateSignedInClientAsync();
         var created = await outsider.PostAsJsonAsync("/players", new { name = "Outsider" });
         var outsiderId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id;
@@ -292,7 +284,6 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(outsider, leagueId, outsiderId)).StatusCode);
         Assert.Empty(await PlayerLeaguesAsync(outsider, outsiderId));
 
-        // Nor can a Manager add them.
         var add = await manager.PutAsync($"/leagues/{leagueId}/participants/{outsiderId}", null);
         Assert.Equal(HttpStatusCode.Conflict, add.StatusCode);
         Assert.Empty((await LeagueAsync(manager, leagueId)).JoinRequests);
@@ -327,7 +318,6 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         var before = DateTimeOffset.UtcNow.AddSeconds(-5);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/leagues/{leagueId}/participants/{playerId}", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/leagues/{leagueId}/participants/{rosaId}", null)).StatusCode);
-        // Adding again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/leagues/{leagueId}/participants/{playerId}", null)).StatusCode);
 
         var league = await LeagueAsync(manager, leagueId);

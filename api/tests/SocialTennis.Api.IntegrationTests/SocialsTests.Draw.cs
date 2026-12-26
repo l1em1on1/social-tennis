@@ -6,11 +6,8 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A week's draw: made by its manager from the week's places, changed by swaps, left with a gap
-/// when someone leaves, saying when the courts have changed under it, and seen by members. A draw is shown as in
-/// <c>SocialRoundsTests</c>: each name is its first letter, "AD-BC | EH-FG" is A and D against B and C on court 1, and
-/// "." is an empty place. The names are letters, and each is stronger than the next, so the list's order is the
-/// strength order and the rounds are those of the unit tests.
+/// A draw is shown as in SocialRoundsTests: "AD-BC | EH-FG" is A and D against B and C on court 1, and "." is an empty
+/// place. Each name is stronger than the next, so the list's order is the strength order.
 /// </summary>
 public partial class SocialsTests
 {
@@ -40,7 +37,7 @@ public partial class SocialsTests
     private static async Task<List<string>> RoundsAsync(HttpClient client, Guid socialId, DateOnly date) =>
         [.. (await DrawAsync(client, socialId, date)).Rounds.Select(Show)];
 
-    /// <summary>A Social with these settings changed, its manager, and a member for each letter, In on today's week in turn.</summary>
+    /// <summary>Each named by its letter, In on today's week in turn.</summary>
     private async Task<(Guid ClubId, HttpClient Manager, Guid SocialId, Dictionary<char, Person> People)> DrawingAsync(
         string letters, string ticks = "", params (string Key, object? Value)[] settings)
     {
@@ -51,9 +48,8 @@ public partial class SocialsTests
     }
 
     /// <summary>
-    /// A member for each letter, each named by it, each weaker than the one before by the Rating worked out from
-    /// results, which the Club uses, In on today's week in turn. Each is stronger than any Level's start, so anyone
-    /// else on the list is weaker than them all.
+    /// Each is weaker than the one before by the Rating worked out from results, which the Club uses, and stronger than
+    /// any Level's start, so anyone else on the list is weaker than them all.
     /// </summary>
     private async Task<Dictionary<char, Person>> LettersInAsync(HttpClient manager, Guid clubId, Guid socialId, string letters, string ticks = "")
     {
@@ -120,7 +116,6 @@ public partial class SocialsTests
         Assert.Equal((12, "Lou Guest", true, (Guid?)null, false), (lou.Place, lou.Name, lou.Guest, lou.PlayerId, lou.Empty));
         Assert.DoesNotContain(draw.Rounds.SelectMany(r => r.Games).SelectMany(g => g.Side1.Concat(g.Side2)), p => p.Name == "Max");
 
-        // Each member sees their own rounds: court, start, partner and opponents.
         var a = (await YourAsync(people['A'], created.Id, Today)).Rounds;
         Assert.Equal(6, a.Count);
         Assert.Equal((1, new TimeOnly(19, 0), 1, false, "D"), (a[0].Round, a[0].StartTime, a[0].Court, a[0].Singles, a[0].Partner!.Name));
@@ -148,7 +143,6 @@ public partial class SocialsTests
         (await UncancelAsync(manager, socialId, Today)).EnsureSuccessStatusCode();
         await MadeDrawAsync(manager, socialId, Today);
 
-        // Once it's started, it isn't made again.
         factory.Clock.Now = London(Today, 19, 0);
         await AssertRefusedAsync(await MakeDrawAsync(manager, socialId, Today), "session-started");
         factory.Clock.Now = London(Today, 19, 30);
@@ -171,7 +165,6 @@ public partial class SocialsTests
         await AssertRefusedAsync(await MakeDrawAsync(manager, socialId, Today), "too-few-to-draw");
         Assert.Equal(5, (await DrawAsync(manager, socialId, Today)).Rounds[0].Games.SelectMany(g => g.Side1.Concat(g.Side2)).Count(p => p.Empty));
 
-        // Its manager takes it away; members can't. Once it's gone, taking it again changes nothing.
         Assert.Equal(HttpStatusCode.Forbidden, (await RemoveDrawAsync(people['A'].Client, socialId, Today)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await RemoveDrawAsync(manager, socialId, Today)).StatusCode);
         var week = await SessionAsync(people['A'].Client, socialId, Today);

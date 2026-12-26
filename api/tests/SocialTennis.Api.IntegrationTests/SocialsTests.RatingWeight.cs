@@ -3,10 +3,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Social's Rating weight: how much its games count toward Rating, in full, half or not at all, which its
-/// managers set while it keeps scores. Nothing reads it yet but its settings.
-/// </summary>
 public partial class SocialsTests
 {
     [Fact]
@@ -22,7 +18,6 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(kept, ("ratingWeight", "None")))).StatusCode);
         Assert.Equal(SocialRatingWeight.None, (await SocialAsync(manager, created.Id)).RatingWeight);
 
-        // Set from the start too.
         var full = await CreatedAsync(manager, clubId, With(kept, ("ratingWeight", "Full")));
         Assert.Equal(SocialRatingWeight.Full, (await SocialAsync(manager, full.Id)).RatingWeight);
     }

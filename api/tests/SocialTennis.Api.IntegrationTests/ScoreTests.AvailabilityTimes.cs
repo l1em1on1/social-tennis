@@ -10,23 +10,15 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Times of day: a Player's default time for each
-/// weekday, the days they pick, each at the default or a time of its own, the
-/// times everyone in a Game shares, and the agreed start time. The Stage is
-/// July and today is 11 July; the year moves, so weekdays are worked out.
-/// </summary>
+/// <summary>The Stage is July and today is 11 July; the year moves, so weekdays are worked out.</summary>
 public partial class ScoreTests
 {
     private static TimeOnly At(int hour, int minute = 0) => new(hour, minute);
 
-    /// <summary>The weekday of a July date, as the API spells it.</summary>
     private static string WeekdayOf(int day) => Weekdays.Of(On(7, day)).ToString();
 
-    /// <summary>A default time for the weekday of a July date.</summary>
     private static object Default(int julyDay, string? from = null, string? to = null) => new { weekday = WeekdayOf(julyDay), from, to };
 
-    /// <summary>A July day picked at its default time, any time, or its own window.</summary>
     private static object Pick(int julyDay, string times = "Default", string? from = null, string? to = null) => new { date = Day(7, julyDay), times, from, to };
 
     private static object PickWindow(int julyDay, string from, string to) => Pick(julyDay, "Window", from, to);

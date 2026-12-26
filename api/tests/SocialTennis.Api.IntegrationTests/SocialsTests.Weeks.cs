@@ -10,14 +10,9 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Social's weeks: each opens for replies when the one before it ends, where the Club is; a manager
-/// opens one early, cancels one, which then counts as ended, and changes one for itself; a change to the Social reaches
-/// the weeks still to start; and ending it keeps the weeks played.
-/// </summary>
 public partial class SocialsTests
 {
-    /// <summary>A time on a date in London in July, on summer time, as the clock gives it: in UTC.</summary>
+    /// <summary>On summer time, as the clock gives it: in UTC.</summary>
     private static DateTimeOffset London(DateOnly date, int hour, int minute = 0) =>
         new DateTimeOffset(date.ToDateTime(new TimeOnly(hour, minute)), TimeSpan.FromHours(1)).ToUniversalTime();
 
@@ -101,7 +96,6 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await OpenAsync(manager, created.Id, Week(2))).StatusCode);
         Assert.Equal(SocialSessionStatus.Open, await StatusAsync(manager, created.Id, Week(2)));
         Assert.Equal(SocialSessionStatus.Upcoming, await StatusAsync(manager, created.Id, Week(1)));
-        // Open already: nothing changes.
         Assert.Equal(HttpStatusCode.NoContent, (await OpenAsync(manager, created.Id, Week(2))).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await OpenAsync(manager, created.Id, Week(0))).StatusCode);
 
@@ -121,7 +115,6 @@ public partial class SocialsTests
         Assert.Equal(SocialSessionStatus.Cancelled, await StatusAsync(manager, created.Id, Week(0)));
         Assert.Equal(SocialSessionStatus.Open, await StatusAsync(manager, created.Id, Week(1)));
         Assert.Equal(Week(1), (await SocialAsync(manager, created.Id)).NextSession!.Date);
-        // Again: nothing changes.
         Assert.Equal(HttpStatusCode.NoContent, (await CancelAsync(manager, created.Id, Week(0))).StatusCode);
 
         // Back on: it's open again, and the week after it, open already, stays open.
@@ -311,7 +304,6 @@ public partial class SocialsTests
         var listed = (await manager.GetFromJsonAsync<GetClubSocialsResponse>($"/clubs/{clubId}/socials"))!.Socials.Single();
         Assert.Equal(((DateTimeOffset?)factory.Clock.Now, (SocialSessionSummary?)null), (listed.EndedAt, listed.NextSession));
 
-        // Nothing about it changes now, and ending it again changes nothing.
         var refused = await UpdateAsync(manager, created.Id, Settings());
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Equal("social-ended", await ProblemTypeAsync(refused));
@@ -465,7 +457,7 @@ public partial class SocialsTests
         Assert.Equal(0, await InDatabaseAsync(db => db.SocialSessions.CountAsync(r => r.SocialId == created.Id && r.Date == saved)));
     }
 
-    /// <summary>The Social, as if it had started this many weeks ago: no request makes one in the past.</summary>
+    /// <summary>No request makes one in the past.</summary>
     private Task<int> StartedAgoAsync(Guid socialId, int weeks) =>
         InDatabaseAsync(db => db.Socials.Where(s => s.Id == socialId)
             .ExecuteUpdateAsync(set => set.SetProperty(s => s.FirstDate, Week(-weeks))));

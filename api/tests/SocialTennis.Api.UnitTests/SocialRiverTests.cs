@@ -17,7 +17,6 @@ public class SocialRiverTests
     private static string Show(IReadOnlyList<DrawnGame> games) =>
         string.Join(" | ", games.Select(g => string.Concat(g.Side1.Select(Letter)) + "-" + string.Concat(g.Side2.Select(Letter))));
 
-    /// <summary>A round played, court 1 first.</summary>
     private static List<PlayedGame> Played(string round) =>
     [
         .. round.Split(" | ").Select((game, court) =>

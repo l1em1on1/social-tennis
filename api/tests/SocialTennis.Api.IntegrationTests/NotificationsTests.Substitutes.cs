@@ -5,7 +5,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>Someone named as a Substitute in a League Game, or no longer needed: who hears, and what stays in the app.</summary>
 public partial class NotificationsTests
 {
     private const string NamedTitle = "You're in as a sub";
@@ -33,7 +32,6 @@ public partial class NotificationsTests
 
         await NameAsync(game.GameId, vic, vic, sam);
         await channel.WaitForAsync(1);
-        // The same one again changes nothing, and tells nobody.
         await NameAsync(game.GameId, vic, vic, sam);
         await NameAsync(game.GameId, vic, vic, tia);
         await channel.WaitForAsync(3);

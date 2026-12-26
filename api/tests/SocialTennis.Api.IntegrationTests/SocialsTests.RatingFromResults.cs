@@ -11,21 +11,17 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The Rating worked out from results each night, over a Club's League Games and its Socials' games: what
-/// the job reads and stores, who sees it, and the Level changes it reads. Here, beside the Socials' helpers, since the
-/// job works on every row there is, and these tests have a database of their own. Its arithmetic is
-/// <c>RatingReplayTests</c>'.
+/// Here, since the job works on every row there is, and these tests have a database of their own. The arithmetic is
+/// RatingReplayTests'.
 /// </summary>
 public partial class SocialsTests
 {
     private Task<int> WorkOutRatingsAsync() => JobRunner.RunAsync(factory.Services, "work-out-ratings", CancellationToken.None);
 
-    /// <summary>Each member's worked-out Rating, as the Club's manager reads it on Manage.</summary>
     private static async Task<Dictionary<Guid, int?>> WorkedOutAsync(HttpClient manager, Guid clubId) =>
         (await manager.GetFromJsonAsync<GetClubMembersResponse>($"/clubs/{clubId}/members"))!.Members
             .ToDictionary(m => m.PlayerId, m => m.WorkedOutRating);
 
-    /// <summary>A singles League in the Club, best of three Sets, started with these two: their Game.</summary>
     private static async Task<Guid> LeagueGameAsync(HttpClient manager, Guid clubId, Person first, Person second)
     {
         var leagueId = await CreateLeagueAsync(manager, clubId, ALeague(
@@ -46,7 +42,6 @@ public partial class SocialsTests
         return (await first.Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!.Divisions.Single().Games.Single().Id;
     }
 
-    /// <summary>A League Game's Sets, the first Side's games first in each.</summary>
     private static object[] Sets(params (int First, int Second)[] sets) =>
         [.. sets.Select(set => new { first = set.First, second = set.Second, firstTiebreak = (int?)null, secondTiebreak = (int?)null })];
 
@@ -111,7 +106,6 @@ public partial class SocialsTests
         expected[sid.PlayerId] = 1_010;
         Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
 
-        // Again, with nothing new: the same.
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
     }

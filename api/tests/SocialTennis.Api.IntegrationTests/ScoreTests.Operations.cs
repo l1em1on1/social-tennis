@@ -1,17 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Games.Contracts;
 using Answer = SocialTennis.Api.Features.Games.Contracts.GameOperationAnswer;
 
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// What a Game's Match read says the signed-in User may do with it: a Player's operations to someone with a
-/// Player in it, a Manager's to someone who runs its League, each as the write would answer, and nothing to anyone
-/// else. The rule is checked cell by cell in <c>GameRulesTests</c>; these check the read asks it about this Game and
-/// this User.
+/// The rule is checked cell by cell in GameRulesTests; these check the read asks it about this Game and this User.
 /// </summary>
 public partial class ScoreTests
 {
@@ -50,7 +46,6 @@ public partial class ScoreTests
         Assert.Equal(
             new GameOperations(Answer.NotPlayed, Answer.NotPlayed, Answer.NotPlayed, null, null, null, null),
             (await GameAsync(game.Una.Client, game.GameId)).Operations);
-        // Marking it again changes nothing; undoing it is what's left.
         Assert.Equal(
             new GameOperations(null, null, null, Answer.NotPlayed, Answer.NotPlayed, Answer.AlreadySo, Answer.Permitted),
             (await GameAsync(game.Manager, game.GameId)).Operations);

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -11,12 +10,10 @@ using SocialTennis.Api.Features.Auth.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>Signing in with the code in the email, in place of its link (ADR-0004).</summary>
 public class SignInCodeTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
     private static string UniqueEmail() => $"code-{Guid.NewGuid():N}@example.test";
 
-    /// <summary>Asks for the email, and returns what the browser that asked is given.</summary>
     private static async Task<MagicLinkResponse> AskAsync(HttpClient client, string email)
     {
         var response = await client.PostAsJsonAsync("/auth/magic-link", new { email });
@@ -29,7 +26,6 @@ public class SignInCodeTests(AuthTestFactory factory) : IClassFixture<AuthTestFa
     private static Task<HttpResponseMessage> TryAsync(HttpClient client, string requestKey, string code) =>
         client.PostAsJsonAsync("/auth/sessions/code", new { requestKeys = new[] { requestKey }, code });
 
-    /// <summary>Eight digits that aren't the emailed code.</summary>
     private static string WrongFor(string code) => code.StartsWith('1') ? "2222 2222" : "1111 1111";
 
     [Fact]

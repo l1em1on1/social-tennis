@@ -7,11 +7,6 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Player asks to join a doubles League with a partner,
-/// approval puts both in as a Team, either of them can take the request back,
-/// and a Player is in at most one waiting request per League.
-/// </summary>
 public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -49,7 +44,6 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
 
         Assert.Equal(HttpStatusCode.NoContent, (await AskAsync(alex, leagueId, alexId, joId)).StatusCode);
 
-        // The Manager sees one request, naming the partner; each Player sees their side of it.
         var request = Assert.Single((await LeagueAsync(manager, leagueId)).JoinRequests);
         Assert.Equal((alexId, PlayerGender.Female), (request.PlayerId, request.Gender));
         Assert.Equal((joId, "Jo", PlayerGender.Male), (request.Partner!.PlayerId, request.Partner.Name, request.Partner.Gender));
@@ -214,7 +208,6 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(alex, leagueId, alexId)).StatusCode);
         (await AskAsync(alex, leagueId, alexId, joId)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(alex, leagueId, alexId)).StatusCode);
-        // Taking it back again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackAsync(alex, leagueId, alexId)).StatusCode);
 
         Assert.Empty((await LeagueAsync(manager, leagueId)).JoinRequests);
@@ -258,7 +251,6 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
         Assert.Equal("named-as-partner", await ConflictTypeAsync(await AskAsync(jo, leagueId, joId)));
         Assert.Equal("named-as-partner", await ConflictTypeAsync(await AskAsync(jo, leagueId, joId, samId)));
 
-        // Asking alone counts too.
         (await AskAsync(sam, leagueId, samId)).EnsureSuccessStatusCode();
         Assert.Equal("partner-in-a-request", await ConflictTypeAsync(await AskAsync(chris, leagueId, chrisId, samId)));
 

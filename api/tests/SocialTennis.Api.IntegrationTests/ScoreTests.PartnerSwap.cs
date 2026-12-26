@@ -1,19 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// The partner swap: when one Player of a doubles Team leaves and the
-/// other stays, the Manager swaps in a new partner, now or at the close. It's the same Team: its place and results
-/// stay, Games already scored keep who played them, and the Player who left leaves the League.
-/// </summary>
 public partial class ScoreTests
 {
-    /// <summary>A started doubles League of three Teams in one Division (Ann &amp; Bob, Cat &amp; Dan, Eve &amp; Fay), and Gus in the Club only.</summary>
+    /// <summary>
+    /// Three Teams in one Division (Ann and Bob, Cat and Dan, Eve and Fay), and Gus in the Club only.
+    /// </summary>
     private sealed record SwapLeague(
         HttpClient Manager,
         Guid ClubId,
@@ -60,7 +56,6 @@ public partial class ScoreTests
     private static Task<HttpResponseMessage> TakeBackLeavingAsync(HttpClient client, Guid leagueId, Guid teamId) =>
         client.DeleteAsync($"/leagues/{leagueId}/teams/{teamId}/leaving");
 
-    /// <summary>The Game between two Teams, in the League's one Division.</summary>
     private static async Task<LadderGame> GameBetweenAsync(SwapLeague league, Guid first, Guid second) =>
         (await LadderOfAsync(league.Manager, league.LeagueId)).Divisions.Single().Games
             .Single(g => new[] { g.FirstTeamId, g.SecondTeamId }.Order().SequenceEqual(new[] { first, second }.Order()));
@@ -98,7 +93,6 @@ public partial class ScoreTests
         Assert.Equal([gus.PlayerId], next.YourPlayerIds);
         Assert.Empty(next.Substitutes);
         Assert.Equal(["Ann", "Gus"], next.Sides.Single(s => s.TeamId == league.AnnBob).Players.Select(p => p.Name).Order());
-        // Gus is in the League now; Bob isn't.
         var managed = await LeagueAsync(league.Manager, league.LeagueId);
         Assert.Contains(managed.Participants, p => p.PlayerId == gus.PlayerId && p.TeamId == league.AnnBob);
         Assert.DoesNotContain(managed.Participants, p => p.PlayerId == bob.PlayerId);
@@ -115,7 +109,6 @@ public partial class ScoreTests
         Assert.Equal(["Bob"], annPlayed.Partners);
         Assert.Equal(["Cat", "Dan"], annPlayed.Opponents.Order());
         Assert.Equal(["Gus"], annHome.Single(g => g.GameId == toPlay.Id).Partners);
-        // Gus enters its score.
         Assert.Equal(HttpStatusCode.NoContent, (await SubmitAsync(gus.Client, toPlay.Id, gus.PlayerId, [Set(6, 4)])).StatusCode);
     }
 
@@ -145,13 +138,11 @@ public partial class ScoreTests
         var (bob, cat, gus) = (league.Players["Bob"], league.Players["Cat"], league.Players["Gus"]);
         var swap = (Guid leaving, Guid newPartner) => SwapAsync(league.Manager, league.LeagueId, league.AnnBob, leaving, newPartner);
 
-        // In a Team already, on the ladder or off it.
         Assert.Equal("in-a-team", await ProblemTypeAsync(await swap(bob.PlayerId, cat.PlayerId), HttpStatusCode.Conflict));
         // Not a member of the League's Club.
         var (otherClub, otherManager) = await ClubAsync();
         var stranger = await MemberAsync(otherManager, otherClub, "Zed");
         Assert.Equal("not-a-club-member", await ProblemTypeAsync(await swap(bob.PlayerId, stranger.PlayerId), HttpStatusCode.Conflict));
-        // The one leaving must be in the Team, and the new partner someone else.
         Assert.True((await ErrorsAsync(await swap(cat.PlayerId, gus.PlayerId))).ContainsKey("leavingPlayerId"));
         Assert.True((await ErrorsAsync(await swap(bob.PlayerId, league.Players["Ann"].PlayerId))).ContainsKey("newPlayerId"));
         // Already standing in against the Team in a Game it has to play.
@@ -190,7 +181,6 @@ public partial class ScoreTests
             await ProblemTypeAsync(
                 await SwapAsync(doubles.Manager, doubles.LeagueId, doubles.EveFay, doubles.Players["Fay"].PlayerId, doubles.Players["Gus"].PlayerId),
                 HttpStatusCode.Conflict));
-        // Only the League's Manager: a Player in the Team can't.
         Assert.Equal(
             HttpStatusCode.Forbidden,
             (await SwapAsync(doubles.Players["Ann"].Client, doubles.LeagueId, doubles.AnnBob, doubles.Players["Bob"].PlayerId, doubles.Players["Gus"].PlayerId)).StatusCode);
@@ -349,7 +339,6 @@ public partial class ScoreTests
 
         Assert.Equal("not-the-asker", await ProblemTypeAsync(await leaving(ann.PlayerId), HttpStatusCode.Conflict));
         Assert.Equal(HttpStatusCode.NoContent, (await leaving(bob.PlayerId)).StatusCode);
-        // Saying it again changes nothing; naming the other Player is refused.
         Assert.Equal(HttpStatusCode.NoContent, (await leaving(bob.PlayerId)).StatusCode);
         Assert.Equal("already-leaving", await ProblemTypeAsync(await leaving(ann.PlayerId), HttpStatusCode.Conflict));
         Assert.Equal(WithdrawalStatus.PartnerLeaving, (await MyWithdrawalAsync(ann, league.LeagueId))!.Status);
@@ -360,16 +349,13 @@ public partial class ScoreTests
     {
         var league = await SwapDoublesAsync();
         var (ann, bob) = (league.Players["Ann"], league.Players["Bob"]);
-        // Nobody leaving changes nothing; a Team not in the League isn't there.
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, Guid.NewGuid())).StatusCode);
         (await AskToWithdrawAsync(bob, league.LeagueId)).EnsureSuccessStatusCode();
         (await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, bob.PlayerId)).EnsureSuccessStatusCode();
-        // Only the League's Manager: a Player in the Team can't.
         Assert.Equal(HttpStatusCode.Forbidden, (await TakeBackLeavingAsync(bob.Client, league.LeagueId, league.AnnBob)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
-        // Taking it back again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await TakeBackLeavingAsync(league.Manager, league.LeagueId, league.AnnBob)).StatusCode);
 
         // Bob stays after all: it goes, with the request it came from, and the close no longer waits on the Team.
@@ -410,7 +396,6 @@ public partial class ScoreTests
             "last-stage",
             await ProblemTypeAsync(
                 await LeavingAtCloseAsync(league.Manager, league.LeagueId, league.AnnBob, league.Players["Bob"].PlayerId), HttpStatusCode.Conflict));
-        // Swapping now still works.
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await SwapAsync(league.Manager, league.LeagueId, league.AnnBob, league.Players["Bob"].PlayerId, league.Players["Gus"].PlayerId)).StatusCode);

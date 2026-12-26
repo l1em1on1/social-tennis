@@ -17,11 +17,9 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Captures emails instead of sending them. The HTTP boundary, the real
-/// Postgres and the code that writes the sign-in email stay real: anything
-/// touching the database is tested here, over HTTP, never against a fake or
-/// in-memory provider. Pure logic with no DbContext may instead be
-/// unit-tested in SocialTennis.Api.UnitTests (ADR-0009).
+/// The HTTP boundary, the real Postgres and the code that writes the sign-in email stay real: anything touching the
+/// database is tested here, over HTTP, never against a fake or in-memory provider. Pure logic is unit-tested
+/// (ADR-0009).
 /// </summary>
 public partial class CapturingEmailSender : IEmailSender
 {
@@ -35,14 +33,11 @@ public partial class CapturingEmailSender : IEmailSender
         return Task.CompletedTask;
     }
 
-    /// <summary>How many emails were actually sent to this address.</summary>
     public int SentTo(string email) =>
         _sentByRecipient.GetValueOrDefault(email.Trim().ToLowerInvariant());
 
-    /// <summary>The last email sent to this address.</summary>
     public OutgoingEmail LastTo(string email) => _lastByRecipient[email.Trim().ToLowerInvariant()];
 
-    /// <summary>The sign-in link in the last email to this address, as its recipient would find it.</summary>
     public Uri LinkFor(string email) => new(LinkPattern().Match(LastTo(email).PlainText).Value);
 
     public string TokenFor(string email)
@@ -54,7 +49,6 @@ public partial class CapturingEmailSender : IEmailSender
         return Uri.UnescapeDataString(token);
     }
 
-    /// <summary>The sign-in code in the last email to this address, spaced as it's shown.</summary>
     public string CodeFor(string email) => CodePattern().Match(LastTo(email).PlainText).Value;
 
     [GeneratedRegex(@"^\d{4} \d{4}$", RegexOptions.Multiline)]
@@ -66,14 +60,12 @@ public partial class CapturingEmailSender : IEmailSender
 
 public class AuthTestFactory : WebApplicationFactory<Program>
 {
-    /// <summary>Listed in Auth:AdminEmails, so signing in with it is an Admin.</summary>
     public const string AdminEmail = "admin@example.test";
 
     public CapturingEmailSender Sender { get; } = new();
 
     /// <summary>
-    /// The name of a database of their own, for tests that run a job: a job works on every row there is, and the other
-    /// tests share one database.
+    /// For tests that run a job: a job works on every row there is, and the other tests share one database.
     /// </summary>
     protected virtual string? OwnDatabase => null;
 
@@ -108,14 +100,12 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    /// A client signed in as a fresh User, through the real magic-link flow.
-    /// The API denies by default (ADR-0017), so every test that isn't about
-    /// the anonymous routes starts here.
+    /// Through the real magic-link flow. The API denies by default (ADR-0017), so every test that isn't about the
+    /// anonymous routes starts here.
     /// </summary>
     public Task<HttpClient> CreateSignedInClientAsync() =>
         CreateSignedInClientAsync($"player-{Guid.NewGuid():N}@example.test");
 
-    /// <summary>A client signed in as the User with this email, creating them if need be.</summary>
     public async Task<HttpClient> CreateSignedInClientAsync(string email)
     {
         var client = CreateClient();
@@ -143,10 +133,9 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     private Guid? clubId;
 
     /// <summary>
-    /// The Admin named in Auth:AdminEmails, signed in once per factory and
-    /// shared: don't dispose it. One sign-in, because <see cref="CapturingEmailSender.TokenFor"/>
-    /// reads the newest email to an address, which two sign-ins at once would
-    /// both take.
+    /// Signed in once per factory and shared: don't dispose it. One sign-in, because
+    /// <see cref="CapturingEmailSender.TokenFor"/> reads the newest email to an address, which two sign-ins at once
+    /// would both take.
     /// </summary>
     public async Task<HttpClient> AdminClientAsync()
     {
@@ -174,11 +163,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         }
     }
 
-    /// <summary>
-    /// A client signed in as a fresh User whom the Admin has made a manager,
-    /// through the API as it happens for real: of these Clubs, or of the
-    /// factory's one (<see cref="AClubIdAsync"/>).
-    /// </summary>
+    /// <summary>Of the factory's Club (<see cref="AClubIdAsync"/>) unless given others.</summary>
     public async Task<HttpClient> CreateManagerClientAsync(params Guid[] clubs)
     {
         var client = await CreateSignedInClientAsync($"manager-{Guid.NewGuid():N}@example.test");
@@ -190,7 +175,6 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         return client;
     }
 
-    /// <summary>The Admin makes this client's User a manager of the Club.</summary>
     public async Task MakeManagerAsync(HttpClient client, Guid club)
     {
         var me = await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me");
@@ -199,9 +183,8 @@ public class AuthTestFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>
-    /// The Club's join link code, turned on by the Admin if it's off.
-    /// Turning on keeps a link that's on, so parallel asks share one code, and
-    /// a test that resets a link gets the new one.
+    /// Turning on keeps a link that's on, so parallel asks share one code, and a test that resets a link gets the new
+    /// one.
     /// </summary>
     public async Task<string> JoinCodeAsync(Guid clubId)
     {
@@ -211,14 +194,10 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         return (await turnedOn.Content.ReadFromJsonAsync<ClubJoinLink>())!.Code!;
     }
 
-    /// <summary>The <paramref name="client"/>'s Player asks to join the Club through its join link.</summary>
     public async Task<HttpResponseMessage> AskToJoinAsync(HttpClient client, Guid clubId, Guid playerId) =>
         await client.AskThroughJoinLinkAsync(await JoinCodeAsync(clubId), playerId);
 
-    /// <summary>
-    /// A member's Rating worked out from results, as a night's run would leave it: for a test of what reads it, without
-    /// the games behind it.
-    /// </summary>
+    /// <summary>As a night's run would leave it, without the games behind it.</summary>
     public async Task WorkedOutAsync(Guid clubId, Guid playerId, int rating)
     {
         using var scope = Services.CreateScope();
@@ -293,10 +272,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         Assert.Fail($"Fewer than {waiters} waited for the lock.");
     }
 
-    /// <summary>
-    /// A Club for tests that need one and don't care which. There is no seeded
-    /// Club; the Admin creates this one, once per factory.
-    /// </summary>
+    /// <summary>For tests that need a Club and don't care which: there is no seeded one.</summary>
     public async Task<Guid> AClubIdAsync()
     {
         var admin = await AdminClientAsync();
@@ -312,10 +288,7 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         }
     }
 
-    /// <summary>
-    /// A Club of its own, which the Admin creates, so nothing of another test's shows up in it. A test class built on
-    /// <see cref="ClubArrangements"/> takes one with its managers there.
-    /// </summary>
+    /// <summary>So nothing of another test's shows up in it.</summary>
     public async Task<Guid> NewClubAsync() => await CreateClubAsync(await AdminClientAsync());
 
     private static async Task<Guid> CreateClubAsync(HttpClient admin)

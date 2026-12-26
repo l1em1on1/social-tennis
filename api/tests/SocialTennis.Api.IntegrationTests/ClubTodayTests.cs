@@ -3,10 +3,7 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Each Club in the list says what day it is there (ADR-0016), so a page that starts from today (a new League's
-/// start date) takes it from the API, by the Club's time zone and the API's clock, not the web server's.
-/// </summary>
+/// <summary>A page that starts from today takes it from here, not from the web server's clock (ADR-0016).</summary>
 public class ClubTodayTests(ClockedTestFactory factory) : IClassFixture<ClockedTestFactory>
 {
     [Fact]

@@ -9,17 +9,12 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Arranging a Game: each Player's free days in the Stage, the days that
-/// suit everyone in a Game, and the Date and Court its Players agree.
-/// </summary>
 public partial class ScoreTests
 {
     private static string Day(int month, int day) => $"{Year}-{month:D2}-{day:D2}";
 
     private static DateOnly On(int month, int day) => new(Year, month, day);
 
-    /// <summary>Picks these days, each at the default time for its weekday; no other day is free.</summary>
     private static Task<HttpResponseMessage> FreeOnAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, params string[] dates) =>
         SetDaysAsync(player, leagueId, [.. dates.Select(date => (object)new { date, times = "Default" })]);
 
@@ -36,7 +31,6 @@ public partial class ScoreTests
     private static async Task<GetAvailabilityResponse> FreeDaysOfAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId) =>
         (await player.Client.GetFromJsonAsync<GetAvailabilityResponse>($"/leagues/{leagueId}/players/{player.PlayerId}/availability"))!;
 
-    /// <summary>Arranges a Game; a Date goes with a start time (18:00 unless given) unless <paramref name="noTime"/>.</summary>
     private static Task<HttpResponseMessage> ArrangeAsync(
         (HttpClient Client, Guid PlayerId) player, Guid gameId, string? date, string? court = null, string? startTime = null, bool noTime = false) =>
         player.Client.PutAsJsonAsync(
@@ -140,7 +134,6 @@ public partial class ScoreTests
         var home = (await game.Una.Client.GetFromJsonAsync<GetPlayerGamesResponse>($"/players/{game.Una.PlayerId}/games"))!;
         Assert.Equal(On(8, 3), home.Leagues.Single().Games.Single().Date);
 
-        // Cleared.
         (await ArrangeAsync(game.Una, game.GameId, null)).EnsureSuccessStatusCode();
         Assert.Null((await GameAsync(game.Una.Client, game.GameId)).Date);
     }

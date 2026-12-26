@@ -5,8 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// The test app on a clock the tests set (ADR-0016), for rules that turn on
-/// what day it is where the Club is. It stands still unless a test moves it.
+/// For rules that turn on what day it is where the Club is (ADR-0016). It stands still unless a test moves it.
 /// </summary>
 public class ClockedTestFactory : AuthTestFactory
 {

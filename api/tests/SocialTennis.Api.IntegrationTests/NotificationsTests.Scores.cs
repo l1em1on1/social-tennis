@@ -6,7 +6,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A League Game's Score entered, recorded or changed: who hears, what it says, and what stays in the app.</summary>
 public partial class NotificationsTests
 {
     private const string ScoredTitle = "Your game's score is in";
@@ -20,7 +19,6 @@ public partial class NotificationsTests
         (await player.Client.PostAsJsonAsync(
             $"/games/{gameId}/players/{player.PlayerId}/score", new { playedOn = Day(7, 1), sets })).EnsureSuccessStatusCode();
 
-    /// <summary>Changes the Score from the version it's at now.</summary>
     private static async Task CorrectAsync(Member player, Guid gameId, params object[] sets)
     {
         var version = (await GameOfAsync(player, gameId)).Score!.Version;
@@ -41,7 +39,6 @@ public partial class NotificationsTests
         await inbox.WaitForAsync(1);
         await CorrectAsync(cat, game.GameId, ASet(6, 4), ASet(6, 5, 7, 3));
         await inbox.WaitForAsync(2);
-        // The same again changes nothing, and tells nobody.
         await CorrectAsync(cat, game.GameId, ASet(6, 4), ASet(6, 5, 7, 3));
         var version = (await GameOfAsync(ann, game.GameId)).Score!.Version;
         (await game.Manager.PutAsJsonAsync(

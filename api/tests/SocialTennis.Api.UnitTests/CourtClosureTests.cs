@@ -4,7 +4,6 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>A court's closure: whole days, from its first to its last, or until further notice.</summary>
 public class CourtClosureTests
 {
     private static readonly DateOnly March3 = new(2027, 3, 3);

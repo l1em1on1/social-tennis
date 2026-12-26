@@ -3,7 +3,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>Which addresses a push may go to, and which keys may sign one.</summary>
 public class PushTests
 {
     [Theory]

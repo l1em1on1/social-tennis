@@ -9,17 +9,14 @@ using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Social's own rating: worked out each night from that Social's scored games alone, seen beside the names by everyone
-/// who sees its lists, and gone with the membership. The arithmetic is <c>RatingReplayTests</c>'.
-/// </summary>
+/// <summary>The arithmetic is RatingReplayTests'.</summary>
 public partial class SocialsTests
 {
-    /// <summary>Each name In on today's week with their rating in the Social, in the list's order: "A 1012", or "Lou -" for none.</summary>
+    /// <summary>In the list's order: "A 1012", or "Lou -" for none.</summary>
     private static async Task<string> SocialRatingsAsync(HttpClient client, Guid socialId) =>
         string.Join(", ", (await InsAsync(client, socialId, Today)).Select(e => $"{e.Name.Split(' ')[0]} {(e.SocialRating is { } rating ? $"{rating}" : "-")}"));
 
-    /// <summary>A, B, C and a guest, Lou, drawn on today's week of the Social, "AL-BC" in round 1: that game's id.</summary>
+    /// <summary>Lou is a guest, and the game is round 1's "AL-BC".</summary>
     private static async Task<Guid> DrawnWithLouAsync(HttpClient manager, Guid socialId)
     {
         (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
@@ -167,7 +164,7 @@ public partial class SocialsTests
         Assert.Equal(1_400, (await InsAsync(manager, socialId, Today))[0].SocialRating);
     }
 
-    /// <summary>Gives these people ratings in the Social, as a nightly run would have.</summary>
+    /// <summary>As a nightly run would have.</summary>
     private async Task RatedInSocialAsync(Guid clubId, Guid socialId, params (Person Person, int Rating, int Games)[] ratings)
     {
         using var scope = factory.Services.CreateScope();

@@ -5,7 +5,6 @@ using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>The auto-roll job when one League's close throws: the other Leagues still roll, and the job ends as failed.</summary>
 public partial class ScoreTests
 {
     [Fact]
@@ -42,7 +41,6 @@ public partial class ScoreTests
 
         Assert.Equal((1, 2), (await StageOfAsync(stuck), await StageOfAsync(other)));
 
-        // The next run rolls the one left.
         await RollAsync();
         Assert.Equal(2, await StageOfAsync(stuck));
     }

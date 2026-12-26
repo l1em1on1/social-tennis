@@ -10,26 +10,21 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Club's Past results: an Admin uploads its spreadsheet, looks over what was read, saves it, replaces it and removes
-/// it, and the nightly run counts what's saved, matched to the Club's members by name. Here, beside the Rating's other
-/// tests, since the run works on every row there is, and these tests have a database of their own. Every name is made
-/// up, and every file is made here (<see cref="TestWorkbook"/>).
+/// Here, since the nightly run works on every row there is, and these tests have a database of their own. Every name is
+/// made up, and every file is made here (<see cref="TestWorkbook"/>).
 /// </summary>
 public partial class SocialsTests
 {
     private static readonly object?[] DoublesHeaders = ["Date", "Home A", "Home B", "V", "Away A", "Away B", "Home games", "Away games"];
 
-    /// <summary>The Singles sheet's headers, some blank, as the Club's are.</summary>
+    /// <summary>Some blank, as the Club's are.</summary>
     private static readonly object?[] SinglesHeaders = ["Date", "Home", "Away", null, null];
 
-    /// <summary>A Doubles results row.</summary>
     private static object?[] Doubles(object? date, object? homeA, object? homeB, object? awayA, object? awayB, object? home, object? away) =>
         [date, homeA, homeB, "V", awayA, awayB, home, away];
 
-    /// <summary>A date as the Singles sheet has it, in words.</summary>
     private static string InWords(DateOnly date) => date.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture);
 
-    /// <summary>A workbook with just a Singles results sheet, these rows under its headers.</summary>
     private static TestWorkbook SinglesOnly(params object?[][] rows) => new TestWorkbook().Sheet("Singles results", [SinglesHeaders, .. rows]);
 
     private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, Guid clubId, byte[] file)
@@ -41,7 +36,6 @@ public partial class SocialsTests
         return await client.PostAsync($"/clubs/{clubId}/past-results", form);
     }
 
-    /// <summary>The Admin uploads the workbook: the preview's id, read with the Club's Past results.</summary>
     private async Task<Guid> PreviewAsync(Guid clubId, TestWorkbook workbook)
     {
         var uploaded = await UploadAsync(await factory.AdminClientAsync(), clubId, workbook.ToBytes());
@@ -50,14 +44,11 @@ public partial class SocialsTests
         return (await uploaded.Content.ReadFromJsonAsync<UploadPastResultsResponse>())!.Id;
     }
 
-    /// <summary>What the Admin decided about a preview's names: none, when there's nothing to decide.</summary>
     private static readonly SavePastResultsRequest NoChoices = new([], []);
 
-    /// <summary>The Admin saves a preview, with what they decided about its names.</summary>
     private async Task<HttpResponseMessage> SaveAsync(Guid clubId, Guid uploadId, SavePastResultsRequest? choices = null) =>
         await (await factory.AdminClientAsync()).PutAsJsonAsync($"/clubs/{clubId}/past-results/{uploadId}", choices ?? NoChoices);
 
-    /// <summary>The Admin uploads the workbook and saves it: the upload's id.</summary>
     private async Task<Guid> SavedAsync(Guid clubId, TestWorkbook workbook, SavePastResultsRequest? choices = null)
     {
         var id = await PreviewAsync(clubId, workbook);
@@ -106,7 +97,6 @@ public partial class SocialsTests
             Assert.Equal(HttpStatusCode.Forbidden, (await other.DeleteAsync($"/clubs/{clubId}/past-results/{id}")).StatusCode);
         }
 
-        // Saved: the Club's. Saving it again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id)).StatusCode);
         read = await PastResultsAsync(clubId);
@@ -228,7 +218,6 @@ public partial class SocialsTests
         // 16 × 1.2 × (0 − 0.990) = −19.
         var lost = SinglesOnly([InWords(Today), "  mO   SLOE ", "Stranger Danger", 4, 6]);
 
-        // A preview counts for nothing.
         var id = await PreviewAsync(clubId, lost);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Equal(1_800, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
@@ -238,7 +227,6 @@ public partial class SocialsTests
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Equal(1_781, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
 
-        // Removed, it doesn't.
         (await (await factory.AdminClientAsync()).DeleteAsync($"/clubs/{clubId}/past-results/{id}")).EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Equal(1_800, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);

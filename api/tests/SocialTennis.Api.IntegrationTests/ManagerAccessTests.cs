@@ -11,17 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Who may call what (ADR-0017): every operation the API has, and what
-/// each kind of caller gets from it. A new endpoint fails the first test until
-/// it is listed here, so leaving a route open to any signed-in User is a
-/// reviewed line in this file.
+/// Every operation the API has, and what each kind of caller gets from it (ADR-0017). A new endpoint fails the first
+/// test until it is listed here, so leaving a route open to any signed-in User is a reviewed line in this file.
 /// </summary>
 public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : LeagueArrangements, IClassFixture<ManagerAccessTests.Factory>
 {
@@ -350,7 +347,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
 
     private sealed record World(Dictionary<string, HttpClient> Callers, Dictionary<string, string> Ids);
 
-    /// <summary>A Club with a started League of two, and a caller of each kind.</summary>
     private async Task<World> WorldAsync()
     {
         var admin = await factory.AdminClientAsync();
@@ -425,7 +421,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
             });
     }
 
-    /// <summary>A member made a Social manager, who creates a Social and then leaves the Club: the role still runs it.</summary>
+    /// <summary>The role still runs it after they leave the Club.</summary>
     private async Task<(HttpClient Client, Guid SocialId, DateOnly FirstDate)> SocialManagerWhoLeftAsync(
         HttpClient manager, Guid clubId, Guid courtId, string name)
     {
@@ -449,7 +445,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         return (client, social.Id, social.FirstDate);
     }
 
-    /// <summary>A member who is given something to run, and then leaves the Club: it stays theirs until it's taken (ADR-0003).</summary>
+    /// <summary>What they were given to run stays theirs until it's taken (ADR-0003).</summary>
     private async Task<HttpClient> LeftTheClubAsync(HttpClient manager, Guid clubId, string name, Func<Guid, Task<HttpResponseMessage>> give)
     {
         var (client, playerId) = await MemberAsync(manager, clubId, name);
@@ -459,7 +455,6 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         return client;
     }
 
-    /// <summary>What authorization says to the operation, without running it.</summary>
     private static async Task<HttpStatusCode> AskAsync(HttpClient client, string operation, Dictionary<string, string> ids)
     {
         var parts = operation.Split(' ');

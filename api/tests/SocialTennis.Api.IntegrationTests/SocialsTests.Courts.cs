@@ -9,11 +9,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Club courts: a Club's Managers list its courts, and close one for some days or until further notice; a Social picks
-/// its usual courts from them, and a week its own; the draw's courts are the week's, by number; and a closure changes no
-/// week, draw or pick, but tells the weeks' managers.
-/// </summary>
 public partial class SocialsTests
 {
     private static async Task<HttpResponseMessage> AddCourtAsync(HttpClient client, Guid clubId, int number, string surface = "Astro", bool lights = false) =>
@@ -26,7 +21,6 @@ public partial class SocialsTests
     private static async Task<HttpResponseMessage> CloseCourtAsync(HttpClient client, Guid clubId, Guid courtId, DateOnly firstDay, DateOnly? lastDay) =>
         await client.PostAsJsonAsync($"/clubs/{clubId}/courts/{courtId}/closures", new { firstDay, lastDay });
 
-    /// <summary>Closes one of the Club's courts, by number, for these days: the closure's id.</summary>
     private static async Task<Guid> ClosedAsync(HttpClient manager, Guid clubId, int number, DateOnly firstDay, DateOnly? lastDay)
     {
         var court = (await CourtIdsAsync(manager, clubId, number))[0];
@@ -37,11 +31,9 @@ public partial class SocialsTests
 
     private static int[] Numbers(IEnumerable<SocialCourt> courts) => [.. courts.Select(c => c.Number)];
 
-    /// <summary>The Social as the Club's list of Socials gives it to the caller.</summary>
     private static async Task<ClubSocial> ClubSocialAsync(HttpClient client, Guid clubId, Guid socialId) =>
         (await client.GetFromJsonAsync<GetClubSocialsResponse>($"/clubs/{clubId}/socials"))!.Socials.Single(s => s.Id == socialId);
 
-    /// <summary>A court's closures as the caller sees them, by their days.</summary>
     private static async Task<(DateOnly, DateOnly?)[]> ClosuresOfAsync(HttpClient client, Guid clubId, int number) =>
         [.. (await CourtsOfAsync(client, clubId)).Single(c => c.Number == number).Closures.Select(c => (c.FirstDay, c.LastDay))];
 
@@ -63,13 +55,11 @@ public partial class SocialsTests
         var id = (await added.Content.ReadFromJsonAsync<AddClubCourtResponse>())!.Id;
         Assert.Equal((12, CourtSurface.Acrylic, true), (await CourtsOfAsync(manager, clubId)).Where(c => c.Id == id).Select(c => (c.Number, c.Surface, c.Lights)).Single());
 
-        // Two can't share a number, added or changed.
         var taken = await AddCourtAsync(manager, clubId, 12);
         Assert.Equal((HttpStatusCode.Conflict, "court-number-taken"), (taken.StatusCode, await ProblemTypeAsync(taken)));
         taken = await ChangeCourtAsync(manager, clubId, id, 3);
         Assert.Equal((HttpStatusCode.Conflict, "court-number-taken"), (taken.StatusCode, await ProblemTypeAsync(taken)));
 
-        // Changed: courts are listed by number.
         Assert.Equal(HttpStatusCode.NoContent, (await ChangeCourtAsync(manager, clubId, id, 10, "Astro", lights: false)).StatusCode);
         Assert.Equal((10, CourtSurface.Astro, false), (await CourtsOfAsync(manager, clubId)).Where(c => c.Id == id).Select(c => (c.Number, c.Surface, c.Lights)).Single());
         Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 10], (await CourtsOfAsync(manager, clubId)).Select(c => c.Number));
@@ -122,11 +112,9 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsJsonAsync($"{closures}/{gone}", new { firstDay = Today.AddDays(-7), lastDay = Today })).StatusCode);
         Assert.Equal([(Today.AddDays(-7), Today), (Week(2).AddDays(1), Week(2).AddDays(3))], await ClosuresOfAsync(manager, clubId, 6));
 
-        // Removed.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"{closures}/{works}")).StatusCode);
         Assert.Equal([(Today.AddDays(-7), Today)], await ClosuresOfAsync(manager, clubId, 6));
 
-        // Its last day is on or after its first, and it has a first.
         Assert.Equal(["lastDay"], await ErrorKeysAsync(await CloseCourtAsync(manager, clubId, six, Today, Today.AddDays(-1))));
         Assert.Equal(["lastDay"], await ErrorKeysAsync(await manager.PutAsJsonAsync($"{closures}/{gone}", new { firstDay = Today, lastDay = Today.AddDays(-1) })));
         Assert.Equal(["firstDay"], await ErrorKeysAsync(await manager.PostAsJsonAsync(closures, new { lastDay = Today })));
@@ -323,7 +311,6 @@ public partial class SocialsTests
         Assert.Equal(["2: 18 July–"], ClosedIn((await SessionAsync(manager, socialId, Week(2))).Courts));
         Assert.Equal(["2: 11 July–18 July"], ClosedIn((await SessionAsync(manager, socialId, Today)).Courts));
 
-        // Its members aren't told.
         var member = people['A'].Client;
         var theirs = await SessionAsync(member, socialId, Today);
         Assert.Equal([1, 2, 3], Numbers(theirs.Courts));
@@ -338,7 +325,6 @@ public partial class SocialsTests
         Assert.Empty(ClosedIn(tab.Social.NextSession!.Courts));
         Assert.Empty(ClosedIn(tab.Week!.Courts));
 
-        // Removed, it tells nobody.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/courts/{(await CourtIdsAsync(manager, clubId, 2))[0]}/closures/{works}")).StatusCode);
         Assert.Empty(ClosedIn((await SessionAsync(manager, socialId, Today)).Courts));
     }

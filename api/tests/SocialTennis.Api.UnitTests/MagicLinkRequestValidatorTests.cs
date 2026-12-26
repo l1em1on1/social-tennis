@@ -4,16 +4,9 @@ using SocialTennis.Api.Features.Auth.Contracts;
 namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
-/// A validator is a pure function with no DbContext, which is what qualifies it
-/// for this project (ADR-0009). The 400 it produces is covered end to end by the
-/// integration suite; these cases cover the branches cheaply.
+/// Errors are asserted by wire field name, not by property expression: OverridePropertyName decouples the two, and the
+/// wire name is what a client binds its message to.
 /// </summary>
-/// <remarks>
-/// Errors are asserted by wire field name rather than by property expression.
-/// OverridePropertyName deliberately decouples the two, so "email" — the key a
-/// client actually binds its message to — is the contract worth pinning, and
-/// TestHelper's expression overload resolves to the CLR name "Email" instead.
-/// </remarks>
 public class MagicLinkRequestValidatorTests
 {
     private const string EmailField = "email";

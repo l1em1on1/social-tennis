@@ -12,10 +12,8 @@ using SocialTennis.Api.Features.Notifications.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>Notifications pushed to the devices Users turn on: who gets one, what it says, and what removes a device.</summary>
 public partial class NotificationsTests
 {
-    /// <summary>Stands in for the browsers' push services: keeps each push, and answers as the test says for a device.</summary>
     private sealed class PushService : HttpMessageHandler
     {
         public static readonly string SigningKey = NewSigningKey();
@@ -42,7 +40,6 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>A browser that has subscribed to push: its address, and the keys it reads a push with.</summary>
     private sealed class Browser
     {
         private readonly ECDiffieHellman key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
@@ -93,7 +90,6 @@ public partial class NotificationsTests
     private static async Task<GetPushDeviceResponse> DeviceAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<GetPushDeviceResponse>("/notifications/device"))!;
 
-    /// <summary>The User who has this device on, if anyone.</summary>
     private static async Task<Guid?> HolderAsync(Factory factory, Browser browser)
     {
         await using var scope = factory.Services.CreateAsyncScope();

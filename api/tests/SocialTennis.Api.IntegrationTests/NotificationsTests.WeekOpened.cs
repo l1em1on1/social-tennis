@@ -1,13 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json.Nodes;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Jobs;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A Social's week open for replies: who hears, once, the next morning or as a manager opens it early, and each User's switch for one Social.</summary>
 public partial class NotificationsTests
 {
     private static string OpenTitle(DateOnly date) => $"Secret Social is open for replies: {When(date.Month, date.Day)}";
@@ -15,7 +13,6 @@ public partial class NotificationsTests
     private static async Task TellOpenWeeksAsync(Factory factory) =>
         Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "tell-open-weeks", CancellationToken.None));
 
-    /// <summary>The morning after this week was played: the one after it opened as it ended.</summary>
     private static void MorningAfter(Factory factory, DateOnly date) =>
         factory.Clock.Now = new DateTimeOffset(date.AddDays(1), new TimeOnly(8, 0), TimeSpan.Zero);
 

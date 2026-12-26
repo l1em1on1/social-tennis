@@ -5,12 +5,6 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Player no longer in a League's Club, removed by a manager or gone by themselves: the League's pages close to them,
-/// as they are to someone who was never in the Club, while their Team keeps its place, its Games and its Scores. The
-/// Club's managers see each such place until the Team withdraws or a new partner takes it, and coming back to the Club
-/// opens the pages again.
-/// </summary>
 public partial class ScoreTests
 {
     private static readonly HttpStatusCode[] Seen = [HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.OK];
@@ -18,10 +12,6 @@ public partial class ScoreTests
     private static readonly HttpStatusCode[] NothingThere =
         [HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound];
 
-    /// <summary>
-    /// What a League's Player reads of it, by status: its ladder, one of its Games, their free days this Stage, and who
-    /// could stand in for them in that Game.
-    /// </summary>
     private static async Task<HttpStatusCode[]> LeagueReadsAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, Guid gameId) =>
     [
         (await player.Client.GetAsync($"/leagues/{leagueId}/ladder")).StatusCode,
@@ -30,7 +20,6 @@ public partial class ScoreTests
         (await CandidatesAsync(player.Client, gameId, player.PlayerId)).StatusCode,
     ];
 
-    /// <summary>The Club's Leagues where its manager sees a place held by a Player no longer in it.</summary>
     private static async Task<IReadOnlyList<LeagueWithPlayersGone>> PlacesHeldAsync(HttpClient manager, Guid clubId) =>
         (await manager.GetClubAsync(clubId)).LeaguesWithPlayersGone;
 

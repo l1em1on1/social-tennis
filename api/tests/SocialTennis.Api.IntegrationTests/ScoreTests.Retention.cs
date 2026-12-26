@@ -12,14 +12,9 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// The retention job (ADR-0024): an account nobody has signed in to for
-/// 24 months is deleted, as an Admin's delete does it. Here because it needs
-/// a League with results, which these tests build.
-/// </summary>
+/// <summary>Here because it needs a League with results, which these tests build.</summary>
 public partial class ScoreTests
 {
-    /// <summary>Sets when this client's User last signed in, so many months before the factory's clock.</summary>
     private async Task<Guid> LastSignedInAsync(HttpClient client, int monthsAgo)
     {
         var userId = await UserIdAsync(client);
@@ -67,7 +62,6 @@ public partial class ScoreTests
         Assert.True(await UserExistsAsync(recentUser));
         Assert.Equal("Nell", await PlayerNameAsync(never));
 
-        // Again: nothing more goes.
         await RunRetentionAsync();
         Assert.True(await UserExistsAsync(recentUser));
         Assert.Equal("Nell", await PlayerNameAsync(never));

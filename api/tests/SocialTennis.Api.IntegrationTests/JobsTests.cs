@@ -1,8 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -12,10 +10,6 @@ using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Scheduled jobs, run the way the Container Apps Job runs them: through
-/// <see cref="JobRunner"/>, against the real database.
-/// </summary>
 public class JobsTests(JobsTests.Factory factory) : IClassFixture<JobsTests.Factory>
 {
     public sealed class Factory : AuthTestFactory
@@ -66,7 +60,6 @@ public class JobsTests(JobsTests.Factory factory) : IClassFixture<JobsTests.Fact
             return (await redeemed.Content.ReadFromJsonAsync<RedeemMagicLinkResponse>())!.Token;
         }
 
-        // A session that was signed out (revoked), then one still live.
         var signedOut = await SignInAsync();
         using (var request = new HttpRequestMessage(HttpMethod.Delete, "/auth/sessions/current"))
         {
@@ -75,7 +68,6 @@ public class JobsTests(JobsTests.Factory factory) : IClassFixture<JobsTests.Fact
         }
         var live = await SignInAsync();
 
-        // A link requested an hour ago, so expired now; and one requested now.
         clock.Fixed = DateTimeOffset.UtcNow.AddHours(-1);
         (await client.PostAsJsonAsync("/auth/magic-link", new { email })).EnsureSuccessStatusCode();
         clock.Fixed = null;

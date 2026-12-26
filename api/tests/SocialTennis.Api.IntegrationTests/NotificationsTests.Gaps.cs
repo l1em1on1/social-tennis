@@ -11,16 +11,13 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A Social's week left short by someone leaving: which of them tell, who hears, and until when.</summary>
 public partial class NotificationsTests
 {
     private static string ShortTitle(DrawnWeek week) =>
         $"Secret Social is short of players: {When(week.Weekly.Date.Month, week.Weekly.Date.Day)}";
 
-    /// <summary>Whether the User has the week's gap in the app.</summary>
     private static bool Short(GetNotificationsResponse inbox, DrawnWeek week) => inbox.Notifications.Any(n => n.Title == ShortTitle(week));
 
-    /// <summary>The Social's own manager, whom the Admin's Club manager gave it: a Social manager who runs nothing else.</summary>
     private static async Task<Member> RunnerAsync(Factory factory, DrawnWeek week, string name, bool given = true)
     {
         var social = week.Weekly.Social;
@@ -203,7 +200,6 @@ public partial class NotificationsTests
         Assert.All(gaps, d => Assert.Equal([sam.UserId], UsersOf(d.Recipients)));
     }
 
-    /// <summary>Adds the Club's second court: both.</summary>
     private static async Task<List<Guid>> TwoCourtsAsync(DrawnWeek week)
     {
         var path = $"/clubs/{week.Weekly.Social.ClubId}/courts";
@@ -211,7 +207,6 @@ public partial class NotificationsTests
         return [.. (await week.Manager.GetFromJsonAsync<GetClubCourtsResponse>(path))!.Courts.Select(c => c.Id)];
     }
 
-    /// <summary>Saves the Social's settings as they are, but for this change.</summary>
     private static async Task SetSocialAsync(DrawnWeek week, Action<JsonObject> change)
     {
         var path = $"/socials/{week.Weekly.Social.SocialId}";

@@ -11,7 +11,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>Clubs and Leagues, under the bell only: who asks, the answer they get, and a League starting or moving on.</summary>
 public partial class NotificationsTests
 {
     private static async Task AskForLeagueAsync(Member player, Guid leagueId, Member? partner = null) =>
@@ -21,11 +20,10 @@ public partial class NotificationsTests
     private static async Task AnswerAsync(HttpClient manager, Guid leagueId, Member player, string answer) =>
         (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{player.PlayerId}/{answer}", null)).EnsureSuccessStatusCode();
 
-    /// <summary>The one Notification of this title, once it's there.</summary>
     private static async Task<NotificationSummary> SeesAsync(HttpClient client, string title) =>
         (await InboxAsync(client, i => i.Notifications.Any(n => n.Title == title))).Notifications.Single(n => n.Title == title);
 
-    /// <summary>Waits until this has gone, since what's told is read as it's sent, and answers who heard.</summary>
+    /// <summary>Waits until this has gone, since what's told is read as it's sent.</summary>
     private static async Task<Guid[]> ToldAsync(RecordingChannel channel, string title)
     {
         var until = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -38,11 +36,9 @@ public partial class NotificationsTests
         return UsersOf(channel.Deliveries.Single(d => d.Message.Title == title).Recipients);
     }
 
-    /// <summary>The User as a League manager of the Club, who runs only the Leagues they're given.</summary>
     private static async Task MakeLeagueManagerAsync(HttpClient manager, Guid clubId, Member member) =>
         (await manager.PutAsync($"/clubs/{clubId}/league-managers/{member.UserId}", null)).EnsureSuccessStatusCode();
 
-    /// <summary>Marks every Game of the open Stage not played, so it can close.</summary>
     private static async Task VoidAllAsync(Arranged game)
     {
         var ladder = (await game.Manager.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{game.LeagueId}/ladder"))!;
@@ -52,7 +48,6 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>Closes this Stage as it stands, and opens the next, a month on.</summary>
     private static async Task CloseAsync(Arranged game, int stage)
     {
         await VoidAllAsync(game);
@@ -67,7 +62,6 @@ public partial class NotificationsTests
     private static async Task TurnLeaguesOffAsync(Member member) =>
         (await member.Client.PutAsJsonAsync("/notifications/preference/groups/Leagues", new { on = false })).EnsureSuccessStatusCode();
 
-    /// <summary>The Player's Team withdraws, as a manager does it for a Team on the ladder.</summary>
     private static async Task WithdrawAsync(Factory factory, Arranged game, Member member)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -101,7 +95,6 @@ public partial class NotificationsTests
         Assert.Equal(running, await ToldAsync(inbox, "Ann is asking to join Summer Ladder with Bob"));
         await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
         Assert.Equal(Users(ann, bob), await ToldAsync(inbox, "Ann and Bob are in Summer Ladder"));
-        // Again changes nothing, and tells nobody.
         await AnswerAsync(game.Manager, game.LeagueId, ann, "approval");
 
         await AskForLeagueAsync(cat, game.LeagueId);
@@ -541,7 +534,6 @@ public partial class NotificationsTests
         Assert.Equal(0, await CountAsync(ann.Client, LetIn));
     }
 
-    /// <summary>A League under way, and Ann, whose request to join it waits.</summary>
     private static async Task<(Arranged Game, Member Ann)> WaitingAsync(Factory factory)
     {
         var game = await GameAsync(factory);
@@ -576,7 +568,6 @@ public partial class NotificationsTests
         Assert.Equal((0, 1), (await CountAsync(bob, no), await CountAsync(bob, hers)));
     }
 
-    /// <summary>A Player as the Club's saved Past results make one, for a name nobody has.</summary>
     private static async Task<Guid> UnclaimedPlayerAsync(Factory factory, Guid clubId)
     {
         await using var scope = factory.Services.CreateAsyncScope();

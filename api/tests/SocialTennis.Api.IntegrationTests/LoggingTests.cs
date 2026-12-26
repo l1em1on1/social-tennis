@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SocialTennis.Api.Features.Auth.Contracts;
@@ -20,7 +19,6 @@ namespace SocialTennis.Api.IntegrationTests;
 /// </summary>
 public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
-    /// <summary>Every log event at every level, with its scopes, as text.</summary>
     private sealed class CapturingLoggerProvider : ILoggerProvider, ISupportExternalScope
     {
         public ConcurrentQueue<string> Lines { get; } = new();
@@ -56,7 +54,6 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         }
     }
 
-    /// <summary>A Production host whose every log event, at every level, reaches <paramref name="capture"/>.</summary>
     private WebApplicationFactory<Program> EveryLevel(CapturingLoggerProvider capture) =>
         factory.WithWebHostBuilder(builder =>
         {
@@ -72,7 +69,6 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
             });
         });
 
-    /// <summary>Signs <paramref name="client"/> in through its own host, and returns the link and the session.</summary>
     private async Task<(string Link, string Session)> SignInAsync(HttpClient client)
     {
         var email = $"logging-{Guid.NewGuid():N}@example.test";
@@ -91,7 +87,6 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         using var host = EveryLevel(capture);
         using var client = host.CreateClient();
 
-        // A whole sign-in: request a link, redeem it, use the session, sign out.
         var (link, session) = await SignInAsync(client);
         (await client.GetAsync("/auth/me")).EnsureSuccessStatusCode();
         (await client.DeleteAsync("/auth/sessions/current")).EnsureSuccessStatusCode();
@@ -138,7 +133,6 @@ public class LoggingTests(AuthTestFactory factory) : IClassFixture<AuthTestFacto
         await SignInAsync(client);
         var player = await (await client.PostAsJsonAsync("/players", new { name = "Sam" })).Content.ReadFromJsonAsync<CreatePlayerResponse>();
 
-        // Opening the link, then asking through it.
         (await client.LookUpJoinLinkAsync(code)).EnsureSuccessStatusCode();
         (await client.AskThroughJoinLinkAsync(code, player!.Id)).EnsureSuccessStatusCode();
 
