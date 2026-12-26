@@ -118,6 +118,8 @@ export function ScoreEntryForm({
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
   const [retired, setRetired] = useState(initial?.retirementWinner !== undefined);
   const [retirementWinner, setRetirementWinner] = useState<Side | null>(initial?.retirementWinner ?? null);
+  // Controlled: React resets an uncontrolled field when the action finishes, which would wipe it on a refusal.
+  const [note, setNote] = useState(initial?.note ?? "");
   const standing =
     mode === "enter" || mode === "record"
       ? null
@@ -181,7 +183,16 @@ export function ScoreEntryForm({
 
       {mode === "query" && (
         <Field id="note" label="Anything to add? (optional)" error={errorOf("note")}>
-          {(control) => <Input {...control} name="note" maxLength={NOTE_MAX_LENGTH} defaultValue={initial?.note} autoComplete="off" />}
+          {(control) => (
+            <Input
+              {...control}
+              name="note"
+              maxLength={NOTE_MAX_LENGTH}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              autoComplete="off"
+            />
+          )}
         </Field>
       )}
 

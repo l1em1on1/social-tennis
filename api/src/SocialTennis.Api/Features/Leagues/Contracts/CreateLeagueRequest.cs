@@ -22,7 +22,7 @@ public record CreateLeagueRequest(
     bool? ConfirmScores = null)
 {
     /// <remarks>
-    /// The web's setup form (<c>league-setup-form.tsx</c>) mirrors these rules, so a Manager can't build a League this
+    /// The web's setup form (<c>league-setup-sections.tsx</c>) mirrors these rules, so a Manager can't build a League this
     /// refuses: change one, change the other.
     /// </remarks>
     public sealed class Validator : AbstractValidator<CreateLeagueRequest>
