@@ -2,16 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>A Player's reply to one week of a Social (CONTEXT.md, RSVP).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialAnswer>))]
 public enum SocialAnswer
 {
-    /// <summary>Coming: on the week's list, in reply order, and given a place from its top.</summary>
+    /// <summary>In reply order, and given a place from the top of the list.</summary>
     In = 1,
 
-    /// <summary>Might come: shown, never given a place.</summary>
+    /// <summary>Shown, never given a place.</summary>
     Maybe = 2,
 
-    /// <summary>Not coming: off the list.</summary>
     Out = 3,
 }

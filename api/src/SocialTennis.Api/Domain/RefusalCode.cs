@@ -5,8 +5,8 @@ using SocialTennis.Api.Json;
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// Why a rule refuses a request: the <c>type</c> of its ProblemDetails (ADR-0017), which the web finds its words by.
-/// On the wire it's kebab-case: <c>stage-closed</c>.
+/// The type of the refusal's ProblemDetails (ADR-0017), which the web finds its words by. Kebab-case on the wire:
+/// stage-closed.
 /// </summary>
 [JsonConverter(typeof(KebabCaseEnumConverter<RefusalCode>))]
 public enum RefusalCode

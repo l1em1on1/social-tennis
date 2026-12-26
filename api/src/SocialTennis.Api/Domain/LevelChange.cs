@@ -1,9 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A Club's managers giving a member a Level there, or taking it away, and when: the worked-out Rating applies each
-/// at its time (<see cref="RatingReplay"/>). Written wherever a Level is set, and only when it changes. It's
-/// the membership's, as the Level is, and goes with it.
+/// The worked-out Rating applies each at its time (<see cref="RatingReplay"/>), so it's written wherever a Level is
+/// set, and only when it changes.
 /// </summary>
 public class LevelChange
 {
@@ -15,12 +14,11 @@ public class LevelChange
 
     public ClubMembership Membership { get; set; } = null!;
 
-    /// <summary>The Level given; none when it was taken away.</summary>
+    /// <summary>Null when it was taken away.</summary>
     public int? Level { get; set; }
 
     /// <summary>
-    /// When; none for a Level given before changes were recorded, which counts as given before every game. The migration
-    /// that brought this in recorded each Level then that way.
+    /// Null for a Level given before changes were recorded, which counts as given before every game.
     /// </summary>
     public DateTimeOffset? ChangedAt { get; set; }
 }

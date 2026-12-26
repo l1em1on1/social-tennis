@@ -1,18 +1,11 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>When a League's Stages run (ADR-0016: calendar dates, no clock).</summary>
 public static class StageDates
 {
     /// <summary>
-    /// The first Stage: from the League's start date, for one Stage length,
-    /// ending no later than the League's end date. It comes from the League
-    /// alone, so starting the League late doesn't move it.
+    /// From the League alone, so starting it late doesn't move the Stage. A Stage of n months ends the day before the
+    /// same day n months on. From the 31st, a shorter month clamps (.NET's AddMonths), so 31 Jan runs to 27 Feb.
     /// </summary>
-    /// <remarks>
-    /// A Stage of n months ends the day before the same day n months on: 1 Dec
-    /// to 31 Dec. From the 31st, a shorter month clamps (.NET's AddMonths), so
-    /// 31 Jan runs to 27 Feb and the next Stage would start on 28 Feb.
-    /// </remarks>
     public static (DateOnly Start, DateOnly End) First(DateOnly leagueStart, DateOnly leagueEnd, StageLength length)
     {
         var next = length.Unit == StageLengthUnit.Weeks
@@ -23,14 +16,9 @@ public static class StageDates
     }
 
     /// <summary>
-    /// The Stage after one ending on <paramref name="previousEnd"/>: from the
-    /// next day, for one Stage length, ending no later than the League's end.
-    /// A League that started on the 5th goes on starting on the 5th, however
-    /// late a Stage closes; the Manager can change the
-    /// dates at close. None once the League's end date leaves no day for one:
-    /// that Stage was its last.
+    /// However late a Stage closes. Null once the League's end date leaves no day for one. Months clamp as in
+    /// <see cref="First"/>, so a Stage from the 31st drifts to the 28th after February.
     /// </summary>
-    /// <remarks>Months clamp as in <see cref="First"/>, so a Stage from the 31st drifts to the 28th after February.</remarks>
     public static (DateOnly Start, DateOnly End)? Next(DateOnly previousEnd, DateOnly leagueEnd, StageLength length)
     {
         var start = previousEnd.AddDays(1);
@@ -38,9 +26,8 @@ public static class StageDates
     }
 
     /// <summary>
-    /// Whether a Stage ending on <paramref name="endDate"/> is past its
-    /// deadline: the end of that day where the Club is (ADR-0016). The one
-    /// place that says so. It locks nothing: a Stage stays open until it closes.
+    /// The one place that says so, by the end of that day where the Club is (ADR-0016). It locks nothing: a Stage stays
+    /// open until it closes.
     /// </summary>
     public static bool DeadlinePassed(DateOnly endDate, string timeZone, TimeProvider clock) =>
         ClubCalendar.Today(timeZone, clock) > endDate;
@@ -49,10 +36,8 @@ public static class StageDates
     public const int HeldUpDaysToPick = 7;
 
     /// <summary>
-    /// The last day a Player can pick as free in a Stage ending on <paramref name="endDate"/>, and so the
-    /// last a Game shows as suiting everyone: the Stage's end. Once its deadline has passed and it is still open (held
-    /// up), its Games are late, so it is the next week from today, to be played soon. Never
-    /// past the League's end, which on a last Stage held up past it has already gone, leaving no day to pick.
+    /// Once the deadline has passed with the Stage still open, its Games are late, so it's the next week from today, to
+    /// be played soon. Never past the League's end.
     /// </summary>
     public static DateOnly LastDayToPick(DateOnly endDate, DateOnly leagueEnd, string timeZone, TimeProvider clock)
     {

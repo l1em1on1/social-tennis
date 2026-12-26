@@ -1,9 +1,5 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>
-/// A Player in a Club, or asking to be. A Player may belong to more than one
-/// Club, though in practice it is usually one (see CONTEXT.md).
-/// </summary>
 public class ClubMembership
 {
     public Guid PlayerId { get; set; }
@@ -16,23 +12,14 @@ public class ClubMembership
 
     public ClubMembershipStatus Status { get; set; }
 
-    /// <summary>When the Player asked to join, or was let in by an invite.</summary>
+    /// <summary>Or was let in, by an invite.</summary>
     public DateTimeOffset RequestedAt { get; set; }
 
     /// <summary>
-    /// The Player's Level in this Club, <see cref="Player.MinLevel"/> to <see cref="Player.MaxLevel"/> with 5 the
-    /// strongest; none until its managers give one.
-    /// Each Club sets its own, so a Player in two Clubs may have two. It goes with the membership: a Player who leaves,
-    /// or is removed, and comes back starts without one.
+    /// Null until the Club's managers give one: each Club sets its own. It goes with the membership.
     /// </summary>
     public int? Level { get; set; }
 
-    /// <summary>
-    /// The Player's Rating in this Club, worked out from results, starting at their <see cref="Level"/>: each
-    /// night's run (<c>WorkOutRatingsJob</c>) replaces the last, and a Level saved fits it at once, as the run will
-    /// (<c>SetClubMemberLevel</c>). None until the first run after they joined. Each Club rates its own members, and it
-    /// goes with the membership. Once the Club uses it (<see cref="Club.UsesWorkedOutRating"/>), it's the Rating its
-    /// draws and proposed ladders read.
-    /// </summary>
+    /// <summary>Null until the first nightly run after they joined. It goes with the membership.</summary>
     public int? WorkedOutRating { get; set; }
 }

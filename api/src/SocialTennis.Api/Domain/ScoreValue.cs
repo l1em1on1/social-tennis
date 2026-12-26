@@ -1,7 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>What a Score said at one moment: the before and after of a <see cref="ScoreChange"/>.</summary>
-/// <remarks>Properties rather than a constructor: EF Core can't bind a complex collection to a constructor parameter.</remarks>
+/// <summary>
+/// Properties rather than a constructor: EF Core can't bind a complex collection to a constructor parameter.
+/// </summary>
 public sealed record ScoreValue
 {
     public DateOnly PlayedOn { get; init; }

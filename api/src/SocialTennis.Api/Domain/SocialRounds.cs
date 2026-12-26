@@ -1,78 +1,47 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>One name to draw, in list order: its strength, and whether it said "Happy to play singles".</summary>
-/// <param name="Rating">A Player's Rating, or a guest's.</param>
-/// <param name="Level">A Player's Level, 5 the strongest, or the one given a guest; none for one without.</param>
+/// <summary>Level is 5 the strongest, or null.</summary>
 public sealed record DrawEntrant(int Rating, int? Level, bool HappyToPlaySingles);
 
-/// <summary>What a week's draw is made of: its format, its rounds, and the courts its places fill.</summary>
-/// <param name="RiverStart">How the river's round 1 is drawn; ignored for the other formats.</param>
-/// <param name="DoublesCourts">Courts of four. None for a week of singles only.</param>
-/// <param name="SinglesCourts">Courts of two: every court on a week of singles only, else at most one, for two left over.</param>
-/// <param name="Seed">What a river drawn at random is shuffled with: the same seed, the same draw.</param>
+/// <summary>
+/// RiverStart is ignored for the other formats. SinglesCourts is every court on a week of singles only, else at most
+/// one. The same Seed gives the same draw.
+/// </summary>
 public sealed record DrawShape(SocialFormat Format, RiverStart? RiverStart, int Rounds, int DoublesCourts, int SinglesCourts, int Seed);
 
-/// <summary>One game of a round: its court, and each side's places, numbered from 1 at the top of the list.</summary>
+/// <summary>Places are numbered from 1 at the top of the list.</summary>
 public sealed record DrawnGame(int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2);
 
 public sealed record DrawnRound(int Round, IReadOnlyList<DrawnGame> Games);
 
-/// <summary>A game played in the river: its court, each side's places, and the side that won, 1 or 2.</summary>
-/// <param name="Winner">None for a game with no score, or a level one: the singles court outside the river may have either.</param>
+/// <summary>
+/// Winner is null for a game with no score, or a level one: the singles court outside the river may have either.
+/// </summary>
 public sealed record PlayedGame(int Court, IReadOnlyList<int> Side1, IReadOnlyList<int> Side2, int? Winner);
 
 /// <summary>
-/// Makes a week's rounds from its places: pure, and the same names in the same order always give the
-/// same rounds. Nobody sits out: everyone placed plays every round.
+/// The same names in the same order always give the same rounds, and nobody sits out.
+/// Strength is Rating, then Level, then the place on the list. Names with the same Rating and Level are on the same
+/// step, and the next strength down is one step lower.
+/// A game is even when its sides, their steps added up, are no more than two apart. The draw keeps every game even if
+/// it can, then repeats partners and opponents as little as it can (a partner counting twice an opponent), then makes
+/// the games as even as it can. Round 1 is by level in every format, but a river drawn at random.
+/// Neighbouring courts keeps everyone on a court with names no more than five apart in strength order (three on a court
+/// of two).
+/// A singles court beside doubles goes in turns to everyone who ticked "Happy to play singles": the fewest turns first,
+/// then someone new, then the closest in strength.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Strength</b> is Rating, then Level (5 the strongest, none the weakest), then the place on the list. Its
-/// steps: names with the same Rating and Level are on the same step, as strong as each other, and the next strength
-/// down is one step lower, so the list only says who comes first on a step.</item>
-/// <item><b>Even games first.</b> A game is even when its sides, their steps added up, are no more than two apart: the
-/// best and the weakest of four in a row against the two in the middle always is. The draw keeps every game even if it
-/// can, then repeats partners and opponents as little as it can (a partner counting twice an opponent), then makes
-/// the games as even as it can.</item>
-/// <item><b>Round 1 is by level</b> in every format: courts of four from the strongest down, court 1 the best, each the
-/// best and the weakest against the two in the middle. A river drawn at random shuffles instead.</item>
-/// <item><b>Full redraw</b> makes each later round afresh, by that rule, starting from round 1's courts and swapping
-/// names two at a time while a swap makes it better.</item>
-/// <item><b>Neighbouring courts</b> does the same, keeping everyone on a court with names near their level: their
-/// places in the strength order no more than five apart (three on a court of two), names as strong as each other
-/// taking the places nearest the rest of the court, one each. So players shift between neighbouring courts.</item>
-/// <item><b>Up and down the river</b> draws round 1 only. Each round after comes from the scores of the one before
-/// (<see cref="RiverNext"/>): winners go up a court, losers go down, and pairs split.</item>
-/// <item><b>A singles court</b> beside doubles goes in turns to everyone placed who ticked "Happy to play singles",
-/// wherever they are on the list, the fewest turns first, then someone new, then the closest in strength; when it isn't
-/// their turn they play doubles. In the river it's a court of its own, outside the river:
-/// each round's goes by the same rule, and those coming off it take the river places of those going on. A week of
-/// singles only is all courts of two, by the format's rule.</item>
-/// </list>
-/// </remarks>
 public static class SocialRounds
 {
     public static IReadOnlyList<DrawnRound> Draw(IReadOnlyList<DrawEntrant> entrants, DrawShape shape) => new Drawing(entrants, shape).Rounds();
 
     /// <summary>
-    /// The river's next round, from the rounds played so far, the last of them with a winner on every court
-    /// of the river.
+    /// Played has a winner on every court of the river in its last round. Winners go up a court and losers go down,
+    /// staying at the ends, so each court has two pairs. Each new side is one from each, the way that repeats the
+    /// fewest partners, then by the draw's rule. The singles court beside doubles is outside the river: those coming
+    /// off it take the river places of those going on, the stronger the higher court. An empty place is the weakest,
+    /// and didn't tick.
     /// </summary>
-    /// <remarks>
-    /// <list type="bullet">
-    /// <item><b>Winners go up a court, losers go down:</b> court 1's winners stay, and so do the bottom court's losers. So
-    /// each court has two pairs: court 1 its winners and court 2's; a court in the middle the losers from above and the
-    /// winners from below; the bottom court the losers from above and its own. With one court, its winners and losers
-    /// stay. A week of singles only moves one a side the same way.</item>
-    /// <item><b>Pairs split:</b> each new side is one from each pair, the way that repeats the fewest partners, then by
-    /// the draw's rule (even games, then the fewest repeats), then the first way.</item>
-    /// <item><b>The singles court beside doubles</b> is outside the river: its next pair is by the turns rule, from
-    /// everyone who ticked. Those coming off it take the river places of those going on, the stronger the higher court.
-    /// With fewer than two who ticked holding places now, the two on it stay.</item>
-    /// </list>
-    /// </remarks>
-    /// <param name="entrants">Who holds each place now, place 1 first: an empty place is the weakest, and didn't tick.</param>
-    /// <param name="played">Each round played, first first, as its games are now (a manager's swaps included).</param>
     public static IReadOnlyList<DrawnGame> RiverNext(IReadOnlyList<DrawEntrant> entrants, DrawShape shape, IReadOnlyList<IReadOnlyList<PlayedGame>> played) =>
         new Drawing(entrants, shape).RiverNext(played);
 
@@ -109,16 +78,14 @@ public static class SocialRounds
         private readonly DrawShape shape;
         private readonly int count;
 
-        /// <summary>The names, strongest first: by Rating, then Level, then the list.</summary>
         private readonly int[] order;
 
-        /// <summary>Each name's place in <see cref="order"/>.</summary>
         private readonly int[] position;
 
-        /// <summary>Each name's step of strength, 0 the strongest: names of the same Rating and Level share one.</summary>
+        /// <summary>0 the strongest: names of the same Rating and Level share one.</summary>
         private readonly int[] step;
 
-        /// <summary>The first and last <see cref="position"/> of the names as strong as each one.</summary>
+        /// <summary>Of the names as strong as each one.</summary>
         private readonly int[] equalFrom;
 
         private readonly int[] equalTo;
@@ -208,9 +175,8 @@ public static class SocialRounds
         }
 
         /// <summary>
-        /// The river's round 1: by level, best on court 1, or shuffled. A singles court beside doubles goes to two who
-        /// ticked it, as a first turn does in the other formats: they play on a court of their own, outside the river.
-        /// Who takes it in the rounds after comes with those rounds, from scores (<see cref="RiverNext"/>).
+        /// A singles court beside doubles goes to two who ticked it, as a first turn does in the other formats: they
+        /// play outside the river.
         /// </summary>
         private List<DrawnGame> River()
         {
@@ -241,7 +207,6 @@ public static class SocialRounds
             return games;
         }
 
-        /// <summary>The river's next round, from the rounds played: see <see cref="SocialRounds.RiverNext"/>.</summary>
         public List<DrawnGame> RiverNext(IReadOnlyList<IReadOnlyList<PlayedGame>> played)
         {
             var asideCourt = !AllSingles && shape.SinglesCourts == 1;
@@ -269,8 +234,7 @@ public static class SocialRounds
             var winners = river.Select(g => Side(g, won: true)).ToList();
             var losers = river.Select(g => Side(g, won: false)).ToList();
 
-            // Each court's two pairs: the one from above (or court 1's winners), and the one from below (or the bottom
-            // court's losers).
+            // The one from above, or court 1's winners, and the one from below, or the bottom court's losers.
             var arrivals = new List<(int[] Upper, int[] Lower)>();
             for (var c = 0; c < courts; c++)
             {
@@ -329,7 +293,6 @@ public static class SocialRounds
             return games;
         }
 
-        /// <summary>A game on a court from its seats, half a side: each side strongest first, the side with the strongest first.</summary>
         private DrawnGame Game(int court, int[] seats)
         {
             var sides = seats.Chunk(seats.Length / 2)
@@ -339,17 +302,15 @@ public static class SocialRounds
             return new DrawnGame(court, [.. sides[0].Select(Place)], [.. sides[1].Select(Place)]);
         }
 
-        /// <summary>Courts from the strongest down, in seats: a court's first two seats are a side, its last two the other.</summary>
+        /// <summary>A court's first two seats are a side, its last two the other.</summary>
         private int[] ByLevel(int[] strongestFirst) => [.. strongestFirst.Chunk(CourtSize).SelectMany(EvenSides)];
 
-        /// <summary>A court of four, strongest first, as the best and the weakest against the two in the middle.</summary>
+        /// <summary>The best and the weakest against the two in the middle.</summary>
         private static int[] EvenSides(int[] court) => court.Length == 4 ? [court[0], court[3], court[1], court[2]] : court;
 
         /// <summary>
-        /// Makes a round better, by its cost: swaps names two at a time, any two seats, keeping each swap that lowers
-        /// it, until none does. Then, so as not to stop at the first arrangement no single swap improves, it shakes the
-        /// round up with three swaps drawn from a fixed seed, settles it again, and keeps the best it has seen, up to a
-        /// few hundred times. In neighbouring courts every swap keeps both courts' names near each other's level.
+        /// Settles the round, then, so as not to stop at the first arrangement no single swap improves, shakes it up
+        /// with three swaps drawn from a fixed seed, settles it again, and keeps the best it has seen.
         /// </summary>
         private void Improve(int[] seats, bool neighbouring, int round)
         {
@@ -406,7 +367,9 @@ public static class SocialRounds
 
         private long[] Costs(int[] seats) => [.. Enumerable.Range(0, seats.Length / CourtSize).Select(c => Cost(seats, c))];
 
-        /// <summary>Swaps names two at a time, any two seats, keeping each swap that lowers the round's cost, until none does.</summary>
+        /// <summary>
+        /// Swaps names two at a time, any two seats, keeping each swap that lowers the cost, until none does.
+        /// </summary>
         private void Settle(int[] seats, long[] costs, bool neighbouring)
         {
             var size = CourtSize;
@@ -458,9 +421,9 @@ public static class SocialRounds
         }
 
         /// <summary>
-        /// A court's names are near each other's level: their places in the strength order no more than five apart (three
-        /// on a court of two). Names as strong as each other may be in any of their places, one each, so the strongest
-        /// take the last of theirs and the weakest the first of theirs.
+        /// Their places in the strength order no more than five apart (three on a court of two). Names as strong as
+        /// each other may be in any of their places, one each, so the strongest take the last of theirs and the weakest
+        /// the first.
         /// </summary>
         private bool Near(int[] seats, int court)
         {
@@ -495,7 +458,9 @@ public static class SocialRounds
             return (weakest + weak - 1) - (strongLast - strong + 1) <= size + 1;
         }
 
-        /// <summary>One court's cost: past even, repeats (a partner twice an opponent), then how far apart its sides are.</summary>
+        /// <summary>
+        /// Past even, then repeats (a partner twice an opponent), then how far apart its sides are.
+        /// </summary>
         private long Cost(int[] seats, int court)
         {
             int apart;
@@ -518,8 +483,8 @@ public static class SocialRounds
         }
 
         /// <summary>
-        /// The two who play singles this round, from those who ticked it: the fewest turns first, then two who haven't
-        /// played each other, then the closest in strength, then the strongest.
+        /// The fewest turns first, then two who haven't played each other, then the closest in strength, then the
+        /// strongest.
         /// </summary>
         private int[] SinglesTurn()
         {
@@ -557,8 +522,8 @@ public static class SocialRounds
         }
 
         /// <summary>
-        /// The round's games from its seats: each side strongest first, the side with the strongest first. By strength,
-        /// court 1 has the strongest names, added up.
+        /// Each side strongest first, the side with the strongest first. By strength, court 1 has the strongest names,
+        /// added up.
         /// </summary>
         private List<DrawnGame> Games(int[] seats, bool byStrength)
         {
@@ -607,7 +572,6 @@ public static class SocialRounds
 
         private (int Rating, int Level) Strength(int index) => (entrants[index].Rating, entrants[index].Level ?? 0);
 
-        /// <summary>A Fisher-Yates shuffle from the seed.</summary>
         private static void Shuffle(List<int> names, int seed)
         {
             var random = new SplitMix64((ulong)(uint)seed);
@@ -626,7 +590,6 @@ public static class SocialRounds
     {
         private ulong state = seed;
 
-        /// <summary>A number from 0 up to, not including, <paramref name="bound"/>.</summary>
         public int Below(int bound)
         {
             state += 0x9E3779B97F4A7C15;
