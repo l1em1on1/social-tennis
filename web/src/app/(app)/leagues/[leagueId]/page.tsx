@@ -1,36 +1,25 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
-import { DivisionGames } from "@/components/division-games";
 import { LeagueSetupLines } from "@/components/league-setup-lines";
 import { HeldUpBanner } from "@/components/held-up-banner";
-import { StandingsTable } from "@/components/standings-table";
-import { TieMarkForm, describePlayersTie, markedOtherWay } from "@/components/tie-mark-form";
 import { tieNotices } from "@/components/tie-mark-notices";
-import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DoneState, EmptyState, ErrorState } from "@/components/ui/states";
+import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
-import type { components } from "@/lib/api/schema";
-import { cx } from "@/lib/cx";
 import { isId } from "@/lib/ids";
-import { describeManagers, gameLabel, labelledSide, regularsThen, sideNames, sidesOf, typeLabel } from "@/lib/league";
-import { formatSets } from "@/lib/score";
+import { describeManagers, gameLabel, typeLabel } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { Note } from "@/components/ui/note";
-import { andList } from "@/lib/list";
-import { describeStanding } from "@/lib/ordinal";
+import { DivisionCard } from "./division-card";
+import { teamName } from "./teams";
+import { YourPlace } from "./your-place";
 
 export const metadata: Metadata = { title: "Ladder" };
-
-type Competitor = components["schemas"]["LadderCompetitor"];
-
-const names = (competitor: Competitor): string => competitor.players.map((player) => player.name).join(" & ");
 
 /** Only the League's Players and managers see it: anyone else gets a 404. */
 export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">): Promise<ReactNode> {
@@ -89,25 +78,8 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
     );
   }
 
-  const foursomes = ladder.type === "Foursomes";
-  const me = viewer.actingPlayer?.id;
-  // The API lets in a login with any of its Players in the League, and says which;
-  // the Acting Player may be another of them (a parent switched to a child who isn't in it).
-  const actingInLeague = viewer.actingPlayer ? ladder.yourPlayerIds.includes(viewer.actingPlayer.id) : false;
-  const isMe = (competitor: Competitor): boolean => competitor.players.some((player) => player.playerId === me);
-  const mine = ladder.divisions.find((division) => division.competitors.some(isMe));
-  const opponents = mine?.competitors.filter((competitor) => !isMe(competitor)).map(names) ?? [];
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
-  const teamName = (teamId: string): string => {
-    const team = competitors.find((competitor) => competitor.teamId === teamId);
-    return team ? names(team) : "";
-  };
-  const list = andList(opponents);
-  const myTeams = competitors.filter(isMe).map((competitor) => competitor.teamId);
-  // Where the Acting Player is in their Division, once it has a Score: before one, everyone's level.
-  const myStanding = mine?.standings.some((standing) => standing.played > 0)
-    ? mine.standings.find((standing) => myTeams.includes(standing.teamId))
-    : undefined;
+  const nameOf = (teamId: string): string => teamName(competitors, teamId);
 
   return (
     <>
@@ -119,7 +91,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
           {formatDates(stage.startDate, stage.endDate)}.
           {!ladder.ended &&
             ` ${
-              foursomes
+              ladder.type === "Foursomes"
                 ? "Each Division plays 3 games, everyone partnering each of the others once, by"
                 : "Everyone in a Division plays everyone else in it once, by"
             } ${formatDate(stage.endDate)}.`}
@@ -138,126 +110,27 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
           unscored={ladder.divisions.flatMap((division) =>
             division.games
               .filter((game) => ladder.awaiting.unscoredGameIds.includes(game.id))
-              .map((game) => ({ gameId: game.id, label: gameLabel(game, teamName) })),
+              .map((game) => ({ gameId: game.id, label: gameLabel(game, nameOf) })),
           )}
           ties={ladder.awaiting.ties.map((tie) => ({
             division: tie.division,
             teamIds: tie.teamIds,
-            names: tie.teamIds.map(teamName),
+            names: tie.teamIds.map(nameOf),
           }))}
-          partnersLeaving={ladder.awaiting.partnersLeaving.map((teamId) => ({ teamId, name: teamName(teamId) }))}
+          partnersLeaving={ladder.awaiting.partnersLeaving.map((teamId) => ({ teamId, name: nameOf(teamId) }))}
         />
       )}
 
       {tieNotice && <ErrorState {...tieNotice.words} />}
 
-      {mine && ladder.ended ? (
-        <DoneState tone="accent">
-          {myStanding ? (
-            <>
-              You finished <strong>{describeStanding({ ...myStanding, of: mine.standings.length })}</strong> in Division {mine.number}.
-            </>
-          ) : (
-            <>
-              You were in <strong>Division {mine.number}</strong>.
-            </>
-          )}
-        </DoneState>
-      ) : mine ? (
-        <DoneState tone="accent">
-          You&apos;re in <strong>Division {mine.number}</strong>.{" "}
-          {foursomes ? (
-            <>
-              You play 3 games with and against <strong>{list}</strong> by {formatDate(stage.endDate)}: arrange each game between the four
-              of you.
-            </>
-          ) : (
-            <>
-              You play <strong>{list}</strong> by {formatDate(stage.endDate)}: arrange each game between you.
-            </>
-          )}
-        </DoneState>
-      ) : actingInLeague ? (
-        <DoneState>
-          {viewer.actingPlayer?.name} {ladder.ended ? "wasn't on the ladder for the last Stage" : "isn't on the ladder this Stage"}. If
-          that&apos;s a mistake, ask the manager.
-        </DoneState>
-      ) : (
-        // Not in this League: another of the login's Players is, or a Manager is looking.
-        viewer.actingPlayer && (
-          <DoneState>
-            {viewer.actingPlayer.name} isn&apos;t in this league.{" "}
-            <Link href="/leagues" className="font-medium text-accent underline">
-              See {viewer.actingPlayer.name}&apos;s leagues
-            </Link>
-          </DoneState>
-        )
-      )}
+      <YourPlace ladder={ladder} stageEnd={stage.endDate} player={viewer.actingPlayer} />
 
       <ol aria-label="Ladder" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
-        {ladder.divisions.map((division) => {
-          const ours = division === mine;
-          const nameOf = (teamId: string): string => {
-            const team = division.competitors.find((competitor) => competitor.teamId === teamId);
-            return team ? names(team) : "";
-          };
-          const playersOf = (teamId: string): string[] =>
-            division.competitors.find((competitor) => competitor.teamId === teamId)?.players.map((player) => player.name) ?? [];
-          const divisionNames = Object.fromEntries(division.competitors.map((competitor) => [competitor.teamId, names(competitor)]));
-          return (
-            <li key={division.number}>
-              <Card
-                title={`Division ${division.number}`}
-                aria-label={`Division ${division.number}`}
-                aside={ours ? <Badge tone="accent">You</Badge> : undefined}
-                className={cx(ours && "border-2 border-accent")}
-              >
-                <StandingsTable
-                  number={division.number}
-                  foursomes={foursomes ? { gameNotPlayed: division.games.some((game) => game.notPlayed) } : undefined}
-                  standings={division.standings}
-                  names={divisionNames}
-                  mine={division.competitors.filter(isMe).map((competitor) => competitor.teamId)}
-                  withdrawn={division.competitors.filter((competitor) => competitor.withdrawn).map((competitor) => competitor.teamId)}
-                />
-                {division.playersTies.map((playersTie) =>
-                  // Once the League has ended, nothing more is said: it reads as it closed.
-                  ours && me && !ladder.ended ? (
-                    <div key={playersTie.place} className="mt-3">
-                      <TieMarkForm
-                        leagueId={ladder.id}
-                        playerId={me}
-                        division={division.number}
-                        tie={playersTie}
-                        names={divisionNames}
-                        otherWay={markedOtherWay(playersTie, division.playersTies)}
-                      />
-                    </div>
-                  ) : (
-                    <p key={playersTie.place} className="mt-2 text-sm">
-                      {describePlayersTie(playersTie, divisionNames)}
-                    </p>
-                  ),
-                )}
-                <DivisionGames
-                  division={division.number}
-                  games={division.games.map((game) => ({
-                    ...game,
-                    sides: sideNames(game, regularsThen(game, nameOf, playersOf), myTeams),
-                    ours: sidesOf(game)
-                      .flat()
-                      .some((teamId) => myTeams.includes(teamId)),
-                    withdrawn: division.competitors.some(
-                      (competitor) => competitor.withdrawn && sidesOf(game).flat().includes(competitor.teamId),
-                    ),
-                    // From the side named first: a Foursomes Player's own pair may be Side 2.
-                    result: game.score && formatSets(game.score.sets, labelledSide(game, myTeams)),
-                  }))}
-                />
-              </Card>
-            </li>
-          );
-        })}
+        {ladder.divisions.map((division) => (
+          <li key={division.number}>
+            <DivisionCard ladder={ladder} division={division} playerId={viewer.actingPlayer?.id} />
+          </li>
+        ))}
       </ol>
       {setup}
     </>
