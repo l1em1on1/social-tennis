@@ -4,7 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { welcomeNotices } from "@/app/(app)/notices";
-import { playerNotices } from "@/app/(app)/profiles/notices";
+import { playerNotices } from "@/words/profiles";
 import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { createPlayer } from "@/lib/actions/players";

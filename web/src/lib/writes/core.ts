@@ -103,8 +103,9 @@ interface Notices<S extends string, W extends Words> {
 }
 
 /**
- * Declares a slot's notices, words included, beside the page or form that shows them, so a code can't be sent that
- * has no words. A slot is lower-case words joined by hyphens: the URL's `.` comes after it.
+ * Declares a slot's notices, words included, in its area's file in `src/words/` or beside the page or form that shows
+ * them, so a code can't be sent that has no words. A slot is lower-case words joined by hyphens: the URL's `.` comes
+ * after it.
  */
 export function notices<const S extends string, const W extends Words>(slot: S, words: W & Sendable<W>): Notices<S, W> {
   if (!/^[a-z]+(-[a-z]+)*$/.test(slot)) {

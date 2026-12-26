@@ -14,13 +14,16 @@ import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
-import { playerNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { TextLink } from "@/components/ui/text-link";
+import { notificationWords } from "@/words/notifications";
+import { playerNotices, profileWords, usualWeekWords } from "@/words/profiles";
 
 type Schemas = components["schemas"];
 
-export const metadata: Metadata = { title: "Profiles" };
+const { players, clubs, account } = profileWords;
+
+export const metadata: Metadata = { title: profileWords.title };
 
 /** Undefined if the API didn't answer, which the page reports. */
 async function notificationPreference(): Promise<Schemas["GetNotificationPreferenceResponse"] | undefined> {
@@ -49,16 +52,13 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
 
   return (
     <PageColumn>
-      <PageTitle>Profiles</PageTitle>
+      <PageTitle>{profileWords.title}</PageTitle>
 
       {notice && <ErrorState {...notice.words} />}
 
-      <Card title="Your players">
+      <Card title={players.title}>
         {viewer.players.length === 0 ? (
-          <EmptyState
-            title="No players yet"
-            description="Add yourself to join clubs and leagues. If you only run leagues, you don't need one."
-          />
+          <EmptyState {...players.none} />
         ) : (
           <ul className="-my-2 divide-y divide-border">
             {viewer.players.map((player) => {
@@ -69,45 +69,59 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                   <div className="flex min-h-11 items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-medium break-words">{player.name}</p>
-                      <p className="text-sm text-fg-muted">{player.gender ?? "No gender yet"}</p>
+                      <p className="text-sm text-fg-muted">{player.gender ? players.gender[player.gender] : players.noGender}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
-                      {acting && <Badge tone="accent">Playing as</Badge>}
-                      <Sheet title={`Edit ${player.name}`} triggerIcon="pencil" triggerWord="Edit" trigger={`Edit ${player.name}`}>
-                        <PlayerForm id={`player-${player.id}`} label="Name" submitLabel="Save" from="/profiles" player={player} />
+                      {acting && <Badge tone="accent">{players.acting}</Badge>}
+                      <Sheet
+                        title={players.edit.title(player.name)}
+                        triggerIcon="pencil"
+                        triggerWord={players.edit.word}
+                        trigger={players.edit.title(player.name)}
+                      >
+                        <PlayerForm
+                          id={`player-${player.id}`}
+                          label={players.edit.nameLabel}
+                          submitLabel={players.edit.submit}
+                          from="/profiles"
+                          player={player}
+                        />
                       </Sheet>
                     </div>
                   </div>
                   <div className="flex flex-col text-sm">
-                    <TextLink href={`/profiles/${player.id}/default-times`}>Your usual week</TextLink>
-                    <p className="text-fg-muted">The times you can normally play each day</p>
+                    <TextLink href={`/profiles/${player.id}/default-times`}>{usualWeekWords.title}</TextLink>
+                    <p className="text-fg-muted">{usualWeekWords.linkHint}</p>
                   </div>
                   {player.clubs.length === 0 ? (
-                    <p className="text-sm text-fg-muted">Not in a club yet</p>
+                    <p className="text-sm text-fg-muted">{clubs.none}</p>
                   ) : (
-                    <ul aria-label={`${player.name}'s clubs`} className="flex flex-col gap-2">
+                    <ul aria-label={clubs.label(player.name)} className="flex flex-col gap-2">
                       {player.clubs.map((club) => (
                         <li key={club.id} className="flex min-h-11 items-center justify-between gap-3">
                           {/* Each club gives its own level, so it's said beside the club. */}
                           <span className="min-w-0 text-sm break-words text-fg-muted">
                             {[
-                              club.approved ? `Member of ${club.name}` : `Waiting to join ${club.name}`,
-                              club.level === null ? null : `Level ${club.level}`,
+                              club.approved ? clubs.memberOf(club.name) : clubs.waitingFor(club.name),
+                              club.level === null ? null : clubs.level(club.level),
                             ]
                               .filter(Boolean)
                               .join(" · ")}
                           </span>
                           {club.approved ? (
                             // Behind a sheet: coming back means asking a Manager again.
-                            <Sheet title={`Leave ${club.name}?`} triggerIcon="leave" triggerWord="Leave" trigger={`Leave ${club.name}`}>
-                              <p className="text-fg-muted">
-                                {player.name} won&apos;t be a member of {club.name} any more. Coming back may mean asking a manager again.
-                              </p>
+                            <Sheet
+                              title={clubs.leave.title(club.name)}
+                              triggerIcon="leave"
+                              triggerWord={clubs.leave.word}
+                              trigger={clubs.leave.trigger(club.name)}
+                            >
+                              <p className="text-fg-muted">{clubs.leave.warning({ player: player.name, club: club.name })}</p>
                               <form action={leaveClub}>
                                 <input type="hidden" name="clubId" value={club.id} />
                                 <input type="hidden" name="playerId" value={player.id} />
-                                <SubmitButton variant="danger" fullWidth pendingLabel="Leaving…">
-                                  Leave club
+                                <SubmitButton variant="danger" fullWidth pendingLabel={clubs.leave.pending}>
+                                  {clubs.leave.submit}
                                 </SubmitButton>
                               </form>
                             </Sheet>
@@ -117,10 +131,10 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                               <input type="hidden" name="playerId" value={player.id} />
                               <SubmitButton
                                 variant="secondary"
-                                pendingLabel="Cancelling…"
-                                aria-label={`Cancel request to join ${club.name}`}
+                                pendingLabel={clubs.cancel.pending}
+                                aria-label={clubs.cancel.label(club.name)}
                               >
-                                Cancel request
+                                {clubs.cancel.submit}
                               </SubmitButton>
                             </form>
                           )}
@@ -131,7 +145,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
                   {!acting && (
                     <form action={switchActingPlayer}>
                       <input type="hidden" name="playerId" value={player.id} />
-                      <SubmitButton variant="secondary">Play as {player.name.split(" ")[0]}</SubmitButton>
+                      <SubmitButton variant="secondary">{players.playAs(player.name.split(" ")[0])}</SubmitButton>
                     </form>
                   )}
                 </li>
@@ -142,16 +156,12 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
 
         {/* Keyed by the count: adding a Player remounts the sheet, so it starts empty next time. */}
         <div className="mt-4" key={viewer.players.length}>
-          <Sheet title="Add a player" trigger={viewer.players.length === 0 ? "Add yourself" : "Add another player"}>
+          <Sheet title={players.add.title} trigger={viewer.players.length === 0 ? players.add.yourself : players.add.another}>
             <PlayerForm
               id="new-player"
-              label="Name"
-              hint={
-                viewer.players.length === 0
-                  ? "It's the name other players see on ladders and scores."
-                  : "For someone you look after, such as a child. They play from your login."
-              }
-              submitLabel="Add player"
+              label={players.add.nameLabel}
+              hint={viewer.players.length === 0 ? players.add.yourselfHint : players.add.anotherHint}
+              submitLabel={players.add.submit}
               from="/profiles"
             />
           </Sheet>
@@ -159,7 +169,7 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
       </Card>
 
       {/* The login's, not a Player's: its switches are for every Player it holds. With the main one off, nothing comes to a device either. */}
-      <Card title="Notifications">
+      <Card title={notificationWords.title}>
         <div className="flex flex-col gap-4">
           <NotificationSwitch on={notifications.on} />
           {notifications.on && (
@@ -178,8 +188,8 @@ export default async function ProfilesPage({ searchParams }: PageProps<"/profile
         </div>
       </Card>
 
-      <Card title="Account">
-        <p className="mb-3 text-sm text-fg-muted">Signed in as {viewer.email}</p>
+      <Card title={account.title}>
+        <p className="mb-3 text-sm text-fg-muted">{account.signedInAs(viewer.email)}</p>
         <LogOutForm />
       </Card>
     </PageColumn>

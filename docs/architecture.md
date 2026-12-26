@@ -53,7 +53,7 @@ The app requires JavaScript. Forms use native HTML where it fits, and interactiv
 - **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
 - **A notice is one query parameter,** `?notice=<slot>.<code>`, beside any query the page needs for itself. Its code is the API's `type` (ADR-0017), or one of the web's own where the API's answer has none, and a code that is neither doesn't compile ("Contract pipeline").
 - **One write sends a file:** a Club's Past results (`lib/actions/past-results.ts`), as a multipart form, the API's only one. The API keeps what it read as a preview, which the page reads back after the redirect, so the Admin can review and save the results without uploading the file twice.
-- **A page declares its own slots' words,** in a `notices.ts` beside it (`.tsx` where the words carry markup), and the actions land on those declarations, so a code can't be sent that has no words. A slot two pages show is declared once, beside its form in `components/` or beside one of the pages. The one notice no page declares is the module's own, `pageNotices` (`writes/core.ts`), which the app's layout shows above any page.
+- **A slot's words are declared once,** in its area's file in `src/words/`, or, for an area not moved there yet, in a `notices.ts` beside the page or a `*-notices.ts` beside its form in `components/` (`.tsx` where the words carry markup), and the actions land on those declarations, so a code can't be sent that has no words. The one notice no area declares is the module's own, `pageNotices` (`writes/core.ts`), which the app's layout shows above any page.
 
 ```mermaid
 sequenceDiagram
@@ -320,7 +320,8 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   ├── src/
 │   │   ├── app/                the routes: (app)/ is the signed-in shell ("Web app shell"); sign-in, the privacy notice and /health sit outside it
 │   │   ├── components/         the screens' parts; ui/ the owned primitives, shell/ the shell's navigation and frame
-│   │   ├── lib/                the BFF's code: api/ (the generated client), viewer/, writes/ ("Writes"), and each feature's rules and words
+│   │   ├── lib/                the BFF's code: api/ (the generated client), viewer/, writes/ ("Writes"), and each feature's rules
+│   │   ├── words/              what members read, a file per area (`docs/agents/clean-code.md`, "The web")
 │   │   └── proxy.ts            the route gate and the security headers ("Authentication")
 │   ├── mock-api/               the mock API ("Web app shell")
 │   ├── e2e/                    the Playwright specs and support/; logic/ calls src/lib's pure functions; guide/ takes the how-to guides' pictures

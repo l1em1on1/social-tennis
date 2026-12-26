@@ -1,5 +1,5 @@
 import { notices } from "@/lib/writes/core";
-import { playerNotices } from "./profiles/notices";
+import { playerNotices } from "@/words/profiles";
 
 export const welcomeNotices = notices("welcome", {
   refused: {

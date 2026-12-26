@@ -6,6 +6,7 @@ import { iconButtonClasses } from "@/components/ui/icon-button";
 import { Icon } from "@/components/ui/icons";
 import { LinkPending } from "@/components/ui/link-pending";
 import { cx } from "@/lib/cx";
+import { notificationWords } from "@/words/notifications";
 
 /** The most the bell counts to: its badge has room for no more. */
 const MOST_SHOWN = 9;
@@ -16,8 +17,8 @@ export function NotificationBell({ unread = 0 }: { unread?: number }): ReactNode
   return (
     <Link
       href="/notifications"
-      aria-label={unread > 0 ? `Notifications, ${count} unread` : "Notifications"}
-      title="Notifications"
+      aria-label={unread > 0 ? notificationWords.unread(count) : notificationWords.title}
+      title={notificationWords.title}
       className={cx(iconButtonClasses(), "relative on-court")}
     >
       <LinkPending className="size-6">

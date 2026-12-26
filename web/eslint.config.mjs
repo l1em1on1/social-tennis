@@ -3,6 +3,50 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
+const SAME_IN_EVERY_ENVIRONMENT = [
+  {
+    selector: "ImportExpression[source.value=/(^|\\/)(msw|openapi-msw|mock-api|mocks)(\\/|$)/]",
+    message: "Stand-ins are separate services, reached by address (ADR-0009).",
+  },
+  {
+    selector:
+      "MemberExpression[object.object.name='process'][object.property.name='env']:matches([property.name=/^(NODE_ENV|MOCK_API)$/], [property.value=/^(NODE_ENV|MOCK_API)$/])",
+    message: "The app is the same in every environment (ADR-0009): configure what differs by its own setting.",
+  },
+  {
+    selector: "VariableDeclarator[init.object.name='process'][init.property.name='env'] Property[key.name=/^(NODE_ENV|MOCK_API)$/]",
+    message: "The app is the same in every environment (ADR-0009): configure what differs by its own setting.",
+  },
+];
+
+const WORDS_ELSEWHERE = 'What members read lives in src/words/ (docs/agents/clean-code.md, "The web").';
+
+// A sentence starts with a capital and has a space: class names, codes and paths don't. An error's message is for the log.
+const NO_WORDS_IN_CODE = [
+  { selector: "JSXText[value=/\\p{L}/u]", message: WORDS_ELSEWHERE },
+  { selector: "JSXAttribute[name.name!='value'] > Literal[value=/^\\p{Lu}/u]", message: WORDS_ELSEWHERE },
+  { selector: ":not(NewExpression) > Literal[value=/^\\p{Lu}\\S* \\S/u]", message: WORDS_ELSEWHERE },
+  { selector: ":not(NewExpression) > TemplateLiteral > TemplateElement[value.cooked=/^\\p{Lu}\\S* /u]", message: WORDS_ELSEWHERE },
+  // After a value: "${name}'s clubs", "${name} is in".
+  {
+    selector: ":not(NewExpression) > TemplateLiteral > TemplateElement[value.cooked=/^(['’]| (?!.*[-:[])).*\\p{L}{2}/u]",
+    message: WORDS_ELSEWHERE,
+  },
+];
+
+/** Every area whose words have moved to src/words/. */
+const WORDS_MOVED = [
+  "src/app/(app)/notifications/**",
+  "src/app/(app)/profiles/**",
+  "src/components/default-times-form.tsx",
+  "src/components/log-out-form.tsx",
+  "src/components/notification-*.tsx",
+  "src/components/player-form.tsx",
+  "src/components/push-*.tsx",
+  "src/components/shell/notification-bell.tsx",
+  "src/components/use-push-device.ts",
+];
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -23,23 +67,13 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "ImportExpression[source.value=/(^|\\/)(msw|openapi-msw|mock-api|mocks)(\\/|$)/]",
-          message: "Stand-ins are separate services, reached by address (ADR-0009).",
-        },
-        {
-          selector:
-            "MemberExpression[object.object.name='process'][object.property.name='env']:matches([property.name=/^(NODE_ENV|MOCK_API)$/], [property.value=/^(NODE_ENV|MOCK_API)$/])",
-          message: "The app is the same in every environment (ADR-0009): configure what differs by its own setting.",
-        },
-        {
-          selector: "VariableDeclarator[init.object.name='process'][init.property.name='env'] Property[key.name=/^(NODE_ENV|MOCK_API)$/]",
-          message: "The app is the same in every environment (ADR-0009): configure what differs by its own setting.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...SAME_IN_EVERY_ENVIRONMENT],
     },
+  },
+  {
+    files: WORDS_MOVED,
+    ignores: ["**/*.stories.tsx"],
+    rules: { "no-restricted-syntax": ["error", ...SAME_IN_EVERY_ENVIRONMENT, ...NO_WORDS_IN_CODE] },
   },
   // A callback that a function returns doesn't get its type from where it's
   // passed, so the default that skips a function returning one is off
