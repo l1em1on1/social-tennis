@@ -49,10 +49,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         return [.. numbers.Select(n => courts.Single(c => c.Number == n).Id)];
     }
 
-    /// <summary>
-    /// As the API takes them: a number of courts (courts) becomes the ids of the Club's first courts, as many as that.
-    /// Settings with courtIds of their own go as they are.
-    /// </summary>
+    /// <summary>The tests write a number of courts, since the ids the API takes differ in each Club.</summary>
     private static async Task<Dictionary<string, object?>> WithCourtIdsAsync(HttpClient client, Guid? clubId, Dictionary<string, object?> settings)
     {
         var body = new Dictionary<string, object?>(settings);
