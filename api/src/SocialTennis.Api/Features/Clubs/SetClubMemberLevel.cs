@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// Each Club sets its own. A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating
-/// applies each Level from when it was given, and fits the stored Rating at once, as the nightly run will
-/// (<see cref="RatingFormula.Fit"/>).
+/// applies each Level from when it was given. It also fits the stored Ratings at once, as the nightly run will
+/// (<see cref="RatingFormula.Fit"/>), so a draw before then sees it.
 /// </summary>
 public static class SetClubMemberLevel
 {
