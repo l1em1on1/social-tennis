@@ -11,26 +11,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// Names, or changes, who stands in for a regular Player in one League Game: a Player on
-/// that Side, the Acting Player in the route, or a manager of the League (<see cref="NameSubstituteAsManager"/>). It stands at once, with nothing to accept; the Team is unchanged for every
-/// other Game. Who may and when are <see cref="Substitutions"/>'s.
-/// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>An Acting Player the User doesn't hold, a Game they can't see, or a replaced Player who isn't one of the
-/// Game's regulars: 404.</item>
-/// <item>Not a regular on that Side (a Substitute included), or no Acting Player and not running the League: 403
-/// <c>not-on-side</c>.</item>
-/// <item>A Game with a Score, one whose Stage has closed, or one marked not played: 409 <c>already-scored</c>,
-/// <c>stage-closed</c> or <c>not-played</c>.</item>
-/// <item>A League that doesn't allow Substitutes: 409 <c>substitutes-off</c>. One already named still plays.</item>
-/// <item>A regular whose Team has withdrawn: 409 <c>team-withdrawn</c>. Its Games aren't played by Substitutes.</item>
-/// <item>A Substitute already in the Game, on either Side, as a regular or standing in for someone else: 409
-/// <c>already-in-game</c>.</item>
-/// <item>A Substitute who isn't an active member of the League's Club: 400 under <c>substituteId</c>.</item>
-/// </list>
-/// </remarks>
+/// <summary>It stands at once, with nothing to accept. Who may and when are <see cref="Substitutions"/>'s.</summary>
 public static class NameSubstitute
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
@@ -79,7 +60,8 @@ public static class NameSubstitute
             return Substitutions.TeamWithdrawn();
         }
 
-        // Already in it: a regular (the replaced Player too), or standing in for someone else. Naming the same one again changes nothing.
+        // A regular, the replaced Player too, or standing in for someone else. Naming the same one again changes
+        // nothing.
         if (lineup.IsRegular(request.SubstituteId)
             || lineup.Plays.Any(e => e.PlayerId == request.SubstituteId && e.SubForPlayerId != replacedPlayerId))
         {
@@ -102,7 +84,6 @@ public static class NameSubstitute
             db.GameSubstitutes.Add(named);
         }
 
-        // Nobody yet, for a new row.
         var before = named.SubstitutePlayerId;
         named.SubstitutePlayerId = request.SubstituteId;
         named.NamedByPlayerId = playerId;

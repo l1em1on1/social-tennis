@@ -1,5 +1,4 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A League's current Stage, or the first one a start would open.</summary>
-/// <param name="EndDate">The deadline: it passes at the end of this day, in the Club's time zone (ADR-0016).</param>
+/// <summary>EndDate is the deadline: the end of that day, in the Club's time zone (ADR-0016).</summary>
 public record LeagueStageSummary(int Number, DateOnly StartDate, DateOnly EndDate);

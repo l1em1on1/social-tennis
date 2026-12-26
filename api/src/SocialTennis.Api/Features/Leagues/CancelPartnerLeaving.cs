@@ -8,17 +8,9 @@ using SocialTennis.Api.Features.Games;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager takes back a doubles Team's partner leaving at the close (<see cref="PartnerLeavesAtClose"/>):
-/// the Player stays after all, or the Manager named the wrong one. It goes, as if never asked, with the
-/// Player's request it came from, as a Player taking back a waiting request does (<see cref="CancelWithdrawal"/>). The
-/// close no longer waits on the Team. A slip is put right by saying the other Player leaves at the close.
+/// It goes as if never asked, with the Player's request it came from. A Team that swapped a partner before, with nobody
+/// leaving now, can't be told from one settled meanwhile, so it's a 409 too.
 /// </summary>
-/// <remarks>
-/// No such League, or no such Team in it: 404. A leaving settled meanwhile, by another Manager withdrawing the Team or
-/// putting the new partner in, is a 409 <c>already-decided</c>: the Player has left, so they can't stay. Nobody in the
-/// Team ever leaving changes nothing. A Team that swapped a partner before, with nobody leaving now, can't be told from
-/// one settled meanwhile, so it's a 409 too.
-/// </remarks>
 public static class CancelPartnerLeaving
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
@@ -27,7 +19,7 @@ public static class CancelPartnerLeaving
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        // The locks the close takes, so the close sees it waiting or gone, never half-way.
+        // The locks the close takes, so it sees the leaving waiting or gone.
         await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
         if (await db.Teams

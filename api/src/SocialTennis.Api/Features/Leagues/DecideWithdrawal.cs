@@ -12,17 +12,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager accepts or declines a withdrawal request.
-/// Accepting marks the Team Withdrawn: it stays whole and in its place until
-/// the close, so its past Games keep their names; its Games with no score
-/// stay on the to-do, for the Manager to mark not played, and those don't
-/// cost its opponents the bonus point. Declining changes nothing else.
+/// The Team stays whole and in its place until the close, so its past Games keep their names. Its Games with no Score
+/// stay on the to-do, and don't cost its opponents the bonus point.
 /// </summary>
-/// <remarks>
-/// Managers only, by the routing table's policy. No such request in the League: 404. Already decided:
-/// 409 <c>already-decided</c>. The League has ended: 409 <c>stage-closed</c>. Holds the League's entry and
-/// results locks, so no Score or close lands in the middle of it.
-/// </remarks>
 public static class DecideWithdrawal
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

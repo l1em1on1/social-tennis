@@ -6,13 +6,9 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// The rules for getting into a League, shared by asking, approving, rejecting,
-/// taking a request back and a Manager's add.
-/// </summary>
 internal static class LeagueEntry
 {
-    /// <summary>Only a member of the League's Club can be in it: a pending membership doesn't count.</summary>
+    /// <summary>A pending membership doesn't count.</summary>
     public static Task<bool> IsClubMemberAsync(
         TennisDbContext db, Guid clubId, Guid playerId, CancellationToken cancellationToken) =>
         ClubMembers.Active(db).AnyAsync(m => m.ClubId == clubId && m.PlayerId == playerId, cancellationToken);
@@ -21,11 +17,7 @@ internal static class LeagueEntry
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken) =>
         db.LeagueParticipants.AnyAsync(p => p.LeagueId == leagueId && p.PlayerId == playerId, cancellationToken);
 
-    /// <summary>
-    /// Whether a Player is in a request still waiting for a Manager, as the one
-    /// asking or as the partner named. A Player is in at most one: asking,
-    /// and being named, are refused while they are in another.
-    /// </summary>
+    /// <summary>As the one asking, or as the partner named.</summary>
     public static Task<bool> IsInWaitingRequestAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken) =>
         db.LeagueJoinRequests.AnyAsync(
@@ -35,16 +27,9 @@ internal static class LeagueEntry
             cancellationToken);
 
     /// <summary>
-    /// Approves a waiting request: the Player joins, with the request time as
-    /// their join time; with a partner named, both join as a Team.
-    /// Approving and a Manager's add of the Player who asked both come here.
-    /// Null when done; otherwise the 409 to return, with nothing changed.
+    /// Both must still be Club members: either may have left since asking. Null when done, or a refusal with nothing
+    /// changed.
     /// </summary>
-    /// <remarks>
-    /// Both must still be Club members: either may have left since asking. A
-    /// partner the Manager has already added, unpaired, is paired; one already
-    /// in a Team is a 409.
-    /// </remarks>
     public static async Task<Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult?> ApproveAsync(
         TennisDbContext db, League league, LeagueJoinRequest request, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -82,11 +67,7 @@ internal static class LeagueEntry
     public static Guid[] PlayersLetInBy(LeagueJoinRequest request) =>
         request.PartnerId is { } partnerId ? [request.PlayerId, partnerId] : [request.PlayerId];
 
-    /// <summary>
-    /// Takes a participant out of a League before they play: their Team
-    /// goes with them (<see cref="LeagueTeams.RemoveParticipantAsync"/>), and so
-    /// does what <see cref="ForgetEntryAsync"/> says. False if they weren't in the League.
-    /// </summary>
+    /// <summary>Before they play. False if they weren't in the League.</summary>
     public static async Task<bool> RemoveAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken)
     {
@@ -100,8 +81,8 @@ internal static class LeagueEntry
     }
 
     /// <summary>
-    /// For a Player leaving a League: their approved Join Request goes, so they may ask again. A rejected one stays, so what
-    /// was told of either goes too, or that old no would show again.
+    /// Their approved Join Request goes, so they may ask again. A rejected one stays, so what was told of either goes
+    /// too, or that old no would show again.
     /// </summary>
     public static async Task ForgetEntryAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, CancellationToken cancellationToken)

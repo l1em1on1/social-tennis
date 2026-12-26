@@ -3,30 +3,10 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>Everything a League fixes when a Manager creates it.</summary>
-/// <param name="StartDate">The first Stage's first day, a calendar date in the Club's time zone (ADR-0016).</param>
-/// <param name="EndDate">The League's last day. Must be after <paramref name="StartDate"/>.</param>
-/// <param name="StageRoll">
-/// Required for a Divisional League, and refused for a Knockout one, which has
-/// no Relegation to roll into.
-/// </param>
-/// <param name="DivisionSize">
-/// Teams per Division for a Divisional League of the Team-based Types, from
-/// 2 to 8; 4 when left out. Refused for Knockout, which has no
-/// Divisions, and Foursomes, whose Divisions are always 4 Players.
-/// </param>
-/// <param name="StandingsMode">
-/// How its Standings rank, for a Divisional League of the Team-based Types;
-/// Standard when left out. Refused for Knockout and Foursomes.
-/// </param>
-/// <param name="SubstitutesAllowed">
-/// Whether a Player may stand in for a Team's regular Player in one Game; allowed when left out. The Manager
-/// can change it later (<see cref="Features.Leagues.SetSubstitutesAllowed"/>).
-/// </param>
-/// <remarks>
-/// A start date in the past is allowed: a club already part-way through a
-/// League's month can put it in the app and carry on.
-/// </remarks>
+/// <summary>
+/// A start date in the past is allowed: a club already part-way through a League's month can put it in the app and
+/// carry on.
+/// </summary>
 public record CreateLeagueRequest(
     string Name,
     LeagueType Type,

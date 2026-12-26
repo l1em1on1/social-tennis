@@ -2,11 +2,7 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>
-/// The days a Player picks as free in their League's current Stage, all of them, each with its time:
-/// it replaces what they picked before. A day not listed isn't free.
-/// </summary>
-/// <param name="Days">Days inside the Stage, each once. None: no day is free.</param>
+/// <summary>Replaces what they picked before. A day not listed isn't free.</summary>
 public record SetAvailabilityRequest(IReadOnlyList<AvailabilityDaySetting> Days)
 {
     public sealed class Validator : AbstractValidator<SetAvailabilityRequest>

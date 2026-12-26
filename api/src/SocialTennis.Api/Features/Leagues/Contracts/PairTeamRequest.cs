@@ -2,7 +2,6 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>Two unpaired Players of a doubles League, for the Manager to make a Team of.</summary>
 public record PairTeamRequest(Guid FirstPlayerId, Guid SecondPlayerId)
 {
     public sealed class Validator : AbstractValidator<PairTeamRequest>

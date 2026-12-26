@@ -4,17 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// The Club members a League's manager could add to it, by name: every
-/// member who isn't in it. A League manager sees names alone, and a manager of
-/// the Club their emails too, since two members can share a name.
-/// </summary>
+/// <summary>Emails only for a manager of the Club, since two members can share a name (ADR-0024).</summary>
 public static class GetAddablePlayers
 {
     public static async Task<Results<Ok<GetAddablePlayersResponse>, NotFound>> HandleAsync(

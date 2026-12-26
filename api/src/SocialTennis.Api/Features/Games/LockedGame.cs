@@ -5,21 +5,12 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// A Game read once under its League's results lock (<see cref="LockAsync"/>). It holds the transaction the lock
-/// goes with: commit it once written. Disposing it ends the transaction, and the lock with it.
-/// </summary>
+/// <summary>Commit it once written. Disposing it ends the transaction, and the lock with it.</summary>
 public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDisposable
 {
-    /// <summary>The League of a Game, to lock its results before reading it; none for no such Game.</summary>
     public static Task<Guid?> LeagueOfAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         db.Games.Where(g => g.Id == gameId).Select(g => (Guid?)g.LeagueId).SingleOrDefaultAsync(cancellationToken);
 
-    /// <summary>
-    /// Finds the Game's League, takes its results lock (<see cref="LeagueResultsLock"/>) and reads the Game under it,
-    /// once: what <see cref="GameRules"/> is asked about, and what the writes need. None for no such Game, with
-    /// the transaction already ended.
-    /// </summary>
     public static async Task<LockedGame?> LockAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken)
     {
         if (await LeagueOfAsync(db, gameId, cancellationToken) is not { } leagueId)
@@ -81,7 +72,6 @@ public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDispos
 
     public required Guid LeagueId { get; init; }
 
-    /// <summary>The League's.</summary>
     public required Guid ClubId { get; init; }
 
     public required int StageNumber { get; init; }
@@ -95,13 +85,10 @@ public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDispos
 
     public required ScoreFormat ScoreFormat { get; init; }
 
-    /// <summary>The Date its Players agreed, none until one does.</summary>
     public required DateOnly? Date { get; init; }
 
-    /// <summary>When it starts on that Date.</summary>
     public required TimeOnly? StartTime { get; init; }
 
-    /// <summary>What <see cref="GameRules"/> is asked about.</summary>
     public required GameState State { get; init; }
 
     public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);

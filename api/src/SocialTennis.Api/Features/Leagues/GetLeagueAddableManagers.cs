@@ -11,10 +11,8 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// Whom the caller could give the League to run, one per login, each named by their Players in its Club, and
-/// none who runs it already. A manager of the Club, or an Admin, may give it to anyone with a Player there, making them
-/// a League manager, so sees them all, with their emails. Its own managers may add only the Club's League managers, so
-/// see those, by name alone, as they see the members they could add (ADR-0024).
+/// A manager of the Club, or an Admin, can make anyone a League manager, so sees them all, with their emails. The
+/// League's own managers see only the Club's League managers, by name alone (ADR-0024).
 /// </summary>
 public static class GetLeagueAddableManagers
 {

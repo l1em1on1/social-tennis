@@ -2,12 +2,9 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>One of a Club's Leagues, as a Manager sees it in a list.</summary>
-/// <param name="DivisionSize">Teams per Division, for a Divisional League of Teams; null otherwise.</param>
-/// <param name="StandingsMode">How its Standings rank, for a Divisional League of Teams; null otherwise.</param>
-/// <param name="PendingRequestCount">Join Requests waiting for a Manager's decision.</param>
-/// <param name="Stage">The current Stage; null until the League starts.</param>
-/// <param name="Ended">Its last Stage has closed (<see cref="GetClubLeagues"/>).</param>
+/// <summary>
+/// DivisionSize and StandingsMode are null but for a Divisional League of Teams. Stage is null until it starts.
+/// </summary>
 public record ClubLeague(
     Guid Id,
     string Name,

@@ -7,10 +7,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// <see cref="NameSubstitute"/> by a manager of the League acting as no Player, for a Player who doesn't use the app.
-/// The same answers, and not running the League is a 403 <c>not-on-side</c>.
-/// </summary>
+/// <summary>For a Player who doesn't use the app.</summary>
 public static class NameSubstituteAsManager
 {
     public static Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

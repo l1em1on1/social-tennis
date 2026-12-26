@@ -9,35 +9,9 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager moves a Team to another Division mid-Stage (see CONTEXT.md,
-/// Division): the exceptional movement, say to rebalance after a Withdrawal,
-/// by its own code path, not Relegation's. The Team starts at the
-/// bottom of its new Division and plays everyone there still playing; its Games in the
-/// Division it leaves are dropped, none of them having a result.
+/// Its own path, not Relegation's (CONTEXT.md, Division). Every result stays where it was played, so a Team with a
+/// Score this Stage waits for the close.
 /// </summary>
-/// <remarks>
-/// <para>
-/// A Team that already has a Score this Stage can't move (owner's to confirm,
-/// 2026-11-22): every result stays where it was played, and the Teams left
-/// behind are ranked alike, whether or not they had played it. It moves at
-/// the close instead. Its Games marked not played count for nothing, and go.
-/// </para>
-/// <para>Refusals, in the order they're checked:</para>
-/// <list type="bullet">
-/// <item>Managers only, by the routing table's policy. No League, no Stage, or no such Team in it: 404.</item>
-/// <item>The League has ended: 409 <c>stage-closed</c>.</item>
-/// <item>A Foursomes League: 409 <c>foursomes-fixed</c>. Its Divisions are always 4, and a Player's
-/// Games are a rotation of the four, so one Player can't move alone.</item>
-/// <item>A withdrawn Team: 409 <c>team-withdrawn</c>. It stays whole and in its place until the close
-/// (CONTEXT.md, Withdrawal), then leaves the ladder or is replaced.</item>
-/// <item>A Team off the ladder: 409 <c>not-on-the-ladder</c>.</item>
-/// <item>A Division the ladder hasn't got, or the one it's in: 400 under <c>toDivision</c>.</item>
-/// <item>A Score this Stage: 409 <c>team-has-results</c>. Leaving a Division with two Teams still playing: 409
-/// <c>division-too-small</c>, since a Division keeps at least two. A withdrawn Team doesn't count: it leaves at the close.</item>
-/// </list>
-/// It holds the League's entry and results locks, as closing does, so no Score
-/// or close lands in the middle of it.
-/// </remarks>
 public static class MoveTeam
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
@@ -110,21 +84,19 @@ public static class MoveTeam
             return LeagueLadder.HasResults();
         }
 
-        // Only Teams still playing count toward the two a Division keeps: a withdrawn one leaves at the close, as the
-        // close's own floor counts it. The Team moving hasn't withdrawn, so it's one of them.
+        // A withdrawn one leaves at the close, as the close's own floor counts it.
         if (places.Count(p => p.Division == place.Division && !p.Withdrawn) <= League.MinDivisionSize)
         {
             return LeagueLadder.DivisionTooSmall(place.Division);
         }
 
-        // Its Games in the Division it leaves: none has a Score, so no result or history goes with them.
+        // None has a Score, so no result goes with them.
         await db.Games
             .Where(g => g.StageId == stage.Id && g.Score == null && g.Sides.Any(s => s.TeamId == request.TeamId))
             .ExecuteDeleteAsync(cancellationToken);
 
-        // The ladder again, the Team last in its new Division, and every place renumbered: a Division is a run of
-        // consecutive places, and a place's key is its position.
-        // A withdrawn Team keeps its place, but gets no new Game: nobody could play it, and it would hold up the close.
+        // A Division is a run of consecutive places, and a place's key is its position, so every place is renumbered. A
+        // withdrawn Team gets no new Game: nobody could play it, and it would hold up the close.
         var opponents = places.Where(p => p.Division == request.ToDivision && !p.Withdrawn).Select(p => p.TeamId).ToList();
         var order = places
             .Where(p => p.TeamId != request.TeamId)

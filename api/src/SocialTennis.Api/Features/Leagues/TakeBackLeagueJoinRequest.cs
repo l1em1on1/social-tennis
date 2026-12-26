@@ -10,18 +10,9 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A request to join a League is taken back while it waits: by the Player who
-/// asked, or by the partner it names. It is deleted, so the Player who
-/// asked may ask again, and the partner is free to.
+/// By the Player who asked, or the partner it names. Deleted, so both are free to ask. A partner can't be told from
+/// anyone else once it's gone, so theirs is a 404 then.
 /// </summary>
-/// <remarks>
-/// The request is addressed by the Player who asked. One the signed-in User
-/// holds neither Player of is a 404, as if it weren't there (ADR-0017). None
-/// waiting for a Player the User holds, in the League's Club, changes nothing; a
-/// partner can't be told from anyone else once it's gone, so theirs is a 404. A
-/// decided request is a 409: an approved Player is in the League, and a
-/// rejected one stays rejected.
-/// </remarks>
 public static class TakeBackLeagueJoinRequest
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

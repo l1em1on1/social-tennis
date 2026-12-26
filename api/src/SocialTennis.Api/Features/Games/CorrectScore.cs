@@ -11,24 +11,10 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A Player who played a Game corrects its Score while its Stage is open
-/// (CONTEXT.md, Score): either Side, whoever entered it. The change is
-/// kept in the Score's history, with the old value, for the League to see.
+/// Either Side may, whoever entered it (CONTEXT.md, Score). Once it has a Score, who played is what it recorded: a
+/// Substitute corrects it, not the Player they stood in for. An entry that says what the Score already does records
+/// nothing.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>A Player the User doesn't hold, or a Game they can't see: 404, as for entering one.</item>
-/// <item>Their Player not playing this Game, or no longer in the Club: 403 <c>not-in-game</c>. Once it has a Score, who played is what it
-/// recorded: a Substitute corrects it, not the Player they stood in for.</item>
-/// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with no Score yet (enter one instead), or one
-/// whose Stage has closed (only a Manager's override changes it then): 409 <c>not-played</c>, <c>not-scored</c> or
-/// <c>stage-closed</c>, in that order.</item>
-/// <item>A correction made from an older version than the Score's: 409 <c>score-changed</c>, and nothing
-/// changes (ADR-0018). The web app shows the Score as it is now, to make the change again.</item>
-/// <item>The format and date rules of entering one: 400 under the wire name.</item>
-/// </list>
-/// A correction that says what the Score already does changes nothing and records nothing.
-/// </remarks>
 public static class CorrectScore
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

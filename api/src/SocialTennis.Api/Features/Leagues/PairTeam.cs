@@ -7,17 +7,7 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Manager makes a Team of two unpaired Players in a doubles League.
-/// They then compete together for the life of the League.
-/// </summary>
-/// <remarks>
-/// A League that isn't doubles is a 409: a singles participant already has a
-/// Team of one, and so does each Foursomes Player. So is a Player
-/// who isn't in the League or already has a partner. After the start pairing
-/// still works: every Player without a partner then came in after it, and
-/// their new Team waits off the ladder until a close gives it a place.
-/// </remarks>
+/// <summary>After the start too: the new Team waits off the ladder until a close gives it a place.</summary>
 public static class PairTeam
 {
     public static async Task<Results<Created<PairTeamResponse>, NotFound, ProblemHttpResult>> HandleAsync(

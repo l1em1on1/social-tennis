@@ -10,13 +10,8 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// The Leagues of a Club the caller runs, latest start first: all of them for its managers, and their own for a League
-/// manager. Those that still need their managers, or with <c>ended</c>, those that have ended and don't.
-/// </summary>
 public static class GetClubLeagues
 {
-    /// <param name="ended">The Leagues that have ended with no Join Request waiting, not the others.</param>
     public static async Task<Results<Ok<GetClubLeaguesResponse>, NotFound>> HandleAsync(
         Guid clubId,
         ClaimsPrincipal user,

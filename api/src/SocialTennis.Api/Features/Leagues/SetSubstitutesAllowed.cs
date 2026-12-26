@@ -7,12 +7,8 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager allows or stops Substitutes in a League, at any time, even after the start.
-/// Stopping them refuses new or changed ones; those already named still play, and can still be removed.
+/// Those already named still play, and can still be removed. Holds the League's results lock, as naming one does.
 /// </summary>
-/// <remarks>
-/// It holds the League's results lock, as naming a Substitute does, so a nomination can't land after the change.
-/// </remarks>
 public static class SetSubstitutesAllowed
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

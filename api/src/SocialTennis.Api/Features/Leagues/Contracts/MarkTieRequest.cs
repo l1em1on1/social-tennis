@@ -3,13 +3,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>
-/// A Foursomes Player says who goes up, or down, of the Players level on games
-/// in their Division: however they settled it, a coin toss included.
-/// </summary>
-/// <param name="Division">The Division, 1 at the top.</param>
-/// <param name="Place">Up: who goes up from first. Down: who goes down from last.</param>
-/// <param name="TeamId">The Team of one of the Player who moves.</param>
 public record MarkTieRequest(int Division, TieMarkPlace Place, Guid TeamId)
 {
     public sealed class Validator : AbstractValidator<MarkTieRequest>

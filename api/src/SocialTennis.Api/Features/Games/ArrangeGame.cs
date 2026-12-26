@@ -13,27 +13,9 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A Player in a League Game sets the Date its Players agreed, with its start
-/// time, and may note the Court. Any of them may, and the last change stands.
-/// Courts are the Players' business (CONTEXT.md, Game): the note is theirs, and a
-/// Manager doesn't set either.
+/// Any Player in the Game may, and the last change stands: a Manager doesn't (CONTEXT.md, Game). Under the League's
+/// results lock, so it can't land on a Game a close or a Manager's move is taking away.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, or a Game they can't see: 404, as for its Match screen.</item>
-/// <item>The User's Player, but not playing this Game (<see cref="Domain.GameLineup"/>: a Substitute arranges it, not the
-/// Player they stand in for), or no longer in the Club: 403 <c>not-in-game</c>.</item>
-/// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, one with a Score (it's been played), one
-/// with a Side that has withdrawn from the League (it won't be played), or one whose Stage has closed: 409
-/// <c>not-played</c>, <c>already-scored</c>, <c>side-withdrawn</c> or <c>stage-closed</c>, in that order.</item>
-/// <item>A Date before its Stage starts or after its League ends: 400 under <c>date</c>. A Stage held up past
-/// its deadline is still open, so a Date after the Stage's end is fine.</item>
-/// </list>
-/// It holds the League's results lock, as entering a Score does, so it can't land on a Game a close or a
-/// Manager's move is taking away. Once saved, a Date set or moved (a new Date or start time) is a
-/// <see cref="GameDateAgreed"/> notification for the Game's other Players, and one cleared a
-/// <see cref="GameDateCleared"/>; saving it unchanged or changing only the Court is none. Moving or clearing it takes back what Users were told of the old one.
-/// </remarks>
 public static class ArrangeGame
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
@@ -93,8 +75,8 @@ public static class ArrangeGame
         var moved = request.Date != game.Date || startTime != game.StartTime;
         if (moved)
         {
-            // Every User's, read or not: the news of the new Date never reaches the User who set it, so it wouldn't
-            // replace theirs. A Substitute's being named says the Date too; one's not being needed doesn't, so it stays.
+            // Every User's, read or not: the news of the new Date never reaches the User who set it. A Substitute's
+            // being named says the Date too; one's not being needed doesn't, so it stays.
             await db.UserNotifications
                 .Where(n => n.GameId == gameId
                     && (n.PlayerId == null || db.GameSubstitutes.Any(s => s.GameId == gameId && s.SubstitutePlayerId == n.PlayerId)))
@@ -102,8 +84,6 @@ public static class ArrangeGame
         }
         await game.CommitAsync(cancellationToken);
 
-        // Saved, so its other Players hear of it: who plays it, not the Player who set it, nor any other the
-        // signed-in User holds. Whether, how and when they're told is the notifications' business (ADR-0040).
         Notification? news = (moved, request.Date, game.Date) switch
         {
             (true, { } agreed, _) => new GameDateAgreed(gameId, playerId, agreed, startTime, string.IsNullOrEmpty(court) ? null : court),
@@ -120,7 +100,7 @@ public static class ArrangeGame
         return TypedResults.NoContent();
     }
 
-    /// <summary>The same problem types as entering a Score, worded for arranging the Game, and one of its own: a Side that has withdrawn.</summary>
+    /// <summary>As entering a Score, worded for arranging the Game.</summary>
     private static ProblemHttpResult Refused(GameAnswer answer) => answer switch
     {
         { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(

@@ -7,15 +7,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// A Manager marks a Game not played (see CONTEXT.md, Void): it counts
-/// for nothing, and takes no Score, so it no longer holds up the Stage's
-/// close. Marking it again changes nothing.
-/// </summary>
-/// <remarks>
-/// Managers only, by the routing table's policy (ADR-0017). No such Game: 404. Otherwise <see cref="GameRules"/>: a
-/// Game with a Score, or a closed Stage: 409 <c>already-scored</c> or <c>stage-closed</c>, in that order.
-/// </remarks>
+/// <summary>It counts for nothing, so it no longer holds up the Stage's close (CONTEXT.md, Void).</summary>
 public static class VoidGame
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

@@ -9,16 +9,8 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The days a Player picked in their League's current Stage, each
-/// with its time: its own, or the default for its weekday
-/// (<see cref="Players.GetDefaultTimes"/>). Only their own: nobody else reads
-/// a Player's days. A Game's other Players see only the times everyone in it
-/// shares (<see cref="Games.GetGame"/>), which shows them where theirs overlap.
+/// Their own only: a Game's other Players see just the times everyone in it shares (<see cref="Games.GetGame"/>).
 /// </summary>
-/// <remarks>
-/// A Player the signed-in User doesn't hold, one not in the League's Club, one not in the League (nor standing in one of its
-/// Games this Stage), or a League with no open Stage (not started, or ended): 404.
-/// </remarks>
 public static class GetAvailability
 {
     public static async Task<Results<Ok<GetAvailabilityResponse>, NotFound>> HandleAsync(
@@ -34,8 +26,8 @@ public static class GetAvailability
             return TypedResults.NotFound();
         }
 
-        // Up to the last day that can be picked: a day past it, picked when a held-up Stage still ran to the League's end
-        // (before 2026-11-29), has no box to keep it by, so listing it would only have the next save drop it unseen.
+        // A day past it, picked while a held-up Stage still ran to the League's end (before 2026-11-29), has no box to
+        // keep it by, so listing it would have the next save drop it unseen.
         var lastDay = stage.LastDay(clock);
         var own = await db.AvailableDays.AsNoTracking()
             .Where(d => d.StageId == stage.Id && d.PlayerId == playerId && d.Date <= lastDay)

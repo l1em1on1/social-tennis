@@ -2,8 +2,6 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>Whether a League allows Substitutes, as its Manager decides.</summary>
-/// <param name="Allowed">True allows them, false stops new or changed ones. Required: left out is a 400, never a no.</param>
 public record SetSubstitutesAllowedRequest(bool? Allowed)
 {
     public sealed class Validator : AbstractValidator<SetSubstitutesAllowedRequest>

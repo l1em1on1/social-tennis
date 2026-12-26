@@ -7,13 +7,9 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>What the withdrawal endpoints share.</summary>
 internal static class Withdrawals
 {
-    /// <summary>
-    /// The League's current Stage, if it is open and <paramref name="teamId"/> has a place on it;
-    /// null otherwise (not started, ended, or the Team is off the ladder).
-    /// </summary>
+    /// <summary>Null when the Team is off the ladder, or the League not started or ended.</summary>
     public static Task<Guid?> OpenStageWithAsync(TennisDbContext db, Guid leagueId, Guid teamId, CancellationToken cancellationToken) =>
         db.Stages
             .Where(s => s.LeagueId == leagueId && s.ClosedAt == null
@@ -36,8 +32,8 @@ internal static class Withdrawals
     }
 
     /// <summary>
-    /// Call it before a cancelled request is deleted, and tell of the change after the commit. Only the current pair's: news
-    /// of a Player swapped out may be of a new request to join.
+    /// Call it before a cancelled request is deleted. Only the current pair's: news of a Player swapped out may be of a
+    /// new request to join.
     /// </summary>
     public static async Task DeleteNewsOfRequestsAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken)
     {

@@ -8,17 +8,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// Takes a Substitute off a League Game, so the regular Player plays it again. The same who and when as naming
-/// one (<see cref="NameSubstitute"/>), but allowed in a League that no longer allows Substitutes. Removing one that
-/// isn't there changes nothing.
-/// </summary>
-/// <remarks>
-/// <c>playerId</c> in the route is the Acting Player, a regular on the replaced Player's Side; none
-/// (<see cref="RemoveSubstituteAsManager"/>), the User acts as a manager of the League. An Acting Player the User doesn't hold, a Game they can't see, or a replaced Player who
-/// isn't one of its regulars: 404. Otherwise 403 <c>not-on-side</c>, or 409 <c>already-scored</c>,
-/// <c>stage-closed</c> or <c>not-played</c>, as naming one.
-/// </remarks>
+/// <summary>Allowed in a League that no longer allows Substitutes.</summary>
 public static class RemoveSubstitute
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

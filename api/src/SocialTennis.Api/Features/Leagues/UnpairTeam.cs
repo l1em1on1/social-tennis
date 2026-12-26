@@ -6,16 +6,8 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A Manager breaks up a Team in a doubles League: both Players stay in
-/// the League, unpaired, to be paired again. A DELETE: a Team that isn't there
-/// changes nothing.
+/// On the ladder, or in a Game, a partner change is <see cref="SwapPartner"/>, which keeps the Team.
 /// </summary>
-/// <remarks>
-/// A Team on the started League's ladder, or in a Game, is a 409: a
-/// partner change is then <see cref="SwapPartner"/>, which keeps the Team,
-/// or the Team withdraws. A Team the Manager left out, or that came in
-/// after the start, can still be broken up.
-/// </remarks>
 public static class UnpairTeam
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

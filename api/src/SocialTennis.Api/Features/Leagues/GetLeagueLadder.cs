@@ -11,16 +11,9 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// A League's ladder in its current Stage: the Divisions from the top,
-/// each with its Teams and every Game between them, with its Score
-/// once entered, and its Standings from those Scores. The Players in
-/// the League see it while they're in its Club, whether or not they are on the ladder, and so do Managers.
+/// Anyone neither in the League nor running it gets a 404, as if it weren't there (ADR-0017), and so does one who has
+/// left the Club, though their Team keeps its place.
 /// </summary>
-/// <remarks>
-/// Anyone else gets a 404, as if the League weren't there (ADR-0017): a Player
-/// who isn't in the League can't see its ladder or fixtures, and nor can one removed from its Club, or who left,
-/// though their Team keeps its place. Before the start the ladder is empty and <c>stage</c> is null.
-/// </remarks>
 public static class GetLeagueLadder
 {
     public static async Task<Results<Ok<GetLeagueLadderResponse>, NotFound>> HandleAsync(

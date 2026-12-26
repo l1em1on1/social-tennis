@@ -6,15 +6,6 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// The close screen: the current Stage's Divisions and
-/// Standings, what waits before it can close, the Teams waiting for a place,
-/// and the next Stage's proposed dates.
-/// </summary>
-/// <remarks>
-/// Managers only, by the routing table's policy. No League, or one not
-/// started: 404. A League whose last Stage has closed has ended: 409 <c>stage-closed</c>.
-/// </remarks>
 public static class GetStageClose
 {
     public static async Task<Results<Ok<GetStageCloseResponse>, NotFound, ProblemHttpResult>> HandleAsync(

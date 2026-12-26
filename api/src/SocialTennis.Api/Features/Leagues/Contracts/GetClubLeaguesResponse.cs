@@ -2,9 +2,8 @@ using SocialTennis.Api.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>The envelope for <see cref="GetClubLeagues"/> (ADR-0010).</summary>
-/// <param name="EndedCount">
-/// How many of the Leagues the caller runs there have ended with no Join Request waiting, whichever list this is: for
-/// the link to them.
-/// </param>
+/// <summary>
+/// EndedCount is of those the caller runs there with no Join Request waiting, whichever list this is: for the link to
+/// them.
+/// </summary>
 public record GetClubLeaguesResponse(IReadOnlyList<ClubLeague> Leagues, PageInfo Page, int EndedCount);

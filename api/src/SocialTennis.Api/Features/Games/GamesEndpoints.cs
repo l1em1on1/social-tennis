@@ -6,24 +6,22 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games;
 
-/// <summary>
-/// A League Game and its Score: entered, corrected and overridden; recorded or marked not played by a Manager; and
-/// who stands in for its regulars.
-/// </summary>
 public static class GamesEndpoints
 {
+    /// <summary>
+    /// A route with no policy asks in its handler: a 404 to anyone who can't see the Game, and a refusal to someone who
+    /// can, but may not do this to it.
+    /// </summary>
     public static IEndpointRouteBuilder MapGamesEndpoints(this IEndpointRouteBuilder app)
     {
         var game = app.MapGroup("/games/{gameId:guid}");
 
-        // Its Match screen: the League's Players in its Club, and its Managers; anyone else, a 404. It says what the
-        // User may do with the Game: for each of the seven writes below that change its result or arrangement, the
-        // answer the write would give, a refusal as its 409's type. Each of the seven names those types in the contract
-        // (ADR-0017), in GameRules' order, then the version check's.
+        // Each of the seven writes below names its refusals in the contract (ADR-0017), in GameRules' order, then the
+        // version check's.
         game.MapGet("", GetGame.HandleAsync)
             .WithName(nameof(GetGame));
 
-        // A Player's writes and reads name the Acting Player in the route.
+        // These name the Acting Player in the route.
         var asPlayer = game.MapGroup("/players/{playerId:guid}");
 
         asPlayer.MapPost("/score", SubmitScore.HandleAsync)
@@ -54,8 +52,6 @@ public static class GamesEndpoints
                 RefusalCode.ScoreChanged)
             .WithName(nameof(OverrideScore));
 
-        // Arranging it: a Player in the Game sets the agreed Date and notes the Court. Not once a Side has
-        // withdrawn.
         asPlayer.MapPut("/date", ArrangeGame.HandleAsync)
             .ValidatesBody<ArrangeGameRequest, ArrangeGameRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -66,8 +62,6 @@ public static class GamesEndpoints
                 RefusalCode.StageClosed)
             .WithName(nameof(ArrangeGame));
 
-        // Substitutes: a regular on the Side, or a manager of the League acting as no Player, names, changes or
-        // removes who stands in for a regular until the Game has a Score; and lists who could.
         asPlayer.MapPut("/substitutes/{replacedPlayerId:guid}", NameSubstitute.HandleAsync)
             .ValidatesBody<NameSubstituteRequest, NameSubstituteRequest.Validator>()
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -100,8 +94,6 @@ public static class GamesEndpoints
             .ProducesRefusal()
             .WithName(nameof(GetSubstituteCandidatesAsManager));
 
-        // Settling what holds up a Stage's close: a Manager records a Score
-        // nobody entered, or marks the Game not played, and can undo that.
         game.MapPost("/score/record", RecordScore.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ValidatesBody<RecordScoreRequest, RecordScoreRequest.Validator>()

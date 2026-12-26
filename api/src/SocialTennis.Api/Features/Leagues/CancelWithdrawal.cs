@@ -7,11 +7,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Player takes back their Team's withdrawal request while it waits:
-/// it goes, as if never asked. Either partner may, in doubles. None waiting for their Team changes nothing. A Player
-/// the User doesn't hold, or one not in the League or no longer in its Club: 404.
-/// </summary>
+/// <summary>Either partner may, in doubles.</summary>
 public static class CancelWithdrawal
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

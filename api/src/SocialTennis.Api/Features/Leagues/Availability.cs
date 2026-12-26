@@ -5,13 +5,11 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>What reading and saving a Player's free days share.</summary>
 internal static class Availability
 {
     /// <summary>
-    /// The League's current Stage, if <paramref name="playerId"/> is the User's own Player, in the League's Club, and
-    /// in the League, or stands in a Game of that Stage not yet scored or marked not played (a Substitute's days count
-    /// to its shared ones, wherever they come from); null otherwise, or before the start.
+    /// Null unless the User holds the Player, who's still in the Club, and in the League or standing in for one of the
+    /// Stage's Games still to play.
     /// </summary>
     public static async Task<CurrentStage?> OpenStageAsync(
         TennisDbContext db, Guid leagueId, Guid playerId, Guid userId, CancellationToken cancellationToken)
@@ -39,12 +37,10 @@ internal static class Availability
         return takesPart ? stage : null;
     }
 
-    /// <param name="LeagueEndDate">The League's last day.</param>
-    /// <param name="TimeZone">The Club's, for today (ADR-0016).</param>
+    /// <summary>TimeZone is the Club's, for today (ADR-0016).</summary>
     public sealed record CurrentStage(
         Guid Id, int Number, DateOnly StartDate, DateOnly EndDate, bool Closed, DateOnly LeagueEndDate, string TimeZone)
     {
-        /// <summary>The last day that can be ticked (<see cref="StageDates.LastDayToPick"/>).</summary>
         public DateOnly LastDay(TimeProvider clock) => StageDates.LastDayToPick(EndDate, LeagueEndDate, TimeZone, clock);
     }
 }

@@ -8,19 +8,9 @@ using SocialTennis.Api.Membership;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// What starting a League would do, for the Manager to change and confirm:
-/// the proposed ladder, by Competitor Rating (a Team's is its Players'
-/// average, each Player's the one the League's Club uses), ties broken by
-/// earliest join time, then by Team,
-/// split into Divisions of about the League's size; the doubles
-/// Players it would remove; the Join Requests still waiting; and the first
-/// Stage's dates. Nothing changes.
+/// Changes nothing. Foursomes is proposed in as many Divisions of 4 as fit: the Manager leaves the rest out, or finds
+/// more.
 /// </summary>
-/// <remarks>
-/// A League that has started, or can't start yet (Knockout), is a 409,
-/// as confirming would be. A Foursomes ladder is proposed in as many
-/// Divisions of 4 as fit; the Manager leaves the rest out, or finds more.
-/// </remarks>
 public static class GetLeagueStart
 {
     public static async Task<Results<Ok<GetLeagueStartResponse>, NotFound, ProblemHttpResult>> HandleAsync(
