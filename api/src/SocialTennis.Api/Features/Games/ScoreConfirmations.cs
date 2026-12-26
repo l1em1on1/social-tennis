@@ -25,7 +25,7 @@ public static class ScoreConfirmations
     public static async Task AskAsync(
         TennisDbContext db, LockedGame game, int askedSide, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await RemoveAsync(db, game.Id, cancellationToken);
+        await db.ScoreConfirmations.Where(c => c.GameId == game.Id).ExecuteDeleteAsync(cancellationToken);
         if (game.ConfirmScores)
         {
             db.ScoreConfirmations.Add(new ScoreConfirmation
@@ -38,21 +38,24 @@ public static class ScoreConfirmations
         }
     }
 
-    /// <summary>A Manager's word settles it, the Score changed or kept.</summary>
-    public static async Task SettleAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken)
+    /// <summary>A Manager's word settles it, the Score changed or kept. One the other side had confirmed stays theirs if kept.</summary>
+    public static async Task SettleAsync(
+        TennisDbContext db, Guid gameId, bool changed, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (await RemoveAsync(db, gameId, cancellationToken))
+        var confirmation = await db.ScoreConfirmations.SingleOrDefaultAsync(c => c.GameId == gameId, cancellationToken);
+        if (confirmation is null || (!changed && confirmation is { AnsweredAt: not null, Proposed: null }))
         {
-            await TakeBackNewsAsync(db, gameId, cancellationToken);
+            return;
         }
+
+        confirmation.Settle(now);
+        await db.SaveChangesAsync(cancellationToken);
+        await TakeBackNewsAsync(db, gameId, cancellationToken);
     }
 
     /// <summary>So nobody is asked about a Score that's settled.</summary>
     public static Task TakeBackNewsAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
         db.UserNotifications.Where(n => n.GameId == gameId && n.PlayerId == null).ExecuteDeleteAsync(cancellationToken);
-
-    private static async Task<bool> RemoveAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>
-        await db.ScoreConfirmations.Where(c => c.GameId == gameId).ExecuteDeleteAsync(cancellationToken) > 0;
 
     /// <summary>Untracked, as the asking that may follow (<see cref="AskAsync"/>) replaces the row.</summary>
     public static Task<ScoreConfirmation?> ReadAsync(TennisDbContext db, Guid gameId, CancellationToken cancellationToken) =>

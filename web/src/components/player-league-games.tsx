@@ -35,7 +35,7 @@ export const owedGames = (games: Game[], playerId: string): Game[] =>
   games.filter((game) => !over(game) && !game.substitutes.some((sub) => sub.subForPlayerId === playerId));
 
 /** Not one their side queried: that waits for the others. */
-const toConfirm = ({ turn }: Game): boolean => turn === "Answer" || turn === "Decide";
+const toConfirm = ({ turn }: Game | StandingIn): boolean => turn === "Answer" || turn === "Decide";
 
 export const owedStandingIn = (games: StandingIn[]): StandingIn[] => games.filter((game) => !over(game));
 
@@ -243,7 +243,7 @@ export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
       title="Standing in"
       aria-label="Standing in"
       aside={<Badge tone="accent">Sub</Badge>}
-      className={cx(owed.length > 0 && "border-l-4 border-warning")}
+      className={cx((owed.length > 0 || games.some(toConfirm)) && "border-l-4 border-warning")}
     >
       <div className="flex flex-col gap-3">
         <ul aria-label="Games you're standing in for" className="divide-y divide-border text-sm">

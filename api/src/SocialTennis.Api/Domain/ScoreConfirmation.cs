@@ -2,7 +2,7 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// What the other side says of a Score a Player entered or changed, in a League that asks
-/// (<see cref="League.ConfirmScores"/>). A Score with none was never asked about, or a Manager settled it.
+/// (<see cref="League.ConfirmScores"/>).
 /// </summary>
 public class ScoreConfirmation
 {
@@ -19,6 +19,7 @@ public class ScoreConfirmation
     /// <summary>With no answer by then, the Score stands.</summary>
     public DateTimeOffset AnswerBy { get; set; }
 
+    /// <summary>Null, once answered, for a Manager who settled it.</summary>
     public Guid? AnsweredById { get; set; }
 
     public Player? AnsweredBy { get; set; }
@@ -38,7 +39,9 @@ public class ScoreConfirmation
     public void Query(Guid playerId, ScoreValue proposed, string? note, DateTimeOffset now) =>
         Answer(playerId, proposed, string.IsNullOrWhiteSpace(note) ? null : note.Trim(), now);
 
-    private void Answer(Guid playerId, ScoreValue? proposed, string? note, DateTimeOffset now)
+    public void Settle(DateTimeOffset now) => Answer(null, null, null, now);
+
+    private void Answer(Guid? playerId, ScoreValue? proposed, string? note, DateTimeOffset now)
     {
         AnsweredById = playerId;
         AnsweredAt = now;

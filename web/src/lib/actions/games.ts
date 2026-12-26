@@ -82,7 +82,7 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
     {
       refused: [scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]), score.on(403, "not-in-game"), score.on(409)],
       // The ladder, the Leagues list and the Match screen all show it.
-      land: score.done(mode),
+      land: score.done(mode === "override" && formData.has("keep") ? "keep" : mode),
     },
   );
 }

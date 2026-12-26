@@ -116,6 +116,7 @@ export function ScoreEntryForm({
   const sets = setsToSend(format, entries);
   const check = checkScore(format, sets, retired ? retirementWinner : null);
   const same = standing === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
+  const keeping = same && mayKeep;
   const unchanged = same && !mayKeep;
   const dateOk = playedOn >= stageStart && playedOn <= today;
   const summary = sets
@@ -142,6 +143,7 @@ export function ScoreEntryForm({
     <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="gameId" value={gameId} />
       <input type="hidden" name="mode" value={mode} />
+      {keeping && <input type="hidden" name="keep" value="true" />}
       {playerId && <input type="hidden" name="playerId" value={playerId} />}
       {version !== undefined && <input type="hidden" name="version" value={version} />}
       {sets.map((set, index) => (
@@ -321,7 +323,7 @@ export function ScoreEntryForm({
           pendingLabel="Saving…"
           disabled={!check.ok || !dateOk || unchanged || (retired && retirementWinner === null)}
         >
-          {same && mayKeep ? "Keep this score" : SAVE[mode]}
+          {keeping ? "Keep this score" : SAVE[mode]}
         </SubmitButton>
       </div>
     </form>

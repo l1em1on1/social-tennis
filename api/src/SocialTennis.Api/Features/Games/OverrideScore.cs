@@ -45,14 +45,15 @@ public static class OverrideScore
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
+        var now = clock.GetUtcNow();
         var change = await GameScores.ChangeAsync(
-            db, score, GameScores.ValueOf(request, winner), request.Version, ScoreChangeKind.Overridden, clock.GetUtcNow(), user.UserId(), null, cancellationToken);
+            db, score, GameScores.ValueOf(request, winner), request.Version, ScoreChangeKind.Overridden, now, user.UserId(), null, cancellationToken);
         if (change.Refused is { } refused)
         {
             return refused;
         }
 
-        await ScoreConfirmations.SettleAsync(db, gameId, cancellationToken);
+        await ScoreConfirmations.SettleAsync(db, gameId, changed: change.Version is not null, now, cancellationToken);
         await game.CommitAsync(cancellationToken);
         if (change.Version is { } version)
         {

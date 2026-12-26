@@ -254,8 +254,47 @@ public partial class ScoreTests
 
         (await OverrideAsync(game.Manager, game.GameId, version, [Set(6, 2)])).EnsureSuccessStatusCode();
 
-        Assert.Null(await ConfirmationAsync(game.Vic.Client, game.GameId));
+        // The Players see it was settled, and not by one of them.
+        var settled = (await ConfirmationAsync(game.Vic.Client, game.GameId))!;
+        Assert.Equal((ScoreConfirmationStatus.Confirmed, null, null), (settled.Status, settled.AnsweredBy, settled.Proposed));
+        Assert.Empty(settled.Turns);
         Assert.Equal(1, await ChangesAsync(game.GameId));
+    }
+
+    [Fact]
+    public async Task A_Manager_changing_nothing_leaves_who_confirmed_it()
+    {
+        var game = await AskedAsync();
+        var asked = (await ConfirmationAsync(game.Vic.Client, game.GameId))!;
+        (await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version)).EnsureSuccessStatusCode();
+        var version = (await GameAsync(game.Manager, game.GameId)).Score!.Version;
+
+        (await OverrideAsync(game.Manager, game.GameId, version, [Set(6, 2)])).EnsureSuccessStatusCode();
+        Assert.Equal("Vic", (await ConfirmationAsync(game.Vic.Client, game.GameId))!.AnsweredBy);
+
+        (await OverrideAsync(game.Manager, game.GameId, version, [Set(6, 1)])).EnsureSuccessStatusCode();
+        Assert.Null((await ConfirmationAsync(game.Vic.Client, game.GameId))!.AnsweredBy);
+    }
+
+    [Fact]
+    public async Task A_Substitute_answers_in_place_of_the_Player_they_stood_in_for()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        (await SetConfirmScoresAsync(game.Manager, game.LeagueId, true)).EnsureSuccessStatusCode();
+        await NameInDatabaseAsync(game.LeagueId, game.GameId, game.Vic.PlayerId, game.Wes.PlayerId);
+        (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 2)])).EnsureSuccessStatusCode();
+
+        Assert.Equal(ScoreTurn.Answer, (await HomeAsync(game.Wes.Client, game.Wes.PlayerId)).StandingIn.Single().Turn);
+        Assert.Null((await HomeAsync(game.Vic.Client, game.Vic.PlayerId)).Leagues.Single().Games.Single(g => g.GameId == game.GameId).Turn);
+        var asked = (await ConfirmationAsync(game.Wes.Client, game.GameId))!;
+        Assert.Equal([new PlayerScoreTurn(game.Wes.PlayerId, ScoreTurn.Answer)], asked.Turns);
+        Assert.Empty((await ConfirmationAsync(game.Vic.Client, game.GameId))!.Turns);
+        Assert.Equal(
+            "not-in-game",
+            await ProblemTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version), HttpStatusCode.Forbidden));
+
+        (await ConfirmAsync(game.Wes.Client, game.GameId, game.Wes.PlayerId, asked.Version)).EnsureSuccessStatusCode();
+        Assert.Equal("Wes", (await ConfirmationAsync(game.Una.Client, game.GameId))!.AnsweredBy);
     }
 
     [Fact]

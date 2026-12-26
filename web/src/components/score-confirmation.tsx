@@ -24,7 +24,11 @@ interface ScoreConfirmationProps {
 export function ScoreConfirmation(props: ScoreConfirmationProps): ReactNode {
   const { confirmation, turn } = props;
   if (confirmation.status === "Confirmed") {
-    return <p className="text-sm text-fg-muted">✓ Confirmed by {confirmation.answeredBy ?? "the other side"}.</p>;
+    return (
+      <p className="text-sm text-fg-muted">
+        {confirmation.answeredBy ? `✓ Confirmed by ${confirmation.answeredBy}.` : "✓ Settled by a manager."}
+      </p>
+    );
   }
   if (confirmation.status === "Queried") return <Queried {...props} />;
   return turn === "Answer" ? <AskedYou {...props} /> : <WaitingForThem {...props} />;

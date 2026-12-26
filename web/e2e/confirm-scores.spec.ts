@@ -91,5 +91,7 @@ test("a Manager settles a queried score by keeping it", async ({ page }) => {
   await page.getByRole("button", { name: "Keep this score" }).click();
 
   await expect(page.getByRole("region", { name: "Score", exact: true })).toContainText("Una Settle");
+  await expect(status(page, "The score stays as it was, and that settles it")).toBeVisible();
+  await expect(page.getByText("✓ Settled by a manager.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Score queried" })).toHaveCount(0);
 });

@@ -67,6 +67,7 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
 
   const asPlayer = mode === "enter" || mode === "correct" || mode === "query";
   const sides = game.sides.map((side) => side.players.map((player) => player.name).join(" & ")) as [string, string];
+  const version = mode === "query" ? score?.confirmation?.version : score?.version;
   const theirAnswer = turn === "Reconsider" && mode === "query" ? score?.confirmation : null;
   const initial = score
     ? { ...startingFrom(theirAnswer?.proposed ?? score), note: theirAnswer?.note ?? undefined }
@@ -101,11 +102,11 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
         </Note>
       )}
       <ScoreEntryForm
-        key={score?.version ?? "new"}
+        key={version ?? "new"}
         gameId={game.id}
         mode={mode}
         playerId={asPlayer ? acting!.id : undefined}
-        version={mode === "query" ? score?.confirmation?.version : score?.version}
+        version={version}
         sides={sides}
         format={game.scoreFormat}
         stageStart={stage.startDate}

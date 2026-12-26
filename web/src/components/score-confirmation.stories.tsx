@@ -91,6 +91,13 @@ export const QueriedReadByOthers: Story = {
   },
 };
 
+export const SettledByAManager: Story = {
+  args: { confirmation: { ...waiting, status: "Confirmed" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("✓ Settled by a manager.")).toBeVisible();
+  },
+};
+
 export const Confirmed: Story = {
   args: { confirmation: { ...waiting, status: "Confirmed", answeredBy: "Dev Shah" } },
   play: async ({ canvas }) => {

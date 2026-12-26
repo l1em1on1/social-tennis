@@ -24,6 +24,7 @@ export const scoreNotices = notices("score", {
     enter: "Got it! The score's in, and everyone in the league can see it.",
     correct: "Got it! The score's corrected, and its history keeps every change.",
     override: "Got it! Your override's in, and the score's history keeps every change.",
+    keep: "Done! The score stays as it was, and that settles it.",
     confirm: "Thanks! The score's confirmed.",
     query: "Got it! The other side can see your score now, and accept it.",
     accept: "Thanks! The score's changed to theirs, and that settles it.",
