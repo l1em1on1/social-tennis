@@ -6,11 +6,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// An invitation-only Social (CONTEXT.md, Social): its managers invite members of its Club, one list for the series;
-/// only those invited, and those who run it, see it, and the invited reply whatever its limits. Turning it on, or
-/// taking someone off, takes the replies of those not invited off the weeks not started.
-/// </summary>
 public partial class SocialsTests
 {
     private static Task<HttpResponseMessage> InviteAsync(HttpClient client, Guid socialId, Guid playerId) =>
@@ -28,7 +23,6 @@ public partial class SocialsTests
     private static Dictionary<string, object?> InvitationOnly(Dictionary<string, object?>? settings = null) =>
         With(settings ?? Settings(), ("invitationOnly", true));
 
-    /// <summary>The Socials the Club's list gives the caller are these, and so are the Club's on the Socials tab, each read on its own.</summary>
     private static async Task AssertListedAsync(HttpClient client, Guid clubId, params Guid[] socialIds)
     {
         var club = (await client.GetFromJsonAsync<GetClubSocialsResponse>($"/clubs/{clubId}/socials"))!;
@@ -163,7 +157,6 @@ public partial class SocialsTests
         Assert.Equal(["Cat Invited"], (await ListAsync(manager, created.Id, Today)).Waiting.Select(e => e.Name));
         Assert.Equal(HttpStatusCode.NotFound, (await ann.Client.GetAsync($"/socials/{created.Id}")).StatusCode);
         await AssertListedAsync(ann.Client, clubId);
-        // One not invited changes nothing.
         await UninvitedAsync(manager, created.Id, ann.PlayerId);
     }
 
@@ -211,7 +204,6 @@ public partial class SocialsTests
         var created = await CreatedAsync(sam.Client, clubId, InvitationOnly());
 
         await InvitedAsync(sam.Client, created.Id, ann.PlayerId);
-        // Invited again, nothing changes.
         await InvitedAsync(sam.Client, created.Id, ann.PlayerId);
 
         var bySam = await InviteesAsync(sam.Client, created.Id);

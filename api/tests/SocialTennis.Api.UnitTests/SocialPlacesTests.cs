@@ -2,11 +2,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>
-/// Places cut from the top of a week's list: doubles courts first, two a court for
-/// singles only, and where singles are allowed, a singles court for two left over when at least two of the Ins ticked
-/// it, anywhere on the list.
-/// </summary>
 public class SocialPlacesTests
 {
     /// <param name="list">The Ins, top first: "s" ticked "Happy to play singles", "d" didn't.</param>

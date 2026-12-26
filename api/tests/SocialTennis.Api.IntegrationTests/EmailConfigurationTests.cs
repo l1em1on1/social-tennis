@@ -7,10 +7,7 @@ using SocialTennis.Api.Email;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// The provider is chosen by configuration alone. Nothing here sends:
-/// the tests only ask the host which sender it built.
-/// </summary>
+/// <summary>Nothing here sends: the tests only ask the host which sender it built.</summary>
 public class EmailConfigurationTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

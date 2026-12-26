@@ -3,16 +3,8 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Level per Club (CONTEXT.md, Level): each Club gives a Player its own Level, and a Social reads the one in
-/// its own Club, for its limits, its list and its draw.
-/// </summary>
 public partial class SocialsTests
 {
-    /// <summary>
-    /// A in two Clubs: <paramref name="home"/>'s manager gives A <paramref name="homeLevel"/>, and a second Club gives
-    /// A <paramref name="awayLevel"/>. Returns A and the second Club with its manager.
-    /// </summary>
     private async Task<(Person A, Guid AwayId, HttpClient AwayManager)> InTwoClubsAsync(
         HttpClient homeManager, Guid home, string name, int homeLevel, int awayLevel)
     {

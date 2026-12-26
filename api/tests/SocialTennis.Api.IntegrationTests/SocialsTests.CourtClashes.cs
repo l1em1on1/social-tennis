@@ -4,14 +4,9 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A court another Social of the Club has at the same time: a heads-up for those who run a Social, beside each court
-/// they pick, which never stops a pick. A Social's usual courts meet the others' usual courts on its
-/// weekday; a week's meet what the others have on its date. Times meet when each starts before the other ends.
-/// </summary>
 public partial class SocialsTests
 {
-    /// <summary>Court clashes as "3: Mixed Doubles", by the court's number at the Club, in the order given.</summary>
+    /// <summary>As "3: Mixed Doubles", by the court's number at the Club.</summary>
     private static async Task<string[]> ClashesAsync(HttpClient manager, Guid clubId, IEnumerable<SocialCourtClash> clashes)
     {
         var numbers = (await CourtsOfAsync(manager, clubId)).ToDictionary(c => c.Id, c => c.Number);
@@ -38,7 +33,6 @@ public partial class SocialsTests
         // Each of the other's courts, picked or not, since its managers' picks change before they save.
         Assert.Equal(["3: Mixed Doubles", "5: Mixed Doubles"], await ClashesAsync(manager, clubId, (await SocialAsync(sam.Client, night.Id)).CourtClashes));
         Assert.Equal(["3: Mixed Doubles", "5: Mixed Doubles"], await ClashesAsync(manager, clubId, (await SocialAsync(manager, night.Id)).CourtClashes));
-        // A member isn't told.
         Assert.Empty((await SocialAsync(member.Client, night.Id)).CourtClashes);
 
         // Picking a court another has then is saved, and changes nothing about the heads-up.
@@ -81,7 +75,6 @@ public partial class SocialsTests
         Assert.Equal([2], Numbers(week.Courts));
         Assert.Equal(["2: Mixed Doubles"], await ClashesAsync(manager, clubId, week.CourtClashes));
 
-        // A member isn't told.
         Assert.Empty((await SessionAsync(member.Client, night.Id, Week(1))).CourtClashes);
     }
 }

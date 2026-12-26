@@ -9,7 +9,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>Notifications kept in the app: who sees them, reading them, and how long they stay.</summary>
 public partial class NotificationsTests
 {
     private static async Task<int> UnreadAsync(Member member) =>

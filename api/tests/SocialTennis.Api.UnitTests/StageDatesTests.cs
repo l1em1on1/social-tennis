@@ -3,7 +3,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The first Stage's dates come from the League alone (ADR-0016).</summary>
 public class StageDatesTests
 {
     private static readonly DateOnly FarEnd = new(2030, 1, 1);

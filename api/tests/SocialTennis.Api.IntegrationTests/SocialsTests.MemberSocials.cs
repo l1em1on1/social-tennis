@@ -5,7 +5,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>The Socials tab's one read: each Club's list, and each running Social's next week, as their own reads give them.</summary>
 public partial class SocialsTests
 {
     [Fact]

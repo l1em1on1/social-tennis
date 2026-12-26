@@ -8,10 +8,9 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A place in the draw of a Social's week, given or lost, and a name taken off its list: who hears, and until when.</summary>
 public partial class NotificationsTests
 {
-    /// <summary>A week on one court, so its draw has four places, with some guests on its list first.</summary>
+    /// <summary>On one court, so its draw has four places.</summary>
     private sealed record DrawnWeek(Weekly Weekly, IReadOnlyList<Guid> Guests)
     {
         public HttpClient Manager => Weekly.Social.Manager;
@@ -35,7 +34,6 @@ public partial class NotificationsTests
         public async Task GiveAsync(int place, string name) =>
             Changed(await Manager.PutAsJsonAsync($"{Weekly.Path}/draw/places/{place}", new { entryId = await EntryAsync(name) }));
 
-        /// <summary>The place this one has in the draw; the first empty one for none.</summary>
         public async Task<int> PlaceOfAsync(Guid? entryId)
         {
             var draw = (await Manager.GetFromJsonAsync<GetSocialSessionResponse>(Weekly.Path))!.Draw!;
@@ -44,7 +42,6 @@ public partial class NotificationsTests
 
         public async Task<Guid> EntryAsync(string name) => (await ListAsync()).Single(e => e.Name == name).Id;
 
-        /// <summary>Everyone on its list: the Ins, top down, and the Maybes.</summary>
         private async Task<List<SocialListEntry>> ListAsync()
         {
             var list = (await Manager.GetFromJsonAsync<GetSocialSessionResponse>(Weekly.Path))!.List;
@@ -68,7 +65,6 @@ public partial class NotificationsTests
         return new DrawnWeek(weekly, ids);
     }
 
-    /// <summary>A member on the week's list.</summary>
     private static async Task<Member> ListedAsync(Factory factory, DrawnWeek week, string name, Member? holder = null)
     {
         var member = await MemberAsync(factory, week.Manager, week.Weekly.Social.ClubId, name, holder);
@@ -76,7 +72,6 @@ public partial class NotificationsTests
         return member;
     }
 
-    /// <summary>What one queued Notification says now; none when it's no longer true.</summary>
     private static async Task<NotificationMessage?> SaidAsync(Factory factory, Notification queued)
     {
         await using var scope = factory.Services.CreateAsyncScope();
@@ -432,7 +427,6 @@ public partial class NotificationsTests
             push.Pushes.Select(p => device.Read(p.Body).GetProperty("title").GetString()));
     }
 
-    /// <summary>Half an hour into the week.</summary>
     private static void StartWeek(Factory factory, Weekly weekly)
     {
         var start = weekly.Date.ToDateTime(new TimeOnly(19, 30));

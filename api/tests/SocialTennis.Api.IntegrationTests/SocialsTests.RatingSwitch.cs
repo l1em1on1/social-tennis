@@ -1,16 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using SocialTennis.Api.Features.Clubs.Contracts;
-using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Club's switch to the Rating worked out from results: who sets it, and what a Social's draw and list read
-/// with it off and on, a guest's Level included. A League start's proposal is <c>LeagueStartTests</c>'. Here, beside the
-/// worked-out Rating's tests, since the nightly run works on every row there is, and these tests have a database of
-/// their own.
+/// Here, since the nightly run works on every row there is, and these tests have a database of their own. A League
+/// start's proposal is LeagueStartTests'.
 /// </summary>
 public partial class SocialsTests
 {

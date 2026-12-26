@@ -7,11 +7,7 @@ using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Scores, for a Social that keeps them: games per side, entered by anyone in a game or its manager, final at
-/// once and correctable; a round with a score keeps who played it; and up and down the river's later rounds, worked out
-/// from the scores or added by picking players. Draws are shown as in <c>SocialsTests.Draw.cs</c>.
-/// </summary>
+/// <summary>Draws are shown as in SocialsTests.Draw.cs.</summary>
 public partial class SocialsTests
 {
     private static Task<HttpResponseMessage> ScoreAsync(HttpClient client, Guid socialId, DateOnly date, Guid gameId, int side1, int side2, uint? version = null) =>
@@ -21,8 +17,8 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.NoContent, (await ScoreAsync(client, socialId, date, gameId, side1, side2, version)).StatusCode);
 
     /// <summary>
-    /// A game added by places, with the round's places' version as the caller reads it now (the draw's, for a round it
-    /// hasn't yet), unless given one read before.
+    /// With the round's places' version as the caller reads it now (the draw's, for a round it hasn't yet), unless
+    /// given one read before.
     /// </summary>
     private static async Task<HttpResponseMessage> AddGameAsync(
         HttpClient client, Guid socialId, DateOnly date, int round, int court, int[] side1, int[] side2, int side1Games, int side2Games, int? version = null)
@@ -72,7 +68,6 @@ public partial class SocialsTests
         await AssertRefusedAsync(await ScoreAsync(people['B'].Client, socialId, Today, first, 4, 6, game.Score!.Version + 1), "score-changed");
         await ScoredAsync(people['B'].Client, socialId, Today, first, 4, 6, game.Score!.Version);
         await AssertRefusedAsync(await ScoreAsync(people['A'].Client, socialId, Today, first, 6, 3, game.Score!.Version), "score-changed");
-        // The same score again changes nothing, version or none.
         var corrected = (await GameAsync(manager, socialId, Today, 1, 1)).Score!;
         await ScoredAsync(people['C'].Client, socialId, Today, first, 4, 6);
         Assert.Equal(corrected, (await GameAsync(manager, socialId, Today, 1, 1)).Score);
@@ -100,7 +95,6 @@ public partial class SocialsTests
         factory.Clock.Now = London(Today.AddDays(1), 9);
         await ScoredAsync(people['A'].Client, socialId, Today, (await YourAsync(people['A'], socialId, Today)).Rounds[2].GameId, 6, 1);
 
-        // A Social that keeps no scores takes none.
         var plain = await CreatedAsync(manager, clubId, Settings("No Scores", Weekdays.Of(Today.AddDays(1))));
         foreach (var letter in "ABCD")
         {

@@ -6,10 +6,6 @@ using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A manager belongs to a Club, or several (ADR-0003). Who may call which
-/// route is <see cref="ManagerAccessTests"/>'; this is what a manager gets.
-/// </summary>
 public class ClubManagersTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -30,7 +26,6 @@ public class ClubManagersTests(AuthTestFactory factory) : ClubArrangements, ICla
         Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync($"/leagues/{ourLeague}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/clubs/{theirs}/members")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/leagues/{theirLeague}")).StatusCode);
-        // A route for Players and managers both asks the same rule.
         Assert.Equal(HttpStatusCode.OK, (await manager.GetAsync($"/leagues/{ourLeague}/ladder")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/leagues/{theirLeague}/ladder")).StatusCode);
     }

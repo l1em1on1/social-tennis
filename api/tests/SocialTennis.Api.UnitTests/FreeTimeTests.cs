@@ -2,7 +2,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>What counts on a date, and the time everyone in a Game shares.</summary>
 public class FreeTimeTests
 {
     // 2 Dec 2026 is a Wednesday.
@@ -12,7 +11,6 @@ public class FreeTimeTests
 
     private static FreeWindow Window(int from, int to) => new(At(from), At(to));
 
-    /// <summary>The days picked, each with its own time or none for the default, and the default times.</summary>
     private static PlayerFreeTime Picked(Dictionary<DateOnly, FreeWindow?> days, params (Weekday Day, FreeWindow Window)[] defaults) =>
         new(days, defaults.ToDictionary(d => d.Day, d => d.Window));
 

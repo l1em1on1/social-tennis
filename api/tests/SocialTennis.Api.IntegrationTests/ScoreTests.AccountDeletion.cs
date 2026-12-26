@@ -4,18 +4,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
-using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// An Admin deletes a User (ADR-0024): their Players become Former
-/// players, results intact, and the User leaves no trace. Here because it
-/// needs a League with results, which these tests build.
-/// </summary>
+/// <summary>Here because it needs a League with results, which these tests build.</summary>
 public partial class ScoreTests
 {
     private static async Task<Guid> UserIdAsync(HttpClient client) =>
@@ -33,10 +27,8 @@ public partial class ScoreTests
 
         var una = await UserIdAsync(game.Una.Client);
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(una)).StatusCode);
-        // Deleting her again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(una)).StatusCode);
 
-        // Una's session went with her.
         Assert.Equal(HttpStatusCode.Unauthorized, (await game.Una.Client.GetAsync("/players")).StatusCode);
         // The Game, its Score and its history read "Former player"; the Standings are as they were.
         var seen = await GameAsync(game.Vic.Client, game.GameId);
@@ -128,9 +120,8 @@ public partial class ScoreTests
     }
 
     /// <summary>
-    /// Deleting a User, as asking sees it: the email's admission lock held while
-    /// their Player becomes a Former player and leaves the Club. A request made
-    /// meanwhile waits for the lock, then finds the Player held by nobody.
+    /// The email's admission lock is held while their Player becomes a Former player and leaves the Club. A request
+    /// made meanwhile waits for the lock, then finds the Player held by nobody.
     /// </summary>
     private async Task<HttpResponseMessage> AskWhileDeletingAsync(string email, Guid playerId, Func<Task<HttpResponseMessage>> ask)
     {
@@ -148,11 +139,10 @@ public partial class ScoreTests
         return await asking;
     }
 
-    /// <summary>The Postgres backend this context's transaction runs on: the one whose locks others wait for.</summary>
+    /// <summary>The one whose locks others wait for.</summary>
     private static Task<int> BackendAsync(TennisDbContext db) =>
         db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
 
-    /// <summary>Whether anything still lets the Player in: a membership, a League request, or a place in a League.</summary>
     private async Task<bool> AnyEntryOfAsync(Guid playerId)
     {
         using var scope = factory.Services.CreateScope();
@@ -267,7 +257,6 @@ public partial class ScoreTests
         // Listed in Auth:AdminEmails beside the factory's Admin.
         using var configured = await factory.CreateSignedInClientAsync("someone@example.test");
         Assert.Equal("admin-by-setting", await ProblemTypeAsync(await DeleteUserAsync(await UserIdAsync(configured)), HttpStatusCode.Conflict));
-        // One already gone changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(Guid.NewGuid())).StatusCode);
 
         using var manager = await factory.CreateManagerClientAsync();

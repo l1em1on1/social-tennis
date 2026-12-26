@@ -7,11 +7,6 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Club's join link: one shared link per Club, which a
-/// Manager turns on, resets and turns off. Opening it lets a Player ask to
-/// join; a Manager still approves.
-/// </summary>
 public class JoinLinkTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -41,12 +36,10 @@ public class JoinLinkTests(AuthTestFactory factory) : ClubArrangements, IClassFi
     {
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
-        // Every Club's link starts off.
         Assert.Null(await CodeAsync(manager, clubId));
         var code = await TurnOnAsync(manager, clubId);
         Assert.Equal(code, await CodeAsync(manager, clubId));
         Assert.True(JoinCodes.IsWellFormed(code));
-        // Turning it on again keeps the link.
         Assert.Equal(code, await TurnOnAsync(manager, clubId));
 
         using var client = await factory.CreateSignedInClientAsync();
@@ -92,7 +85,6 @@ public class JoinLinkTests(AuthTestFactory factory) : ClubArrangements, IClassFi
         var old = await TurnOnAsync(manager, clubId);
 
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/join-link")).StatusCode);
-        // Turning off a link that's off is fine.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/join-link")).StatusCode);
 
         Assert.Null(await CodeAsync(manager, clubId));
@@ -156,7 +148,6 @@ public class JoinLinkTests(AuthTestFactory factory) : ClubArrangements, IClassFi
 
         using var manager = await factory.CreateManagerClientAsync(clubId);
         Assert.Null(await CodeAsync(manager, clubId));
-        // A Club that doesn't exist has no link.
         Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"/clubs/{Guid.NewGuid()}/join-link")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsync($"/clubs/{Guid.NewGuid()}/join-link", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await manager.PostAsync($"/clubs/{Guid.NewGuid()}/join-link/reset", null)).StatusCode);

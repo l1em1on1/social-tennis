@@ -8,10 +8,9 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A League that has ended is nothing to join: its last close deletes the Join Requests still waiting, and asking after it is refused.</summary>
 public partial class ScoreTests
 {
-    /// <summary>A doubles League from 1 July to <paramref name="endDate"/>, in monthly Stages: Ann and Bob over Cat and Dan, their Game not played.</summary>
+    /// <summary>In monthly Stages: Ann and Bob over Cat and Dan, their Game not played.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid[] Teams)> DoublesFromJulyAsync(string endDate)
     {
         var (clubId, manager) = await ClubAsync();
@@ -39,7 +38,6 @@ public partial class ScoreTests
     private static async Task<List<Guid>> LeagueIdsAsync((HttpClient Client, Guid PlayerId) player) =>
         [.. (await player.Client.GetFromJsonAsync<GetPlayerLeaguesResponse>($"/players/{player.PlayerId}/leagues"))!.Leagues.Select(l => l.Id)];
 
-    /// <summary>The League's Join Requests as stored, by asker.</summary>
     private async Task<List<(Guid PlayerId, LeagueJoinRequestStatus Status)>> JoinRequestsAsync(Guid leagueId)
     {
         using var scope = factory.Services.CreateScope();
@@ -48,10 +46,7 @@ public partial class ScoreTests
         return [.. requests.Select(r => (r.PlayerId, r.Status)).Order()];
     }
 
-    /// <summary>
-    /// A Join Request waiting on a League that has ended, as one made before last closes deleted those still waiting:
-    /// the API makes none now.
-    /// </summary>
+    /// <summary>As one made before last closes deleted those still waiting: the API makes none now.</summary>
     private async Task WaitingJoinRequestAsync(Guid leagueId, Guid playerId)
     {
         using var scope = factory.Services.CreateScope();
@@ -101,7 +96,6 @@ public partial class ScoreTests
         }
         Assert.Equal(LeagueJoinRequestStatus.Rejected, (await MyLeagueAsync(hal, leagueId)).JoinRequest!.Status);
         Assert.True((await MyLeagueAsync(ivy, leagueId)).Ended);
-        // Asking now is refused, alone or with a partner.
         Assert.Equal("league-ended", await ProblemTypeAsync(await AskToJoinAsync(gil, leagueId), HttpStatusCode.Conflict));
         Assert.Equal("league-ended", await ProblemTypeAsync(await AskToJoinAsync(eve, leagueId, fay.PlayerId), HttpStatusCode.Conflict));
         Assert.Equal([.. new[] { hal.PlayerId, ivy.PlayerId }.Order()], (await JoinRequestsAsync(leagueId)).Select(r => r.PlayerId));

@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -16,11 +15,8 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A Player who played a League Game enters its Score, set
-/// by set or as a Retirement, checked against the League's format; the League
-/// sees it on the Game and the ladder; and who may enter one. The clock is
-/// 00:30 on 11 July next year in London (<see cref="ClockedTestFactory"/>), in
-/// a Stage that started on 1 July.
+/// The clock is 00:30 on 11 July next year in London (<see cref="ClockedTestFactory"/>), in a Stage that started on 1
+/// July.
 /// </summary>
 public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements, IClassFixture<ScoreTests.Factory>
 {
@@ -42,7 +38,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
     private static readonly object BestOf3MatchTiebreak = new { gamesPerSet = 6, setsPerGame = 3, matchTiebreakDecider = true };
 
-    /// <summary>A Divisional League of a month's Stages, under way since 1 July unless told otherwise.</summary>
     private static Task<Guid> NewLeagueAsync(
         HttpClient manager,
         Guid clubId,
@@ -61,14 +56,14 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
             startDate: startDate ?? $"{Year}-07-01",
             endDate: endDate ?? $"{Year}-09-30"));
 
-    /// <summary>Starts the League with these Teams, top first, in one Division, and the rest left out.</summary>
+    /// <summary>These Teams, top first, in one Division, and the rest left out.</summary>
     private static async Task StartAsync(HttpClient manager, Guid leagueId, Guid[] ladder, Guid[]? leftOut = null, int[]? divisions = null) =>
         (await manager.PostAsJsonAsync(
             $"/leagues/{leagueId}/start",
             new { ladder, divisions = divisions ?? [ladder.Length], leftOut = leftOut ?? [], removed = Array.Empty<Guid>() }))
         .EnsureSuccessStatusCode();
 
-    /// <summary>A started singles League of two, Una over Vic: their Game, and a third Player left out.</summary>
+    /// <summary>Una over Vic, and a third Player left out.</summary>
     private async Task<Singles> SinglesAsync(object scoreFormat)
     {
         var (clubId, manager) = await ClubAsync();
@@ -233,7 +228,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
             ["These sets finish the game, so it wasn't a retirement."],
             (await ErrorsAsync(await SubmitAsync(
                 bestOf3.Una.Client, bestOf3.GameId, bestOf3.Una.PlayerId, [Set(6, 4), Set(6, 3)], retirementWinner: 1)))["sets"]);
-        // The request's shape is checked first.
         var shape = await ErrorsAsync(await SubmitAsync(
             oneSet.Una.Client, oneSet.GameId, oneSet.Una.PlayerId, [Set(-1, 6)], retirementWinner: 3));
         Assert.Equal(["Games and points are whole numbers from 0 to 99."], shape["sets"]);
@@ -344,7 +338,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var game = await SinglesAsync(OneSetOf6);
         var sets = new[] { Set(6, 1) };
 
-        // Not the User's Player: as if it weren't there.
         Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(game.Wes.Client, game.GameId, game.Una.PlayerId, sets)).StatusCode);
         // In the League, left off the ladder: can see the Game, can't score it.
         Assert.Equal(
@@ -360,7 +353,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Equal(
             "not-in-game",
             await ProblemTypeAsync(await SubmitAsync(game.Manager, game.GameId, managersPlayer, sets), HttpStatusCode.Forbidden));
-        // No such Game.
         Assert.Equal(HttpStatusCode.NotFound, (await SubmitAsync(game.Una.Client, Guid.NewGuid(), game.Una.PlayerId, sets)).StatusCode);
 
         Assert.Null((await GameAsync(game.Una.Client, game.GameId)).Score);
@@ -536,7 +528,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Equal((ScoreChangeKind.Overridden, (string?)null, start.AddDays(2)), (seen.History[0].Kind, seen.History[0].By, seen.History[0].At));
         Assert.Equal(1, seen.History[0].Before!.Winner);
 
-        // A Manager holding Players is named by their first.
         await scored.Manager.PostAsJsonAsync("/players", new { name = "Manny" });
         factory.Clock.Now = start.AddDays(3);
         (await OverrideAsync(scored.Manager, scored.GameId, seen.Score.Version, [Set(6, 0)])).EnsureSuccessStatusCode();
@@ -581,7 +572,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
             (await players[0].Client.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{leagueId}/ladder"))!;
         var before = await LadderAsync();
 
-        // Nothing played: level, and nobody moving yet.
         Assert.All(before.Divisions, d => Assert.All(d.Standings, s => Assert.Equal((1, true, (StandingMove?)null), (s.Rank, s.Tied, s.Move))));
 
         // Bea beats Ann in a Match Tiebreak; Cal beats Dee in straight sets.
@@ -614,7 +604,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
     private static Task<HttpResponseMessage> UnvoidAsync(HttpClient client, Guid gameId) => client.DeleteAsync($"/games/{gameId}/not-played");
 
-    /// <summary>Two Divisions of two, Ann over Bea, then Cal over Dee, best of three with a Match Tiebreak.</summary>
+    /// <summary>Ann over Bea, then Cal over Dee, best of three with a Match Tiebreak.</summary>
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> TwoDivisionsAsync(
         string? endDate = null, string stageRoll = "Manual")
     {
@@ -642,7 +632,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var seen = await GameAsync(game.Una.Client, game.GameId);
         Assert.Equal((1, true, (string?)null), (seen.Score!.Winner, seen.Score.RecordedByManager, seen.Score.SubmittedBy));
         Assert.Equal((ScoreChangeKind.Recorded, (string?)null), (seen.History.Single().Kind, seen.History.Single().By));
-        // It's a Score like any other: a Player in the Game can correct it while the Stage is open.
         (await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, seen.Score.Version, [Set(3, 6)])).EnsureSuccessStatusCode();
         // But not recorded twice, nor by a Player, nor for a Game there isn't.
         Assert.Equal("already-scored", await ProblemTypeAsync(await RecordAsync(game.Manager, game.GameId, [Set(6, 1)]), HttpStatusCode.Conflict));
@@ -672,7 +661,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var game = await SinglesAsync(OneSetOf6);
 
         Assert.Equal(HttpStatusCode.NoContent, (await VoidAsync(game.Manager, game.GameId)).StatusCode);
-        // Marked already: nothing changes.
         Assert.Equal(HttpStatusCode.NoContent, (await VoidAsync(game.Manager, game.GameId)).StatusCode);
 
         Assert.True((await GameAsync(game.Una.Client, game.GameId)).NotPlayed);
@@ -938,7 +926,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         (await SubmitAsync(players[1].Client, ladder.Divisions[0].Games.Single().Id, players[1].PlayerId, [Set(2, 6), Set(2, 6)])).EnsureSuccessStatusCode();
         (await SubmitAsync(players[3].Client, ladder.Divisions[1].Games.Single().Id, players[3].PlayerId, [Set(2, 6), Set(2, 6)])).EnsureSuccessStatusCode();
 
-        // Before the deadline, nothing rolls.
         await RollAsync();
         Assert.Equal(1, (int)(await LadderOfAsync(players[0].Client, leagueId)).Stage!.Number);
 
@@ -951,7 +938,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
             [[teams[1], teams[3]], [teams[0], teams[2]]],
             rolled.Divisions.Select(d => d.Competitors.Select(c => c.TeamId).ToArray()));
 
-        // Running it again, or late, changes nothing more.
         factory.Clock.Now = new DateTimeOffset(Year, 8, 2, 12, 0, 0, TimeSpan.Zero);
         await RollAsync();
         Assert.Equal(2, (int)(await LadderOfAsync(players[0].Client, leagueId)).Stage!.Number);
@@ -1008,7 +994,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.False((await GameAsync(players[0].Client, ladder.Divisions[0].Games.Single().Id)).Stage.Closed);
     }
 
-    /// <summary>Five Teams in two Divisions, Ann over Bea, then Cal over Dee over Eve; one set of 6.</summary>
+    /// <summary>Ann over Bea, then Cal over Dee over Eve; one set of 6.</summary>
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> FiveAsync(
         string stageRoll = "Manual")
     {
@@ -1235,11 +1221,9 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Equal(new PlayerGamesStanding(1, false, 3), await StandingOfAsync(2));
         Assert.Equal(new PlayerGamesStanding(2, true, 3), await StandingOfAsync(3));
         Assert.Equal(new PlayerGamesStanding(2, true, 3), await StandingOfAsync(4));
-        // As the ladder ranks them.
         Assert.Equal(
             [(teams[2], 1, false), (teams[3], 2, true), (teams[4], 2, true)],
             (await LadderOfAsync(manager, leagueId)).Divisions[1].Standings.Select(s => (s.TeamId, s.Rank, s.Tied)));
-        // Division 1 has no Score yet.
         Assert.Null(await StandingOfAsync(0));
     }
 
@@ -1267,7 +1251,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Equal(["Ann", "Bob"], game.Opponents.Order());
     }
 
-    /// <summary>A started singles League of three, Ann over Bea over Cal, in one Division.</summary>
+    /// <summary>Ann over Bea over Cal, in one Division.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players)> ThreeInADivisionAsync()
     {
         var (clubId, manager) = await ClubAsync();

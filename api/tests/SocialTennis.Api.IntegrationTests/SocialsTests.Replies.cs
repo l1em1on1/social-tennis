@@ -6,11 +6,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Replies to a Social's weeks: each of a member's Players replies In, Maybe or Out to an open week,
-/// until it starts, and changes it; each week starts empty; and the Social's limits keep some Players from replying
-/// In or Maybe themselves. The list the replies make is <c>SocialsTests.List.cs</c>.
-/// </summary>
 public partial class SocialsTests
 {
     private static Task<HttpResponseMessage> ReplyAsync(Person person, Guid socialId, DateOnly date, string answer, bool singles = false) =>
@@ -24,7 +19,6 @@ public partial class SocialsTests
     private static async Task RepliedAsync(Person person, Guid socialId, DateOnly date, string answer, bool singles = false) =>
         Assert.Equal(HttpStatusCode.NoContent, (await ReplyAsync(person, socialId, date, answer, singles)).StatusCode);
 
-    /// <summary>The caller's own Players on a week: each one's answer, singles tick and what keeps them out.</summary>
     private static async Task<IReadOnlyList<SocialSessionPlayer>> YoursAsync(HttpClient client, Guid socialId, DateOnly date) =>
         (await SessionAsync(client, socialId, date)).YourPlayers;
 
@@ -136,7 +130,6 @@ public partial class SocialsTests
         var bob = await MemberAsync(manager, clubId, "Bob Reply");
         var created = await CreatedAsync(manager, clubId);
 
-        // Someone else's Player, or one that isn't there.
         Assert.Equal(HttpStatusCode.NotFound, (await ReplyAsync(ann.Client, bob.PlayerId, created.Id, Today, "In")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ReplyAsync(ann.Client, Guid.NewGuid(), created.Id, Today, "In")).StatusCode);
 

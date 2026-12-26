@@ -1,18 +1,8 @@
-using System.Net.Http.Json;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Rating per Club: each Club works out its own members' Ratings, and a Social reads the Rating in its own
-/// Club, for its list and its draw.
-/// </summary>
 public partial class SocialsTests
 {
-    /// <summary>
-    /// A member of <paramref name="home"/> at <paramref name="homeRating"/> there, worked out from results, who joins a
-    /// second Club that works them out at <paramref name="awayRating"/>. Both Clubs use it. Returns them and the second
-    /// Club with its manager.
-    /// </summary>
     private async Task<(Person Member, Guid AwayId, HttpClient AwayManager)> RatedInTwoClubsAsync(
         HttpClient homeManager, Guid home, string name, int homeRating, int awayRating)
     {
@@ -27,7 +17,6 @@ public partial class SocialsTests
         return (member, away, awayManager);
     }
 
-    /// <summary>A member worked out at <paramref name="rating"/>.</summary>
     private async Task<Person> WorkedOutMemberAsync(HttpClient manager, Guid clubId, string name, int rating)
     {
         var member = await MemberAsync(manager, clubId, name);

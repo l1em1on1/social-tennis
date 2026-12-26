@@ -4,9 +4,8 @@ using System.Xml.Linq;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// An .xlsx made in code, for a Club's Past results: its sheets' rows, from row 1, each cell text, a number or a date as
-/// Excel keeps them (text in the shared strings, a date as a serial number styled as a date). A null row is one the file
-/// leaves out, and a null cell one it leaves empty.
+/// Cells as Excel keeps them: text in the shared strings, a date as a serial number styled as a date. A null row is one
+/// the file leaves out, and a null cell one it leaves empty.
 /// </summary>
 internal sealed class TestWorkbook
 {

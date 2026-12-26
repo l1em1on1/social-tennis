@@ -2,7 +2,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>A Division's Standings and who would move.</summary>
 public class StandingsTests
 {
     private static readonly Guid A = new("00000000-0000-0000-0000-00000000000a");
@@ -10,7 +9,6 @@ public class StandingsTests
     private static readonly Guid C = new("00000000-0000-0000-0000-00000000000c");
     private static readonly Guid D = new("00000000-0000-0000-0000-00000000000d");
 
-    /// <summary>A played Game: the first Team beat the second, by these games.</summary>
     private static StandingsGame Beat(Guid winner, Guid loser, int winnerGames = 6, int loserGames = 2) =>
         new(winner, loser, new StandingsResult(1, winnerGames, loserGames));
 

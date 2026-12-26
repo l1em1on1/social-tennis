@@ -6,16 +6,11 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A week's list: the Ins in reply order, which the manager reorders, adds a member or a guest to, and
-/// takes anyone off; the places cut from its top by the week's courts; and who sees what of it.
-/// </summary>
 public partial class SocialsTests
 {
     private static async Task<SocialSessionList> ListAsync(HttpClient client, Guid socialId, DateOnly date) =>
         (await SessionAsync(client, socialId, date)).List;
 
-    /// <summary>The list's Ins, top first: those playing, then those waiting.</summary>
     private static async Task<IReadOnlyList<SocialListEntry>> InsAsync(HttpClient client, Guid socialId, DateOnly date)
     {
         var list = await ListAsync(client, socialId, date);
@@ -37,7 +32,6 @@ public partial class SocialsTests
     private static Task<HttpResponseMessage> ReorderAsync(HttpClient manager, Guid socialId, DateOnly date, IEnumerable<Guid> order) =>
         manager.PutAsJsonAsync($"/socials/{socialId}/sessions/{Iso(date)}/list", new { order });
 
-    /// <summary>So many members of the Club, each replying In in turn, ticking singles where asked.</summary>
     private async Task<IReadOnlyList<Person>> InAsync(HttpClient manager, Guid clubId, Guid socialId, int count, params int[] ticking)
     {
         var people = new List<Person>();
@@ -105,7 +99,6 @@ public partial class SocialsTests
         Assert.Equal(["order"], await ErrorKeysAsync(await ReorderAsync(manager, created.Id, Today, [ins[0].Id, ins[0].Id])));
         Assert.Equal(["Player 03", "Player 01", "Player 02", "Dee"], await InNamesAsync(manager, created.Id, Today));
 
-        // Members don't.
         Assert.Equal(HttpStatusCode.Forbidden, (await ReorderAsync(people[0].Client, created.Id, Today, [ins[0].Id])).StatusCode);
     }
 
@@ -137,7 +130,6 @@ public partial class SocialsTests
         Assert.Equal(["Wyn", "Max", "May"], await InNamesAsync(sam.Client, created.Id, Today));
         Assert.Equal(SocialAnswer.In, (await YourAsync(max, created.Id, Today)).Answer);
 
-        // One In already keeps their place.
         Assert.Equal(HttpStatusCode.NoContent, (await AddPlayerAsync(sam.Client, created.Id, Today, wyn.PlayerId)).StatusCode);
         Assert.Equal(["Wyn", "Max", "May"], await InNamesAsync(sam.Client, created.Id, Today));
 

@@ -7,10 +7,8 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>Someone waiting to be let into a Club: who hears, and how long they see it.</summary>
 public partial class NotificationsTests
 {
-    /// <summary>A Club with its join link on, its Admin and one manager who hold no Player.</summary>
     private sealed record Joining(InvitedTo Club, HttpClient Admin)
     {
         public Guid Id => Club.ClubId;
@@ -26,7 +24,6 @@ public partial class NotificationsTests
     private static async Task<Guid> UserIdAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<GetCurrentUserResponse>("/auth/me"))!.UserId;
 
-    /// <summary>A Player for this User (a fresh one unless given), asking to join: let in already, or waiting.</summary>
     private static async Task<(HttpClient Client, Guid PlayerId)> AskAsync(Factory factory, Guid clubId, string name, HttpClient? by = null)
     {
         var client = by ?? await factory.CreateSignedInClientAsync($"{name.ToLowerInvariant()}-{Guid.NewGuid():N}@example.test");
@@ -63,7 +60,6 @@ public partial class NotificationsTests
 
         var (ann, playerId) = await AskAsync(factory, club.Id, "Ann");
         await channel.WaitForAsync(1);
-        // Asked again, it's the same request.
         (await factory.AskToJoinAsync(ann, club.Id, playerId)).EnsureSuccessStatusCode();
         (await ApproveAsync(club, playerId)).EnsureSuccessStatusCode();
         // In already, so her next Player is let in at once.

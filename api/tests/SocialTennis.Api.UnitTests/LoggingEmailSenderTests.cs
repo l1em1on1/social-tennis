@@ -3,10 +3,6 @@ using SocialTennis.Api.Email;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>
-/// The Log email provider: enough of the address to tell whose email it is, and all a
-/// developer reads there, the subject, the sign-in link and the files.
-/// </summary>
 public class LoggingEmailSenderTests
 {
     [Theory]

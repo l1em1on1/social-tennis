@@ -10,12 +10,6 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Manager starts a Divisional League from a proposed ladder they
-/// may reorder, cut and split into Divisions, which opens Stage 1 with every
-/// pair in a Division playing once; and what the ladder fixes
-/// afterwards.
-/// </summary>
 public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -23,7 +17,6 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
     private static async Task<GetLeagueStartResponse> ProposalAsync(HttpClient manager, Guid leagueId) =>
         (await manager.GetFromJsonAsync<GetLeagueStartResponse>($"/leagues/{leagueId}/start"))!;
 
-    /// <summary>Starts the League; unless told otherwise, the whole ladder is one Division.</summary>
     private static Task<HttpResponseMessage> StartAsync(
         HttpClient manager,
         Guid leagueId,
@@ -41,7 +34,6 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
     }
 
-    /// <summary>Stage 1's Games, as (Division, Side 1's Team, Side 2's Team), straight from the database.</summary>
     private async Task<List<(int Division, Guid First, Guid Second)>> GamesAsync(Guid leagueId)
     {
         using var scope = factory.Services.CreateScope();
@@ -78,7 +70,6 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         Assert.Null((await LeagueAsync(manager, leagueId)).Stage);
     }
 
-    /// <summary>The Player joins a Club of its own too, whose manager gives them <paramref name="level"/> there.</summary>
     private async Task InAnotherClubAsync(HttpClient client, Guid playerId, int level)
     {
         using var otherManager = await factory.CreateManagerClientAsync();
@@ -525,11 +516,9 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         var placed = before.Teams.Select(t => t.Id).Where(id => id != leftOut).ToList();
         (await StartAsync(manager, leagueId, placed, [leftOut])).EnsureSuccessStatusCode();
 
-        // On the ladder: fixed.
         Assert.Equal("on-the-ladder", await ConflictTypeAsync(await manager.DeleteAsync($"/leagues/{leagueId}/teams/{placed[0]}")));
         Assert.Equal("on-the-ladder", await ConflictTypeAsync(await manager.DeleteAsync($"/leagues/{leagueId}/participants/{players[0]}")));
 
-        // Left out: still free to be broken up and removed.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/leagues/{leagueId}/teams/{leftOut}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/leagues/{leagueId}/participants/{players[4]}")).StatusCode);
 

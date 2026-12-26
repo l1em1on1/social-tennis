@@ -7,12 +7,10 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>The second kind: a member invited to a Social is told, and one taken off isn't.</summary>
 public partial class NotificationsTests
 {
     private sealed record InvitedTo(HttpClient Manager, Guid ClubId, string ClubName, Guid SocialId);
 
-    /// <summary>A Club with a court, its manager, and an invitation-only Social there (unless not), Thursdays 19:00 to 21:00.</summary>
     private static async Task<InvitedTo> InvitationOnlySocialAsync(Factory factory, bool invitationOnly = true)
     {
         var admin = await factory.AdminClientAsync();

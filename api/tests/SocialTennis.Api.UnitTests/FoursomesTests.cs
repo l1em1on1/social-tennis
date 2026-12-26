@@ -2,7 +2,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>Foursomes: the 3-Game rotation of a Division of 4, and its Standings by games banked.</summary>
 public class FoursomesTests
 {
     private static readonly Guid Ann = new("00000000-0000-0000-0000-0000000000a1");

@@ -2,18 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Social managers: a Club role beside League manager, which a Club's managers give and take. It runs
-/// the Socials its holder creates or is given (<see cref="SocialsTests"/>), and nothing of the Club's Leagues or
-/// members. Who may call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
-/// </summary>
 public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -24,7 +18,6 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     private static Task<HttpResponseMessage> LeagueRoleAsync(HttpClient manager, Guid clubId, Guid userId) =>
         manager.PutAsync($"/clubs/{clubId}/league-managers/{userId}", null);
 
-    /// <summary>The roles the User holds in the Club, as its managers see them.</summary>
     private static async Task<ClubRoleKind[]> RolesAsync(HttpClient manager, Guid clubId, Guid userId) =>
         (await manager.GetClubAsync(clubId)).Roles
             .Where(r => r.UserId == userId)
@@ -40,7 +33,6 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
 
         Assert.Equal(HttpStatusCode.NoContent, (await SocialAsync(manager, clubId, sam.UserId)).StatusCode);
         Assert.Equal([ClubRoleKind.SocialManager], await RolesAsync(manager, clubId, sam.UserId));
-        // Again: nothing changes, and it is still one role.
         Assert.Equal(HttpStatusCode.NoContent, (await SocialAsync(manager, clubId, sam.UserId)).StatusCode);
         Assert.Equal([ClubRoleKind.SocialManager], await RolesAsync(manager, clubId, sam.UserId));
 
@@ -59,7 +51,6 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         (await SocialAsync(manager, clubId, lee.UserId)).EnsureSuccessStatusCode();
         Assert.Equal([ClubRoleKind.LeagueManager, ClubRoleKind.SocialManager], await RolesAsync(manager, clubId, lee.UserId));
 
-        // Each is taken on its own.
         (await manager.DeleteAsync($"/clubs/{clubId}/league-managers/{lee.UserId}")).EnsureSuccessStatusCode();
         Assert.Equal([ClubRoleKind.SocialManager], await RolesAsync(manager, clubId, lee.UserId));
         (await LeagueRoleAsync(manager, clubId, lee.UserId)).EnsureSuccessStatusCode();
@@ -108,7 +99,6 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
     {
         var (clubId, manager) = await ClubAsync();
         var stranger = (await MeAsync((await factory.CreateSignedInClientAsync()))).UserId;
-        // Asking isn't in.
         var waiting = await MemberAsync(manager, clubId, "Waiting", approved: false);
 
         foreach (var userId in new[] { stranger, waiting.UserId })

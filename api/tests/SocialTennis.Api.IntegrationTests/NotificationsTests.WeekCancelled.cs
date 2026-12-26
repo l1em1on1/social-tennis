@@ -1,16 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
-using SocialTennis.Api.Features.Notifications.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A Social's week cancelled, or brought back: who on its list hears, and what stays in the app.</summary>
 public partial class NotificationsTests
 {
-    /// <summary>A Social open to its Club, the week open for replies, and the one after it.</summary>
     private sealed record Weekly(InvitedTo Social, DateOnly Date, DateOnly Next)
     {
         public string Path => PathOf(Date);
@@ -63,7 +60,6 @@ public partial class NotificationsTests
 
         await weekly.CancelAsync();
         await channel.WaitForAsync(1);
-        // Again changes nothing, and tells nobody.
         await weekly.CancelAsync();
         await weekly.BringBackAsync();
         await channel.WaitForAsync(2);

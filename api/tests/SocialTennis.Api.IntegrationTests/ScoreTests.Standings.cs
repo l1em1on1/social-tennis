@@ -1,11 +1,9 @@
 using System.Net;
-using System.Net.Http.Json;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A League ranked by Bonus points: its ladder, its close screen and both closes count them.</summary>
 public partial class ScoreTests
 {
     /// <summary>

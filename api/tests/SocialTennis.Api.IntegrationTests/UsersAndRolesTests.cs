@@ -9,18 +9,16 @@ using SocialTennis.Api.Features.Users.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// An Admin granting and removing roles, over HTTP against the real Postgres.
-/// The rule for the very last Admin is in the unit tests (AdminRoleRulesTests):
-/// it depends on there being no other Admin in a database every test shares.
+/// The rule for the very last Admin is in AdminRoleRulesTests: it depends on there being no other Admin in a database
+/// every test shares.
 /// </summary>
 public class UsersAndRolesTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
 
     /// <summary>
-    /// Finds a User by their whole email, which the list puts first. Paging through
-    /// every User could miss one: other tests delete Users meanwhile, and the rest
-    /// move up a page.
+    /// The list puts a whole email first. Paging through every User could miss one: other tests delete Users meanwhile,
+    /// and the rest move up a page.
     /// </summary>
     private async Task<UserSummary> UserAsync(GetCurrentUserResponse me)
     {
@@ -156,7 +154,6 @@ public class UsersAndRolesTests(AuthTestFactory factory) : ClubArrangements, ICl
         var first = (await admin.GetFromJsonAsync<GetUsersResponse>($"/users?clubId={here}&q={token}&limit=1"))!;
         Assert.Equal((1, 4), (first.Users.Count, first.Page.Total));
         Assert.Equal(6, (await EmailsAsync($"q={token}")).Count());
-        // A Club that isn't there: an empty list, and no error.
         Assert.Empty(await EmailsAsync($"clubId={Guid.NewGuid()}"));
     }
 
@@ -253,7 +250,6 @@ public class UsersAndRolesTests(AuthTestFactory factory) : ClubArrangements, ICl
         Assert.True(await MeAsync(client) is { Admin: false, Manages: true });
         var role = Assert.Single((await UserAsync(me)).Clubs);
         Assert.Equal((clubId, ClubRoleKind.Manager), (role.ClubId, role.Role));
-        // A Manager is not an Admin.
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/users")).StatusCode);
 
         var revoke = await admin.DeleteAsync($"/clubs/{clubId}/managers/{me.UserId}");
