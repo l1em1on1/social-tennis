@@ -117,8 +117,7 @@ was created, the install logs are at `/var/log/sbx-kits/<kit>/install-<n>.log`
 Store the secrets: the commands are in [SETUP.md](SETUP.md), "Secrets", and
 what each holds is in [GitHub access](#github-access) and
 [Context7 API key](#context7-api-key). They are global,
-for every sandbox: that is sbx's default since v0.38.0, and the old `-g` flag
-now only prints a deprecation warning (#173).
+for every sandbox.
 
 Then create the sandbox with the kits. The first time, sbx builds the
 toolchain and rtk kits' images, which takes a few minutes. It builds a kit
@@ -155,12 +154,9 @@ For Codex, follow [Codex](#codex) below.
 Kits are attached at creation only. To replace them, follow
 [Checking installed kits](#checking-installed-kits).
 
-**A Claude sandbox created before #558 needs that once.** Its kits moved: the
-plugins and RTK's hook are now in `claude-setup`, which it lacks. It keeps
-working as it is, but `sandbox-check.sh` reports main's kits as changed until
-it is created again. The workspace is a bind
-mount, so neither touches the repo. `sbx rm` does delete the sandbox's
-`~/.claude`, and the agent's memory notes with it. For a replacement, follow [Checking installed kits](#checking-installed-kits).
+The workspace is a bind mount, so replacing a sandbox doesn't touch the repo.
+`sbx rm` does delete the sandbox's `~/.claude`, and the agent's memory notes
+with it.
 
 `../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
 `--any-kits`: one created from an old branch would lack what `main`'s settings
@@ -349,11 +345,7 @@ rm -r ~/.local/share/sbx-social-tennis           # then remove the copy
 
 After a pull that changes `sandbox.sh`, run `--install-service` again to
 update the copy and rewrite the unit. That takes effect at once and doesn't
-restart the sandbox. A unit written before this runs the checkout's script,
-and one written before `KillMode=process` (#180) kills the daemon on a stop:
-both are replaced the same way.
-
-There is no kit for it and no extra egress.
+restart the sandbox.
 
 **It needs a claude.ai sign-in inside the sandbox**: run `/login` once, in an
 attached session, and choose the subscription account. Until then the server
@@ -412,15 +404,6 @@ The kit's `network-policy@1` allows `mcp.context7.com` at runtime, because
 sandbox egress denies by default. Without it, tool calls would fail at the
 proxy rather than at Context7. The claude-setup kit allows `github.com` while
 install hooks run, because the plugins' marketplace is a git repository.
-
-### A leftover `set-custom` secret
-
-The key is a kit credential, not an `sbx secret set-custom` one: a kit keeps the
-wiring in the repo, where `set-custom` is declared by hand on each machine and
-takes the value as an argument, so it lands in shell history.
-Don't combine the two: both set `CONTEXT7_API_KEY` in the sandbox and would
-fight over it. A custom secret left over from an earlier setup can be found
-with `sbx secret ls` and removed with `sbx secret rm --placeholder <value>`.
 
 ## GitHub access
 

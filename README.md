@@ -1,6 +1,6 @@
 # Hits & Giggles
 
-Mobile-first web app for organizing league and social tennis games at a club — Divisional and Knockout leagues, availability-based match scheduling, score agreement, and social sign-ups.
+Mobile-first web app for organizing league and social tennis games at a club — Divisional leagues, availability-based match scheduling, scores, and social sign-ups.
 
 - Domain glossary: [CONTEXT.md](CONTEXT.md) · Decisions: [docs/adr/](docs/adr/) · Spec and tickets: [GitHub issues](https://github.com/l1em1on1/social-tennis/issues)
 - Stack: Next.js BFF (`web/`) → ASP.NET Core Web API (`api/`) → Postgres (ADR-0001)
@@ -33,7 +33,7 @@ Source is bind-mounted: the API restarts on change (`dotnet watch`), the web app
 API_URL=http://mock-api:8080 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps web mock-api
 ```
 
-The web app runs as always, with the mock API (`web/mock-api/`, ADR-0009) at its `API_URL`. No api or Postgres is needed. The mock serves a fixed club and changes nothing (#234): every screen can be looked at, and anything that saves fails. To click through what the app does, run the whole stack above. The sign-in link is in the mock's log (`docker compose logs mock-api`); sign in as one of the people in `web/mock-api/fixture.ts`, such as `alex.morgan@example.com` (a member with a child), `jo.bennett@example.com` (a League manager), `snapshot-manager@example.com` or `snapshot-admin@example.com`. After changing the mock, add `--build`. Every primitive is shown in Storybook (see Tests).
+The web app runs as always, with the mock API (`web/mock-api/`, ADR-0009) at its `API_URL`. No api or Postgres is needed. The mock serves a fixed club and changes nothing (#234): every screen can be looked at, and anything that saves fails. To click through what the app does, run the whole stack above. The sign-in link is in the mock's log (`docker compose logs mock-api`); sign in as one of the people in `web/mock-api/fixture.ts`, such as `alex.morgan@example.com` (a member with a child), `jo.bennett@example.com` (a League manager), `snapshot-manager@example.com` or `snapshot-admin@example.com`. After changing the mock, add `--build`. Every primitive is shown in Storybook.
 
 ## Tests
 
@@ -45,7 +45,7 @@ scripts/check.sh
 
 `--full` adds the tests, the image builds and the scans below. It empties the local `tennis` database, dev data included. The script's header lists the options, and what only GitHub runs.
 
-Integration tests drive the API over HTTP against the real compose Postgres (the project's one testing seam — no mocked repositories):
+Integration tests drive the API over HTTP against the real compose Postgres:
 
 ```sh
 docker compose run --rm api-tests
@@ -142,14 +142,10 @@ docker compose down -v   # removes the pgdata volume; next start recreates and r
 Scheduled jobs are commands in the API image that run once and exit; in production a Container Apps Job runs each on a cron schedule. Run one by hand against the local database (start the stack first, so migrations are applied):
 
 ```sh
-docker compose run --rm api job purge-tokens   # deletes used or expired sign-in links and ended sessions
-docker compose run --rm api job auto-roll      # closes auto-rolling Stages past their deadline with nothing waiting on the Manager
-docker compose run --rm api job purge-inactive-accounts   # deletes accounts with no sign-in for 24 months (#117), forgets Social guests' names after 24 months (#15), and deletes notifications after 30 days
-docker compose run --rm api job work-out-ratings   # works out each Club's Rating for each member from every result there (#491)
-docker compose run --rm api job tell-open-weeks   # tells members of each Social's weeks open for replies, once a week each
+docker compose run --rm api job auto-roll
 ```
 
-The exit code is 0 when the job finished, 1 when it failed, 2 for an unknown name (the log lists the jobs).
+The jobs are in `api/src/SocialTennis.Api/Jobs/`, each class saying what it does: `purge-tokens`, `auto-roll`, `purge-inactive-accounts`, `work-out-ratings` and `tell-open-weeks`. The exit code is 0 when the job finished, 1 when it failed, 2 for an unknown name (the log lists the jobs).
 
 ## Hosting (PoC)
 
@@ -163,13 +159,6 @@ bash scripts/setup-hosting.sh
 
 After the first deploy, `bash scripts/setup-hosting.sh tighten` swaps in a Neon key for the one project.
 
-**On a setup from before #111,** plan and apply shared one identity with Contributor on the whole subscription. To split them, in this order, with no deploy running:
-
-1. Run `bash scripts/setup-hosting.sh identities`. It creates plan's identity and its role, and gives apply's its scoped roles. It takes nothing away. Then wait about 10 minutes for the roles to apply.
-2. Merge the PR that splits them (#111 part 2), then deploy. The plan should show only the images. Before step 1, plan has no identity and fails, with nothing applied.
-3. Run `bash scripts/setup-hosting.sh tighten`. It takes back the subscription-wide Contributor and apply's trust from `production-plan`, then asks for the project's Neon key.
-4. Deploy again: this checks that apply works inside `social-tennis` alone.
-
 Then, from the repo root:
 
 ```sh
@@ -181,7 +170,7 @@ NEON_API_KEY="$NEON_API_KEY" CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" \
 
 The two API credentials live only in the `production-plan` and `production` environments' secrets, never in `infra/.env`, so a local plan takes them from your shell for that one command.
 
-The privacy notice's contact address is required (#51): the repository **variable** (not secret) `PRIVACY_CONTACT_EMAIL` (ADR-0024), and `TF_VAR_privacy_contact_email` in `infra/.env` for local plans. The wizard sets both. On a setup from before that, run `gh variable set PRIVACY_CONTACT_EMAIL --body <address>` and add `TF_VAR_privacy_contact_email=<address>` to `infra/.env`. Without it, the plan stops with a message saying so.
+The privacy notice's contact address is required (#51): the repository **variable** (not secret) `PRIVACY_CONTACT_EMAIL` (ADR-0024), and `TF_VAR_privacy_contact_email` in `infra/.env` for local plans. The wizard sets both, and the plan stops without it.
 
 **Push notifications** need a signing key, in the `PUSH_SIGNING_KEY` secret of both deploy environments. Without it the app sends none, and everything else works. Make it once, then deploy; nothing prints it:
 
@@ -192,18 +181,6 @@ unset key
 ```
 
 A new key stops every device turned on with the old one until its owner turns it on again, so change it only if it leaks. A local plan without it (`TF_VAR_push_signing_key` in the shell) shows push being turned off.
-
-A setup from before #113 also put `NEON_API_KEY`, `CLOUDFLARE_API_TOKEN`, `ALERT_EMAIL` and `ADMIN_EMAILS` in the repository's secrets, where any branch's workflow can read them. Once the environments have them, delete those: `gh secret delete <NAME>` for each. The wizards warn about any that are left.
-
-The Terraform state's storage account accepts only Entra ID sign-in, with blob versioning and 30-day soft delete. The wizard sets that up on a new account; for one created before it did, run once:
-
-```sh
-docker compose -f infra/compose.yml run --rm infra sh -c \
-  'az storage account update -n "$TFSTATE_STORAGE_ACCOUNT" -g "$TFSTATE_RESOURCE_GROUP" --allow-shared-key-access false &&
-   az storage account blob-service-properties update --account-name "$TFSTATE_STORAGE_ACCOUNT" -g "$TFSTATE_RESOURCE_GROUP" \
-     --enable-versioning true --enable-delete-retention true --delete-retention-days 30 \
-     --enable-container-delete-retention true --container-delete-retention-days 30'
-```
 
 Releases normally go through GitHub: a merge to `main` that changes `web/` or `api/` publishes images, and **Actions → deploy → Run workflow** plans, waits for approval, applies, and checks the site. It deploys the newest published images unless you give it a commit SHA; to roll back, give it an earlier published one. A failed apply is tried once more by the workflow; if the run still fails, read the error and run the workflow again: Terraform picks up from what it had changed. Going back past a migration means restoring the database too: [docs/runbooks/restore-database.md](docs/runbooks/restore-database.md).
 
@@ -241,13 +218,6 @@ Outside Development the API logs one JSON object per line (#115). In the Azure p
 ### Backups
 
 A job dumps the database every night at 02:30 UTC, and the deploy workflow runs it again before each deploy, which stops if the backup fails (#137). The dumps are kept for 14 days in their own storage account, outside Neon. Neon's own 6 hours of point-in-time history is unaffected. To deploy without the backup, tick **skip_backup** on "Run workflow".
-
-**Once, before the first deploy that creates the job,** on a subscription set up before the wizard registered it: register the managed-identity provider, which the job's identity needs. Without it the apply stops with `MissingSubscriptionRegistration` for `Microsoft.ManagedIdentity`.
-
-```sh
-docker compose -f infra/compose.yml run --rm infra sh -c 'sh ./init.sh >/dev/null &&
-  az provider register --namespace Microsoft.ManagedIdentity --wait'
-```
 
 **Once, after the first deploy that creates the job:** let it write its dumps. The deploy identity can't grant roles, so the owner runs:
 
