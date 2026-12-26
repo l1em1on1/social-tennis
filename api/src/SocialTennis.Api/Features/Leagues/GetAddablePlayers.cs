@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Membership;
 

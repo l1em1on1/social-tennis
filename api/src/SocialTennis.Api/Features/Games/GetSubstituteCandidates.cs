@@ -5,7 +5,6 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Membership;
 

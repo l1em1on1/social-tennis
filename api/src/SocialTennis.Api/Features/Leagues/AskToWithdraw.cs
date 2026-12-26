@@ -5,7 +5,6 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;

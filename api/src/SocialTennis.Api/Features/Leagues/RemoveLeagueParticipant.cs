@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Leagues;
 
