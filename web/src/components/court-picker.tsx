@@ -1,30 +1,16 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { IconButton } from "@/components/ui/icon-button";
+import { moveCourt, pickCourt } from "@/components/court-picks";
+import { CourtRow, moveButtonId } from "@/components/court-row";
 import { Note } from "@/components/ui/note";
-import { closureOn, courtName, describeClash, describeClosure, describeCourt, type ClubCourt, type CourtClash } from "@/lib/social";
+import { closureOn, describeClash, type ClubCourt, type CourtClash } from "@/lib/social";
 
-const inNumberOrder = (courts: readonly ClubCourt[]): boolean =>
-  courts.every((court, index) => index === 0 || courts[index - 1].number < court.number);
-
-function pickCourt(picked: readonly string[], courtId: string, courts: readonly ClubCourt[]): string[] {
-  const byId = new Map(courts.map((court) => [court.id, court]));
-  const court = byId.get(courtId);
-  if (!court || picked.includes(courtId)) return [...picked];
-  const pickedCourts = picked.flatMap((id) => byId.get(id) ?? []);
-  if (pickedCourts.length !== picked.length || !inNumberOrder(pickedCourts)) return [...picked, courtId];
-  const at = pickedCourts.findIndex((other) => other.number > court.number);
-  return at < 0 ? [...picked, courtId] : [...picked.slice(0, at), courtId, ...picked.slice(at)];
-}
-
-function moveCourt(picked: readonly string[], index: number, by: -1 | 1): string[] {
-  const to = index + by;
-  if (to < 0 || to >= picked.length) return [...picked];
-  const moved = [...picked];
-  [moved[index], moved[to]] = [moved[to], moved[index]];
-  return moved;
+/** The one it's in that day, or without a day, all of them. */
+function closuresOn(court: ClubCourt, date: string | undefined): ClubCourt["closures"] {
+  if (date === undefined) return court.closures;
+  const on = closureOn(court.closures, date);
+  return on ? [on] : [];
 }
 
 /**
@@ -79,75 +65,11 @@ export function CourtPicker({
     const to = index + by;
     const atEnd = to === 0 || to === pickedIds.length - 1;
     const button = atEnd ? (by < 0 ? "down" : "up") : by < 0 ? "up" : "down";
-    focusNext.current = `${id}-${pickedIds[index]}-${button}`;
+    focusNext.current = moveButtonId(id, pickedIds[index], button);
     onChange(moveCourt(pickedIds, index, by));
   };
   const toggle = (courtId: string, checked: boolean): void =>
     onChange(checked ? pickCourt(pickedIds, courtId, courts) : pickedIds.filter((other) => other !== courtId));
-  const closuresOf = (court: ClubCourt): ClubCourt["closures"] => {
-    if (date === undefined) return court.closures;
-    const on = closureOn(court.closures, date);
-    return on ? [on] : [];
-  };
-
-  const row = (court: ClubCourt, index: number | null): ReactNode => {
-    const checked = index !== null;
-    const name = courtName(court.number);
-    const closedId = `${id}-${court.id}-closed`;
-    const closures = closuresOf(court);
-    const clashId = `${id}-${court.id}-clash`;
-    const clash = checked ? describeClash(court, clashes) : null;
-    const headsUps = [closures.length > 0 ? closedId : null, clash ? clashId : null].filter(Boolean).join(" ") || undefined;
-    return (
-      <li key={court.id} className="flex min-h-11 items-center justify-between gap-2 py-1">
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-          <label className="flex min-w-0 items-center gap-3">
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={(event) => toggle(court.id, event.target.checked)}
-              aria-describedby={headsUps}
-              className="size-5 shrink-0 accent-[var(--color-accent)]"
-            />
-            <span>{describeCourt(court)}</span>
-          </label>
-          {closures.length > 0 && (
-            <span id={closedId} className="flex flex-wrap gap-1">
-              {closures.map((closure) => (
-                <Badge key={closure.id} tone="warning">
-                  Closed {describeClosure(closure)}
-                </Badge>
-              ))}
-            </span>
-          )}
-          {clash && (
-            <span id={clashId} className="basis-full text-sm break-words text-fg-muted">
-              {clash}
-            </span>
-          )}
-        </span>
-        {checked && pickedIds.length > 1 && (
-          <span className="flex shrink-0 gap-1">
-            <IconButton
-              id={`${id}-${court.id}-up`}
-              icon="up"
-              label={`Move ${name} up`}
-              disabled={index === 0}
-              onClick={() => move(index, -1)}
-            />
-            <IconButton
-              id={`${id}-${court.id}-down`}
-              icon="down"
-              label={`Move ${name} down`}
-              disabled={index === pickedIds.length - 1}
-              onClick={() => move(index, 1)}
-            />
-          </span>
-        )}
-      </li>
-    );
-  };
-
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={describedBy}>
       <legend className="mb-1.5 text-sm font-medium">Courts</legend>
@@ -170,10 +92,25 @@ export function CourtPicker({
               aria-label="Picked, the top court first"
               className="flex flex-col divide-y divide-border rounded-md border border-border px-3"
             >
-              {pickedCourts.map((court, index) => row(court, index))}
+              {pickedCourts.map((court, index) => (
+                <CourtRow
+                  key={court.id}
+                  pickerId={id}
+                  court={court}
+                  closures={closuresOn(court, date)}
+                  clash={describeClash(court, clashes)}
+                  checked
+                  onToggle={(checked) => toggle(court.id, checked)}
+                  move={
+                    pickedCourts.length > 1
+                      ? { isTop: index === 0, isLast: index === pickedCourts.length - 1, onMove: (by) => move(index, by) }
+                      : null
+                  }
+                />
+              ))}
             </ol>
           )}
-          {pickedCourts.some((court) => closuresOf(court).length > 0) && (
+          {pickedCourts.some((court) => closuresOn(court, date).length > 0) && (
             <p className="text-sm text-fg-muted">Heads-up: a closed court you keep picked is still played on.</p>
           )}
           {others.length > 0 && (
@@ -181,7 +118,16 @@ export function CourtPicker({
               aria-label={pickedCourts.length > 0 ? "Not picked" : "The club's courts"}
               className="flex flex-col divide-y divide-border px-3"
             >
-              {others.map((court) => row(court, null))}
+              {others.map((court) => (
+                <CourtRow
+                  key={court.id}
+                  pickerId={id}
+                  court={court}
+                  closures={closuresOn(court, date)}
+                  checked={false}
+                  onToggle={(checked) => toggle(court.id, checked)}
+                />
+              ))}
             </ul>
           )}
         </>

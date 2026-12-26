@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { DragEndEvent } from "@dnd-kit/react";
 import { isSortable } from "@dnd-kit/react/sortable";
+import { layOut, type LadderLayout, movedBetween, resize, split } from "@/components/starting-ladder";
 import { type DragSort, moved, useDragSort } from "@/components/ui/drag-sort";
 import { type TapPick, usePick } from "@/components/ui/pick-bar";
 
@@ -10,20 +11,12 @@ export interface StartCompetitor {
   names: string[];
 }
 
-export interface StartingLadder {
+export interface StartingLadder extends LadderLayout {
   /** By Team id, in order. */
   ladder: string[];
   /** Top first. */
   sizes: number[];
-  divisions: string[][];
-  /** Each Division's first place on the ladder, from 0. */
-  starts: number[];
-  /** Foursomes: the Teams at the bottom that don't fill a Division. */
-  spare: string[];
-  /** How many places the Divisions have: the first spare Player's, from 0. */
-  placed: number;
   leftOut: string[];
-  canStart: boolean;
   /** For the page's status line. */
   announcement: string;
   /** From 0, or -1. */
@@ -38,16 +31,6 @@ export interface StartingLadder {
   changeDivisions: (by: 1 | -1) => void;
   leaveOut: (teamId: string) => void;
   putBack: (teamId: string) => void;
-}
-
-/** As many Divisions of exactly 4 as `count` fills. */
-const fours = (count: number): number[] => Array.from({ length: Math.floor(count / 4) }, () => 4);
-
-/** As evenly as possible, the bigger ones at the bottom. */
-function split(count: number, divisions: number): number[] {
-  const parts = Math.min(Math.max(divisions, 1), Math.floor(count / 2));
-  if (parts < 1) return [];
-  return Array.from({ length: parts }, (_, index) => Math.floor(count / parts) + (index >= parts - (count % parts) ? 1 : 0));
 }
 
 export const toggleId = (teamId: string): string => `ladder-${teamId}`;
@@ -74,16 +57,9 @@ export function useStartingLadder({
   const drag = useDragSort({ remountsOnDrop: true });
 
   const nameOf = (teamId: string): string => competitors.find((competitor) => competitor.teamId === teamId)?.names.join(" & ") ?? "";
-  const starts = sizes.map((_, index) => sizes.slice(0, index).reduce((sum, size) => sum + size, 0));
-  const divisions = sizes.map((size, index) => ladder.slice(starts[index], starts[index] + size));
+  const layout = layOut(ladder, sizes, foursomes);
+  const { starts, divisions, spare, placed } = layout;
   const divisionOf = (index: number): number => starts.filter((start) => start <= index).length;
-  const placed = sizes.reduce((sum, size) => sum + size, 0);
-  // Foursomes only: Players below the last full Division of 4, to leave out or make up to 4.
-  const spare = foursomes ? ladder.slice(placed) : [];
-  const canStart = foursomes
-    ? ladder.length >= 4 && spare.length === 0
-    : ladder.length >= 2 && sizes.length > 0 && sizes.every((size) => size >= 2);
-  const resize = (count: number): number[] => (foursomes ? fours(count) : split(count, sizes.length || 1));
   const pickedAt = pick.picked === null ? -1 : ladder.indexOf(pick.picked);
 
   useEffect(() => {
@@ -141,10 +117,11 @@ export function useStartingLadder({
         if (slowTap) tap(from);
         return;
       }
-      const lists = [...divisions, spare].map((list) => [...list]);
-      lists[Number(source.initialGroup)].splice(source.initialIndex, 1);
-      lists[Number(source.group)].splice(source.index, 0, teamId);
-      const next = lists.flat();
+      const next = movedBetween(
+        [...divisions, spare],
+        { list: Number(source.initialGroup), index: source.initialIndex },
+        { list: Number(source.group), index: source.index },
+      );
       pick.letGo();
       setLadder(next);
       announceMove(teamId, from, next.indexOf(teamId));
@@ -177,7 +154,7 @@ export function useStartingLadder({
     if (pick.picked === teamId) pick.letGo();
     setLadder(next);
     setLeftOut([...leftOut, teamId]);
-    setSizes(resize(next.length));
+    setSizes(resize(next.length, sizes.length, foursomes));
     setAnnouncement(`${nameOf(teamId)} left out.`);
   }
 
@@ -188,19 +165,15 @@ export function useStartingLadder({
     refocus.current = { id: toggleId(teamId), fallback: `leave-out-${teamId}` };
     setLadder(next);
     setLeftOut(leftOut.filter((id) => id !== teamId));
-    setSizes(resize(next.length));
+    setSizes(resize(next.length, sizes.length, foursomes));
     setAnnouncement(`${nameOf(teamId)} put back, at the bottom of the ladder.`);
   }
 
   return {
+    ...layout,
     ladder,
     sizes,
-    divisions,
-    starts,
-    spare,
-    placed,
     leftOut,
-    canStart,
     announcement,
     pickedAt,
     drag,

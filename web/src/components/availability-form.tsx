@@ -1,40 +1,16 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { TimesChoice } from "@/components/times-choice";
+import { AvailabilityCalendar, weekdayIndex } from "@/components/availability-calendar";
+import { AvailabilityDayRow, type DayEdit } from "@/components/availability-day";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions/leagues";
 import { firstPickableDay } from "@/lib/league";
 import type { components } from "@/lib/api/schema";
-import { asDate, formatDay, formatMonth, formatShortDay } from "@/lib/dates";
-import { WEEKDAYS, describeWindow, type Weekday } from "@/lib/times";
+import { WEEKDAYS, describeWindow } from "@/lib/times";
 
 type AvailabilityDay = components["schemas"]["AvailabilityDay"];
 type WeekdayTimes = components["schemas"]["WeekdayTimes"];
-type DayTimes = AvailabilityDay["times"];
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
-
-const asDay = (date: Date): string => date.toISOString().slice(0, 10);
-const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 6) % 7];
-
-function months(first: string, last: string): { name: string; days: string[] }[] {
-  const result: { name: string; days: string[] }[] = [];
-  for (let time = asDate(first).getTime(); time <= asDate(last).getTime(); time += DAY_MS) {
-    const day = asDay(new Date(time));
-    const name = formatMonth(day);
-    if (result.at(-1)?.name !== name) result.push({ name, days: [] });
-    result.at(-1)!.days.push(day);
-  }
-  return result;
-}
-
-const CHOICES = [
-  { value: "Default", label: "Usual" },
-  { value: "AnyTime", label: "Any time" },
-  { value: "Window", label: "From – to" },
-];
 
 /**
  * Every listed day's fields stay in the form when its row is folded away, so
@@ -65,9 +41,9 @@ export function AvailabilityForm({
   const [open, setOpen] = useState<string | null>(null);
   // Each listed day's choice and times as they change, for its summary line. A day unticked forgets them: ticked
   // again, its row starts afresh from what was saved, and so does its summary.
-  const [edits, setEdits] = useState(() => new Map<string, { choice: DayTimes; from: string; to: string }>());
-  const defaultFor = (date: string): string => {
-    const time = defaults.find((day) => day.weekday === weekdayOf(date));
+  const [edits, setEdits] = useState(() => new Map<string, DayEdit>());
+  const usualOn = (date: string): string => {
+    const time = defaults.find((day) => day.weekday === WEEKDAYS[weekdayIndex(date)]);
     return describeWindow(time?.from, time?.to);
   };
   const firstShown = firstPickableDay(today, firstDay);
@@ -99,41 +75,7 @@ export function AvailabilityForm({
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="playerId" value={playerId} />
       {/* Only the days that can be picked: from today, or the Stage's first day, to its last. */}
-      {months(firstShown, lastDay).map((month) => (
-        <fieldset key={month.name} className="flex min-w-0 flex-col gap-1">
-          <legend className="mb-2 font-semibold">{month.name}</legend>
-          <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center text-xs text-fg-muted">
-            {LETTERS.map((letter, index) => (
-              <abbr key={WEEKDAYS[index]} title={WEEKDAYS[index]} className="no-underline">
-                {letter}
-              </abbr>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-1">
-            {/* Monday first: a month, or the calendar, starting later in the week leaves gaps before it. */}
-            {Array.from({ length: (asDate(month.days[0]).getUTCDay() + 6) % 7 }, (_, gap) => (
-              <span key={`gap-${gap}`} />
-            ))}
-            {month.days.map((date) => (
-              <label
-                key={date}
-                className="flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-md border border-border text-sm font-medium tabular-nums has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-fg has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ball"
-              >
-                <input
-                  type="checkbox"
-                  name="dates"
-                  value={date}
-                  checked={picked.has(date)}
-                  onChange={(event) => toggle(date, event.target.checked)}
-                  aria-label={formatDay(date)}
-                  className="sr-only"
-                />
-                {asDate(date).getUTCDate()}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+      <AvailabilityCalendar first={firstShown} last={lastDay} picked={picked} onToggle={toggle} />
 
       <section aria-labelledby="your-days" className="flex flex-col gap-2">
         <h2 id="your-days" className="text-lg font-semibold">
@@ -143,66 +85,18 @@ export function AvailabilityForm({
           <p className="text-sm text-fg-muted">None picked yet: tick the days you could play.</p>
         ) : (
           <ul aria-label="Your days" className="flex flex-col divide-y divide-border">
-            {listed.map((date) => {
-              const day = saved.get(date);
-              const edit = edits.get(date);
-              const choice = edit?.choice ?? day?.times ?? "Default";
-              // The times being entered, else those saved; a window still being typed asks for its times.
-              const from = edit ? edit.from : day?.times === "Window" ? day.from : null;
-              const to = edit ? edit.to : day?.times === "Window" ? day.to : null;
-              const time =
-                choice === "Default"
-                  ? defaultFor(date)
-                  : choice === "AnyTime"
-                    ? "any time"
-                    : from && to
-                      ? describeWindow(from, to)
-                      : "pick your times";
-              const expanded = open === date;
-              const long = formatDay(date);
-              return (
-                <li key={date} className="flex flex-col gap-2 py-3">
-                  <div className="flex min-w-0 items-center justify-between gap-3">
-                    <p className="min-w-0 text-sm">
-                      <span className="font-semibold tabular-nums">{formatShortDay(date)}</span>
-                      <span className="text-fg-muted"> · {time}</span>{" "}
-                      <span
-                        className={
-                          choice === "Default"
-                            ? "rounded-full bg-surface-muted px-2 py-0.5 text-xs whitespace-nowrap text-fg-muted"
-                            : "rounded-full bg-ball px-2 py-0.5 text-xs whitespace-nowrap text-ball-fg"
-                        }
-                      >
-                        {choice === "Default" ? "usual" : "changed"}
-                      </span>
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setOpen(open === date ? null : date)}
-                      aria-expanded={expanded}
-                      aria-controls={`times-${date}`}
-                      aria-label={`${expanded ? "Done with" : "Change"} ${long}`}
-                      className="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent underline"
-                    >
-                      {expanded ? "Done" : "Change"}
-                    </button>
-                  </div>
-                  {/* Folded away but still in the form: its fields are sent either way. */}
-                  <div id={`times-${date}`} hidden={!expanded}>
-                    <TimesChoice
-                      key={`${day?.times}|${day?.from}|${day?.to}`}
-                      name={`times-${date}`}
-                      label={long}
-                      options={CHOICES}
-                      choice={day?.times ?? "Default"}
-                      from={day?.times === "Window" ? day.from : null}
-                      to={day?.times === "Window" ? day.to : null}
-                      onChange={(next) => setEdits((current) => new Map(current).set(date, { ...next, choice: next.choice as DayTimes }))}
-                    />
-                  </div>
-                </li>
-              );
-            })}
+            {listed.map((date) => (
+              <AvailabilityDayRow
+                key={date}
+                date={date}
+                saved={saved.get(date)}
+                edit={edits.get(date)}
+                usual={usualOn(date)}
+                expanded={open === date}
+                onExpand={() => setOpen(open === date ? null : date)}
+                onEdit={(edit) => setEdits((current) => new Map(current).set(date, edit))}
+              />
+            ))}
           </ul>
         )}
       </section>
