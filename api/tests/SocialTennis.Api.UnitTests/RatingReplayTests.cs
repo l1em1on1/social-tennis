@@ -2,7 +2,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>A Rating with no Level starts at 1,000, and at Level 2 at 1,400.</summary>
+/// <summary>With no Level a Rating starts at 1,000; at Level 2, at 1,400.</summary>
 public class RatingReplayTests
 {
     private static readonly Guid A = new("00000000-0000-0000-0000-00000000000a");
