@@ -12,7 +12,7 @@ public class ClubMembership
 
     public ClubMembershipStatus Status { get; set; }
 
-    /// <summary>Or was let in, by an invite.</summary>
+    /// <summary>When they asked, or were let in by an invite.</summary>
     public DateTimeOffset RequestedAt { get; set; }
 
     /// <summary>

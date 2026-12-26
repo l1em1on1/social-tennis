@@ -225,7 +225,7 @@ public sealed class SocialWeeks
         }
     }
 
-    /// <summary>Or being played. Null once it has ended, or while every week in range is cancelled.</summary>
+    /// <summary>To come, or being played. Null once it has ended, or while every week in range is cancelled.</summary>
     public SocialWeek? Next(DateTimeOffset now) =>
         Recent(now).FirstOrDefault(w => w.EndsAt > now && w.Status != SocialSessionStatus.Cancelled);
 

@@ -46,7 +46,7 @@ public sealed partial class PastResultNames
 
     public IReadOnlyList<Guid> PlayersNamed(string name) => players.GetValueOrDefault(KeyOf(name)) ?? [];
 
-    /// <summary>And it isn't bound to one of them.</summary>
+    /// <summary>Several Players have it, and it isn't bound to one of them.</summary>
     public bool IsShared(string name) => PlayerOf(name) is null && PlayersNamed(name).Count > 1;
 
     /// <summary>The Player it matches, or else the same new id for it each time.</summary>
