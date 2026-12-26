@@ -190,7 +190,7 @@ Each part says in its own file what it does and its limits.
 | Telling them in the app: keeping it, reading it, marking it read | `Notifications/InAppChannel.cs`, `NotificationInbox.cs`; `Domain/UserNotification.cs`; `Features/Notifications/` | the bell, `src/components/shell/notification-bell.tsx`; `src/app/(app)/notifications/`, `src/components/notification-list.tsx`, `src/lib/actions/notifications.ts` |
 | Telling them on their devices: what's sent, where to, and signing it | `Notifications/PushChannel.cs`, `PushServices.cs`, `PushOptions.cs`; `Domain/PushDevice.cs`; the `/device` routes in `Features/Notifications/` | `src/lib/push.ts`, the browser's half; `src/components/use-push-device.ts`, turning it on and off, for the switch in Profiles (`push-device-switch.tsx`) and the offer on Home (`push-offer-card.tsx`); `src/components/shell/push-device-keeper.tsx`, `src/components/log-out-form.tsx`; `public/sw.js`, which shows them |
 | The switches: everyone's, each User's, and one for each group of kinds | `Notifications/NotificationOptions.cs`, `appsettings.json`; `Features/Notifications/`, `NotificationsOff` and `NotificationGroupsOff` in `Domain/User.cs`; the groups, `Domain/NotificationGroups.cs` | `src/components/notification-switch.tsx`, `src/lib/actions/notifications.ts` |
-| Each kind of news, a Game's Date agreed say | a record in `Notifications/` (`GameDateAgreed.cs`) and its composer (`GameDateAgreedComposer.cs`); its record's references say who raises it. What several kinds share has a class of its own: `GameNews.cs`, `SocialPlaceNews.cs`; and so does what several handlers raise: `GameScores.cs`, `WeekOpening.cs`, `WeekCancellation.cs`, `WeekTimes.cs`, `DrawnPlaces.cs`, `SocialGaps.cs`, `ClubAnswers.cs`, `StageNews.cs` | the calendar file, `src/lib/calendar.ts`, which `GameCalendarFile.cs` matches line for line |
+| Each kind of news, a Game's Date agreed say | a record in `Notifications/` (`GameDateAgreed.cs`) and its composer (`GameDateAgreedComposer.cs`); its record's references say who raises it. What several kinds share has a class of its own: `GameNews.cs`, `SocialPlaceNews.cs`; and so does what several handlers raise, beside them: `GameScores.cs` in `Features/Games/`; `WeekOpening.cs`, `WeekCancellation.cs`, `WeekTimes.cs`, `DrawnPlaces.cs` and `SocialGaps.cs` in `Features/Socials/`; `StageNews.cs` in `Features/Leagues/`; `ClubAnswers.cs` in `Membership/` | the calendar file, `src/lib/calendar.ts`, which `GameCalendarFile.cs` matches line for line |
 | Who runs a Club, a League or a Social, for news that waits on them | `Access/ClubManagers.cs`, `LeagueRunners.cs`, `SocialRunners.cs` | |
 | One Social's own switch | `Features/Socials/SetSocialNotifications.cs`, `Domain/SocialMute.cs` | `src/components/notification-switch.tsx`, on the Social's page |
 | Registering each part | `Notifications/NotificationsServiceCollectionExtensions.cs` (`AddNotifications`) | |
@@ -290,7 +290,7 @@ The document says what the API does, so the client's types can't disagree with i
 
 ## Repository layout
 
-This is a map for finding your way, and the section named beside an entry says how that part fits.
+Each folder says what it is in its own files: a README where it has one, otherwise the header comments of what it holds. This is a map for finding your way, and the section named beside an entry says how that part fits.
 
 ```
 /
