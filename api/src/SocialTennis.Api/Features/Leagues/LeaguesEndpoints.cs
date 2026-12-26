@@ -40,6 +40,11 @@ public static class LeaguesEndpoints
             .ValidatesBody<SetSubstitutesAllowedRequest, SetSubstitutesAllowedRequest.Validator>()
             .WithName(nameof(SetSubstitutesAllowed));
 
+        league.MapPut("/confirm-scores", SetConfirmScores.HandleAsync)
+            .RequireAuthorization(Policies.LeagueManager)
+            .ValidatesBody<SetConfirmScoresRequest, SetConfirmScoresRequest.Validator>()
+            .WithName(nameof(SetConfirmScores));
+
         league.MapPut("/managers/{userId:guid}", AssignLeagueManager.HandleAsync)
             .RequireAuthorization(Policies.LeagueManager)
             .ProducesRefusal()

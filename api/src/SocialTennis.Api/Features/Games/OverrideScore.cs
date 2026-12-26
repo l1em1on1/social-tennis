@@ -11,7 +11,7 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// Open Stage or closed (CONTEXT.md, Score). A Manager who plays in the Game corrects it as their Player while the
-/// Stage is open.
+/// Stage is open. Saved as it was, it settles one the other side queried.
 /// </summary>
 public static class OverrideScore
 {
@@ -45,17 +45,19 @@ public static class OverrideScore
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);
         var score = await db.Scores.SingleAsync(s => s.LeagueId == game.LeagueId && s.GameId == gameId, cancellationToken);
+        var now = clock.GetUtcNow();
         var change = await GameScores.ChangeAsync(
-            db, score, request, request.Version, winner, ScoreChangeKind.Overridden, clock.GetUtcNow(), user.UserId(), null, cancellationToken);
+            db, score, GameScores.ValueOf(request, winner), request.Version, ScoreChangeKind.Overridden, now, user.UserId(), null, cancellationToken);
         if (change.Refused is { } refused)
         {
             return refused;
         }
 
+        await ScoreConfirmations.SettleAsync(db, gameId, changed: change.Version is not null, now, cancellationToken);
         await game.CommitAsync(cancellationToken);
         if (change.Version is { } version)
         {
-            GameScores.Tell(notifier, game, lineup, version, user.UserId(), null, changed: true);
+            await GameScores.TellAsync(db, notifier, game, lineup, version, user.UserId(), null, changed: true, cancellationToken);
         }
 
         return TypedResults.NoContent();

@@ -74,7 +74,7 @@ One of the two parties in a Game: one Player in Singles, two otherwise. In Team-
 _Avoid_: Team (for a `Foursomes` pairing — it isn't one)
 
 **Score**:
-The recorded result of a single Game, when tracked: its Sets, the Date played, which Player submitted it, every later edit (who, when, from what to what), and — if the Game ended early — a Retirement. Its Date played falls between its Stage's first day and today, in the Club's time zone (not the Stage's last day: a Stage stays open past it until it closes, ADR-0016). A League Game's Score is entered by a Player who played the Game, and is editable by any of them until its Stage closes, and a Manager can override it, after the close too; the history names an override as the Manager's; the agreement protocol (see Reaction) is the target model, not built yet. A Social Game's score, where its series keeps scores, is the games each side won ("6–4"): entered by anyone in the Game or the session's manager, during or after the session, final on submission and correctable, with no protocol. A guest has no account, so the others in their Game, or the manager, enter it. It may be level, except in up and down the river, where the winners go up a court: a tie is settled on court first.
+The recorded result of a single Game, when tracked: its Sets, the Date played, which Player submitted it, every later edit (who, when, from what to what), and — if the Game ended early — a Retirement. Its Date played falls between its Stage's first day and today, in the Club's time zone (not the Stage's last day: a Stage stays open past it until it closes, ADR-0016). A League Game's Score is entered by a Player who played the Game, and is editable by any of them until its Stage closes, and a Manager can override it, after the close too; the history names an override as the Manager's. A League may ask the other side to confirm it (see Confirming a Score). A Social Game's score, where its series keeps scores, is the games each side won ("6–4"): entered by anyone in the Game or the session's manager, during or after the session, final on submission and correctable, with no confirming. A guest has no account, so the others in their Game, or the manager, enter it. It may be level, except in up and down the river, where the winners go up a court: a tie is settled on court first.
 
 **Set**:
 One set within a Game's Score: the games each side won, plus the tiebreak points when the set went to a tiebreak. A set won on a tiebreak is recorded as won by one game, 6–5 (or 9–8), with both sides' points; no other set has tiebreak points. Each League fixes its games per Set (usually 6 or 9, with the tiebreak played at one game short of that apiece — 5–5 or 8–8) and its Sets per Game (one, or best of three).
@@ -88,14 +88,12 @@ A deciding Set played as a single first-to-10 tiebreak instead of a full Set, in
 **Retirement**:
 A Game that ended early — injury, rain, court time running out — recorded with the Sets as they stood and an explicitly declared winner. A played result, unlike a Walkover.
 
-**Reaction**:
-A vote cast on a submitted League Game Score by a Player who played that Game: approve, or dispute with an optional Comment and optionally a proposed corrected Score. Not built yet: until it is, any Player who played corrects the Score, and its edit history stands in for the vote. The target: everyone who played the Game may vote, a Substitute in place of the Player they replaced. Silence is an abstention: with no vote cast the submitted Score stands, otherwise the proposal with most of the votes cast wins. A tie is a Deadlock. Voting closes a set number of days after submission, or when the Stage closes, whichever comes first. Social Games have no Reactions.
-
-**Deadlock**:
-A tied Reaction vote on a Score. Broken by a Player changing their vote, or resolved by the Manager — whose resolution queue gates Stage close.
+**Confirming a Score**:
+Off unless the League's Manager turns it on. A Score a Player enters or changes counts at once, and the other side is asked about it: one Player who played on that side confirms it, or queries it with the Score they have and an optional note. A Substitute answers in place of the Player they replaced. With no answer in 3 days the Score stands. A queried Score goes on counting until the side that entered it accepts the other's or changes theirs, which asks afresh, or a Manager settles it. A Score a Manager records or overrides needs no confirming. Nothing is asked once the Stage has closed, and Social Games have none of this.
+_Avoid_: reaction, vote, dispute, approval
 
 **Resolution Queue**:
-A League's list of what awaits the Manager before the current Stage can close: Games with no Score, Standings ties the rules can't break, and (once voting ships) Deadlocks. A Stage cannot close while it is non-empty, and Players see that it is holding the Stage up.
+A League's list of what awaits the Manager before the current Stage can close: Games with no Score, Standings ties the rules can't break, and queried Scores. A Manager cannot close the Stage while it is non-empty (an automatic close lets a queried Score stand as entered), and Players see that it is holding the Stage up.
 _Avoid_: To-do list (the Manager screen's label, not the concept)
 
 **Walkover**:

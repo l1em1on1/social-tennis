@@ -42,7 +42,7 @@ public partial class NotificationsTests
     private static async Task VoidAllAsync(Arranged game)
     {
         var ladder = (await game.Manager.GetFromJsonAsync<GetLeagueLadderResponse>($"/leagues/{game.LeagueId}/ladder"))!;
-        foreach (var open in ladder.Divisions.SelectMany(d => d.Games))
+        foreach (var open in ladder.Divisions.SelectMany(d => d.Games).Where(g => g.Score is null))
         {
             (await game.Manager.PutAsync($"/games/{open.Id}/not-played", null)).EnsureSuccessStatusCode();
         }

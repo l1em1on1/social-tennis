@@ -11,6 +11,7 @@ const DID: Record<Entry["kind"], string> = {
   Corrected: "corrected it",
   Overridden: "overrode it",
   Recorded: "recorded it",
+  Accepted: "accepted the other side's score",
 };
 
 function who(entry: Entry): string {
@@ -20,7 +21,7 @@ function who(entry: Entry): string {
   return entry.by ? `${entry.by} (manager)` : "A manager";
 }
 
-function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string): string {
+export function describeSnapshot(snapshot: Snapshot, sides: [string, string], playedOn?: string): string {
   const winner = sides[snapshot.winner - 1];
   return [
     formatSets(snapshot.sets),
@@ -31,7 +32,6 @@ function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string
     .join(" · ");
 }
 
-/** In the first release it stands in for voting (CONTEXT.md, Reaction). */
 export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; sides: [string, string]; timeZone: string }): ReactNode {
   return (
     <ol aria-label="Changes to the score" className="flex flex-col gap-3 border-l-2 border-border pl-4">
@@ -45,11 +45,11 @@ export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; s
             <p className="font-mono text-sm break-words">
               {entry.before && (
                 <>
-                  <del className="text-fg-muted">{describe(entry.before, sides, moved ? entry.before.playedOn : undefined)}</del>{" "}
+                  <del className="text-fg-muted">{describeSnapshot(entry.before, sides, moved ? entry.before.playedOn : undefined)}</del>{" "}
                   <span aria-hidden="true">→</span> <span className="sr-only">to</span>{" "}
                 </>
               )}
-              <ins className="no-underline">{describe(entry.after, sides, moved ? entry.after.playedOn : undefined)}</ins>
+              <ins className="no-underline">{describeSnapshot(entry.after, sides, moved ? entry.after.playedOn : undefined)}</ins>
             </p>
           </li>
         );

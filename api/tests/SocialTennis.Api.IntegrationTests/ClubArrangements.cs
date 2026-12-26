@@ -89,7 +89,8 @@ public abstract class ClubArrangements
         string? standingsMode = null,
         string startDate = "2026-12-01",
         string endDate = "2027-03-31",
-        bool? substitutesAllowed = null) => new
+        bool? substitutesAllowed = null,
+        bool? confirmScores = null) => new
         {
             name,
             type,
@@ -102,6 +103,7 @@ public abstract class ClubArrangements
             stageRoll = stageRoll == RollOfItsStructure ? (structure == "Divisional" ? "Manual" : null) : stageRoll,
             scoreFormat = scoreFormat ?? new { gamesPerSet = 6, setsPerGame = 1, matchTiebreakDecider = false },
             substitutesAllowed,
+            confirmScores,
         };
 
     protected internal static async Task<Guid> CreateLeagueAsync(HttpClient manager, Guid clubId, object? league = null)

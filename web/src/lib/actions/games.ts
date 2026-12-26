@@ -33,14 +33,15 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
   const firstTiebreaks = formData.getAll("firstTiebreak");
   const secondTiebreaks = formData.getAll("secondTiebreak");
   const winner = formData.get("retirementWinner");
+  const note = formData.get("note");
   const invalid = { errors: { form: ["Some of the values weren't ones this form offers. Reload and try again."] } };
   if (!isId(gameId) || typeof playedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) {
     return invalid;
   }
   if (
-    (mode !== "enter" && mode !== "correct" && mode !== "override" && mode !== "record") ||
-    ((mode === "enter" || mode === "correct") && !isId(playerId)) ||
-    ((mode === "correct" || mode === "override") && version === null) ||
+    (mode !== "enter" && mode !== "correct" && mode !== "override" && mode !== "record" && mode !== "query") ||
+    ((mode === "enter" || mode === "correct" || mode === "query") && !isId(playerId)) ||
+    ((mode === "correct" || mode === "override" || mode === "query") && version === null) ||
     firsts.length !== seconds.length ||
     firstTiebreaks.length !== firsts.length ||
     secondTiebreaks.length !== firsts.length ||
@@ -70,15 +71,43 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
         ? api.POST("/games/{gameId}/players/{playerId}/score", { ...asPlayer, body: entry })
         : mode === "correct"
           ? api.PUT("/games/{gameId}/players/{playerId}/score", { ...asPlayer, body: { ...entry, version: version! } })
-          : mode === "override"
-            ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
-            : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
+          : mode === "query"
+            ? api.PUT("/games/{gameId}/players/{playerId}/score/query", {
+                ...asPlayer,
+                body: { ...entry, note: typeof note === "string" && note.trim() ? note : null, version: version! },
+              })
+            : mode === "override"
+              ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
+              : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
     {
       refused: [scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]), score.on(403, "not-in-game"), score.on(409)],
       // The ladder, the Leagues list and the Match screen all show it.
-      land: score.done(mode),
+      land: score.done(mode === "override" && formData.has("keep") ? "keep" : mode),
     },
   );
+}
+
+async function answerScore(formData: FormData, answer: "confirm" | "accept"): Promise<void> {
+  const path = ids(formData, "gameId", "playerId");
+  const version = wholeNumber(formData.get("version"), 10);
+  if (!path || version === null) return;
+  const score = scoreNotices.at(`/games/${path.gameId}`);
+  const asked = { params: { path }, body: { version } };
+  await write(
+    (api) =>
+      answer === "confirm"
+        ? api.PUT("/games/{gameId}/players/{playerId}/score/confirmed", asked)
+        : api.PUT("/games/{gameId}/players/{playerId}/score/query/accepted", asked),
+    { refused: [score.on(403, "not-in-game"), score.on(409)], land: score.done(answer) },
+  );
+}
+
+export async function confirmScore(formData: FormData): Promise<void> {
+  await answerScore(formData, "confirm");
+}
+
+export async function acceptScore(formData: FormData): Promise<void> {
+  await answerScore(formData, "accept");
 }
 
 async function setPlayed(formData: FormData, played: boolean): Promise<void> {

@@ -18,7 +18,8 @@ public record CreateLeagueRequest(
     ScoreFormat ScoreFormat,
     int? DivisionSize = null,
     StandingsMode? StandingsMode = null,
-    bool? SubstitutesAllowed = null)
+    bool? SubstitutesAllowed = null,
+    bool? ConfirmScores = null)
 {
     /// <remarks>
     /// The web's setup form (<c>league-setup-form.tsx</c>) mirrors these rules, so a Manager can't build a League this

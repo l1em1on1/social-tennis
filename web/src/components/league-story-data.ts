@@ -15,6 +15,7 @@ export const RUNNING_LEAGUE: components["schemas"]["PlayerLeague"] = {
   scoreFormat: { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true },
   divisionSize: 4,
   standingsMode: "Standard",
+  confirmScores: false,
   participantCount: 8,
   joined: true,
   joinRequest: null,

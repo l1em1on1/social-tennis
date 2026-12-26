@@ -55,7 +55,8 @@ public sealed class AutoRollJob(TennisDbContext db, Notifier notifier, TimeProvi
             return Rolled.NotDue;
         }
 
-        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
+        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken);
+        // A queried Score counts as entered, so it doesn't stop the League rolling.
         if (awaiting.UnscoredGameIds.Count > 0 || awaiting.Ties.Count > 0 || awaiting.PartnersLeaving.Count > 0)
         {
             return Rolled.HeldUp;

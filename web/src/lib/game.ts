@@ -26,6 +26,12 @@ const SCORE_ENTRIES = [
   ["override", "overrideScore"],
 ] as const satisfies readonly (readonly [ScoreEntryMode, keyof Operations])[];
 
-export function scoreEntryMode(operations: Operations): ScoreEntryMode | null {
+export type ScoreTurn = components["schemas"]["ScoreTurn"];
+
+export const turnOf = (game: Game, actingPlayerId: string | undefined): ScoreTurn | null =>
+  game.score?.confirmation?.turns.find(({ playerId }) => playerId === actingPlayerId)?.turn ?? null;
+
+export function scoreEntryMode(operations: Operations, turn: ScoreTurn | null = null): ScoreEntryMode | null {
+  if (turn === "Answer" || turn === "Reconsider") return "query";
   return SCORE_ENTRIES.find(([, operation]) => operations[operation] === "permitted")?.[0] ?? null;
 }

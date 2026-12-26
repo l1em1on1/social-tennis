@@ -75,6 +75,17 @@ public class GameRulesTests
     public void The_table_has_every_operation_and_every_state() =>
         Assert.Equal(Enum.GetValues<GameOperation>().Length * States.Count, Cells().Count);
 
+    [Fact]
+    public void A_side_asked_about_the_Score_answers_it_first_where_it_could_have_changed_it()
+    {
+        foreach (var state in States.Values)
+        {
+            var otherwise = GameRules.For(CorrectScore, state, GameCaller.Player(true));
+            var asked = GameRules.For(CorrectScore, state, GameCaller.Player(true, mustAnswer: true));
+            Assert.Equal(otherwise == GameAnswer.Permitted ? GameAnswer.Refused(RefusalCode.ScoreToAnswer) : otherwise, asked);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Operations))]
     public void Someone_it_isnt_for_is_told_so_before_anything_about_the_Game(GameOperation operation)

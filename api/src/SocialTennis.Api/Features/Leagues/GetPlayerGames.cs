@@ -43,6 +43,7 @@ public static class GetPlayerGames
             return TypedResults.NotFound();
         }
 
+        var now = clock.GetUtcNow();
         var members = ClubMembers.Active(db);
         var leagues = await db.LeagueParticipants
             .Where(p => p.PlayerId == playerId && members.Any(m => m.ClubId == p.League.ClubId && m.PlayerId == playerId))
@@ -63,8 +64,8 @@ public static class GetPlayerGames
             .ThenBy(l => l.Name)
             .ThenBy(l => l.LeagueId)
             .ToListAsync(cancellationToken);
-        var standingIn = await StandingInAsync(db, playerId, cancellationToken);
-        var ladders = await StageLadder.BuildAsync(db, [.. leagues.Select(l => l.Stage!.Id)], cancellationToken);
+        var standingIn = await StandingInAsync(db, playerId, now, cancellationToken);
+        var ladders = await StageLadder.BuildAsync(db, [.. leagues.Select(l => l.Stage!.Id)], now, cancellationToken);
         var listed = leagues
             .Select(league =>
             {
@@ -93,7 +94,8 @@ public static class GetPlayerGames
                 l.Ladder.Awaiting.UnscoredGameIds.Count,
                 l.Ladder.Awaiting.Ties.Count,
                 [.. l.Own.Select(g => PlayerGameOf(g, l.League.TeamId!.Value, l.Division!, l.Ladder.RegularsThen, lineups[g.Game.Id], playerId))],
-                l.Ladder.Awaiting.PartnersLeaving.Count)),
+                l.Ladder.Awaiting.PartnersLeaving.Count,
+                l.Ladder.Awaiting.QueriedGameIds.Count)),
         ];
         return TypedResults.Ok(new GetPlayerGamesResponse(items, StandingIn(standingIn, lineups, playerId), new PageInfo(items.Count)));
     }
@@ -152,10 +154,12 @@ public static class GetPlayerGames
             game.Game.StartTime,
             game.Game.Court,
             [.. lineup.Substitutes.Select(e => new PlayerGameSubstitute(e.Name, e.SubForPlayerId!.Value, e.SubFor!))],
-            division.Competitors.Any(c => c.Withdrawn && (game.First.Contains(c.TeamId) || game.Second.Contains(c.TeamId))));
+            division.Competitors.Any(c => c.Withdrawn && (game.First.Contains(c.TeamId) || game.Second.Contains(c.TeamId))),
+            lineup.PlaysIn(playerId) ? TurnOf(game.Game.Score, yourSide) : null);
     }
 
-    private static async Task<List<SubstituteGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
+    private static async Task<List<SubstituteGame>> StandingInAsync(
+        TennisDbContext db, Guid playerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var members = ClubMembers.Active(db);
         var games = await db.Games
@@ -179,6 +183,7 @@ public static class GetPlayerGames
                 g.Stage.League.ScoreFormat,
                 Stage = new LeagueStageSummary(g.Stage.Number, g.Stage.StartDate, g.Stage.EndDate),
                 Score = g.Score == null ? null : new { g.Score.Winner, g.Score.Retired, g.Score.Sets },
+                Confirmation = g.Score!.Confirmation,
                 NotPlayed = g.VoidedAt != null,
                 g.Date,
                 g.StartTime,
@@ -194,7 +199,14 @@ public static class GetPlayerGames
                 g.LeagueName,
                 g.ClubName,
                 g.Stage,
-                g.Score is { } score ? new LadderGameScore(score.Winner, score.Retired, SetScore.Of(g.ScoreFormat, score.Sets)) : null,
+                g.Score is { } score
+                    ? new LadderGameScore(
+                        score.Winner,
+                        score.Retired,
+                        SetScore.Of(g.ScoreFormat, score.Sets),
+                        g.Confirmation?.StatusAt(now, stageClosed: false),
+                        g.Confirmation?.AskedSide)
+                    : null,
                 g.NotPlayed,
                 g.Date,
                 g.StartTime,
@@ -224,8 +236,12 @@ public static class GetPlayerGames
                 g.Game.Date,
                 g.Game.StartTime,
                 g.Game.Court,
-                g.Game.Withdrawn)),
+                g.Game.Withdrawn,
+                TurnOf(g.Game.Score, g.You.Side))),
     ];
+
+    private static ScoreTurn? TurnOf(LadderGameScore? score, int side) =>
+        ScoreConfirmation.TurnOf(score?.Confirmation, score?.AskedSide, side);
 
     private static Guid[] SideOf(Guid team, Guid? partner) => partner is { } other ? [team, other] : [team];
 }

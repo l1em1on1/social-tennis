@@ -35,7 +35,7 @@ public static class GetStageClose
             return StageClose.AlreadyClosed();
         }
 
-        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, cancellationToken);
+        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken);
         var next = StageDates.Next(stage.EndDate, league.EndDate, league.StageLength);
         var offLadder = next is null ? [] : await StageClose.OffLadderAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
 

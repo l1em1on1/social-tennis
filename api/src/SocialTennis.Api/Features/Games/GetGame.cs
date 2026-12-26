@@ -44,8 +44,11 @@ public static class GetGame
         var availability = yours.Count > 0 && !game.Stage.Closed
             ? await SharedDaysAsync(db, game, lineup, today, clock, cancellationToken)
             : null;
+        var now = clock.GetUtcNow();
+        var turns = TurnsOf(game, lineup, yours, now);
         var score = game.Score is { } s
-            ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version)
+            ? new GameScore(s.PlayedOn, SetScore.Of(game.ScoreFormat, s.Sets), s.Winner, s.Retired, s.SubmittedBy, s.RecordedByManager, s.SubmittedAt, s.Version,
+                ConfirmationOf(game, s, turns, now))
             : null;
 
         // What the User may do with it: the rule each write asks, about the state LockedGame.LockAsync reads,
@@ -56,7 +59,10 @@ public static class GetGame
                 NotPlayed: game.NotPlayed,
                 StageClosed: game.Stage.Closed,
                 SideWithdrawn: game.Sides.Any(s => s.Withdrawn)),
-            new GameCaller(PlaysInIt: yours.Count > 0, RunsLeague: manages));
+            new GameCaller(
+                PlaysInIt: yours.Count > 0,
+                RunsLeague: manages,
+                MustAnswer: yours.Count > 0 && turns.Count(t => t.Turn is ScoreTurn.Answer or ScoreTurn.Reconsider) == yours.Count));
         return TypedResults.Ok(new GetGameResponse(
             game.Id,
             game.LeagueId,
@@ -140,6 +146,8 @@ public static class GetGame
                         RecordedByManager = g.Score.SubmittedById == null,
                         SubmittedAt = g.Score.SubmittedAt,
                         Version = g.Score.Version,
+                        Confirmation = g.Score.Confirmation,
+                        AnsweredBy = g.Score.Confirmation!.AnsweredBy!.Name,
                     },
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -187,9 +195,33 @@ public static class GetGame
                 c.After,
             })
             .ToListAsync(cancellationToken);
-        var snapshot = (ScoreValue value) => new ScoreSnapshot(value.PlayedOn, SetScore.Of(game.ScoreFormat, value.Sets), value.Winner, value.Retired);
-        return [.. changes.Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? snapshot(before) : null, snapshot(c.After)))];
+        return [.. changes.Select(c => new ScoreHistoryEntry(c.Kind, c.By, c.At, c.Before is { } before ? SnapshotOf(game, before) : null, SnapshotOf(game, c.After)))];
     }
+
+    private static List<PlayerScoreTurn> TurnsOf(GameRow game, GameLineup lineup, IEnumerable<Guid> yours, DateTimeOffset now) =>
+    [
+        .. yours
+            .Select(id => (Id: id, Turn: game.Score?.Confirmation?.TurnOf(lineup.SideOf(id)!.Value, now, game.Stage.Closed)))
+            .Where(yours => yours.Turn is not null)
+            .Select(yours => new PlayerScoreTurn(yours.Id, yours.Turn!.Value)),
+    ];
+
+    private static GameScoreConfirmation? ConfirmationOf(
+        GameRow game, ScoreRow score, IReadOnlyList<PlayerScoreTurn> turns, DateTimeOffset now) =>
+        score.Confirmation is { } asked && asked.StatusAt(now, game.Stage.Closed) is { } status
+            ? new GameScoreConfirmation(
+                status,
+                asked.AskedSide,
+                asked.AnswerBy,
+                score.AnsweredBy,
+                asked.Proposed is { } proposed ? SnapshotOf(game, proposed) : null,
+                asked.Note,
+                turns,
+                asked.Version)
+            : null;
+
+    private static ScoreSnapshot SnapshotOf(GameRow game, ScoreValue value) =>
+        new(value.PlayedOn, SetScore.Of(game.ScoreFormat, value.Sets), value.Winner, value.Retired);
 
     /// <summary>Grouping keeps the order read, of the Sides and of the Teams in each.</summary>
     private static List<GameSideSummary> SidesOf(GameRow game, GameLineup lineup) =>
@@ -255,5 +287,7 @@ public static class GetGame
         public required bool RecordedByManager { get; init; }
         public required DateTimeOffset SubmittedAt { get; init; }
         public required uint Version { get; init; }
+        public required ScoreConfirmation? Confirmation { get; init; }
+        public required string? AnsweredBy { get; init; }
     }
 }

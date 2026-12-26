@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
@@ -41,6 +42,7 @@ const winterSingles = {
   unscoredGames: 4,
   openTies: 0,
   partnersLeaving: 0,
+  queriedScores: 0,
   games: [
     game("g1", ["Dev Shah"], { date: "2026-11-21", startTime: "19:00:00", court: "Court 2" }),
     // Won from Side 2: shown with the Player's games first.
@@ -237,6 +239,49 @@ export const HeldUpOnANewPartner: Story = {
   },
 };
 
+const scored = (
+  confirmation: "Waiting" | "Queried",
+  askedSide: number,
+  turn: Schemas["ScoreTurn"] | null,
+): Partial<Schemas["PlayerGame"]> => ({
+  turn,
+  score: { winner: 2, retired: false, sets: [set(4, 6)], confirmation, askedSide },
+});
+
+export const ToConfirm: Story = {
+  render: () => (
+    <PlayerGames
+      playerId={YOU}
+      leagues={[
+        {
+          ...winterSingles,
+          games: [
+            game("asked", ["Vic Kaye"], scored("Waiting", 1, "Answer")),
+            game("queried", ["Wes Lane"], scored("Queried", 2, "Decide")),
+            game("theirs", ["Xan Moss"], scored("Waiting", 2, null)),
+            game("yours", ["Yan Neal"], scored("Queried", 1, "Reconsider")),
+          ],
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvas }) => {
+    const toConfirm = within(canvas.getByRole("list", { name: "Scores to confirm" })).getAllByRole("listitem");
+    await expect(toConfirm.map((item) => item.textContent)).toEqual([
+      expect.stringContaining("Confirm score"),
+      expect.stringContaining("Score queried"),
+    ]);
+    await expect(within(canvas.getByRole("list", { name: "Your results" })).getAllByRole("listitem")).toHaveLength(2);
+  },
+};
+
+export const HeldUpOnAQueriedScore: Story = {
+  render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 0, openTies: 0, queriedScores: 1 }} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region")).toHaveTextContent("1 score isn't agreed. Your manager settles them");
+  },
+};
+
 export const HeldUpSettled: Story = {
   render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 0, openTies: 0 }} />,
   play: async ({ canvas }) => {
@@ -286,5 +331,24 @@ export const StandingIn: Story = {
     await expect(games[1]).toHaveTextContent("v Dev ShahPlayedFor Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2");
     await expect(within(games[0]).getByRole("link")).toHaveAttribute("href", "/games/g8");
     await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g8/score");
+  },
+};
+
+const standingInCard = (extra: Partial<Schemas["StandingInGame"]>): ReactElement => (
+  <StandingInGames games={[standing("g10", { ...extra, partners: [], opponents: ["Dev Shah"] })]} />
+);
+
+export const StandingInToConfirm: Story = {
+  render: () => standingInCard(scored("Waiting", 1, "Answer")),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Standing in" })).toHaveClass("border-warning");
+    await expect(canvas.getByRole("listitem")).toHaveTextContent("Confirm score");
+  },
+};
+
+export const StandingInForThemToConfirm: Story = {
+  render: () => standingInCard(scored("Waiting", 2, null)),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: "Standing in" })).not.toHaveClass("border-warning");
   },
 };

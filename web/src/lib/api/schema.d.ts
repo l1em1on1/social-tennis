@@ -628,6 +628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leagues/{leagueId}/confirm-scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetConfirmScores"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leagues/{leagueId}/managers/{userId}": {
         parameters: {
             query?: never;
@@ -1054,6 +1070,54 @@ export interface paths {
         get?: never;
         put: operations["CorrectScore"];
         post: operations["SubmitScore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{gameId}/players/{playerId}/score/confirmed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ConfirmScore"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{gameId}/players/{playerId}/score/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["QueryScore"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{gameId}/players/{playerId}/score/query/accepted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["AcceptScore"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1656,6 +1720,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptScoreRequest: {
+            /** Format: uint32 */
+            version: number;
+        };
         AddablePlayer: {
             /** Format: uuid */
             playerId: string;
@@ -1885,6 +1953,10 @@ export interface components {
             /** Format: date */
             today: string;
         };
+        ConfirmScoreRequest: {
+            /** Format: uint32 */
+            version: number;
+        };
         CorrectScoreRequest: {
             /** Format: date */
             playedOn: string;
@@ -1919,6 +1991,7 @@ export interface components {
             divisionSize?: null | number;
             standingsMode?: null | components["schemas"]["StandingsMode"];
             substitutesAllowed?: null | boolean;
+            confirmScores?: null | boolean;
         };
         CreateLeagueResponse: {
             /** Format: uuid */
@@ -1980,7 +2053,7 @@ export interface components {
             notGiven: string[];
         };
         /** @enum {unknown} */
-        GameOperationAnswer: "permitted" | "already-so" | "not-played" | "already-scored" | "not-scored" | "side-withdrawn" | "stage-closed" | null;
+        GameOperationAnswer: "permitted" | "already-so" | "not-played" | "already-scored" | "not-scored" | "side-withdrawn" | "stage-closed" | "score-to-answer" | null;
         GameOperations: {
             enterScore: null | components["schemas"]["GameOperationAnswer"];
             correctScore: null | components["schemas"]["GameOperationAnswer"];
@@ -2011,6 +2084,20 @@ export interface components {
             recordedByManager: boolean;
             /** Format: date-time */
             submittedAt: string;
+            /** Format: uint32 */
+            version: number;
+            confirmation?: null | components["schemas"]["GameScoreConfirmation"];
+        };
+        GameScoreConfirmation: {
+            status: components["schemas"]["ScoreConfirmationStatus"];
+            /** Format: int32 */
+            askedSide: number;
+            /** Format: date-time */
+            answerBy: string;
+            answeredBy: null | string;
+            proposed: null | components["schemas"]["ScoreSnapshot"];
+            note: null | string;
+            turns: components["schemas"]["PlayerScoreTurn"][];
             /** Format: uint32 */
             version: number;
         };
@@ -2188,6 +2275,7 @@ export interface components {
             divisionSize: null | number;
             standingsMode: null | components["schemas"]["StandingsMode"];
             substitutesAllowed: boolean;
+            confirmScores: boolean;
             participants: components["schemas"]["LeagueParticipantSummary"][];
             joinRequests: components["schemas"]["LeagueJoinRequestSummary"][];
             teams: components["schemas"]["LeagueTeamSummary"][];
@@ -2381,6 +2469,7 @@ export interface components {
             unscoredGameIds: string[];
             ties: components["schemas"]["LadderTie"][];
             partnersLeaving: string[];
+            queriedGameIds: string[];
         };
         LadderCompetitor: {
             /** Format: uuid */
@@ -2424,6 +2513,9 @@ export interface components {
             winner: number;
             retired: boolean;
             sets: components["schemas"]["SetScore"][];
+            confirmation?: null | components["schemas"]["ScoreConfirmationStatus"];
+            /** Format: int32 */
+            askedSide?: null | number;
         };
         LadderPlayer: {
             /** Format: uuid */
@@ -2538,6 +2630,8 @@ export interface components {
             /** Format: int32 */
             divisionSize: null | number;
             standingsMode: null | components["schemas"]["StandingsMode"];
+            /** @default false */
+            confirmScores: boolean;
         };
         LeagueStageSummary: {
             /** Format: int32 */
@@ -2763,6 +2857,7 @@ export interface components {
             substitutes: components["schemas"]["PlayerGameSubstitute"][];
             /** @default false */
             withdrawn: boolean;
+            turn?: null | components["schemas"]["ScoreTurn"];
         };
         PlayerGamesLeague: {
             /** Format: uuid */
@@ -2784,6 +2879,11 @@ export interface components {
              * @default 0
              */
             partnersLeaving: number;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            queriedScores: number;
         };
         PlayerGamesStanding: {
             /** Format: int32 */
@@ -2820,6 +2920,7 @@ export interface components {
             /** Format: int32 */
             divisionSize: null | number;
             standingsMode: null | components["schemas"]["StandingsMode"];
+            confirmScores: boolean;
             /** Format: int32 */
             participantCount: number;
             joined: boolean;
@@ -2867,6 +2968,11 @@ export interface components {
             /** Format: uuid */
             playerId?: null | string;
         };
+        PlayerScoreTurn: {
+            /** Format: uuid */
+            playerId: string;
+            turn: components["schemas"]["ScoreTurn"];
+        };
         PlayerSummary: {
             /** Format: uuid */
             id: string;
@@ -2881,6 +2987,16 @@ export interface components {
             status?: null | number;
             detail?: null | string;
             instance?: null | string;
+        };
+        QueryScoreRequest: {
+            /** Format: date */
+            playedOn: string;
+            sets: components["schemas"]["ScoreSet"][];
+            /** Format: int32 */
+            retirementWinner: null | number;
+            /** Format: uint32 */
+            version: number;
+            note?: null | string;
         };
         RecordScoreRequest: {
             /** Format: date */
@@ -2902,7 +3018,7 @@ export interface components {
             code: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "week-full";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "week-full";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -2931,7 +3047,9 @@ export interface components {
             picks: components["schemas"]["PastResultNamePick"][];
         };
         /** @enum {unknown} */
-        ScoreChangeKind: "Entered" | "Corrected" | "Overridden" | "Recorded";
+        ScoreChangeKind: "Entered" | "Corrected" | "Overridden" | "Recorded" | "Accepted";
+        /** @enum {unknown} */
+        ScoreConfirmationStatus: "Waiting" | "Confirmed" | "Queried" | null;
         ScoreFormat: {
             /** Format: int32 */
             gamesPerSet: number;
@@ -2973,6 +3091,8 @@ export interface components {
             /** Format: uint32 */
             version?: null | number;
         };
+        /** @enum {unknown} */
+        ScoreTurn: "Answer" | "Reconsider" | "Decide" | null;
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
         };
@@ -2982,6 +3102,9 @@ export interface components {
         };
         SetClubRatingSwitchRequest: {
             usesWorkedOutRating: null | boolean;
+        };
+        SetConfirmScoresRequest: {
+            confirm: null | boolean;
         };
         SetDefaultTimesRequest: {
             days: components["schemas"]["WeekdayTimes"][];
@@ -3259,6 +3382,7 @@ export interface components {
             court: null | string;
             /** @default false */
             withdrawn: boolean;
+            turn?: null | components["schemas"]["ScoreTurn"];
         };
         /** @enum {unknown} */
         StandingMove: "Up" | "Down" | "Stays" | null;
@@ -6031,6 +6155,64 @@ export interface operations {
             };
         };
     };
+    SetConfirmScores: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetConfirmScoresRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AssignLeagueManager: {
         parameters: {
             query?: never;
@@ -8114,7 +8296,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: not-played, not-scored, stage-closed, score-changed */
+            /** @description Conflict: not-played, not-scored, stage-closed, score-to-answer, score-changed */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8183,6 +8365,210 @@ export interface operations {
                 content?: never;
             };
             /** @description Conflict: not-played, already-scored, stage-closed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    ConfirmScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict: not-played, not-scored, stage-closed, nothing-to-answer, score-changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    QueryScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QueryScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict: not-played, not-scored, stage-closed, nothing-to-answer, score-changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    AcceptScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gameId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict: not-played, not-scored, stage-closed, nothing-to-answer, score-changed */
             409: {
                 headers: {
                     [name: string]: unknown;

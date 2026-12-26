@@ -10,6 +10,7 @@ import { weekNotices } from "@/app/(app)/profiles/[playerId]/default-times/notic
 import { AvailabilityForm } from "@/components/availability-form";
 import { DefaultTimesForm } from "@/components/default-times-form";
 import { GameArrangement } from "@/components/game-arrangement";
+import { ScoreConfirmation } from "@/components/score-confirmation";
 import { ScoreEntryForm, type ScoreEntryMode } from "@/components/score-entry-form";
 import { SubstitutesCard } from "@/components/substitutes-card";
 import { ErrorState } from "@/components/ui/states";
@@ -108,8 +109,8 @@ const scoreForm = (mode: ScoreEntryMode): ReactNode => (
   <ScoreEntryForm
     gameId={GAME}
     mode={mode}
-    playerId={mode === "enter" || mode === "correct" ? ANN : undefined}
-    version={mode === "correct" || mode === "override" ? 7 : undefined}
+    playerId={mode === "enter" || mode === "correct" || mode === "query" ? ANN : undefined}
+    version={mode === "correct" || mode === "override" || mode === "query" ? 7 : undefined}
     sides={["Ann Lee", "Bob Ray"]}
     format={{ gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false }}
     stageStart="2026-11-01"
@@ -139,6 +140,7 @@ const score = (
   script: {
     "POST /games/{gameId}/players/{playerId}/score": reply,
     "PUT /games/{gameId}/players/{playerId}/score": reply,
+    "PUT /games/{gameId}/players/{playerId}/score/query": reply,
     "PUT /games/{gameId}/score/override": reply,
     "POST /games/{gameId}/score/record": reply,
   },
@@ -187,6 +189,73 @@ export const ScoreRecorded = sends(
   "/games/{gameId}/score/record",
   { params: { path: { gameId: GAME } }, body: entry },
 );
+
+export const ScoreQueried = sends(
+  wentThrough({
+    ...score("query", "Send your score"),
+    landed: `/games/${GAME}?notice=score.query`,
+    says: "Got it! The other side can see your score now, and accept it.",
+  }),
+  "PUT",
+  "/games/{gameId}/players/{playerId}/score/query",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: { ...entry, note: null, version: 7 } },
+);
+
+const confirmation = (turn: "Answer" | "Decide"): ReactNode => (
+  <ScoreConfirmation
+    gameId={GAME}
+    turn={turn}
+    playerId={ANN}
+    sides={["Ann Lee", "Bob Ray"]}
+    timeZone="Europe/London"
+    confirmation={{
+      status: turn === "Answer" ? "Waiting" : "Queried",
+      askedSide: turn === "Answer" ? 1 : 2,
+      answerBy: "2026-11-25T18:30:00Z",
+      answeredBy: turn === "Answer" ? null : "Bob Ray",
+      proposed: null,
+      note: null,
+      turns: [],
+      version: 4,
+    }}
+  />
+);
+
+const CONFIRMED = "PUT /games/{gameId}/players/{playerId}/score/confirmed";
+
+export const ScoreConfirmed = sends(
+  wentThrough({
+    form: confirmation("Answer"),
+    press: "Yes, confirm it",
+    script: { [CONFIRMED]: { status: 204 } },
+    landed: `/games/${GAME}?notice=score.confirm`,
+    says: "Thanks! The score's confirmed.",
+  }),
+  "PUT",
+  "/games/{gameId}/players/{playerId}/score/confirmed",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: { version: 4 } },
+);
+
+export const ScoreAccepted = sends(
+  wentThrough({
+    form: confirmation("Decide"),
+    press: "Accept their score",
+    script: { "PUT /games/{gameId}/players/{playerId}/score/query/accepted": { status: 204 } },
+    landed: `/games/${GAME}?notice=score.accept`,
+    says: "Thanks! The score's changed to theirs, and that settles it.",
+  }),
+  "PUT",
+  "/games/{gameId}/players/{playerId}/score/query/accepted",
+  { params: { path: { gameId: GAME, playerId: ANN } }, body: { version: 4 } },
+);
+
+export const NothingLeftToConfirm = refused({
+  form: confirmation("Answer"),
+  press: "Yes, confirm it",
+  script: { [CONFIRMED]: { status: 409, body: { type: "nothing-to-answer" } } },
+  landed: `/games/${GAME}?notice=score.nothing-to-answer`,
+  says: "There's nothing left to answer",
+});
 
 export const ScoreNotTaken: Story = {
   render: () => onPage(scoreForm("enter")),

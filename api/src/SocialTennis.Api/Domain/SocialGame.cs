@@ -2,8 +2,8 @@ namespace SocialTennis.Api.Domain;
 
 /// <summary>
 /// Its sides name places, so whoever holds a place plays its games, until the round has a score: then its names are
-/// kept as they were (<see cref="SocialRoundPlace"/>). Its score is final at once and correctable, with no agreement
-/// protocol, which is for League Games (CONTEXT.md, Reaction).
+/// kept as they were (<see cref="SocialRoundPlace"/>). Its score is final at once and correctable, with no
+/// confirming, which is for League Games (CONTEXT.md, Confirming a Score).
 /// </summary>
 public class SocialGame
 {

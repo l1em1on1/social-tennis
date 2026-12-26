@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
@@ -51,15 +51,14 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   // Only a Foursomes Game has pairs, and every one of them does.
   const foursomes = close.divisions.some((division) => division.games.some((game) => game.firstPartnerTeamId));
   const teamName = (teamId: string): string => name(competitors.find((competitor) => competitor.teamId === teamId)?.players ?? []);
-  const unscored = close.divisions.flatMap((division) =>
-    division.games
-      .filter((game) => close.awaiting.unscoredGameIds.includes(game.id))
-      .map((game) => ({
-        id: game.id,
-        division: division.number,
-        sides: sideNames(game, teamName),
-      })),
-  );
+  const toSettle = (gameIds: string[]): ComponentProps<typeof GamesToSettle>["games"] =>
+    close.divisions.flatMap((division) =>
+      division.games
+        .filter((game) => gameIds.includes(game.id))
+        .map((game) => ({ id: game.id, division: division.number, sides: sideNames(game, teamName) })),
+    );
+  const unscored = toSettle(close.awaiting.unscoredGameIds);
+  const queried = toSettle(close.awaiting.queriedGameIds);
   // Doubles Teams whose partner leaves at this close: the Manager names each new partner here, or takes
   // it back, before the Stage closes. Only then does the page need the League's Players and the Club's members.
   const leaving = close.awaiting.partnersLeaving;
@@ -115,16 +114,23 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
         </Card>
       )}
 
-      {unscored.length > 0 || leaving.length > 0 ? (
-        unscored.length > 0 && (
-          <Card title="Settle these first" aria-label="Settle these first">
-            <p className="mb-2 text-sm text-fg-muted">
-              A Stage closes only when every game has a score or is marked not played, so nobody moves on a missing result.
-            </p>
-            <GamesToSettle games={unscored} />
-          </Card>
-        )
-      ) : (
+      {unscored.length > 0 && (
+        <Card title="Settle these first" aria-label="Settle these first">
+          <p className="mb-2 text-sm text-fg-muted">
+            A Stage closes only when every game has a score or is marked not played, so nobody moves on a missing result.
+          </p>
+          <GamesToSettle games={unscored} />
+        </Card>
+      )}
+      {queried.length > 0 && (
+        <Card title="Scores not agreed" aria-label="Scores not agreed">
+          <p className="mb-2 text-sm text-fg-muted">
+            The two sides have different scores for these. Open each one and pick the right score.
+          </p>
+          <GamesToSettle games={queried} label="Scores not agreed" />
+        </Card>
+      )}
+      {unscored.length === 0 && queried.length === 0 && leaving.length === 0 && (
         <StageCloseForm
           // Rebuilt from what it shows: after a "things changed" refusal the URL changes only its query, so
           // Next keeps the form mounted, and its order and ticks must start again from the new data.

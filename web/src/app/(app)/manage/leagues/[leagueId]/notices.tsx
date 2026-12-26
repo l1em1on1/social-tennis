@@ -99,6 +99,10 @@ export const subsNotices = notices("subs", {
   done: { on: "Done! Players can bring in a sub now.", off: "Done! No new subs from now on." },
 });
 
+export const confirmScoresNotices = notices("confirm-scores", {
+  done: { on: "Done! From now on, the other side is asked to confirm each score.", off: "Done! New scores stand as they're entered." },
+});
+
 const didntMove = (description: string): RefusedWords => ({ title: "That move didn't happen", description });
 
 export const moveNotices = notices("move", {

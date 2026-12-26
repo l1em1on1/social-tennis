@@ -32,6 +32,7 @@ public static class CloseStage
             CloseRefusal.NotFound => TypedResults.NotFound(),
             CloseRefusal.AlreadyClosed => StageClose.AlreadyClosed(),
             CloseRefusal.QueueNotEmpty or CloseRefusal.TiesOpen => StageClose.QueueNotEmpty(),
+            CloseRefusal.ScoresQueried => StageClose.ScoresQueried(),
             CloseRefusal.PartnersLeaving => PartnerSwaps.PartnerLeaving(),
             CloseRefusal.StandingsChanged => StageClose.StandingsChanged(),
             CloseRefusal.LeagueChanged => StageClose.LeagueChanged(),

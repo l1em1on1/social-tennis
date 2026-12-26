@@ -24,4 +24,6 @@ public enum GameOperationAnswer
     SideWithdrawn,
 
     StageClosed,
+
+    ScoreToAnswer,
 }

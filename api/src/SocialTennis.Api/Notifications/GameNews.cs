@@ -31,6 +31,22 @@ internal sealed record GameNews(
 
     public static string Times(TimeOnly startTime, TimeOnly endTime) => $"{startTime:HH\\:mm}–{endTime:HH\\:mm}";
 
+    public string DayOf(DateTimeOffset moment) =>
+        TimeZoneInfo.ConvertTime(moment, TimeZoneInfo.FindSystemTimeZoneById(TimeZone)).ToString("ddd d MMM, HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>As the app shows a Score (formatSet, web/src/lib/score.ts), the winners' games first.</summary>
+    public string Result(ScoreValue score)
+    {
+        var sets = score.Sets.Select((set, index) =>
+        {
+            var games = score.Winner == 1 ? $"{set.First}–{set.Second}" : $"{set.Second}–{set.First}";
+            return ScoreFormat.IsMatchTiebreak(index) ? $"[{games}]"
+                : set is { FirstTiebreak: { } first, SecondTiebreak: { } second } ? $"{games}({Math.Min(first, second)})"
+                : games;
+        });
+        return $"{string.Join(" & ", Sides[score.Winner - 1])} won {string.Join(" ", sets)}{(score.Retired ? " (retired)" : "")}";
+    }
+
     public static NotificationLink LinkTo(Guid gameId) => new("See the game", $"/games/{gameId}");
 
     public static IQueryable<Game> PlayedOrStillToPlay(TennisDbContext db) =>

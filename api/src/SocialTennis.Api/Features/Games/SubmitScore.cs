@@ -60,7 +60,7 @@ public static class SubmitScore
 
         var version = await GameScores.CreateAsync(
             db, game, lineup, request, winner, ScoreChangeKind.Entered, clock.GetUtcNow(), userId, playerId, cancellationToken);
-        GameScores.Tell(notifier, game, lineup, version, userId, playerId, changed: false);
+        await GameScores.TellAsync(db, notifier, game, lineup, version, userId, playerId, changed: false, cancellationToken);
         return TypedResults.NoContent();
     }
 }

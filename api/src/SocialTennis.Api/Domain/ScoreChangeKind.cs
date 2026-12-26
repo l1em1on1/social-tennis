@@ -15,4 +15,7 @@ public enum ScoreChangeKind
 
     /// <summary>For a Game nobody had scored.</summary>
     Recorded = 4,
+
+    /// <summary>By the side that entered it, to what the other side said.</summary>
+    Accepted = 5,
 }

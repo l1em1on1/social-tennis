@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { formatDates } from "@/lib/dates";
 import { DivisionMark } from "@/components/division-mark";
 import { GamesToSettle } from "@/components/games-to-settle";
@@ -70,9 +70,14 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
       .find((competitor) => competitor.teamId === teamId)
       ?.players.map((player) => player.name)
       .join(" & ") ?? "";
-  const unscored = ladder.divisions.flatMap((division) =>
-    division.games.filter((game) => ladder.awaiting.unscoredGameIds.includes(game.id)).map((game) => ({ game, division: division.number })),
-  );
+  const toSettle = (gameIds: string[]): ComponentProps<typeof GamesToSettle>["games"] =>
+    ladder.divisions.flatMap((division) =>
+      division.games
+        .filter((game) => gameIds.includes(game.id))
+        .map((game) => ({ id: game.id, division: division.number, sides: sideNames(game, name) })),
+    );
+  const unscored = toSettle(ladder.awaiting.unscoredGameIds);
+  const queried = toSettle(ladder.awaiting.queriedGameIds);
   const { ties, partnersLeaving } = ladder.awaiting;
   return (
     <Card
@@ -80,19 +85,18 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
       aria-label="To do"
       aside={ladder.heldUp ? <Badge tone="warning">Held up</Badge> : undefined}
     >
-      {unscored.length === 0 && ties.length === 0 && partnersLeaving.length === 0 ? (
+      {unscored.length === 0 && queried.length === 0 && ties.length === 0 && partnersLeaving.length === 0 ? (
         <p className="text-sm text-fg-muted">Nothing to settle: every game has a score or is marked not played.</p>
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           {unscored.length > 0 && (
             <Section id="no-score" title="Games with no score" note="by Division">
-              <GamesToSettle
-                games={unscored.map(({ game, division }) => ({
-                  id: game.id,
-                  division,
-                  sides: sideNames(game, name),
-                }))}
-              />
+              <GamesToSettle games={unscored} />
+            </Section>
+          )}
+          {queried.length > 0 && (
+            <Section id="queried" title="Scores the two sides don't agree on" note="by Division">
+              <GamesToSettle games={queried} label="Scores the two sides don't agree on" />
             </Section>
           )}
           {ties.length > 0 && (

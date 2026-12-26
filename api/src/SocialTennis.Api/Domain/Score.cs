@@ -34,6 +34,8 @@ public class Score
 
     public DateTimeOffset SubmittedAt { get; set; }
 
+    public ScoreConfirmation? Confirmation { get; set; }
+
     /// <summary>
     /// Postgres's xmin (ADR-0018): an edit sends the version it was based on, and a stale one is refused.
     /// </summary>

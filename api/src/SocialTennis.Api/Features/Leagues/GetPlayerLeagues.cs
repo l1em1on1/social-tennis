@@ -60,6 +60,7 @@ public static class GetPlayerLeagues
                 l.ScoreFormat,
                 l.DivisionSize,
                 l.StandingsMode,
+                l.ConfirmScores,
                 l.Participants.Count,
                 l.Participants.Any(p => p.PlayerId == playerId),
                 l.JoinRequests

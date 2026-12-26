@@ -10,7 +10,7 @@ export const closeNotices = notices("close", {
   refused: {
     "standings-changed": changed,
     "league-changed": changed,
-    "stage-queue-not-empty": { title: "A game still has no score", description: "Settle it below, then close the Stage." },
+    "stage-queue-not-empty": { title: "A game still needs settling", description: "Settle it below, then close the Stage." },
     // A doubles Team's partner leaves at this close: the Manager names the new one, takes it back, or withdraws.
     "partner-leaving": {
       title: "The Stage didn't close",

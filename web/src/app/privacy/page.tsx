@@ -53,7 +53,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
-            pick as free to play with their times, their usual week, and the date, start time and court note agreed for a game.
+            pick as free to play with their times, their usual week, and the date, start time and court note agreed for a game. In a league
+            that asks the other side to confirm each score: who confirmed it, or the score they have instead and any note they add.
           </li>
           <li>
             Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), each
@@ -168,9 +169,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
-            game&apos;s agreed date, start time and court note are seen by its league. Each week of a social shows its list, its draw and
-            its scores by name, guests included, to the club, and where it keeps scores, each player&apos;s rating in it, which gives a
-            rough idea of their level. A social only those invited can see is shown to them, to whoever runs it, and to Admins.
+            game&apos;s agreed date, start time and court note are seen by its league, and so is who confirmed its score, or what they said
+            instead. Each week of a social shows its list, its draw and its scores by name, guests included, to the club, and where it keeps
+            scores, each player&apos;s rating in it, which gives a rough idea of their level. A social only those invited can see is shown
+            to them, to whoever runs it, and to Admins.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with

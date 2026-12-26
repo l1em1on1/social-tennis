@@ -49,6 +49,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<Score> Scores => Set<Score>();
 
+    public DbSet<ScoreConfirmation> ScoreConfirmations => Set<ScoreConfirmation>();
+
     public DbSet<GameSubstitute> GameSubstitutes => Set<GameSubstitute>();
 
     public DbSet<GamePlayed> GamesPlayed => Set<GamePlayed>();
@@ -403,6 +405,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // (EF Core docs, "Complex types", table splitting).
             league.ComplexProperty(l => l.StageLength);
             league.ComplexProperty(l => l.ScoreFormat);
+            // In the database, since the API before this column adds rows without it during a release.
+            league.Property(l => l.ConfirmScores).HasDefaultValue(false);
             league.HasIndex(l => l.ClubId);
             league.HasOne(l => l.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
@@ -577,6 +581,22 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // Postgres's xmin, so no column to keep (ADR-0018; Npgsql docs, "Concurrency tokens").
             score.Property(s => s.Version).IsRowVersion();
             score.ToTable(table => table.HasCheckConstraint("CK_Scores_Winner", SideCheck("Winner")));
+        });
+        modelBuilder.Entity<ScoreConfirmation>(confirmation =>
+        {
+            confirmation.HasKey(c => c.GameId);
+            confirmation.HasOne(c => c.Score).WithOne(s => s.Confirmation)
+                .HasForeignKey<ScoreConfirmation>(c => c.GameId)
+                .OnDelete(DeleteBehavior.Cascade);
+            confirmation.HasOne(c => c.AnsweredBy).WithMany().HasForeignKey(c => c.AnsweredById).OnDelete(DeleteBehavior.Restrict);
+            confirmation.ComplexProperty(c => c.Proposed, proposed =>
+            {
+                proposed.ToJson();
+                proposed.ComplexCollection(v => v.Sets);
+            });
+            confirmation.Property(c => c.Note).HasMaxLength(ScoreConfirmation.NoteMaxLength);
+            confirmation.Property(c => c.Version).IsRowVersion();
+            confirmation.ToTable(table => table.HasCheckConstraint("CK_ScoreConfirmations_AskedSide", SideCheck("AskedSide")));
         });
         modelBuilder.Entity<ScoreChange>(change =>
         {

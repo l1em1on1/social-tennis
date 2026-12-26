@@ -23,6 +23,10 @@ public static class GameScores
             RefusalCode.NotScored, "This game has no score to change yet."),
         { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
             RefusalCode.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
+        { Refusal: RefusalCode.ScoreToAnswer } => Refusals.Conflict(
+            RefusalCode.ScoreToAnswer,
+            title: "The other side entered this score, and it's waiting for your answer.",
+            detail: "Confirm it, or give the score you have."),
         _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
     };
 
@@ -54,6 +58,9 @@ public static class GameScores
 
         return (check.Winner, errors);
     }
+
+    public static ScoreValue ValueOf(IScoreEntry entry, int winner) =>
+        new() { PlayedOn = entry.PlayedOn, Sets = [.. entry.Sets], Winner = winner, Retired = entry.RetirementWinner is not null };
 
     /// <summary>
     /// Saves and commits. The Game must be read under the League's results lock, with no Score, so nobody else gives it
@@ -97,20 +104,24 @@ public static class GameScores
         });
         GameLineups.Record(db, game.LeagueId, game.Id, lineup);
         await db.SaveChangesAsync(cancellationToken);
+        if (byPlayerId is { } enteredBy)
+        {
+            await ScoreConfirmations.AskAsync(db, game, 3 - lineup.SideOf(enteredBy)!.Value, at, cancellationToken);
+        }
+
         await game.CommitAsync(cancellationToken);
         return score.Version;
     }
 
     /// <summary>
-    /// Refused when the Score has changed since the version given (ADR-0018). An entry that says what the Score already
-    /// does changes and records nothing.
+    /// Refused when the Score has changed since the version given (ADR-0018). One the same as the Score already is
+    /// changes and records nothing.
     /// </summary>
     public static async Task<ScoreChanging> ChangeAsync(
         TennisDbContext db,
         Score score,
-        IScoreEntry entry,
+        ScoreValue after,
         uint version,
-        int winner,
         ScoreChangeKind kind,
         DateTimeOffset at,
         Guid byUserId,
@@ -118,15 +129,7 @@ public static class GameScores
         CancellationToken cancellationToken)
     {
         var before = ScoreValue.Of(score);
-        var after = new ScoreValue
-        {
-            PlayedOn = entry.PlayedOn,
-            Sets = [.. entry.Sets],
-            Winner = winner,
-            Retired = entry.RetirementWinner is not null,
-        };
-        if (before.PlayedOn == after.PlayedOn && before.Winner == after.Winner && before.Retired == after.Retired
-            && before.Sets.SequenceEqual(after.Sets))
+        if (before.IsSameAs(after))
         {
             return new ScoreChanging(null);
         }
@@ -159,15 +162,39 @@ public static class GameScores
         }
 
         // The one who changed it hears nothing new, so what they were told of the old Score wouldn't be replaced.
-        await db.UserNotifications.Where(n => n.GameId == score.GameId && n.PlayerId == null).ExecuteDeleteAsync(cancellationToken);
+        await ScoreConfirmations.TakeBackNewsAsync(db, score.GameId, cancellationToken);
         return new ScoreChanging(score.Version);
     }
 
-    /// <summary>Not the Player who entered or changed it, nor any other that User holds.</summary>
-    public static void Tell(Notifier notifier, LockedGame game, GameLineup lineup, uint version, Guid byUserId, Guid? byPlayerId, bool changed) =>
+    /// <summary>
+    /// Not the Player who entered or changed it, nor any other that User holds. The side asked to confirm it hears so.
+    /// </summary>
+    public static async Task TellAsync(
+        TennisDbContext db,
+        Notifier notifier,
+        LockedGame game,
+        GameLineup lineup,
+        uint version,
+        Guid byUserId,
+        Guid? byPlayerId,
+        bool changed,
+        CancellationToken cancellationToken)
+    {
+        var asked = await db.ScoreConfirmations
+            .Where(c => c.GameId == game.Id && c.AnsweredAt == null)
+            .Select(c => new { c.AskedSide, c.AnswerBy })
+            .SingleOrDefaultAsync(cancellationToken);
+        var askedPlayers = asked is null ? [] : lineup.OnSide(asked.AskedSide).ToList();
+        NotificationAudience HoldersOf(IEnumerable<Guid> players) => NotificationAudience.HoldersOf(players, game.ClubId, byUserId);
         notifier.Raise(
             new GameScored(game.Id, version, byPlayerId, changed),
-            NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId), game.ClubId, byUserId));
+            HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId && !askedPlayers.Contains(id))));
+        // Last: the bell keeps one item for a Game, and for someone with a Player on each side it's the asking.
+        if (asked is not null)
+        {
+            notifier.Raise(new ScoreToConfirm(game.Id, version, byPlayerId, changed, asked.AnswerBy), HoldersOf(askedPlayers));
+        }
+    }
 }
 
 /// <summary>Version is null when nothing changed.</summary>

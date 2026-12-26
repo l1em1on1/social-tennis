@@ -32,6 +32,7 @@ public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDispos
                     LeagueEndDate = g.Stage.League.EndDate,
                     g.Stage.League.Club.TimeZone,
                     g.Stage.League.ScoreFormat,
+                    g.Stage.League.ConfirmScores,
                     g.Date,
                     g.StartTime,
                     Scored = g.Score != null,
@@ -56,6 +57,7 @@ public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDispos
                 LeagueEnd = game.LeagueEndDate,
                 TimeZone = game.TimeZone,
                 ScoreFormat = game.ScoreFormat,
+                ConfirmScores = game.ConfirmScores,
                 Date = game.Date,
                 StartTime = game.StartTime,
                 State = new GameState(game.Scored, game.NotPlayed, game.StageClosed, game.SideWithdrawn),
@@ -84,6 +86,8 @@ public sealed class LockedGame(IDbContextTransaction transaction) : IAsyncDispos
     public required string TimeZone { get; init; }
 
     public required ScoreFormat ScoreFormat { get; init; }
+
+    public required bool ConfirmScores { get; init; }
 
     public required DateOnly? Date { get; init; }
 
