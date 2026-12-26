@@ -36,4 +36,4 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 ## Catching up
 
-#372 reviewed both projects against this doc. The comments are swept, and the longest pages, forms and handlers are split. The next to split, each in a PR of its own when a change needs it: `SocialListPlanner`, `SocialDraw`, `LeagueSetupForm`, `ScoreEntryForm`, `AvailabilityForm`, `useStartingLadder`, `CourtPicker`, `PartnerSwapForm` and `ProfilesPage`. The review flags changed lines only.
+#372 reviewed both projects against this doc. The comments are swept, and the longest pages, forms and handlers are split. What's still to split, whatever its length, is listed in #714, each in a PR of its own. The review flags changed lines only.
