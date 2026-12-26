@@ -34,8 +34,8 @@ const GROUPS: { group: NotificationGroup; label: string; hint: { on: string; off
     group: "Leagues",
     label: "Clubs and leagues",
     hint: {
-      on: "When a club or league answers your request to join, or your league starts or moves to a new stage. Under the bell only.",
-      off: "You won't hear when you get into a club or league, or when your league starts or moves on.",
+      on: "When a club or league answers a request to join or withdraw, yours or your partner's, or your league starts or moves to a new stage. Under the bell only.",
+      off: "You won't hear when you get into a club or league, whether you can withdraw, or when your league starts or moves on.",
     },
   },
   {
