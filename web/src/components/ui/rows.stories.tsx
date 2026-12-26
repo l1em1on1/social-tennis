@@ -89,7 +89,7 @@ export const RemoveWhich: Story = {
             action={act}
             fields={{ userId: "jo" }}
             confirm="Remove as league manager"
-            or={{ action: other, confirm: "Remove as social manager" }}
+            or={[{ action: other, confirm: "Remove as social manager" }]}
           >
             Give the role back, and they run the same ones again.
           </RemoveSheet>

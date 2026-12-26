@@ -6,7 +6,7 @@ using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Clubs;
 
-/// <summary>A League manager role held beside it stays.</summary>
+/// <summary>Any other role held beside it stays.</summary>
 public static class RemoveSocialManagerRole
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

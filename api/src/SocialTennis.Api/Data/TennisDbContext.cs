@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Data;
@@ -85,6 +86,14 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
     public DbSet<Social> Socials => Set<Social>();
 
     public DbSet<SocialSession> SocialSessions => Set<SocialSession>();
+
+    public DbSet<CoachingSession> CoachingSessions => Set<CoachingSession>();
+
+    public DbSet<CoachingWeek> CoachingWeeks => Set<CoachingWeek>();
+
+    public DbSet<CoachingPlace> CoachingPlaces => Set<CoachingPlace>();
+
+    public DbSet<Coach> Coaches => Set<Coach>();
 
     public DbSet<SocialManager> SocialManagers => Set<SocialManager>();
 
@@ -287,6 +296,41 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
                 .HasForeignKey(r => new { r.PlayerId, r.ClubId })
                 .OnDelete(DeleteBehavior.Cascade);
             rating.HasIndex(r => r.ClubId);
+        });
+
+        modelBuilder.Entity<CoachingSession>(session =>
+        {
+            session.Property(s => s.Name).HasMaxLength(CoachingSession.NameMaxLength);
+            session.Property(s => s.Note).HasMaxLength(CoachingSession.NoteMaxLength);
+            session.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
+            session.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_CoachingSessions_Times", "\"StartTime\" < \"EndTime\"");
+                table.HasCheckConstraint("CK_CoachingSessions_Places", "\"Places\" > 0");
+            });
+        });
+        modelBuilder.Entity<CoachingWeek>(week =>
+        {
+            week.HasKey(w => new { w.SessionId, w.Date });
+            week.HasOne(w => w.Session).WithMany().OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<CoachingPlace>(place =>
+        {
+            place.HasKey(p => new { p.SessionId, p.Date, p.PlayerId });
+            place.HasOne(p => p.Week).WithMany(w => w.Players)
+                .HasForeignKey(p => new { p.SessionId, p.Date })
+                .OnDelete(DeleteBehavior.Cascade);
+            // Leaving the Club, or deleting the account, frees the place.
+            place.HasOne(p => p.Membership).WithMany()
+                .HasForeignKey(p => new { p.PlayerId, p.ClubId })
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Coach>(coach =>
+        {
+            coach.Property(c => c.Name).HasMaxLength(Coach.NameMaxLength);
+            coach.Property(c => c.Email).HasMaxLength(EmailAddress.MaxLength);
+            coach.Property(c => c.About).HasMaxLength(Coach.AboutMaxLength);
+            coach.HasOne(c => c.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Club>(club =>
@@ -631,10 +675,11 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
             // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
-            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId }).IsUnique().AreNullsDistinct(false);
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId }).IsUnique().AreNullsDistinct(false);
             // Hold nothing to a rule of their own. The upserts of the versions before each of the rest came name these
             // columns, and those versions still run for a moment on this schema (docs/architecture.md, "Release flow"). A
             // later release drops them.
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId }).IsUnique();
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate }).IsUnique();
@@ -648,6 +693,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // A membership declined has gone, so only its Club is left to go with.
             notification.HasOne(n => n.Club).WithMany().HasForeignKey(n => n.ClubId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.League).WithMany().HasForeignKey(n => n.LeagueId).OnDelete(DeleteBehavior.Cascade);
+            notification.HasOne(n => n.CoachingWeek).WithMany().HasForeignKey(n => new { n.CoachingSessionId, n.WeekDate }).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Week).WithMany().HasForeignKey(n => new { n.SocialId, n.WeekDate }).OnDelete(DeleteBehavior.Cascade);
         });
 

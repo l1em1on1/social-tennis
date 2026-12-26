@@ -31,6 +31,7 @@ public sealed class ManagerAuthorizationHandler(ManagerAccess access) : Authoriz
                 : await access.SocialViewerAsync(user, Id(http, "clubId"), cancelled),
             ManagerStanding.SocialCreator => await access.SocialCreatorAsync(user, Id(http, "clubId"), cancelled),
             ManagerStanding.SocialManager => await access.SocialManagerAsync(user, Id(http, "socialId"), cancelled),
+            ManagerStanding.CoachingManager => await access.CoachingManagerAsync(user, Id(http, "clubId"), cancelled),
             _ => throw new InvalidOperationException($"No rule for {requirement.Standing}."),
         };
         // Refused leaves the requirement unmet: a 403.

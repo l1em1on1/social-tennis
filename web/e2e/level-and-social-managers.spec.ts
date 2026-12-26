@@ -99,14 +99,18 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await expect(page.getByRole("link", { name: "New social" })).toBeVisible();
   await expect(page.getByRole("link", { name: "New league" })).toHaveCount(0);
 
-  // The sheet now offers the other role only, and both can be held.
+  // The sheet now offers only the roles they don't have, and more than one can be held.
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   const again = manager.getByRole("dialog", { name: `Role for ${name}` });
   await expect(again.getByRole("button", { name: /^Make social manager/ })).toHaveCount(0);
   await again.getByRole("button", { name: /^Make league manager/ }).click();
   await expect(manager.getByText("League manager", { exact: true })).toBeVisible();
   await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
-  await expect(manager.getByRole("button", { name: `Role for ${email}` })).toHaveCount(0);
+  // With those two, coaching is the one role left to give.
+  await manager.getByRole("button", { name: `Role for ${email}` }).click();
+  await expect(manager.getByRole("dialog", { name: `Role for ${name}` }).getByRole("button", { name: /^Make/ })).toHaveText(
+    /^Make coaching manager/,
+  );
 
   // Taking the Social manager role, back on the Club's page, leaves the League manager one.
   await manager.goto("/manage");

@@ -1,0 +1,65 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, waitFor } from "storybook/test";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
+import { COACH, MANAGED_IMPROVERS, RIVERSIDE_ID } from "./coaching-story-data";
+import { CoachingTimetable, ManagedCoaches } from "./managed-coaching";
+import { ManagedCoachingWeeks } from "./managed-coaching-weeks";
+
+const CANCELLED = "/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled";
+const SESSION_PAGE = `/manage/clubs/${RIVERSIDE_ID}/coaching/sessions/${MANAGED_IMPROVERS.id}`;
+
+const meta = {
+  title: "Manage/Coaching",
+  component: ManagedCoachingWeeks,
+  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS },
+} satisfies Meta<typeof ManagedCoachingWeeks>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const WhosComing: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Alex Morgan, Sam Morgan")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Bring it back on Tue 1 Dec" })).toBeVisible();
+    await expect(canvas.getByText("Nobody yet")).toBeVisible();
+  },
+};
+
+export const CalledOff: Story = {
+  beforeEach: () => scriptApi({ [`PUT ${CANCELLED}`]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Call it off on Tue 24 Nov" }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${SESSION_PAGE}?notice=coaching.called-off`));
+    await expect(apiCall).toHaveBeenCalledWith("PUT", CANCELLED, {
+      params: { path: { clubId: RIVERSIDE_ID, sessionId: MANAGED_IMPROVERS.id, date: "2026-11-24" } },
+    });
+  },
+};
+
+export const TimetableAndCoaches: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <CoachingTimetable clubId={RIVERSIDE_ID} sessions={[MANAGED_IMPROVERS]} />
+      <ManagedCoaches clubId={RIVERSIDE_ID} coaches={[COACH]} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Improvers" })).toHaveAttribute("href", SESSION_PAGE);
+    await expect(canvas.getByText("Next: Tue 24 Nov · 2 coming · 1 place left")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Casey Lane" })).toBeVisible();
+  },
+};
+
+export const NothingYet: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <CoachingTimetable clubId={RIVERSIDE_ID} sessions={[]} />
+      <ManagedCoaches clubId={RIVERSIDE_ID} coaches={[]} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("No sessions yet.")).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Add a coach" })).toBeVisible();
+  },
+};

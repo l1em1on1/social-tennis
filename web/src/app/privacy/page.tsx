@@ -78,6 +78,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
             encrypt what we send it.
           </li>
+          <li>
+            Which weeks of the club&apos;s coaching each of your players is in for. And for each coach the club lists: their name, the
+            contact email they give and a few words about them, whether or not they use the app.
+          </li>
           <li>The name of a guest a social&apos;s manager adds to a week, for someone without an account, and the level they give them.</li>
           <li>An email address a Manager pre-approves for a club, before that person has signed in.</li>
           <li>
@@ -96,8 +100,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
 
       <Section title="Why">
         <p>
-          To run the leagues and socials you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We email you a
-          link to sign in. You can turn off the updates we send you in Profiles.
+          To run the leagues, socials and coaching you take part in. That is our legitimate interest, so we don&apos;t ask for consent. We
+          email you a link to sign in. You can turn off the updates we send you in Profiles.
         </p>
       </Section>
 
@@ -167,12 +171,14 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             run a social with them; and the level, gender and rating of the players on the lists of the socials they run, and who&apos;s
             invited to those socials, by name. Never an email address.
           </li>
+          <li>Coaching managers, the club&apos;s managers and Admins: who&apos;s in for each week of coaching, by name.</li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league, and so is who confirmed its score, or what they said
             instead. Each week of a social shows its list, its draw and its scores by name, guests included, to the club, and where it keeps
             scores, each player&apos;s rating in it, which gives a rough idea of their level. A social only those invited can see is shown
-            to them, to whoever runs it, and to Admins.
+            to them, to whoever runs it, and to Admins. For coaching, members see how many are in, not who, and each coach&apos;s name and
+            contact email.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
@@ -202,7 +208,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results
           from before it used the app are kept until an Admin removes them, and none goes back more than two years from when they were
           loaded. Who&apos;s invited to a social is kept as long as the social is, and an invitation counts only while that player is a
-          member of the club. Backups of the database are kept for up to three weeks.
+          member of the club. Who was in for a week of coaching goes after 30 days, and a coach&apos;s details when the club takes them off.
+          Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 
@@ -210,8 +217,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         <p>
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, with any phone or browser it had notifications
           on for, and its players are kept as &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days they picked
-          and their usual week go, and so do their replies to socials still to come; on socials already played they stay, as &ldquo;Former
-          player&rdquo;.
+          and their usual week go, and so do their places in coaching and their replies to socials still to come; on socials already played
+          they stay, as &ldquo;Former player&rdquo;.
         </p>
       </Section>
 

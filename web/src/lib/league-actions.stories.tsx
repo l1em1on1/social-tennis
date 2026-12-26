@@ -428,7 +428,15 @@ const ASK = "POST /leagues/{leagueId}/join-requests/{playerId}";
 const ANN_SIGNED_IN: ApiScript = {
   "GET /auth/me": {
     status: 200,
-    body: { userId: "u1", email: "ann@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+    body: {
+      userId: "u1",
+      email: "ann@example.test",
+      admin: false,
+      manages: false,
+      managesClub: false,
+      managesSocials: false,
+      managesCoaching: false,
+    },
   },
   "GET /players": { status: 200, body: { players: [{ id: ANN, name: "Ann Lee", gender: null, clubs: [] }] } },
 };

@@ -38,14 +38,15 @@ export const getViewer = cache(async (): Promise<Viewer> => {
   const chosen = (await cookies()).get(ACTING_PLAYER_COOKIE)?.value;
   const actingPlayer = players.find((player) => player.id === chosen) ?? players[0] ?? null;
 
-  // The API's `manages` is about Leagues; Manage has Socials too, so a Social manager alone sees it.
+  // The API's `manages` is about Leagues; Manage has Socials and coaching too, so a manager of either alone sees it.
   return {
     userId: me.userId,
     email: me.email,
     admin: me.admin,
-    manages: me.manages || me.managesSocials,
+    manages: me.manages || me.managesSocials || me.managesCoaching,
     managesClub: me.managesClub,
     managesSocials: me.managesSocials,
+    managesCoaching: me.managesCoaching,
     players,
     actingPlayer,
   };

@@ -58,6 +58,15 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(RemoveSocialManagerRole));
 
+        group.MapPut("/{clubId:guid}/coaching-managers/{userId:guid}", GrantCoachingManagerRole.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ProducesRefusal()
+            .WithName(nameof(GrantCoachingManagerRole));
+
+        group.MapDelete("/{clubId:guid}/coaching-managers/{userId:guid}", RemoveCoachingManagerRole.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(RemoveCoachingManagerRole));
+
         group.MapGet("/{clubId:guid}/members", GetClubMembers.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(GetClubMembers));

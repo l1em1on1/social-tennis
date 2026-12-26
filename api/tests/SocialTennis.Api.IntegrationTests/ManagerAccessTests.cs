@@ -48,6 +48,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["DELETE /clubs/{clubId}/league-managers/{userId}"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/social-managers/{userId}"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/social-managers/{userId}"] = Policies.ClubManager,
+        ["PUT /clubs/{clubId}/coaching-managers/{userId}"] = Policies.ClubManager,
+        ["DELETE /clubs/{clubId}/coaching-managers/{userId}"] = Policies.ClubManager,
         ["GET /clubs/{clubId}/members"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/members/{playerId}/approval"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/members/{playerId}"] = Policies.ClubManager,
@@ -203,6 +205,21 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         // The unclaimed Players saving them makes: its managers' only, to see and give to the person.
         ["GET /clubs/{clubId}/unclaimed-players"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/unclaimed-players/{playerId}/claim"] = Policies.ClubManager,
+
+        // A Club's coaching: its members', who see how many are in, and its coaching managers', who see who.
+        ["GET /coaching"] = SignedIn,
+        ["GET /clubs/{clubId}/coaching"] = Policies.CoachingManager,
+        ["POST /clubs/{clubId}/coaching/sessions"] = Policies.CoachingManager,
+        ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}"] = Policies.CoachingManager,
+        ["DELETE /clubs/{clubId}/coaching/sessions/{sessionId}"] = Policies.CoachingManager,
+        ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled"] = Policies.CoachingManager,
+        ["DELETE /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled"] = Policies.CoachingManager,
+        ["POST /clubs/{clubId}/coaching/coaches"] = Policies.CoachingManager,
+        ["PUT /clubs/{clubId}/coaching/coaches/{coachId}"] = Policies.CoachingManager,
+        ["DELETE /clubs/{clubId}/coaching/coaches/{coachId}"] = Policies.CoachingManager,
+        // The handler answers 404 for a Player who isn't the User's, or isn't in the Club.
+        ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}"] = SignedIn,
+        ["DELETE /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}"] = SignedIn,
     };
 
     [Fact]
@@ -301,7 +318,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         (Policies.AnyManager, "another Club's manager") => Allowed,
         // Any role in the Club is standing there: a Social manager's lists the Club, and no League of it.
         (Policies.AnyManager or Policies.ClubStaff, TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder
-            or TheSocialsManager or AnotherSocialsManager) => Allowed,
+            or TheSocialsManager or AnotherSocialsManager or CoachingRoleHolder) => Allowed,
         // Nothing to hide: the route names nothing.
         (Policies.AnyManager, _) => HttpStatusCode.Forbidden,
         // A League given to them came with the role, which creates Leagues.
@@ -311,9 +328,10 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         (Policies.SocialViewer, "a member" or SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
         (Policies.SocialCreator, SocialRoleHolder or TheSocialsManager or AnotherSocialsManager) => Allowed,
         (Policies.SocialManager, TheSocialsManager) => Allowed,
+        (Policies.CoachingManager, CoachingRoleHolder) => Allowed,
         // They can see what they asked about, or they can't (ADR-0017).
         (_, "a member" or TheLeaguesManager or AnotherLeaguesManager or RoleHolder or SocialRoleHolder or TheSocialsManager
-            or AnotherSocialsManager) => HttpStatusCode.Forbidden,
+            or AnotherSocialsManager or CoachingRoleHolder) => HttpStatusCode.Forbidden,
         (Policies.LeagueManager, "a participant who left the Club") => HttpStatusCode.Forbidden,
         // A League given to them counts only with the role: without it, nothing of the Club is theirs to see.
         _ => HttpStatusCode.NotFound,
@@ -327,6 +345,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
     private const string SocialRoleHolder = "a Social manager with no Social";
     private const string TheSocialsManager = "the Social's manager";
     private const string AnotherSocialsManager = "another Social's manager";
+    private const string CoachingRoleHolder = "a coaching manager";
 
     [Fact]
     public async Task What_isnt_there_answers_as_what_is_hidden_does()
@@ -340,7 +359,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         gone["place"] = world.Ids["place"];
         foreach (var (operation, policy) in Operations.Where(o => o.Value is not (Anonymous or SignedIn or Policies.Admin or Policies.AnyManager)))
         {
-            foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, SocialRoleHolder, TheSocialsManager, "a member", "an outsider" })
+            foreach (var who in new[] { "the Club's manager", TheLeaguesManager, RoleHolder, SocialRoleHolder, TheSocialsManager, CoachingRoleHolder, "a member", "an outsider" })
             {
                 Assert.Equal((operation, who, HttpStatusCode.NotFound), (operation, who, await AskAsync(world.Callers[who], operation, gone)));
             }
@@ -389,6 +408,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         var roleHolder = await LeftTheClubAsync(manager, clubId, "Role Holder", id => manager.PutAsync($"/clubs/{clubId}/league-managers/{id}", null));
         var socialRoleHolder = await LeftTheClubAsync(
             manager, clubId, "Social Holder", id => manager.PutAsync($"/clubs/{clubId}/social-managers/{id}", null));
+        var coachingRoleHolder = await LeftTheClubAsync(
+            manager, clubId, "Coaching Holder", id => manager.PutAsync($"/clubs/{clubId}/coaching-managers/{id}", null));
         var (socialsManager, socialId, firstDate) = await SocialManagerWhoLeftAsync(manager, clubId, courtId, "Social Boss");
         var (othersSocialManager, _, _) = await SocialManagerWhoLeftAsync(manager, clubId, courtId, "Other Social Boss");
 
@@ -407,6 +428,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
                 [SocialRoleHolder] = socialRoleHolder,
                 [TheSocialsManager] = socialsManager,
                 [AnotherSocialsManager] = othersSocialManager,
+                [CoachingRoleHolder] = coachingRoleHolder,
                 ["a participant who left the Club"] = gone,
                 ["an outsider"] = await factory.CreateSignedInClientAsync(),
             },

@@ -10,4 +10,6 @@ public enum ClubRoleKind
     LeagueManager = 2,
 
     SocialManager = 3,
+
+    CoachingManager = 4,
 }

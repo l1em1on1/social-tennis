@@ -8,7 +8,10 @@ import {
   FIXTURE_ADMIN,
   FIXTURE_JOIN_CODE,
   FIXTURE_MANAGER,
+  FIXTURE_COACHES,
+  RIVERSIDE,
   FIXTURE_TODAY,
+  fixtureCoaching,
   FIXTURE_MEMBER,
   FIXTURE_UNANSWERED,
   FIXTURE_USER_IDS,
@@ -89,24 +92,30 @@ interface Roles {
   manages: (clubId: string) => boolean;
   leagueManagerIn: (clubId: string) => boolean;
   socialManagerIn: (clubId: string) => boolean;
+  coachingManagerIn: (clubId: string) => boolean;
   runs: (league: Schemas["GetLeagueResponse"]) => boolean;
   runsSocial: (social: { id: string; clubId: string }) => boolean;
   managesAny: boolean;
   managesClub: boolean;
   managesSocials: boolean;
+  managesCoaching: boolean;
 }
 
 /** As the API's roles say it (ADR-0003). */
 function rolesOf(email: string): Roles {
   const admin = email === FIXTURE_ADMIN;
-  // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials.
-  const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email && role.role !== "SocialManager");
+  // `manages` is about Leagues, as the API's is; `managesSocials` and `managesCoaching` say who runs those.
+  const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter(
+    (role) => role.email === email && (role.role === "Manager" || role.role === "LeagueManager"),
+  );
   const manages = (clubId: string): boolean =>
     admin || (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "Manager");
   const leagueManagerIn = (clubId: string): boolean =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "LeagueManager");
   const socialManagerIn = (clubId: string): boolean =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "SocialManager");
+  const coachingManagerIn = (clubId: string): boolean =>
+    (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "CoachingManager");
   // A League is its Club's managers', and its League managers' while they hold the role, as a Social is.
   const runs = (league: Schemas["GetLeagueResponse"]): boolean =>
     manages(league.clubId) || (leagueManagerIn(league.clubId) && (LEAGUE_RUNNERS[league.id] ?? []).includes(email));
@@ -118,11 +127,13 @@ function rolesOf(email: string): Roles {
     manages,
     leagueManagerIn,
     socialManagerIn,
+    coachingManagerIn,
     runs,
     runsSocial,
     managesAny: admin || email === FIXTURE_MANAGER || clubRoles.length > 0,
     managesClub: admin || CLUBS.some((club) => manages(club.id)),
     managesSocials: admin || CLUBS.some((club) => manages(club.id) || socialManagerIn(club.id)),
+    managesCoaching: admin || CLUBS.some((club) => manages(club.id) || coachingManagerIn(club.id)),
   };
 }
 
@@ -550,6 +561,16 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
   return response(200).json({ candidates, page: wholeList(candidates.length) });
 }
 
+const memberCoaching = (yours: string[]): Schemas["MemberCoachingSession"][] =>
+  fixtureCoaching.map((session) => ({
+    ...session,
+    weeks: session.weeks.map(({ players, ...week }) => ({
+      ...week,
+      playersIn: players.length,
+      yourPlayersIn: players.map(({ id }) => id).filter((id) => yours.includes(id)),
+    })),
+  }));
+
 /** For every address: the mock sends no email to read one from. */
 const MOCK_SIGN_IN_CODE = "12345678";
 
@@ -604,6 +625,7 @@ export const handlers = [
       manages: roles.managesAny,
       managesClub: roles.managesClub,
       managesSocials: roles.managesSocials,
+      managesCoaching: roles.managesCoaching,
     });
   }),
 
@@ -811,16 +833,18 @@ export const handlers = [
   // The Clubs someone has a standing in: every one for an Admin.
   http.get("/clubs", ({ request, response }) => {
     const roles = rolesOf(emailOf(request) ?? "");
-    const clubs = CLUBS.filter((club) => roles.manages(club.id) || roles.leagueManagerIn(club.id) || roles.socialManagerIn(club.id)).map(
-      (club) => ({
-        ...club,
-        canManage: roles.manages(club.id),
-        canCreateLeagues: roles.manages(club.id) || roles.leagueManagerIn(club.id),
-        canCreateSocials: roles.manages(club.id) || roles.socialManagerIn(club.id),
-        // The fixture's day, as for the free days: a page that starts from today shows the same date on every run.
-        today: FIXTURE_TODAY,
-      }),
-    );
+    const clubs = CLUBS.filter(
+      (club) =>
+        roles.manages(club.id) || roles.leagueManagerIn(club.id) || roles.socialManagerIn(club.id) || roles.coachingManagerIn(club.id),
+    ).map((club) => ({
+      ...club,
+      canManage: roles.manages(club.id),
+      canCreateLeagues: roles.manages(club.id) || roles.leagueManagerIn(club.id),
+      canCreateSocials: roles.manages(club.id) || roles.socialManagerIn(club.id),
+      canManageCoaching: roles.manages(club.id) || roles.coachingManagerIn(club.id),
+      // The fixture's day, as for the free days: a page that starts from today shows the same date on every run.
+      today: FIXTURE_TODAY,
+    }));
     return response(200).json({ clubs, page: wholeList(clubs.length) });
   }),
 
@@ -933,6 +957,19 @@ export const handlers = [
         }),
       }));
     return response(200).json({ clubs, page: wholeList(clubs.length) });
+  }),
+
+  http.get("/coaching", ({ request, response }) => {
+    const yours = playersOf(emailOf(request) ?? "").filter((player) => isMember(player.id, RIVERSIDE.id));
+    const clubs =
+      yours.length === 0 ? [] : [{ ...RIVERSIDE, sessions: memberCoaching(yours.map(({ id }) => id)), coaches: FIXTURE_COACHES }];
+    return response(200).json({ clubs, page: wholeList(clubs.length) });
+  }),
+
+  http.get("/clubs/{clubId}/coaching", ({ params, response }) => {
+    if (!isClub(params.clubId)) return response(404).empty();
+    const here = params.clubId === RIVERSIDE.id;
+    return response(200).json({ sessions: here ? fixtureCoaching : [], coaches: here ? FIXTURE_COACHES : [] });
   }),
 
   // One Social: who runs it named by their Player in the Club, emails only for its Club's managers.

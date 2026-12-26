@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Jobs;
 
 /// <summary>
 /// ADR-0024. Someone who has never signed in stays: a Manager can add a member and record their scores, so a regular
-/// player may never sign in. Guests' names and Notifications are here since it's the same daily schedule. Running it
+/// player may never sign in. Guests' names, coaching weeks and Notifications are here since it's the same daily schedule. Running it
 /// twice, or late, does the same.
 /// </summary>
 public sealed class PurgeInactiveAccountsJob(
@@ -68,6 +68,12 @@ public sealed class PurgeInactiveAccountsJob(
             .Where(k => k.GuestName != null && k.Date < weeksBefore)
             .ExecuteUpdateAsync(set => set.SetProperty(k => k.GuestName, (string?)null), cancellationToken);
         logger.LogInformation("Forgot the names of {Forgotten} guests on Social weeks before {Before}.", forgotten, weeksBefore);
+
+        var coachedBefore = clock.GetUtcNow().AddDays(-CoachingWeek.DaysKept);
+        var coachedBeforeDay = DateOnly.FromDateTime(coachedBefore.UtcDateTime);
+        var coached = await db.CoachingWeeks.Where(w => w.Date < coachedBeforeDay).ExecuteDeleteAsync(cancellationToken);
+        await db.CoachingSessions.Where(s => s.RemovedAt < coachedBefore).ExecuteDeleteAsync(cancellationToken);
+        logger.LogInformation("Deleted {Coached} coaching weeks before {Before}.", coached, coachedBeforeDay);
 
         var sentBefore = clock.GetUtcNow().AddDays(-UserNotification.DaysKept);
         var expired = await db.UserNotifications.Where(n => n.SentAt < sentBefore).ExecuteDeleteAsync(cancellationToken);

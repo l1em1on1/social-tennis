@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { ClubCoaching } from "@/components/club-coaching";
 import { ClubCourts } from "@/components/club-courts";
 import { ClubLeagues } from "@/components/club-leagues";
 import { ClubPlayersGone } from "@/components/club-players-gone";
@@ -19,7 +20,14 @@ import { LinkPending } from "@/components/ui/link-pending";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { addToClub, approveClubMember, removeClubMember, removeLeagueManagerRole, removeSocialManagerRole } from "@/lib/actions/clubs";
+import {
+  addToClub,
+  approveClubMember,
+  removeClubMember,
+  removeCoachingManagerRole,
+  removeLeagueManagerRole,
+  removeSocialManagerRole,
+} from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { PRE_APPROVED, ROLE_NAMES, clubHref, membersHref } from "@/lib/club";
@@ -107,6 +115,7 @@ async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> 
         <div className="flex flex-col gap-5">
           <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={leagueList.endedCount} />
           <ClubSocials club={{ ...club, socials: socialList.socials }} />
+          <ClubCoaching clubId={club.id} />
         </div>
         <div className="flex flex-col gap-5">
           <ClubManagers club={club} roles={people.roles} />
@@ -141,6 +150,7 @@ async function ClubForItsHelpers({ club }: { club: Club }): Promise<ReactNode> {
     <div className="flex flex-col gap-5">
       <ClubLeagues club={club} leagues={leagueList.leagues} endedCount={leagueList.endedCount} />
       {socialList?.data && <ClubSocials club={{ ...club, socials: socialList.data.socials }} />}
+      {club.canManageCoaching && <ClubCoaching clubId={club.id} />}
     </div>
   );
 }
@@ -247,7 +257,7 @@ function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode
     <Section id="managers" title="Managers" count={people.length}>
       <p className="text-sm text-fg-muted">
         Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given. Social
-        managers create socials, and run those they create or are given.
+        managers create socials, and run those they create or are given. Coaching managers look after the coaching.
       </p>
       <ul className="divide-y divide-border">
         {people.map(([userId, held]) => {
@@ -282,11 +292,12 @@ function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode
 }
 
 const REMOVALS = {
-  LeagueManager: { action: removeLeagueManagerRole, runs: "leagues" },
-  SocialManager: { action: removeSocialManagerRole, runs: "socials" },
+  LeagueManager: { action: removeLeagueManagerRole, runs: "create or run leagues", back: "they run the same ones again" },
+  SocialManager: { action: removeSocialManagerRole, runs: "create or run socials", back: "they run the same ones again" },
+  CoachingManager: { action: removeCoachingManagerRole, runs: "look after the coaching", back: "they can do it again" },
 } as const;
 
-/** Someone with both has one button too, and its sheet asks which. */
+/** Someone with a few has one button too, and its sheet asks which. */
 function RemoveRole({
   club,
   userId,
@@ -298,25 +309,24 @@ function RemoveRole({
   email: string;
   roles: (keyof typeof REMOVALS)[];
 }): ReactNode {
-  const [first, second] = roles.map((role) => {
-    const { action, runs } = REMOVALS[role];
+  const [first, ...others] = roles.map((role) => {
     const name = ROLE_NAMES[role].toLowerCase();
-    return { action, runs, name, confirm: `Remove as ${name}` };
+    return { ...REMOVALS[role], name, confirm: `Remove as ${name}` };
   });
   if (!first) return null;
+  const several = others.length > 0;
   return (
     <RemoveSheet
-      label={second ? `Remove a role from ${email}` : `Remove ${email} as ${first.name}`}
-      title={second ? "Remove which role?" : `Remove as ${first.name}?`}
+      label={several ? `Remove a role from ${email}` : `Remove ${email} as ${first.name}`}
+      title={several ? "Remove which role?" : `Remove as ${first.name}?`}
       action={first.action}
       fields={{ clubId: club.id, userId }}
       confirm={first.confirm}
-      or={second && { action: second.action, confirm: second.confirm }}
+      or={others.map(({ action, confirm }) => ({ action, confirm }))}
     >
-      {second
-        ? `As ${first.name}, ${email} creates and runs ${first.runs} at ${club.name}; as ${second.name}, ${second.runs}. They keep the role you don't remove.`
-        : `${email} won't create or run ${first.runs} at ${club.name} any more.`}{" "}
-      Give the role back, and they run the same ones again.
+      {several
+        ? `${email} won't do that job at ${club.name} any more. They keep the roles you don't remove. Give it back, and they pick up where they left off.`
+        : `${email} won't ${first.runs} at ${club.name} any more. Give the role back, and ${first.back}.`}
     </RemoveSheet>
   );
 }

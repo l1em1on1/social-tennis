@@ -8,6 +8,7 @@ export const ROLE_NAMES: Record<Schemas["ClubRoleKind"], string> = {
   Manager: "Manager",
   LeagueManager: "League manager",
   SocialManager: "Social manager",
+  CoachingManager: "Coaching manager",
 };
 
 /** The API's `Player.MinLevel` to `MaxLevel`, 5 the strongest. */

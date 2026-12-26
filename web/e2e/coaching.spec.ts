@@ -1,0 +1,124 @@
+import { expect, test } from "./support/chromatic";
+import type { Locator, Page } from "@playwright/test";
+import { asAdmin } from "./support/api";
+import { logIn, personaEmail, uniqueName } from "./support/auth";
+import { expectNoSeriousA11yViolations } from "./support/axe";
+import { addClubPlayer } from "./support/league";
+import { openMember } from "./support/members";
+
+test.use({ disableAutoSnapshot: true });
+
+const COACHING = `/manage/clubs/${process.env.E2E_CLUB_ID}/coaching`;
+
+const said = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
+
+test("a coaching manager sets the timetable, a member says they're in, and hears when the week is called off", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const coachEmail = personaEmail(testInfo, "coaching");
+  const coachName = uniqueName(testInfo, "Casey Coaching");
+  const memberEmail = personaEmail(testInfo, "coached");
+  const memberName = uniqueName(testInfo, "Mo Coached");
+  const session = uniqueName(testInfo, "Improvers");
+
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, coachName, coachEmail);
+  await addClubPlayer(manager, memberName, memberEmail);
+  await openMember(manager, coachName);
+  await manager.getByRole("button", { name: `Role for ${coachEmail}` }).click();
+  await manager
+    .getByRole("dialog", { name: `Role for ${coachName}` })
+    .getByRole("button", { name: /^Make coaching manager/ })
+    .click();
+  await expect(manager.getByText("Coaching manager", { exact: true })).toBeVisible();
+
+  const coach = await (await browser.newContext()).newPage();
+  await logIn(coach, testInfo, coachEmail);
+  await coach.goto("/manage");
+  await expect(coach.getByRole("link", { name: /^New (league|social)$/ })).toHaveCount(0);
+  await coach.getByRole("link", { name: "Manage coaching" }).click();
+  await coach.getByRole("link", { name: "Add a session" }).click();
+  await expectNoSeriousA11yViolations(coach);
+  await coach.getByLabel("Name").fill(session);
+  await coach.getByLabel("Places (optional)").fill("1");
+  await coach.getByRole("button", { name: "Save" }).click();
+  await expect(said(coach, "Members can see it now.")).toBeVisible();
+  await coach.getByRole("link", { name: "Add a coach" }).click();
+  await coach.getByLabel("Name").fill(coachName);
+  await coach.getByLabel("Contact email").fill(coachEmail);
+  await coach.getByRole("button", { name: "Save" }).click();
+  await expect(coach.getByRole("link", { name: coachName })).toBeVisible();
+
+  await logIn(page, testInfo, memberEmail);
+  await page.goto("/socials");
+  await page.getByRole("main").getByRole("link", { name: "Coaching" }).click();
+  const card = page.getByRole("region", { name: session });
+  await expect(page.getByRole("link", { name: `Email ${coachName}: ${coachEmail}` })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  await card
+    .getByRole("button", { name: /^I'm in/ })
+    .first()
+    .click();
+  await expect(card.getByText("You're in")).toBeVisible();
+  await expect(card.getByText("1 coming · Full")).toBeVisible();
+
+  await coach.getByRole("link", { name: session }).click();
+  await expect(coach.getByText(memberName)).toBeVisible();
+  await coach
+    .getByRole("button", { name: /^Call it off/ })
+    .first()
+    .click();
+  await expect(said(coach, "everyone who was in will hear")).toBeVisible();
+
+  await page.reload();
+  await expect(card.getByText("Off", { exact: true })).toBeVisible();
+  await expect(async () => {
+    await page.goto("/notifications");
+    await expect(page.getByRole("main").getByText(`${session} is off on `).first()).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+});
+
+test("coaching works without script, and only for those who manage it", async ({ page, browser }, testInfo) => {
+  test.slow();
+  const session = uniqueName(testInfo, "Mini Tennis");
+  const email = personaEmail(testInfo, "scriptless");
+  const name = uniqueName(testInfo, "Nell Noscript");
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(page, name, email);
+
+  const plainManager = await (
+    await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() })
+  ).newPage();
+  await plainManager.goto(`${COACHING}/sessions/new`);
+  await plainManager.getByLabel("Name").fill(session);
+  await plainManager.getByLabel("For").selectOption("Juniors");
+  await plainManager.getByLabel("Ends").fill("17:00");
+  await plainManager.getByRole("button", { name: "Save" }).click();
+  await expect(plainManager.getByText("It has to end after it starts, on the same day.")).toBeVisible();
+  await plainManager.goto(`${COACHING}/sessions/new`);
+  await plainManager.getByLabel("Name").fill(session);
+  await plainManager.getByLabel("For").selectOption("Juniors");
+  await plainManager.getByRole("button", { name: "Save" }).click();
+  await expect(plainManager.getByRole("link", { name: session })).toBeVisible();
+
+  const scripted = await browser.newContext();
+  const member = await scripted.newPage();
+  await logIn(member, testInfo, email);
+  const plain = await (await browser.newContext({ javaScriptEnabled: false, storageState: await scripted.storageState() })).newPage();
+  await plain.goto("/coaching");
+  const card = plain.getByRole("region", { name: session });
+  await card
+    .getByRole("button", { name: /^I'm in/ })
+    .first()
+    .click();
+  await expect(card.getByText("You're in")).toBeVisible();
+  await card.getByRole("button", { name: /^Can't make it/ }).click();
+  await expect(card.getByText("You're in")).toHaveCount(0);
+
+  expect((await plain.goto(COACHING))?.status()).toBe(404);
+  const { data } = await asAdmin().GET("/clubs/{clubId}/coaching", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } });
+  expect(data!.sessions.find((found) => found.name === session)?.weeks.flatMap((week) => week.players)).toEqual([]);
+});

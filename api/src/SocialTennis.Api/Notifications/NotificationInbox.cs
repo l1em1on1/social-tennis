@@ -17,7 +17,8 @@ internal static class NotificationInbox
     /// News this can't tell is out of date is deleted by what changes it: <see cref="ArrangeGame"/>,
     /// <see cref="GameScores.ChangeAsync"/>, <see cref="ScoreConfirmations.TakeBackNewsAsync"/>,
     /// <see cref="ScoreConfirmations.TakeBackNewsOfStageAsync"/>, <see cref="Substitutions.TakeBackNewsAsync"/>,
-    /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Socials.WeekTimes"/>,
+    /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Coaching.CoachingCancellation"/>,
+    /// <see cref="Features.Socials.WeekTimes"/>,
     /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="Features.Socials.SocialList.AnswerAsync"/>,
     /// <see cref="ClubMembers.RemoveAsync"/>, <see cref="LeagueEntry.ForgetEntryAsync"/> and
     /// <see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>.
@@ -88,6 +89,7 @@ internal static class NotificationInbox
                     && withdrawals.Any(r => r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.DecidedAt <= n.SentAt
                         && members.Any(m => m.ClubId == n.League.ClubId
                             && db.LeagueParticipants.Any(p => p.TeamId == r.TeamId && p.PlayerId == m.PlayerId))))
+                || (n.CoachingWeek != null && n.CoachingWeek.Players.Any(p => p.Membership.Player.UserId == userId))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
                 || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))

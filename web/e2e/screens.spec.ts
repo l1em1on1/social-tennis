@@ -730,6 +730,34 @@ test.describe("a League manager who plays too", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("Coaching: when it is, who's in and whom to ask", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/socials");
+    await page.getByRole("main").getByRole("link", { name: "Coaching" }).click();
+    await expect(h1(page, "Coaching")).toBeVisible();
+    const improvers = page.getByRole("region", { name: "Improvers" });
+    await expect(improvers.getByText("Tuesdays, 19:00–20:30")).toBeVisible();
+    await expect(improvers.getByText("Alex Morgan is in")).toBeVisible();
+    await improvers.getByText("Later weeks").click();
+    await expect(improvers.getByText("3 coming · Full")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Email Casey Lane/ })).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("Manage's coaching: the timetable, a session and a coach", async ({ page }, testInfo) => {
+    const coaching = `/manage/clubs/${RIVERSIDE.id}/coaching`;
+    await as(page, testInfo, FIXTURE_MANAGER, coaching);
+    await expect(page.getByText("Next: Tue 24 Nov · 2 coming · 1 place left")).toBeVisible();
+    await expectNoSeriousA11yViolations(page);
+    await page.getByRole("link", { name: "Improvers" }).click();
+    await expect(page.getByText("Sam Morgan, Chris Lee, Jo Bennett")).toBeVisible();
+    await expect(page.getByLabel("Places (optional)")).toHaveValue("3");
+    await expectNoSeriousA11yViolations(page);
+    await page.goto(coaching);
+    await page.getByRole("link", { name: "Casey Lane" }).click();
+    await expect(page.getByLabel("Contact email")).toHaveValue("casey.lane@example.com");
+    await expectNoSeriousA11yViolations(page);
+  });
+
   test("Manage, as a League manager", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, "/manage");
     await expect(page.getByRole("link", { name: "Summer Ladder" })).toBeVisible();

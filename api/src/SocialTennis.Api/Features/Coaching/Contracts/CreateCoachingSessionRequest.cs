@@ -1,0 +1,14 @@
+using FluentValidation;
+using SocialTennis.Api.Domain;
+
+namespace SocialTennis.Api.Features.Coaching.Contracts;
+
+public record CreateCoachingSessionRequest(
+    string Name, CoachingAudience Audience, Weekday Weekday, TimeOnly StartTime, TimeOnly EndTime, int? Places = null, string? Note = null)
+    : ICoachingSessionDetails
+{
+    public sealed class Validator : AbstractValidator<CreateCoachingSessionRequest>
+    {
+        public Validator() => CoachingRules.Session(this);
+    }
+}

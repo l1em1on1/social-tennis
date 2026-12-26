@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { HiddenFields } from "@/components/ui/hidden-fields";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { bringBackCoachingWeek, callOffCoachingWeek } from "@/lib/actions/coaching";
+import { placesLeft, type ManagedSession, type ManagedWeek } from "@/lib/coaching";
+import { formatShortDay } from "@/lib/dates";
+import { coachingWords, manageCoachingWords } from "@/words/coaching";
+
+const { session: words } = manageCoachingWords;
+
+function Week({ clubId, session, week }: { clubId: string; session: ManagedSession; week: ManagedWeek }): ReactNode {
+  const { length: coming } = week.players;
+  return (
+    <li className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="font-medium">{formatShortDay(week.date)}</span>
+        {week.cancelled ? (
+          <Badge tone="warning">{coachingWords.off}</Badge>
+        ) : (
+          <span className="text-sm text-fg-muted">{coachingWords.howMany(coming, placesLeft(session.places, coming))}</span>
+        )}
+        {week.started && !week.cancelled && <Badge>{coachingWords.started}</Badge>}
+      </div>
+      <p className="text-sm break-words">{coming === 0 ? words.nobody : week.players.map((player) => player.name).join(", ")}</p>
+      {!week.started && (
+        <form action={week.cancelled ? bringBackCoachingWeek : callOffCoachingWeek}>
+          <HiddenFields fields={{ clubId, sessionId: session.id, date: week.date }} />
+          <SubmitButton variant="secondary" pendingLabel={coachingWords.pending}>
+            {week.cancelled ? words.bringBack : words.callOff}
+            <span className="sr-only">{words.onDay(week.date)}</span>
+          </SubmitButton>
+        </form>
+      )}
+    </li>
+  );
+}
+
+export function ManagedCoachingWeeks({ clubId, session }: { clubId: string; session: ManagedSession }): ReactNode {
+  return (
+    <Card title={words.weeksTitle}>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm text-fg-muted">{words.callOffHint}</p>
+        <ul className="divide-y divide-border">
+          {session.weeks.map((week) => (
+            <Week key={week.date} clubId={clubId} session={session} week={week} />
+          ))}
+        </ul>
+      </div>
+    </Card>
+  );
+}

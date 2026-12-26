@@ -36,10 +36,16 @@ const NO_WORDS_IN_CODE = [
 
 /** Every area whose words have moved to src/words/. */
 const WORDS_MOVED = [
+  "src/app/(app)/coaching/**",
+  "src/app/(app)/manage/clubs/[[]clubId[]]/coaching/**",
   "src/app/(app)/notifications/**",
   "src/app/(app)/profiles/**",
+  "src/components/club-coaching.tsx",
+  "src/components/coach*.tsx",
   "src/components/default-times-form.tsx",
   "src/components/log-out-form.tsx",
+  "src/components/manage-coaching-notice.tsx",
+  "src/components/managed-coaching*.tsx",
   "src/components/notification-*.tsx",
   "src/components/player-form.tsx",
   "src/components/push-*.tsx",

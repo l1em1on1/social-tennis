@@ -64,7 +64,15 @@ const signedInAsBob =
     scriptApi({
       "GET /auth/me": {
         status: 200,
-        body: { userId: "u1", email: "bob@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+        body: {
+          userId: "u1",
+          email: "bob@example.test",
+          admin: false,
+          manages: false,
+          managesClub: false,
+          managesSocials: false,
+          managesCoaching: false,
+        },
       },
       "GET /players": { status: 200, body: { players: [{ id: BOB, name: "Bob Hart", gender: null, clubs: [] }] } },
       [MARK]: reply,

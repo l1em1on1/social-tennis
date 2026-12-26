@@ -1544,3 +1544,50 @@ export const fixtureNotifications: Record<string, Schemas["NotificationSummary"]
     },
   ],
 };
+
+export const FIXTURE_COACHES: Schemas["CoachSummary"][] = [
+  { id: id("1", 1), name: "Casey Lane", email: "casey.lane@example.com", about: "Runs the adult groups. Email any time." },
+];
+
+const coachingWeek = (date: string, players: FixtureMember[] = [], cancelled = false): Schemas["ManagedCoachingWeek"] => ({
+  date,
+  cancelled,
+  started: false,
+  players: players.map(({ playerId, name }) => ({ id: playerId, name })),
+});
+
+/** Riverside's: a small group with a full week to come, and a juniors' one with a week called off. */
+export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
+  {
+    id: id("2", 1),
+    name: "Mini Tennis",
+    audience: "Juniors",
+    weekday: "Saturday",
+    startTime: "09:30:00",
+    endTime: "10:30:00",
+    places: null,
+    note: "Ages 5 to 8. We have rackets to borrow.",
+    weeks: [
+      coachingWeek("2026-11-21", [ella]),
+      coachingWeek("2026-11-28", [], true),
+      coachingWeek("2026-12-05"),
+      coachingWeek("2026-12-12"),
+    ],
+  },
+  {
+    id: id("2", 2),
+    name: "Improvers",
+    audience: "Adults",
+    weekday: "Tuesday",
+    startTime: "19:00:00",
+    endTime: "20:30:00",
+    places: 3,
+    note: null,
+    weeks: [
+      coachingWeek("2026-11-24", [alex, sam]),
+      coachingWeek("2026-12-01", [sam, chris, jo]),
+      coachingWeek("2026-12-08"),
+      coachingWeek("2026-12-15"),
+    ],
+  },
+];

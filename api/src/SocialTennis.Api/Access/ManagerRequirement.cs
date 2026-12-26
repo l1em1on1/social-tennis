@@ -22,6 +22,8 @@ public enum ManagerStanding
     SocialCreator,
 
     SocialManager,
+
+    CoachingManager,
 }
 
 public sealed record ManagerRequirement(ManagerStanding Standing) : IAuthorizationRequirement;

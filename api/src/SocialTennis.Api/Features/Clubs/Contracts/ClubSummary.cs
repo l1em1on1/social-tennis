@@ -5,4 +5,5 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 /// from <see cref="GetClubResponse"/>, so enriching that never widens every row of a list (ADR-0010). Today is where
 /// the Club is (ADR-0016).
 /// </summary>
-public record ClubSummary(Guid Id, string Name, bool CanManage, bool CanCreateLeagues, bool CanCreateSocials, DateOnly Today);
+public record ClubSummary(
+    Guid Id, string Name, bool CanManage, bool CanCreateLeagues, bool CanCreateSocials, bool CanManageCoaching, DateOnly Today);

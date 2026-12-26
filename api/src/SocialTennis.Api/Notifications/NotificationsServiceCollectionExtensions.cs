@@ -40,6 +40,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, SocialPlaceLostComposer>();
         services.AddScoped<INotificationComposer, SocialListTakenOffComposer>();
         services.AddScoped<INotificationComposer, SocialGapComposer>();
+        services.AddScoped<INotificationComposer, CoachingWeekCancelledComposer>();
 
         services.AddScoped<INotificationChannel, InAppChannel>();
         services.AddScoped<INotificationChannel, EmailChannel>();

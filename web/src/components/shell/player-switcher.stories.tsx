@@ -13,6 +13,7 @@ const viewer = (players: PlayerSummary[], acting: PlayerSummary): Viewer => ({
   admin: false,
   manages: false,
   managesSocials: false,
+  managesCoaching: false,
   managesClub: false,
   players,
   actingPlayer: acting,

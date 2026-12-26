@@ -15,6 +15,6 @@ public static class GetCurrentUser
         var email = user.FindFirstValue(ClaimTypes.Email)!;
         var roles = await access.RolesAsync(user, cancellationToken);
         return TypedResults.Ok(new GetCurrentUserResponse(
-            user.UserId(), email, user.IsInRole(SessionRoles.Admin), roles.RunsLeagues, roles.RunsAClub, roles.RunsSocials));
+            user.UserId(), email, user.IsInRole(SessionRoles.Admin), roles.RunsLeagues, roles.RunsAClub, roles.RunsSocials, roles.RunsCoaching));
     }
 }

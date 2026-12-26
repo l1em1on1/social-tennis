@@ -68,9 +68,12 @@ public sealed class PushChannel(
         { GameId: { } gameId } => gameId.ToString("N"),
         // Those who run a Social may be on its list too: its Club's half keeps the two apart.
         { SocialId: { } socialId, ClubId: { } clubId, WeekDate: { } date } => $"{socialId.ToString("N")[..12]}{clubId.ToString("N")[..12]}{date:yyyyMMdd}",
-        { SocialId: { } socialId, WeekDate: { } date } => $"{socialId.ToString("N")[..24]}{date:yyyyMMdd}",
+        { SocialId: { } socialId, WeekDate: { } date } => OfWeek(socialId, date),
+        { CoachingSessionId: { } sessionId, WeekDate: { } date } => OfWeek(sessionId, date),
         _ => null,
     };
+
+    private static string OfWeek(Guid id, DateOnly date) => $"{id.ToString("N")[..24]}{date:yyyyMMdd}";
 
     private static string Halves(Guid first, Guid second) => $"{first.ToString("N")[16..]}{second.ToString("N")[16..]}";
 
