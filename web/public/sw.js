@@ -1,3 +1,5 @@
+// The API's PushChannel writes the message: { title, path, tag }.
+
 // A new version takes over at once: it keeps no state an open page could depend on.
 self.addEventListener("install", () => self.skipWaiting());
 

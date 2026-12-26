@@ -283,7 +283,6 @@ export async function uncancelSocialWeek(formData: FormData): Promise<void> {
   await write((api) => api.DELETE("/socials/{socialId}/sessions/{date}/cancelled", { params: { path } }), backFromWeek(path, "back"));
 }
 
-/** Called on each move, from the list's up and down buttons. */
 export async function reorderSocialList(socialId: string, date: string, order: string[]): Promise<"saved" | undefined> {
   if (!isId(socialId) || !isWeekDate(date) || !Array.isArray(order) || !order.every(isId)) return;
   const path = { socialId, date };

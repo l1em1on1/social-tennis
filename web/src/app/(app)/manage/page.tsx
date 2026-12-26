@@ -11,7 +11,6 @@ import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "Manage" };
 
-/** At the one opened last, or else the first. */
 export default async function ManagePage(): Promise<ReactNode> {
   const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
   if (!viewer.manages) {

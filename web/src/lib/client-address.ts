@@ -1,3 +1,4 @@
+/** The API's `ClientAddress.HeaderName`: change both together. */
 export const CLIENT_ADDRESS_HEADER = "X-Client-Address";
 
 /**

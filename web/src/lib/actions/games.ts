@@ -100,7 +100,7 @@ export async function unvoidGame(formData: FormData): Promise<void> {
   await setPlayed(formData, true);
 }
 
-/** An empty Date clears both. The last change stands. */
+/** An empty Date clears the start time too. The last change stands. */
 export async function arrangeGame(formData: FormData): Promise<void> {
   const ours = ids(formData, "gameId", "playerId");
   const date = formData.get("date");

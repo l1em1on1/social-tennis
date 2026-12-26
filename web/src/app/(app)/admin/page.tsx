@@ -80,6 +80,7 @@ function ClubManagerForms({
   );
 }
 
+/** At most the API's `GetUsers.MaxLimit`. */
 const USERS_PER_PAGE = 50;
 
 /**
@@ -178,6 +179,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
           player&rdquo;.
         </p>
         <div className="mb-3">
+          {/* Keyed by what was asked for: a link to another view empties the form, which would keep what was typed in it. */}
           <SearchForm
             key={pageAt(0)}
             action="/admin"

@@ -10,6 +10,7 @@ export const ROLE_NAMES: Record<Schemas["ClubRoleKind"], string> = {
   SocialManager: "Social manager",
 };
 
+/** The API's `Player.MinLevel` to `MaxLevel`, 5 the strongest. */
 export const LEVELS = [1, 2, 3, 4, 5];
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];

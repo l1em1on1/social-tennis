@@ -28,8 +28,8 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
 };
 
 /**
- * Anyone the API permits none of these goes back to the Match screen, which
- * says why.
+ * Anyone the API lets neither enter nor change the Score goes back to the Match
+ * screen, which says why.
  */
 export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">): Promise<ReactNode> {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);

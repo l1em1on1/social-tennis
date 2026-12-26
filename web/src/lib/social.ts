@@ -20,7 +20,7 @@ type Closure = Schemas["SocialCourtClosure"];
 /** One of the Club's courts another Social has at the same time: a heads-up beside it once picked. */
 export type CourtClash = Schemas["SocialCourtClash"];
 
-/** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength). */
+/** The API's limits (Social.NameMaxLength, MaxCourts, MinRoundMinutes, MaxRoundMinutes, SocialSession.NoteMaxLength, Player.NameMaxLength). */
 export const SOCIAL_LIMITS = {
   name: 200,
   courts: { min: 1, max: 30 },
@@ -29,6 +29,7 @@ export const SOCIAL_LIMITS = {
   guestName: 100,
 } as const;
 
+/** The API's `Court.MinNumber` to `Court.MaxNumber`. */
 export const COURT_NUMBERS = { min: 1, max: 99 } as const;
 
 export const COURT_SURFACES: CourtSurface[] = ["Astro", "Acrylic"];

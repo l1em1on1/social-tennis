@@ -31,6 +31,7 @@ type Schemas = components["schemas"];
 type Club = Schemas["ClubSummary"];
 type Member = Schemas["ClubMember"];
 
+/** At most the API's `GetClubMembers.MaxLimit`. */
 const MEMBERS_PER_PAGE = 50;
 
 const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
