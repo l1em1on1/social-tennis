@@ -1,9 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// An email address a Manager has let into a Club ahead of time, waiting for
-/// its User's first Player. It is used up (deleted) as soon as it lets a Player
-/// in, so it exists only while that User holds no Player.
+/// Used up (deleted) as it lets a Player in, so it exists only while its email's User holds no Player.
 /// </summary>
 public class ClubInvite
 {
@@ -13,7 +11,7 @@ public class ClubInvite
 
     public Club Club { get; set; } = null!;
 
-    /// <summary>Normalized (trimmed, lower-case), like <see cref="User.Email"/>.</summary>
+    /// <summary>Normalized, like <see cref="User.Email"/>.</summary>
     public required string Email { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }

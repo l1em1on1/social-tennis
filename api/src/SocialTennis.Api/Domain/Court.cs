@@ -1,14 +1,9 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// One of a Club's courts (CONTEXT.md, Court): its number, surface and lights, shown as "Court 6 · Astro · Lights".
-/// The Club's Managers list them, and its Socials pick theirs from them (<see cref="Social.CourtIds"/>). League Games
-/// don't: their court stays a note the Players may set (CONTEXT.md, Game).
+/// Never deleted, so past weeks still show the courts they were played on: one gone for good has a closure with no last
+/// day.
 /// </summary>
-/// <remarks>
-/// A court is never deleted, so past weeks still show the courts they were played on: one gone for good has a closure
-/// with no last day. Its closures are its managers' heads-up, and change no week (<see cref="CourtClosure"/>).
-/// </remarks>
 public class Court
 {
     public const int MinNumber = 1;
@@ -26,9 +21,8 @@ public class Court
 
     public CourtSurface Surface { get; set; }
 
-    /// <summary>Whether it has lights installed. Shown only: nothing checks it against a week's times.</summary>
+    /// <summary>Shown only: nothing checks it against a week's times.</summary>
     public bool Lights { get; set; }
 
-    /// <summary>The times it's closed, in no order: gone with it.</summary>
     public List<CourtClosure> Closures { get; set; } = [];
 }

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
-/// <summary>How round 1 of up and down the river is drawn: the only round it draws.</summary>
+/// <summary>For round 1, the only round of the river that's drawn: later ones come from scores.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<RiverStart>))]
 public enum RiverStart
 {

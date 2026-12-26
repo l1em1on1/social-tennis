@@ -1,10 +1,6 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>
-/// An opaque API session credential, created by redeeming a MagicLinkToken.
-/// Stored hashed; the raw value is held server-side by the BFF (HttpOnly
-/// cookie) and sent as a Bearer token. Revocable — logout sets RevokedAt.
-/// </summary>
+/// <summary>Stored hashed. The raw value is held by the BFF (HttpOnly cookie) and sent as a Bearer token.</summary>
 public class SessionToken
 {
     public Guid Id { get; set; }

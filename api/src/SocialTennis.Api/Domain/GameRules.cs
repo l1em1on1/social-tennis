@@ -1,70 +1,53 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>What may be done to a League Game's result or arrangement: by a Player in it, or by someone who runs its League.</summary>
 public enum GameOperation
 {
-    /// <summary>A Player in the Game enters its Score.</summary>
     EnterScore,
 
-    /// <summary>A Player in the Game corrects its Score.</summary>
     CorrectScore,
 
-    /// <summary>A Player in the Game sets its Date and Court.</summary>
     Arrange,
 
-    /// <summary>A Manager records the Score nobody entered.</summary>
     RecordScore,
 
-    /// <summary>A Manager overrides its Score.</summary>
     OverrideScore,
 
-    /// <summary>A Manager marks it not played.</summary>
     MarkNotPlayed,
 
-    /// <summary>A Manager undoes marking it not played.</summary>
     UndoNotPlayed,
 }
 
-/// <summary>A Game as <see cref="GameRules"/> sees it, read under its League's results lock.</summary>
-/// <param name="Scored">It has a Score.</param>
-/// <param name="NotPlayed">A Manager marked it not played (CONTEXT.md, Void).</param>
-/// <param name="StageClosed">Its Stage has closed.</param>
-/// <param name="SideWithdrawn">A Team on one of its Sides has withdrawn from the League.</param>
+/// <summary>Read it under the League's results lock.</summary>
 public readonly record struct GameState(bool Scored, bool NotPlayed, bool StageClosed, bool SideWithdrawn);
 
-/// <summary>Who asks.</summary>
-/// <param name="PlaysInIt">They act as a Player who plays in the Game (<see cref="GameLineup.Plays"/>).</param>
-/// <param name="RunsLeague">They run its League.</param>
 public readonly record struct GameCaller(bool PlaysInIt, bool RunsLeague)
 {
-    /// <summary>A caller on a Player's route: whether they run the League changes nothing a Player may do.</summary>
+    /// <summary>Whether they run the League changes nothing a Player may do.</summary>
     public static GameCaller Player(bool playsInIt) => new(playsInIt, RunsLeague: false);
 
-    /// <summary>A caller the route's manager policy let through (ADR-0017): whether they play changes nothing a Manager may do.</summary>
+    /// <summary>
+    /// The route's manager policy let them through (ADR-0017). Whether they play changes nothing a Manager may do.
+    /// </summary>
     public static GameCaller Manager { get; } = new(PlaysInIt: false, RunsLeague: true);
 }
 
-/// <summary>What <see cref="GameRules.For"/> says.</summary>
 public enum GameVerdict
 {
-    /// <summary>Go ahead and write.</summary>
     Permitted,
 
-    /// <summary>It's so already: the write would change nothing, and answers as if it had.</summary>
+    /// <summary>The write would change nothing, and answers as if it had.</summary>
     AlreadySo,
 
     /// <summary>
-    /// Not theirs to do: a Player not in the Game (403 <c>not-in-game</c>), or someone who doesn't run the League
-    /// (the route's manager policy answers before the handler runs).
+    /// 403 not-in-game to a Player. The route's manager policy answers anyone who doesn't run the League before the
+    /// handler runs.
     /// </summary>
     NotYours,
 
-    /// <summary>Not now: the Game's state forbids it, a 409 with the <see cref="GameAnswer.Refusal"/> type.</summary>
+    /// <summary>A 409, with the <see cref="GameAnswer.Refusal"/> type.</summary>
     Refused,
 }
 
-/// <summary>What <see cref="GameRules.For"/> says to one operation.</summary>
-/// <param name="Refusal">For <see cref="GameVerdict.Refused"/>, its code.</param>
 public readonly record struct GameAnswer(GameVerdict Verdict, RefusalCode? Refusal = null)
 {
     public static GameAnswer Permitted { get; } = new(GameVerdict.Permitted);
@@ -77,24 +60,13 @@ public readonly record struct GameAnswer(GameVerdict Verdict, RefusalCode? Refus
 }
 
 /// <summary>
-/// What may happen to a League Game, and if not, why: one rule for the seven writes to its result or
-/// arrangement, which each ask it before they write. Pure, so it is unit-tested cell by cell.
+/// One rule for the seven writes to a Game's result or arrangement, which each ask it before they write.
+/// When several refusals apply, one order (ADR-0017): the Game's own state before its Stage's, most specific first.
+/// Already so comes after every refusal. A Score from a Game played before a Withdrawal was accepted still goes in, and
+/// a Manager overrides a Score whatever the Stage.
 /// </summary>
-/// <remarks>
-/// When several refusals apply, one order (ADR-0017): the Game's own state before its Stage's,
-/// most specific first.
-/// <list type="number">
-/// <item>Not theirs to do: a Player not in the Game, or someone who doesn't run the League.</item>
-/// <item><c>not-played</c>.</item>
-/// <item><c>already-scored</c> or <c>not-scored</c>.</item>
-/// <item><c>side-withdrawn</c>: arranging only. A Score from a Game played before the Withdrawal was accepted still goes in.</item>
-/// <item><c>stage-closed</c>. A Manager overrides a Score whatever the Stage.</item>
-/// </list>
-/// Already so comes after every refusal: marking a Game not played again, or undoing it on one that isn't.
-/// </remarks>
 public static class GameRules
 {
-    /// <summary>Permitted, already so, not theirs, or the refusal.</summary>
     public static GameAnswer For(GameOperation operation, GameState state, GameCaller caller)
     {
         var managers = operation is GameOperation.RecordScore or GameOperation.OverrideScore
