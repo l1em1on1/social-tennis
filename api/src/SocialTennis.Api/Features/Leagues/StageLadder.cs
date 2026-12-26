@@ -6,41 +6,26 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Stage's ladder as Players and Managers see it, and as its close counts
-/// it: its Divisions from the top, each with its Teams, its Games
-/// and their Scores, and its Standings; and what waits on the Manager. One
-/// place, so the ladder and the close screen can't rank differently.
-/// </summary>
+/// <summary>One place, so the ladder and the close screen can't rank differently.</summary>
 public static class StageLadder
 {
-    /// <summary>
-    /// One of a scored Game's regulars when it was played, from the record kept with its Score: a sub counts as the
-    /// Player they stood in for.
-    /// </summary>
+    /// <summary>A sub counts as the Player they stood in for.</summary>
     public sealed record RegularThen(Guid GameId, int Side, Guid PlayerId, string Name);
 
-    /// <summary>
-    /// A Stage's ladder: its Divisions; what waits on the Manager; and each scored Game's regulars by id, which the
-    /// ladder gives only by name, for Home to tell who played (<see cref="GetPlayerGames"/>).
-    /// </summary>
     public sealed record Ladder(IReadOnlyList<LadderDivision> Divisions, LadderAwaiting Awaiting, ILookup<Guid, RegularThen> RegularsThen);
 
-    /// <summary>The Stage as its ladder needs it: its League's settings, whether it's still open, and its places from the top.</summary>
     private sealed record LadderStage(Guid Id, LeagueType Type, ScoreFormat ScoreFormat, StandingsMode? StandingsMode, bool Open, List<Placed> Places)
     {
         public LeagueFormat Format { get; } = LeagueFormat.Of(Type);
 
         public int Divisions { get; } = Places.Select(p => p.Division).Distinct().Count();
 
-        /// <summary>Teams that have withdrawn: their Games not played don't count against their opponents.</summary>
+        /// <summary>Their Games not played don't count against their opponents.</summary>
         public IReadOnlySet<Guid> Withdrawn { get; } = Places.Where(p => p.Competitor.Withdrawn).Select(p => p.Competitor.TeamId).ToHashSet();
     }
 
     private sealed record Placed(int Division, LadderCompetitor Competitor);
 
-    /// <param name="First">Side 1's Teams, top first.</param>
-    /// <param name="Second">Side 2's Teams, top first.</param>
     private sealed record SidedGame(
         Guid StageId,
         Guid Id,
@@ -60,7 +45,7 @@ public static class StageLadder
     public static async Task<Ladder> BuildAsync(TennisDbContext db, Guid stageId, CancellationToken cancellationToken) =>
         (await BuildAsync(db, [stageId], cancellationToken))[stageId];
 
-    /// <summary>Several Stages' ladders, by Stage, in as many queries as one's.</summary>
+    /// <summary>As many queries for several as for one.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Ladder>> BuildAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken)
     {
@@ -91,8 +76,6 @@ public static class StageLadder
             .ToList();
         var divisions = ranked.Select(r => r.Division).ToList();
 
-        // What waits on the Manager: Games nobody scored or voided, and ties that decide a move.
-        // And doubles Teams whose partner leaves at the close, on its ladder and not withdrawn.
         var awaiting = new LadderAwaiting(
             [.. divisions.SelectMany(d => d.Games).Where(g => g.Score is null && !g.NotPlayed).Select(g => g.Id)],
             [.. ranked.SelectMany(r => r.Ties)],
@@ -100,11 +83,11 @@ public static class StageLadder
         return new Ladder(divisions, awaiting, regularsThen);
     }
 
-    /// <remarks>
-    /// One query, where the places' Players are a collection within a collection: joined at different levels, they
-    /// make no cartesian explosion (EF Core's "Single vs. Split Queries"). Said explicitly, as that page advises, so
-    /// EF Core doesn't log a warning that it might.
-    /// </remarks>
+    /// <summary>
+    /// One query, where the places' Players are a collection within a collection: joined at different levels, they make
+    /// no cartesian explosion (EF Core docs, "Single vs. split queries"). Said explicitly, so EF Core doesn't warn that
+    /// it might.
+    /// </summary>
     private static async Task<List<LadderStage>> ReadStagesAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken) =>
         await db.Stages
@@ -132,7 +115,6 @@ public static class StageLadder
             .AsSingleQuery()
             .ToListAsync(cancellationToken);
 
-    /// <summary>Each Stage's Games in ladder order: by Side 1's places, then Side 2's.</summary>
     private static async Task<ILookup<Guid, SidedGame>> ReadGamesAsync(
         TennisDbContext db, IReadOnlyList<LadderStage> stages, CancellationToken cancellationToken)
     {
@@ -144,7 +126,6 @@ public static class StageLadder
                 g.StageId,
                 g.Id,
                 g.Division,
-                // A Side is one Team, or in Foursomes two Players' Teams of one.
                 Sides = g.Sides.Select(s => new { s.Side, s.TeamId }).ToList(),
                 Score = g.Score == null ? null : new { g.Score.Winner, g.Score.Retired, g.Score.Sets },
                 NotPlayed = g.VoidedAt != null,
@@ -177,8 +158,8 @@ public static class StageLadder
     }
 
     /// <summary>
-    /// Each scored Game's regulars, by Side: the record kept with its Score, not the Teams as they are now. By name, in
-    /// the database's collation (EF Core's "Collations and Case Sensitivity"), then by id, as the ladder and Home name them.
+    /// The record kept with the Score, not the Teams as they are now. By name in the database's collation, then by id,
+    /// as the ladder and Home name them.
     /// </summary>
     private static async Task<ILookup<Guid, RegularThen>> RegularsThenAsync(
         TennisDbContext db, IEnumerable<SidedGame> games, CancellationToken cancellationToken)
@@ -200,18 +181,12 @@ public static class StageLadder
             .ToLookup(p => p.GameId);
     }
 
-    /// <summary>The Players' answers to the Stages' Foursomes ties: who goes up, or down.</summary>
     private static async Task<List<Marked>> TieMarksAsync(TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken) =>
         await db.TieMarks
             .Where(m => stageIds.Contains(m.StageId))
             .Select(m => new Marked(m.StageId, m.Division, m.Place, m.Group, m.TeamId, m.MarkedBy == null ? null : m.MarkedBy.Name, m.MarkedAt))
             .ToListAsync(cancellationToken);
 
-    /// <summary>
-    /// One Division: its Standings, ordered by the Players' marks where they settle a tie, and the ties still open
-    /// that decide a move.
-    /// </summary>
-    /// <param name="games">Its Games, in ladder order.</param>
     private static (LadderDivision Division, IEnumerable<LadderTie> Ties) Rank(
         LadderStage stage,
         int number,
@@ -232,8 +207,7 @@ public static class StageLadder
             stage.StandingsMode ?? StandingsMode.Standard,
             stage.Withdrawn);
 
-        // A tie at a place that moves is the Players' to settle only once every Game is scored: one not
-        // played leaves the Division to the Manager.
+        // One Game not played leaves the Division to the Manager.
         var settledByPlayers = stage.Format.PlayersSettleTies && stage.Open && games.All(g => g.Score is not null);
         var (playersTies, up, down) = settledByPlayers ? PlayersTies(standings, number, stage.Divisions, marks) : ([], null, null);
         standings = Standings.OrderByMarks(standings, up, down);
@@ -252,10 +226,7 @@ public static class StageLadder
         return (division, Standings.OpenTies(standings, number, stage.Divisions, up, down).Select(tie => new LadderTie(number, tie)));
     }
 
-    /// <summary>
-    /// The Division's ties at a place that moves, each with the Players' mark, kept only while its tie stands as it was;
-    /// and the Teams the marks send up and down.
-    /// </summary>
+    /// <summary>A mark is kept only while its tie stands as it was.</summary>
     private static (IReadOnlyList<LadderPlayersTie> Ties, Guid? Up, Guid? Down) PlayersTies(
         IReadOnlyList<Standing> standings, int number, int divisions, IReadOnlyList<Marked> marks)
     {
@@ -301,12 +272,7 @@ public static class StageLadder
             regularsThen.Contains(game.Id) ? [Side(1), Side(2)] : null);
     }
 
-    /// <summary>
-    /// Places <paramref name="divisions"/> (Team ids, top first, each in
-    /// ladder order) on <paramref name="stage"/>'s ladder, and makes each
-    /// Division's Games (<see cref="LeagueFormat.GamesIn"/>). For Stage 1 at the
-    /// start, and each Stage after a close.
-    /// </summary>
+    /// <summary>The Divisions are Team ids, top first.</summary>
     public static void Place(Stage stage, Guid leagueId, LeagueType type, IReadOnlyList<IReadOnlyList<Guid>> divisions)
     {
         var position = 0;

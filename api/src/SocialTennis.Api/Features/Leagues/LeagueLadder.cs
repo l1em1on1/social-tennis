@@ -7,30 +7,17 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// The rules about a League's ladder that other endpoints share: whether
-/// the League has started, whether it can, and which Teams the ladder fixes.
-/// </summary>
 internal static class LeagueLadder
 {
-    /// <summary>A League has started once its first Stage is open.</summary>
     public static Task<bool> IsStartedAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         db.Stages.AnyAsync(s => s.LeagueId == leagueId, cancellationToken);
 
-    /// <summary>
-    /// Whether a Team is on the League's ladder, or in one of its Games. Such a
-    /// Team stays together and in the League: leaving is a Withdrawal.
-    /// Teams the Manager left out, or that came in after the start, aren't.
-    /// </summary>
+    /// <summary>Such a Team stays together and in the League: leaving is a Withdrawal.</summary>
     public static async Task<bool> IsInPlayAsync(
         TennisDbContext db, Guid leagueId, Guid teamId, CancellationToken cancellationToken) =>
         await db.LadderPlaces.AnyAsync(p => p.LeagueId == leagueId && p.TeamId == teamId, cancellationToken)
         || await db.GameSides.AnyAsync(s => s.LeagueId == leagueId && s.TeamId == teamId, cancellationToken);
 
-    /// <summary>
-    /// A doubles League's Players still without a partner, whom starting it
-    /// removes. None in other Leagues.
-    /// </summary>
     public static async Task<List<LeagueStartPlayer>> UnpairedAsync(
         TennisDbContext db, Guid leagueId, LeagueType type, CancellationToken cancellationToken) =>
         LeagueFormat.Of(type).HasPartners
@@ -42,18 +29,13 @@ internal static class LeagueLadder
                 .ToListAsync(cancellationToken)
             : [];
 
-    /// <summary>The 409 for breaking up, or removing a Player of, a Team in play.</summary>
     public static ProblemHttpResult InPlay() =>
         Refusals.Conflict(
             RefusalCode.OnTheLadder,
             title: "This Team is on the League's ladder.",
             detail: "Once the League has started, a Team on its ladder stays together and in the League. While it's still playing, withdraw it to take it out: it leaves the ladder at the close, or a replacement the Manager names takes its place (always, in Foursomes). When one Player of a doubles Team leaves, swap in a new partner instead.");
 
-    /// <summary>
-    /// Why this League can't start, or null if it can (apart from who is in
-    /// it): a League starts once, and only a Divisional League can start, as
-    /// Knockout isn't built.
-    /// </summary>
+    /// <summary>Null if it can, apart from who is in it. Knockout isn't built.</summary>
     public static async Task<ProblemHttpResult?> CannotStartAsync(
         TennisDbContext db, Guid leagueId, LeagueStructure structure, CancellationToken cancellationToken)
     {
@@ -75,31 +57,25 @@ internal static class LeagueLadder
         return null;
     }
 
-    /// <summary>A mid-Stage move of a Team that isn't on the current ladder.</summary>
     public static ProblemHttpResult NotOnTheLadder() =>
         Refusals.Conflict(
             RefusalCode.NotOnTheLadder,
             title: "This Team isn't on the ladder this Stage.",
             detail: "The Manager adds it when the Stage closes.");
 
-    /// <summary>A mid-Stage move of a Team that has withdrawn: it stays in its place until the close.</summary>
     public static ProblemHttpResult TeamWithdrawn() =>
         Refusals.Conflict(
             RefusalCode.TeamWithdrawn,
             title: "This Team has withdrawn, so it can't move.",
             detail: "A withdrawn Team stays in its place until the Stage closes, then leaves the ladder or a replacement takes its place.");
 
-    /// <summary>A mid-Stage move of a Team with a Score this Stage: results stay where they were played.</summary>
     public static ProblemHttpResult HasResults() =>
         Refusals.Conflict(
             RefusalCode.TeamHasResults,
             title: "This Team has a result this Stage, so it can't move now.",
             detail: "Results stay where they were played: it moves at the close instead.");
 
-    /// <summary>
-    /// A mid-Stage move out of a Division with two Teams still playing, which would leave it one: a withdrawn
-    /// Team doesn't count, since it leaves at the close.
-    /// </summary>
+    /// <summary>A withdrawn Team doesn't count: it leaves at the close.</summary>
     public static ProblemHttpResult DivisionTooSmall(int division) =>
         Refusals.Conflict(
             RefusalCode.DivisionTooSmall,

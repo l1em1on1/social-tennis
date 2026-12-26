@@ -11,24 +11,10 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The League's Manager says a doubles Team's Player leaves at the close.
-/// The Team plays on with subs until then, and the Stage can't close until the Manager names the new
-/// partner (<see cref="SwapPartner"/>) or withdraws the Team (<see cref="PartnerSwaps.LeavingAtCloseAsync"/>). Only in
-/// a League that allows subs: without them the choices are to withdraw the Team or swap now.
+/// The Team plays on with subs, and the Stage can't close until the Manager names the new partner
+/// (<see cref="SwapPartner"/>), takes the leaving back (<see cref="CancelPartnerLeaving"/>) or withdraws the Team.
+/// Kept as the Team's withdrawal request, <see cref="WithdrawalStatus.PartnerLeaving"/>.
 /// </summary>
-/// <remarks>
-/// Recorded as the Team's withdrawal request, <see cref="WithdrawalStatus.PartnerLeaving"/>. When a Player of the
-/// Team has asked to leave, that request becomes it, and it must name them; otherwise a new one is recorded that
-/// nobody asked for, naming the Player who leaves, as a direct withdrawal is. Saying it again for the same Player
-/// changes nothing.
-/// <para>
-/// Refusals: no such League or Team: 404. 409 <c>not-doubles</c>, <c>substitutes-off</c>, <c>already-withdrawn</c>,
-/// <c>not-on-the-ladder</c>, <c>last-stage</c> (the League ends at this close, so no new partner would play),
-/// <c>not-the-asker</c> (the other Player asked to leave) or <c>already-leaving</c> (the other Player leaves at the
-/// close already). 400 under <c>playerId</c> for someone not in the Team.
-/// </para>
-/// <para>The Manager takes it back with <see cref="CancelPartnerLeaving"/>.</para>
-/// </remarks>
 public static class PartnerLeavesAtClose
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

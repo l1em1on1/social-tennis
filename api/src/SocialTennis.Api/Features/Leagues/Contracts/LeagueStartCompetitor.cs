@@ -1,6 +1,4 @@
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
-/// <summary>A Competitor on the proposed starting ladder: a Team, with its Players.</summary>
-/// <param name="Rating">The average of its Players' Ratings in the League's Club, which the proposal is ordered by.</param>
-/// <param name="JoinedAt">Its earliest Player's join time, which breaks ties in Rating.</param>
+/// <summary>Rating is the average of its Players'. JoinedAt is its earliest Player's, which breaks ties.</summary>
 public record LeagueStartCompetitor(Guid TeamId, IReadOnlyList<LeagueStartPlayer> Players, double Rating, DateTimeOffset JoinedAt);

@@ -9,11 +9,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Manager rejects a Player's request to join a League. The request is kept,
-/// so the Player sees the outcome. Rejecting again changes nothing; rejecting
-/// an approved request is a 409 (the Player is in the League by then).
-/// </summary>
+/// <summary>The request is kept, so the Player sees the outcome.</summary>
 public static class RejectLeagueJoinRequest
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

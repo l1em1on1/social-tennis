@@ -9,33 +9,18 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// What naming, changing and removing a Substitute, and listing who could be one, share: who may, and when,
-/// each refusal with its stable <c>type</c> (ADR-0017). Naming and removing read it under the League's results lock,
-/// as a Score is, so "closed once scored" can't race a Score being entered. The list doesn't take the lock: naming
-/// checks again.
+/// Naming and removing read this under the League's results lock, so "closed once scored" can't race a Score being
+/// entered. A regular who is replaced may still act; a Substitute, who isn't a regular, may not.
 /// </summary>
-/// <remarks>
-/// Who: the User acting as a regular Player of the Game on the replaced Player's Side (in singles themselves, in
-/// doubles either of the Team, in Foursomes themselves or their partner for this Game), or acting as no Player
-/// (<c>playerId</c> null) when they run the League, for any Game in it. A regular who is replaced may still act; a
-/// Substitute, who isn't a regular, may not. When: until the Game has a Score, while its Stage is open and it isn't
-/// marked not played.
-/// </remarks>
 public static class Substitutions
 {
-    /// <summary>The Game as naming a Substitute reads it.</summary>
-    /// <param name="Allowed">Its League allows Substitutes.</param>
     public sealed record GameFacts(Guid LeagueId, Guid ClubId, bool Allowed, bool Scored, bool Closed, bool NotPlayed);
 
-    /// <summary>What <see cref="CheckAsync"/> found: the Game and its lineup, or that it isn't there for them, or a refusal.</summary>
     public sealed record Outcome(GameFacts? Game, GameLineup? Lineup, bool NotFound = false, ProblemHttpResult? Refusal = null);
 
     /// <summary>
-    /// Whether the User, acting as <paramref name="actingPlayerId"/> (one they hold, already checked) or as a Manager
-    /// (null), may name or remove a Substitute for <paramref name="replacedPlayerId"/> (null: for any regular, to
-    /// list who could stand in) now. Not found: no such Game, one the User can't see, or a replaced Player who
-    /// isn't one of its regulars. Refused: 403 <c>not-on-side</c>, or 409 <c>already-scored</c>,
-    /// <c>stage-closed</c> or <c>not-played</c>.
+    /// ActingPlayerId is one the User holds, already checked, or null for a Manager. ReplacedPlayerId is null to list
+    /// who could stand in for any regular.
     /// </summary>
     public static async Task<Outcome> CheckAsync(
         TennisDbContext db,
@@ -88,8 +73,7 @@ public static class Substitutions
     }
 
     /// <summary>
-    /// Takes back what these Players were told of standing in for these Games, named or not needed: before the change
-    /// that makes it untrue is committed, since the next news never reaches the User who made it.
+    /// Before the change that makes it untrue is committed, since the next news never reaches the User who made it.
     /// </summary>
     public static Task TakeBackNewsAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> gameIds, IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken) =>

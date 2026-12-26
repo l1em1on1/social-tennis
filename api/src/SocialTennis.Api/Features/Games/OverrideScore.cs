@@ -10,22 +10,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// A Manager overrides a Game's Score (CONTEXT.md, Score), whether its
-/// Stage is open or closed. The override is kept in the Score's history, as
-/// the Manager's, with the old value.
+/// Open Stage or closed (CONTEXT.md, Score). A Manager who plays in the Game corrects it as their Player while the
+/// Stage is open.
 /// </summary>
-/// <remarks>
-/// Managers only, by the routing table's policy (ADR-0017). A Manager who
-/// plays in the Game corrects it as their Player while the Stage is open,
-/// like anyone in it, and overrides it after.
-/// <list type="bullet">
-/// <item>No such Game: 404.</item>
-/// <item>Otherwise <see cref="GameRules"/>: a Game marked not played, or one with no Score yet (a Manager records one
-/// with <see cref="RecordScore"/>): 409 <c>not-played</c> or <c>not-scored</c>, in that order.</item>
-/// <item>An override made from an older version than the Score's: 409 <c>score-changed</c> (ADR-0018).</item>
-/// <item>The format and date rules of entering one: 400 under the wire name.</item>
-/// </list>
-/// </remarks>
 public static class OverrideScore
 {
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(

@@ -11,16 +11,6 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// The Leagues at Clubs one of the signed-in User's Players is a member of: the
-/// ones it is in and the ones it could join, which an ended League isn't, with
-/// its own Join Request on each, and a waiting request that names it as a
-/// partner. Once a League has
-/// started, its current Stage and the Player's place on the ladder; in a
-/// doubles League they could ask to join, whom they could name as partner.
-/// Latest start first. Another User's Player is a 404. A Player removed from a
-/// Club, or who left it, no longer sees that Club's Leagues.
-/// </summary>
 public static class GetPlayerLeagues
 {
     public static async Task<Results<Ok<GetPlayerLeaguesResponse>, NotFound>> HandleAsync(
@@ -40,8 +30,7 @@ public static class GetPlayerLeagues
         var withdrawals = Withdrawals.RequestsOfCurrentPair(db);
         var leagues = await db.Leagues
             .Where(l => members.Any(m => m.ClubId == l.ClubId && m.PlayerId == playerId))
-            // An ended League is nothing to join: it's listed only for a Player in it, or with a request on it, to see
-            // what became of asking. A waiting one naming them as partner is theirs too, until it's taken back.
+            // An ended League is listed only for a Player in it, or with a request on it, to see what became of asking.
             .Where(l => !endedLeagues.Any(e => e.Id == l.Id)
                 || l.Participants.Any(p => p.PlayerId == playerId)
                 || l.JoinRequests.Any(r => r.PlayerId == playerId || (r.PartnerId == playerId && r.Status == LeagueJoinRequestStatus.Pending)))
@@ -103,9 +92,6 @@ public static class GetPlayerLeagues
                 endedLeagues.Any(e => e.Id == l.Id)))
             .ToListAsync(cancellationToken);
 
-        // Where the Player is on each started League's ladder: their
-        // Division, and the other Teams in it, whom they play once each this
-        // Stage. Nothing if they aren't placed.
         var started = leagues.Where(l => l.Joined && l.Stage is not null).Select(l => l.Id).ToList();
         if (started.Count > 0)
         {
@@ -137,8 +123,6 @@ public static class GetPlayerLeagues
             ];
         }
 
-        // Whom the Player could name as partner, in each doubles League they could still ask to join: one query for them
-        // all, however many there are.
         var askable = leagues
             .Where(l => LeagueFormat.Of(l.Type).HasPartners && !l.Joined && !l.Ended && l.JoinRequest is null && l.PartnerRequest is null)
             .Select(l => l.Id)
@@ -158,11 +142,7 @@ public static class GetPlayerLeagues
         return TypedResults.Ok(new GetPlayerLeaguesResponse(leagues, new PageInfo(leagues.Count)));
     }
 
-    /// <summary>
-    /// The Club members the Player could ask to join each League with, by name only: not the Player, nobody in a Team
-    /// in it, and nobody in a request still waiting there. The User's other Players are included. Asking checks
-    /// again, so the list is only a guide. By name within each League.
-    /// </summary>
+    /// <summary>Asking checks again, so the list is only a guide.</summary>
     private static IQueryable<Candidate> PartnerCandidates(TennisDbContext db, List<Guid> leagueIds, Guid playerId)
     {
         var members = ClubMembers.Active(db);

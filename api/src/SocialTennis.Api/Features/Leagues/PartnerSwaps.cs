@@ -7,23 +7,15 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// What the partner swap shares. When one Player of a doubles Team
-/// leaves and the other stays, the Manager swaps in a new partner, now (<see cref="SwapPartner"/>) or at the close
-/// (<see cref="PartnerLeavesAtClose"/>). It's the same Team: its place, results and Standings stay, Games already
-/// scored keep who played them (<see cref="GamePlayed"/>), and the Player who left leaves the League.
+/// It's the same Team: its place, results and Standings stay, and Games already scored keep who played them
+/// (<see cref="GamePlayed"/>).
 /// </summary>
 internal static class PartnerSwaps
 {
     /// <summary>
-    /// The Teams on each of <paramref name="stageIds"/>' ladders, by Stage, top first, not withdrawn, whose partner
-    /// leaves at the close: the Stage can't close until the Manager names each one's new partner, takes it back or
-    /// withdraws the Team. None once the Stage has closed: a request is the Team's, not the Stage's, and an earlier
-    /// Stage closed without one.
-    /// </summary>
-    /// <remarks>
     /// Never on the League's last Stage: <see cref="PartnerLeavesAtClose"/> refuses there, and a Stage with one can't
-    /// close, so none is carried on to it.
-    /// </remarks>
+    /// close.
+    /// </summary>
     public static async Task<ILookup<Guid, Guid>> LeavingAtCloseAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken) =>
         (await db.LadderPlaces

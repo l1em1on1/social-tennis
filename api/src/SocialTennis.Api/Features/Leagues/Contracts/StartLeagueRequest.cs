@@ -4,15 +4,9 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
 /// <summary>
-/// The start the Manager confirmed: the ladder as they ordered it, top
-/// first, and what they saw would happen to everyone else. If the League has
-/// changed since, the start is refused rather than leave out or remove someone
-/// the Manager didn't see.
+/// What the Manager saw happen to everyone: if the League has changed since, the start is refused rather than leave out
+/// or remove someone they didn't see.
 /// </summary>
-/// <param name="Ladder">The Teams to place, top first.</param>
-/// <param name="Divisions">The Division sizes, top first, each at least 2, adding up to the ladder.</param>
-/// <param name="LeftOut">The Teams the Manager left out: they stay in the League, not placed.</param>
-/// <param name="Removed">The doubles Players without a partner, whom the start removes.</param>
 public record StartLeagueRequest(
     IReadOnlyList<Guid> Ladder,
     IReadOnlyList<int> Divisions,

@@ -5,25 +5,15 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
-/// Who could stand in for a regular Player in a League Game, by name: every active member of the League's
-/// Club who isn't already in the Game. Only for whoever may name one now (<see cref="Substitutions"/>), since it
-/// shows the Club's members to a Player who doesn't run anything (ADR-0024). Naming checks again, so the list is
-/// only a guide.
+/// Only for whoever may name one now, since it shows the Club's members to a Player who doesn't run anything
+/// (ADR-0024). Naming checks again, so the list is only a guide.
 /// </summary>
-/// <remarks>
-/// <c>playerId</c> in the route is the Acting Player, a regular of the Game on either Side; none
-/// (<see cref="GetSubstituteCandidatesAsManager"/>), the User acts as a manager of the League. An Acting Player the User doesn't hold, or a Game they can't see: 404. Otherwise 403
-/// <c>not-on-side</c>; 409 <c>already-scored</c>, <c>stage-closed</c> or <c>not-played</c>; 409
-/// <c>substitutes-off</c> in a League that doesn't allow them; or 409 <c>team-withdrawn</c> with nobody on the
-/// Acting Player's Side (for a manager, in the Game) to name one for.
-/// </remarks>
 public static class GetSubstituteCandidates
 {
     public static async Task<Results<Ok<GetSubstituteCandidatesResponse>, NotFound, ProblemHttpResult>> HandleAsync(
@@ -56,7 +46,7 @@ public static class GetSubstituteCandidates
             return Substitutions.Off();
         }
 
-        // Only someone who has anyone to name one for gets the Club's members: not a withdrawn Team's regular.
+        // A withdrawn Team's regular doesn't get the Club's members.
         if (playerId is { } actingId ? !lineup!.CanNameOnSideOf(actingId) : !lineup!.AnyoneToNameFor)
         {
             return Substitutions.TeamWithdrawn();

@@ -12,23 +12,9 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Leagues;
 
-/// <summary>
-/// A Player's Games this Stage, by League: each League they're in whose
-/// current Stage is open, with its deadline, their Division and where they
-/// stand in it, their Games with any Score and who stands in for whom, and whether
-/// the Stage is held up and on what; and the Games they stand in, in any
-/// League. Home shows it; it reads each ladder as the ladder does
-/// (<see cref="StageLadder"/>).
-/// </summary>
-/// <remarks>
-/// The holder's only: another User's Player is a 404, as for their Leagues
-/// (<see cref="GetPlayerLeagues"/>). A Player removed from a Club, or who left
-/// it, no longer sees its Leagues. A League not started, or ended, has
-/// nothing owed, so it isn't listed.
-/// </remarks>
+/// <summary>Reads each ladder as the ladder does (<see cref="StageLadder"/>).</summary>
 public static class GetPlayerGames
 {
-    /// <summary>A Game the Player may stand in, as read: whether they do, and for whom, is its lineup's to say.</summary>
     private sealed record SubstituteGame(
         Guid Id,
         Guid LeagueId,
@@ -42,7 +28,6 @@ public static class GetPlayerGames
         string? Court,
         bool Withdrawn);
 
-    /// <summary>One of the Player's Games on a ladder, with each Side's Teams.</summary>
     private sealed record OwnGame(LadderGame Game, Guid[] First, Guid[] Second);
 
     public static async Task<Results<Ok<GetPlayerGamesResponse>, NotFound>> HandleAsync(
@@ -91,7 +76,7 @@ public static class GetPlayerGames
                 return (League: league, Ladder: ladder, Division: division, Own: own);
             })
             .ToList();
-        // Who stands in for whom, in every one of these Games at once: the ladder names only the Teams' regulars.
+        // The ladder names only the Teams' regulars.
         var lineups = await GameLineups.OfAsync(
             db, [.. listed.SelectMany(l => l.Own.Select(g => g.Game.Id)), .. standingIn.Select(g => g.Id)], cancellationToken);
 
@@ -114,8 +99,8 @@ public static class GetPlayerGames
     }
 
     /// <summary>
-    /// The Team's rank in its Division's Standings, as the ladder shows it. None before a Game in the Division has a
-    /// Score, when every Team is level: the ladder shows no ranks then, and moves nobody (<see cref="Standings.MoveOf"/>).
+    /// Null before a Game in the Division has a Score, as the ladder shows no ranks then
+    /// (<see cref="Standings.MoveOf"/>).
     /// </summary>
     private static PlayerGamesStanding? StandingOf(LadderDivision division, Guid teamId)
     {
@@ -129,9 +114,7 @@ public static class GetPlayerGames
     }
 
     /// <summary>
-    /// The Team's Games in its Division, a scored one only if the Player played it, by the regulars the ladder
-    /// recorded when it was played. After a partner swap the Team has a new pair, and its earlier results are the old
-    /// pair's: they're shown to those who played them, with their partners.
+    /// A scored one only if the Player played it: after a partner swap the Team's earlier results are the old pair's.
     /// </summary>
     private static List<OwnGame> OwnGames(LadderDivision division, Guid teamId, ILookup<Guid, StageLadder.RegularThen> regularsThen, Guid playerId) =>
     [
@@ -172,11 +155,6 @@ public static class GetPlayerGames
             division.Competitors.Any(c => c.Withdrawn && (game.First.Contains(c.TeamId) || game.Second.Contains(c.TeamId))));
     }
 
-    /// <summary>
-    /// The Games the Player may play as a Substitute whose Stage is open, in Leagues of Clubs they're an active
-    /// member of: named for one not yet scored, or recorded as having played one. The earliest agreed Date first, then
-    /// those with none.
-    /// </summary>
     private static async Task<List<SubstituteGame>> StandingInAsync(TennisDbContext db, Guid playerId, CancellationToken cancellationToken)
     {
         var members = ClubMembers.Active(db);
@@ -225,7 +203,6 @@ public static class GetPlayerGames
         ];
     }
 
-    /// <summary>The Games the Player stands in, by their lineups: those that name them for someone.</summary>
     private static List<StandingInGame> StandingIn(IReadOnlyList<SubstituteGame> games, IReadOnlyDictionary<Guid, GameLineup> lineups, Guid playerId) =>
     [
         .. games
