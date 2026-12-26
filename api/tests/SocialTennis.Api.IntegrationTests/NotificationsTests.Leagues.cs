@@ -308,6 +308,19 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task Withdrawing_a_Team_nobody_asked_for_leaves_the_other_players_the_news_that_the_League_started()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory);
+        const string Started = "Summer Ladder has started";
+        await SeesAsync(game.Members[1].Client, Started);
+
+        await WithdrawAsync(factory, game, game.Members[0]);
+
+        Assert.Equal(1, await CountAsync(game.Members[1].Client, Started));
+    }
+
+    [Fact]
     public async Task A_Player_swapped_out_who_asks_to_join_again_still_waits_when_the_new_pair_asks_to_withdraw()
     {
         await using var factory = new Factory { Leagues = true };

@@ -43,7 +43,7 @@ internal static class Withdrawals
     {
         var requests = RequestsOfCurrentPair(db);
         await db.UserNotifications
-            .Where(n => requests.Any(r => r.TeamId == teamId
+            .Where(n => n.PlayerId != null && requests.Any(r => r.TeamId == teamId
                 && r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.RequestedAt <= n.SentAt))
             .ExecuteDeleteAsync(cancellationToken);
     }
