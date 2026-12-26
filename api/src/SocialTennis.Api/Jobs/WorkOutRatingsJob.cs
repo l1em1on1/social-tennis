@@ -9,9 +9,10 @@ namespace SocialTennis.Api.Jobs;
 /// <summary>
 /// A full replay each run, so a corrected Score changes the Ratings at the next one, with nothing to undo, and running
 /// it twice, or late, gives the same.
-/// Who played is what each Score kept. Within a date Past results go first, by sheet and row, then League Games by id,
-/// then each Social's games by round and court, so the same results always give the same Ratings. A Social that stopped
-/// keeping scores still counts its scored games, by the weight it kept.
+/// Who played is what each Score kept: a guest whose name has since been taken off a week counts as someone new.
+/// Within a date Past results go first, by sheet and row, then League Games by id, then each Social's games by round
+/// and court, so the same results always give the same Ratings. A Social that stopped keeping scores still counts its
+/// scored games, by the weight it kept.
 /// </summary>
 public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
 {

@@ -3,7 +3,7 @@ using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Players.Contracts;
 
-/// <summary>Neither From nor To is any time.</summary>
+/// <summary>From and To come as a pair: with both left out, it's any time.</summary>
 public record WeekdayTimes(Weekday Weekday, TimeOnly? From, TimeOnly? To)
 {
     internal string? Problem() =>
