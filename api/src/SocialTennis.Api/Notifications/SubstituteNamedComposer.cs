@@ -3,11 +3,6 @@ using SocialTennis.Api.Features.Games;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SubstituteNamed"/> says, on any channel: who stands in for whom, the match, its Date if it has
-/// one, the League and Club, and a link to the Game.
-/// </summary>
-/// <remarks>Nothing when they don't stand in for that Player any more, or the Game has a Score, or won't be played.</remarks>
 public sealed class SubstituteNamedComposer(TennisDbContext db) : NotificationComposer<SubstituteNamed>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SubstituteNamed named, CancellationToken cancellationToken)

@@ -3,7 +3,7 @@
 An ADR records a crucial architectural decision: one that is costly to reverse, and that the code alone can't explain. There are few, on purpose.
 
 - **An ADR says what is true now.** When a decision changes, edit its ADR to match, in the same pull request. No amendment notes and no dates: git keeps the history.
-- **Everything else has another home.** A feature's rule is in the code and its doc comments. A domain term is in [`CONTEXT.md`](../../CONTEXT.md). How the parts fit, and a convention that spans files, is in [`docs/architecture.md`](../architecture.md) or [`docs/agents/`](../agents/). A schema change is its migration.
+- **Everything else has another home.** A feature's rule is in its code and its tests. A domain term is in [`CONTEXT.md`](../../CONTEXT.md). How the parts fit, and a convention that spans files, is in [`docs/architecture.md`](../architecture.md) or [`docs/agents/`](../agents/). A schema change is its migration.
 - **A new ADR is the owner's call.** Ask before adding one, and add its line here.
 
 ## The app and where it runs

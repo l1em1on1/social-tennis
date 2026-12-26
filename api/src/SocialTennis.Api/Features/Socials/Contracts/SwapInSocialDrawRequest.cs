@@ -2,7 +2,6 @@ using FluentValidation;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>Two places in the draw to swap in one round: on any court, either of them empty or not.</summary>
 public record SwapInSocialDrawRequest(int First, int Second)
 {
     public sealed class Validator : AbstractValidator<SwapInSocialDrawRequest>

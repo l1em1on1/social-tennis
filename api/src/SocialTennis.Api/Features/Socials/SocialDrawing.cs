@@ -7,25 +7,16 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// A week's draw, as the routes that read it, make it, change it, and change its list share it. Its
-/// rounds come from <see cref="SocialRounds"/>; its places follow the list (<see cref="SocialDraw.Follow"/>).
-/// </summary>
 internal static partial class SocialDrawing
 {
-    /// <summary>A draw as it's stored: its row, its places (place 1 first), its games (round, then court), and who held each place in a round with a score.</summary>
     internal sealed record Stored(SocialDraw Draw, IReadOnlyList<SocialDrawPlace> Places, IReadOnlyList<SocialGame> Games, IReadOnlyList<Kept> KeptPlaces);
 
-    /// <summary>Who held a place in a round with a score (<see cref="SocialRoundPlace"/>), by name: a Player's own, or a guest's.</summary>
     internal sealed record Kept(int Round, int Place, Guid? EntryId, Guid? PlayerId, string Name, bool Guest);
 
-    /// <summary>An empty place's strength in the river's next round: the weakest, and no tick for singles.</summary>
+    /// <summary>The weakest, and no tick for singles.</summary>
     private static readonly DrawEntrant Nobody = new(0, null, false);
 
-    /// <summary>
-    /// The draws of these Socials' weeks on these dates, untracked, by week: none for a week whose draw hasn't been
-    /// made. One command if none has, four however many have.
-    /// </summary>
+    /// <summary>One command if no week has a draw, four however many have.</summary>
     public static async Task<IReadOnlyDictionary<(Guid SocialId, DateOnly Date), Stored>> ReadAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> socialIds, IReadOnlyCollection<DateOnly> dates, CancellationToken cancellationToken)
     {
@@ -73,11 +64,6 @@ internal static partial class SocialDrawing
                     k.Round, k.Place, k.EntryId, k.PlayerId, k.PlayerName ?? k.GuestName ?? SocialReply.ForgottenGuestName, k.PlayerId is null))]));
     }
 
-    /// <summary>
-    /// Each place's holder as a name to draw: its Rating and Level as the list reads them (<see cref="SocialList.Name"/>),
-    /// and its singles tick, in the order given; an empty place as <see cref="Nobody"/>. The one read of strength for
-    /// the draw, made or carried on.
-    /// </summary>
     public static async Task<List<DrawEntrant>> EntrantsAsync(TennisDbContext db, IReadOnlyList<Guid?> entryIds, CancellationToken cancellationToken)
     {
         var names = await SocialList.ByIdAsync(db, [.. entryIds.OfType<Guid>()], cancellationToken);
@@ -89,12 +75,7 @@ internal static partial class SocialDrawing
         ];
     }
 
-    /// <summary>
-    /// Makes the week's draw, or makes it again, from its places now: who is playing, in list order. Anything made
-    /// before goes, its swaps with it; the list's order, and so the manager's moves on it, stay. A river drawn at random
-    /// gets the week's seed, so it comes back the same.
-    /// </summary>
-    /// <returns>A refusal when nobody has a place yet; none once it's made, to be saved.</returns>
+    /// <summary>A river drawn at random gets the week's seed, so it comes back the same.</summary>
     public static async Task<ProblemHttpResult?> MakeAsync(
         TennisDbContext db, Social social, SocialWeek week, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -157,11 +138,8 @@ internal static partial class SocialDrawing
     }
 
     /// <summary>
-    /// After a change to the week's list, already saved: the draw's places follow it (<see cref="SocialDraw.Follow"/>),
-    /// so someone leaving leaves theirs empty, and someone a manager moves up takes the place of whoever they passed, in
-    /// every round still to score; a round with a score keeps who played it (<see cref="KeepRoundAsync"/>). Nothing if no draw
-    /// is made. Read and written past the change tracker, so it holds when one context deletes several accounts, as the
-    /// retention job does.
+    /// Save the change first. Read and written past the change tracker, so it holds when one context deletes several
+    /// accounts, as the retention job does.
     /// </summary>
     public static async Task FollowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
     {
@@ -202,16 +180,12 @@ internal static partial class SocialDrawing
     }
 
     /// <summary>
-    /// Who a place's holder is, for a version of a round's places (<see cref="SocialDraw.PlacesVersion"/>): their Player,
-    /// or a guest's name's id on the list. The Player stays when someone is taken off after their round was kept, so the
-    /// round's version doesn't change while who played it hasn't; a guest taken off then does change it.
+    /// The Player first: taking someone off after their round was kept deletes their id on the list, and the round's
+    /// version mustn't change while who played it hasn't.
     /// </summary>
     public static Guid? HolderKey(Guid? entryId, Guid? playerId) => playerId ?? entryId;
 
-    /// <summary>
-    /// Who holds each place in a round, by place: those who played it once it has a score, or who hold the places now.
-    /// A place nobody holds isn't there.
-    /// </summary>
+    /// <summary>A place nobody holds isn't there.</summary>
     public static async Task<Dictionary<int, (Guid? EntryId, Guid? PlayerId)>> HoldersAsync(
         TennisDbContext db, Guid socialId, DateOnly date, int round, CancellationToken cancellationToken)
     {
@@ -232,9 +206,8 @@ internal static partial class SocialDrawing
     }
 
     /// <summary>
-    /// A round's first score: its names are kept as they hold its places now, so a change to the list after it
-    /// leaves it as it was played. The Player, or a guest's name, is kept as well as the name's id, since taking someone
-    /// off deletes that. Nothing if it's kept already. Added to the context, to save with the score.
+    /// The Player, or a guest's name, is kept as well as the name's id, since taking someone off deletes that. Added to
+    /// the context, to save with the score.
     /// </summary>
     public static async Task KeepRoundAsync(TennisDbContext db, Guid socialId, DateOnly date, int round, CancellationToken cancellationToken)
     {
@@ -259,7 +232,6 @@ internal static partial class SocialDrawing
         }));
     }
 
-    /// <summary>A game for the draw, from its court and its sides' places.</summary>
     public static SocialGame NewGame(Guid socialId, DateOnly date, int round, int court, IReadOnlyList<int> side1, IReadOnlyList<int> side2) => new()
     {
         Id = Guid.NewGuid(),
@@ -273,7 +245,6 @@ internal static partial class SocialDrawing
         Side2Second = side2.Count > 1 ? side2[1] : null,
     };
 
-    /// <summary>The caller's Players who are members of the Social's Club: who they may enter a score as.</summary>
     public static async Task<HashSet<Guid>> PlayersOfAsync(TennisDbContext db, Guid clubId, Guid userId, CancellationToken cancellationToken) =>
         [.. await ClubMembers.Active(db)
             .Where(m => m.ClubId == clubId && m.Player.UserId == userId)

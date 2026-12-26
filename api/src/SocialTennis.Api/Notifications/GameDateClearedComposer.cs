@@ -2,12 +2,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="GameDateCleared"/> says, on any channel: which day the Game isn't on any more, who cleared it, the
-/// match, the League and Club, and a link to the Game. Not that it needs a new Date: a Score can go in without one, and
-/// this is still kept.
-/// </summary>
-/// <remarks>Nothing when the Game has gone meanwhile, or has a Date again: that has news of its own.</remarks>
+/// <summary>Doesn't say the Game needs a new Date: a Score can go in without one, and this is still kept.</summary>
 public sealed class GameDateClearedComposer(TennisDbContext db) : NotificationComposer<GameDateCleared>
 {
     public override async Task<NotificationMessage?> ComposeAsync(GameDateCleared cleared, CancellationToken cancellationToken)

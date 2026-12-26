@@ -6,10 +6,7 @@ using SocialTennis.Api.Features.Socials;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// What a <see cref="SocialPlayersWanted"/> says, on any channel: which week of which Social needs players, at which Club,
-/// that a place comes from its manager once there's a draw, and a link to it. Read as it's sent: nothing when the week
-/// has started, is off, or has gone with its Social's end. It's kept as worded, so what it says of the draw holds once
-/// that's removed too. Not its times, as <see cref="SocialWeekOpenedComposer"/>.
+/// Kept as worded, so it says nothing that stops being true when the draw is removed or the times change.
 /// </summary>
 public sealed class SocialPlayersWantedComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialPlayersWanted>
 {

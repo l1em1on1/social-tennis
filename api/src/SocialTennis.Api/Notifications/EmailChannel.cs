@@ -5,16 +5,9 @@ using SocialTennis.Api.Email;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// Notifications by email (ADR-0040), through <see cref="IEmailSender"/>, so the provider is the Email
-/// section's, as for sign-in links. It knows no kinds of notification: it renders the message with
-/// <see cref="EmailTemplate"/>, the template every email uses, and sends one email to each User, never one with every
-/// address on it.
+/// One email to each User, never one with every address on it. Links use the sign-in link's address
+/// (<see cref="AuthOptions.VerifyUrlBase"/>), so there's no second setting to keep in step.
 /// </summary>
-/// <remarks>
-/// The title is the subject and the heading, each line a paragraph, the link the button, and the files go attached.
-/// Links go to the web app, whose address is the sign-in link's (<see cref="AuthOptions.VerifyUrlBase"/>): the same
-/// site, so no second setting to keep in step. An address the provider refuses is logged, and the rest still go.
-/// </remarks>
 public sealed class EmailChannel(IEmailSender sender, IOptions<AuthOptions> authOptions, ILogger<EmailChannel> logger) : INotificationChannel
 {
     public DeliveryChannel Channel => DeliveryChannel.Email;

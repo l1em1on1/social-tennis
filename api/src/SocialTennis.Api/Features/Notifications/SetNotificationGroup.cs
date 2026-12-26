@@ -8,11 +8,6 @@ using SocialTennis.Api.Features.Notifications.Contracts;
 
 namespace SocialTennis.Api.Features.Notifications;
 
-/// <summary>
-/// The signed-in User turns one group of their notifications off, or on again. Off, none of its kinds is sent to them
-/// on any channel, from the next notification delivered. The main switch (<see cref="SetNotificationPreference"/>)
-/// stands above it: turned off and on again, it leaves the groups as they were.
-/// </summary>
 public static class SetNotificationGroup
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

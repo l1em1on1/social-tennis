@@ -11,11 +11,6 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// The Socials tab, and Home's next social, in one read: every Social of each Club one of the signed-in User's Players
-/// is a member of, as <see cref="GetClubSocials"/> lists them, an invitation-only one only for those it's for, with
-/// each running one's next week as <see cref="GetSocialSession"/> gives it.
-/// </summary>
 public static class GetMemberSocials
 {
     public static async Task<Ok<GetMemberSocialsResponse>> HandleAsync(
@@ -47,8 +42,7 @@ public static class GetMemberSocials
         var courtsOf = clubs.ToDictionary(c => c.Id, c => courts[c.Id].ToDictionary(court => court.Id));
         var nextOf = socials.ToDictionary(s => s.Id, s => new SocialWeeks(s, rows[s.Id], timeZoneOf[s.ClubId], courtsOf[s.ClubId], held).Next(now));
 
-        // An ended Social comes without its week, even one still being played: the tab lists it with those ended, and
-        // Home's card leaves it out.
+        // An ended Social comes without its week, even one still being played: the tab lists it with those ended.
         List<(Social Social, SocialWeek Week)> running =
             [.. socials.Where(s => s.EndedAt is null && nextOf[s.Id] is not null).Select(s => (s, nextOf[s.Id]!))];
         var stored = await SocialWeekView.ReadAsync(db, user, running, cancellationToken);

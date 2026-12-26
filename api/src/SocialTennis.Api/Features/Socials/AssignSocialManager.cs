@@ -7,12 +7,6 @@ using SocialTennis.Api.Roles;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Gives the Social to a Social manager of its Club to run, beside whoever runs it: a manager of the Club, an
-/// Admin, or one of its own Social managers. Only to someone who holds the role, else a 409
-/// <c>not-a-social-manager</c>: nobody is given the role this way. They run it while they hold the role. Giving it
-/// again changes nothing, and so does giving it to one of the Club's managers, who run every Social already.
-/// </summary>
 public static class AssignSocialManager
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(

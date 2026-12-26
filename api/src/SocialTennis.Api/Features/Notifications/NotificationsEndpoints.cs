@@ -5,10 +5,7 @@ namespace SocialTennis.Api.Features.Notifications;
 
 public static class NotificationsEndpoints
 {
-    /// <summary>
-    /// The signed-in User's Notifications in the app, and their own switches (ADR-0040): on unless they turn them off, on
-    /// Profiles. Any signed-in User, about themselves only: there is no User id in the path.
-    /// </summary>
+    /// <summary>The signed-in User's own only: there is no User id in the path (ADR-0040).</summary>
     public static IEndpointRouteBuilder MapNotificationsEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/notifications");
@@ -35,7 +32,6 @@ public static class NotificationsEndpoints
             .ValidatesBody<MarkNotificationsReadRequest, MarkNotificationsReadRequest.Validator>()
             .WithName(nameof(MarkNotificationsRead));
 
-        // The phone or browser asking, which its session tells apart: nobody names a device in a path.
         group.MapGet("/device", GetPushDevice.HandleAsync)
             .WithName(nameof(GetPushDevice));
 

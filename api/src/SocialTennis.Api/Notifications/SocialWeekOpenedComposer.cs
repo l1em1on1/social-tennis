@@ -4,11 +4,7 @@ using SocialTennis.Api.Features.Socials;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialWeekOpened"/> says, on any channel: which week of which Social takes replies, at which Club,
-/// and a link to it. Not its times, so it stays true when they change (<see cref="WeekNews.TakeBackAsync"/>). Read as it's sent: nothing when the week has started, is off, or has gone with
-/// its Social's end.
-/// </summary>
+/// <summary>Not its times, so it stays true when they change.</summary>
 public sealed class SocialWeekOpenedComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialWeekOpened>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialWeekOpened opened, CancellationToken cancellationToken)

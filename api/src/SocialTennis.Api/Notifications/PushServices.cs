@@ -10,7 +10,6 @@ public static class PushServices
     private static readonly string[] Hosts =
         ["fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"];
 
-    /// <summary>An https address on the usual port, at one of the services or a host under it.</summary>
     public static bool Serves(string? address) =>
         Uri.TryCreate(address, UriKind.Absolute, out var uri)
         && uri.Scheme == Uri.UriSchemeHttps

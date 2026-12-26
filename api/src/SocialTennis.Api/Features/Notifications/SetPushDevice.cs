@@ -7,11 +7,7 @@ using SocialTennis.Api.Features.Notifications.Contracts;
 
 namespace SocialTennis.Api.Features.Notifications;
 
-/// <summary>
-/// The signed-in User turns notifications on for the phone or browser they're on, or gives its new address when its
-/// browser changes it. The same device under another session, or another User, becomes this one's: whoever signed in on
-/// it last. 404 when the session was signed out meanwhile.
-/// </summary>
+/// <summary>A device already on under another session, or another User, becomes this one's.</summary>
 public static class SetPushDevice
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

@@ -9,7 +9,6 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Notifications;
 
-/// <summary>Whether notifications come to the phone or browser this session is on, and the key to turn them on with.</summary>
 public static class GetPushDevice
 {
     public static async Task<Ok<GetPushDeviceResponse>> HandleAsync(

@@ -3,19 +3,10 @@ using Microsoft.Extensions.Options;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// Finds the composer for a notification, selects the permitted channels, then resolves the eligible Users
-/// (ADR-0040). Composes one message and passes it to each selected channel in turn.
-/// </summary>
-/// <remarks>
-/// One channel failing is logged and the others still go. A kind with no composer is an error, logged, and sends
-/// nothing. The queue calls this; nothing in a request does.
-/// </remarks>
 public sealed class NotificationDispatcher(
     TennisDbContext db,
     IEnumerable<INotificationComposer> composers,
@@ -28,7 +19,6 @@ public sealed class NotificationDispatcher(
     {
         var (notification, audience) = queued;
         var kind = notification.GetType().Name;
-        // By the notification's own type: a new kind is a record and its composer, never a case here.
         if (composers.FirstOrDefault(c => c.Kind == notification.GetType()) is not { } composer)
         {
             logger.LogError("No composer writes {Notification} notifications, so one wasn't sent", kind);
@@ -78,10 +68,7 @@ public sealed class NotificationDispatcher(
     }
 
     /// <summary>
-    /// The Users the audience names, each once. Those holding its Players: a User holding two of them (a parent and a
-    /// child in one Game) is told once, and only for a Player still in the audience's Club, read as it's delivered; not
-    /// a Former player's (held by nobody). Or those who run the Club, the Social or the League, as they are then, or the one User it's for. Not the User who raised it, and
-    /// not a User who turned notifications off, or this group, or this Social's own.
+    /// Read as it's delivered, so one who has left the Club since, or turned these off, isn't told.
     /// </summary>
     private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(
         NotificationAudience audience, Notification notification, CancellationToken cancellationToken)

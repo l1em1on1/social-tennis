@@ -3,16 +3,7 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>
-/// One week's settings, as its manager sets them for that week alone, until it starts. What's the same as the
-/// Social's follows the Social again: a later change to the Social reaches it.
-/// </summary>
-/// <param name="Note">The manager's note for that week, on more than one line if need be; none to clear it.</param>
-/// <param name="CourtIds">
-/// Its courts for that week, the top court first: at least one, at most 30, each once, from the Club's enabled
-/// courts. One disabled that the week or the Social picks already may stay. The Social's, in its order, follow the
-/// Social's again.
-/// </param>
+/// <summary>For that week alone. What's the same as the Social's follows the Social again.</summary>
 public record UpdateSocialSessionRequest(
     TimeOnly StartTime,
     TimeOnly EndTime,

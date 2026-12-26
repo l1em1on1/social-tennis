@@ -5,11 +5,9 @@ using SocialTennis.Api.Features.Games;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// What a <see cref="SubstituteNotNeeded"/> says, on any channel: who isn't needed, for which match, and its League and
-/// Club. Not the Game's Date, which may still change while this is kept. It links to Home: a Substitute from outside the
-/// League can't see the Game once they're out of it (<see cref="GameAccess"/>).
+/// Not the Game's Date, which may still change while this is kept. Links to Home: a Substitute from outside the League
+/// can't see the Game once they're out of it (<see cref="GameAccess"/>).
 /// </summary>
-/// <remarks>Nothing when they play the Game after all, or it has gone or won't be played.</remarks>
 public sealed class SubstituteNotNeededComposer(TennisDbContext db) : NotificationComposer<SubstituteNotNeeded>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SubstituteNotNeeded notNeeded, CancellationToken cancellationToken)

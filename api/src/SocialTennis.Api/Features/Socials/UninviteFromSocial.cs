@@ -8,12 +8,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its managers take a Player off the Social's invitations. While it's invitation only, their replies go from its
-/// weeks that haven't started, as a manager's taking off does, and they no longer see it; the weeks that have started
-/// keep what they had. They aren't told, but those who run it hear of a
-/// gap it leaves (<see cref="SocialGaps"/>). One not invited changes nothing.
-/// </summary>
+/// <summary>They aren't told, but those who run it hear of a gap it leaves (<see cref="SocialGaps"/>).</summary>
 public static class UninviteFromSocial
 {
     public static async Task<Results<NoContent, NotFound>> HandleAsync(

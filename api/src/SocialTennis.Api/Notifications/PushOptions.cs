@@ -4,21 +4,17 @@ using Microsoft.Extensions.Options;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>Bound from the "Push" configuration section.</summary>
 public class PushOptions
 {
     public const string SectionName = "Push";
 
     /// <summary>
-    /// The private key that signs every push, so a push service knows they're all from this app (RFC 8292, "VAPID"):
-    /// P-256, as PKCS#8 in base64. The README says how to make one. Empty: push is off, and nothing else changes.
+    /// Signs every push (RFC 8292, "VAPID"): P-256, as PKCS#8 in base64. The README says how to make one. Empty: push
+    /// is off.
+    /// A new one stops every device turned on with the old one, until it's turned on again.
     /// </summary>
-    /// <remarks>A new one stops every device that was turned on with the old one, until it's turned on again.</remarks>
     public string SigningKey { get; set; } = "";
 
-    /// <summary>Both halves of <see cref="SigningKey"/>, or null when there's none.</summary>
-    /// <exception cref="FormatException">It isn't base64.</exception>
-    /// <exception cref="CryptographicException">It isn't a P-256 private key.</exception>
     public PushKeys? Keys()
     {
         if (string.IsNullOrWhiteSpace(SigningKey))
@@ -40,8 +36,6 @@ public class PushOptions
     }
 }
 
-/// <summary>The signing key's two halves, base64url, as browsers and the push library take them.</summary>
-/// <param name="Public">Given to a browser as it turns push on, which then takes pushes from its holder alone.</param>
 public sealed record PushKeys(string Public, string Private)
 {
     /// <summary>Without the private half: a record's own would print it.</summary>

@@ -4,11 +4,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="LeagueJoinAnswered"/> says, on any channel: whether the Player is in the League, with the partner they
-/// named, and a link to it. A pair's goes to both, so it says who asked. The answer is read as it's sent: nothing when the request has gone, as when they've been
-/// removed since.
-/// </summary>
 public sealed class LeagueJoinAnsweredComposer(TennisDbContext db) : NotificationComposer<LeagueJoinAnswered>
 {
     public override async Task<NotificationMessage?> ComposeAsync(LeagueJoinAnswered answered, CancellationToken cancellationToken)

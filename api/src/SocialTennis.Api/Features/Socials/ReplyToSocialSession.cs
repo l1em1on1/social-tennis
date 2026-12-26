@@ -12,23 +12,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A Player replies In, Maybe or Out to a week of a Social (CONTEXT.md RSVP), while it's open, until it starts,
-/// and changes the reply as often as they like. Each Player of a User replies for themselves, and each week starts with
-/// none. A new answer goes to the end of the week's order; the same answer again keeps its place.
+/// A new answer goes to the end of the week's order; the same answer again keeps its place. The limits don't touch the
+/// answer a Player has, such as one a manager gave them, so they can still tick singles.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item>A Player the signed-in User doesn't hold, or one not a member of the Social's Club: 404, as is a date that
-/// isn't one of its weeks, and an invitation-only Social the User doesn't see (<see cref="ManagerAccess.SeenSocials"/>).</item>
-/// <item>A week not open yet: 409 <c>session-not-open</c>; cancelled: <c>session-off</c>; started:
-/// <c>session-started</c>; the Social ended: <c>social-ended</c>.</item>
-/// <item><b>Limits:</b> a new In or Maybe from a Player the Social's limits keep out is a 409 (<c>outside-levels</c>,
-/// <c>no-level</c>, <c>other-gender</c>), and from one not invited to an invitation-only Social (<c>not-invited</c>),
-/// whose invitations override its limits (<see cref="Social.KeepsOut"/>). Out is always theirs to say, and so is the
-/// answer they have, such as one a manager gave them by adding them, so they can still tick singles.</item>
-/// <item>"Happy to play singles" is for a week with singles (a 400 otherwise), and Out leaves it unticked.</item>
-/// </list>
-/// </remarks>
 public static class ReplyToSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult, ValidationProblem>> HandleAsync(
@@ -61,7 +47,6 @@ public static class ReplyToSocialSession
             .Where(m => m.PlayerId == playerId
                 && m.ClubId == schedule.Social.ClubId
                 && m.Player.UserId == userId)
-            // The Level in the Social's Club: each Club gives its own.
             .Select(m => new { m.Level, m.Player.Gender, Invited = db.SocialInvitations.Any(i => i.SocialId == socialId && i.PlayerId == m.PlayerId) })
             .SingleOrDefaultAsync(cancellationToken);
         if (player is null

@@ -11,17 +11,9 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Whoever runs a Social asks its members who can play one of its weeks, while it's open for replies: those its limits
-/// let reply, or its invitations, who haven't, or said Maybe (<see cref="SocialPlayersWanted"/>). Nobody In or Out
-/// hears, and nothing calls by itself.
-/// </summary>
-/// <remarks>
-/// Replies closed: the 409s of <see cref="ReplyToSocialSession"/>. Called in the last
-/// <see cref="SocialSession.HoursBetweenCalls"/> hours, by anyone: 409 <c>called-lately</c>, so a second tap, or a second
-/// manager, tells nobody twice. No room (<see cref="HasRoomAsync"/>): 409 <c>week-full</c>, for a page loaded before the
-/// last place went. A week called for has been told of, so its opening isn't news any more
+/// Nothing calls by itself. A week called for has been told of, so its opening isn't news any more
 /// (<see cref="WeekOpening"/>).
-/// </remarks>
+/// </summary>
 public static class CallForPlayers
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
@@ -71,8 +63,7 @@ public static class CallForPlayers
     }
 
     /// <summary>
-    /// Whether the week has room nobody is waiting for: a court its list doesn't fill, or fewer In than its draw has
-    /// places. The web shows the button by the same rule (<c>needsPlayers</c>, web/src/components/social-call.tsx).
+    /// The web shows the button by the same rule (needsPlayers, web/src/components/social-call.tsx).
     /// </summary>
     private static async Task<bool> HasRoomAsync(TennisDbContext db, Guid socialId, SocialWeek week, CancellationToken cancellationToken)
     {

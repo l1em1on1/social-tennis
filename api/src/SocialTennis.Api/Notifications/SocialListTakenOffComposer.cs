@@ -5,11 +5,6 @@ using SocialTennis.Api.Features.Socials;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialListTakenOff"/> says, on any channel: who's off the list, of which week of which Social, at
-/// which Club, and a link to it. Read as it's sent: nothing when they're on it again, or the week is over, off, or gone
-/// with its Social's end.
-/// </summary>
 public sealed class SocialListTakenOffComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialListTakenOff>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialListTakenOff takenOff, CancellationToken cancellationToken)

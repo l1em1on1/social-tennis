@@ -9,11 +9,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager adds a member's Player to a week's list, skipping the Social's limits: In, at the end, as if they
-/// had replied then. One In already keeps their place; a Maybe or an Out is In now. While the week is open, and on the
-/// night too, until it ends (<see cref="SocialSchedule.ListClosed"/>). On an invitation-only Social, one not invited is
-/// invited too, and told, as <see cref="InviteToSocial"/> does (CONTEXT.md, Social): they see the whole Social, as
-/// anyone invited does. A Player who isn't a member of the Social's Club is a 404.
+/// Skips the Social's limits. On an invitation-only Social, a Player not invited is invited too, as
+/// <see cref="InviteToSocial"/> does.
 /// </summary>
 public static class AddPlayerToSocialList
 {

@@ -6,19 +6,12 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// How full a Social's weeks were before someone left, for the gaps that leaves (<see cref="SocialGap"/>): before the draw,
-/// a court the list filled and no longer does; after it, a place in the draw that's now empty. Whatever takes a name off a
-/// week takes one of these first, and raises what it made once that's committed.
+/// Taken before a name comes off a week, and raised once that's committed. Nothing has to say a gap is filled:
+/// <see cref="NotificationInbox"/> leaves out one that is, and <see cref="SocialGapComposer"/> says nothing of it.
 /// </summary>
-/// <remarks>
-/// Nothing has to say a gap is filled: <see cref="NotificationInbox"/> leaves out one that is, and
-/// <see cref="SocialGapComposer"/> says nothing of it.
-/// </remarks>
 internal sealed class SocialGaps
 {
-    /// <summary>One week, as it stands.</summary>
-    /// <param name="Courts">How many courts the list fills.</param>
-    /// <param name="Empty">The empty places in its draw; none without one. None count once every round has a score.</param>
+    /// <summary>Empty is null without a draw. None count once every round has a score.</summary>
     private sealed record Fill(int Ins, int Courts, int? Empty);
 
     private readonly TennisDbContext db;
@@ -34,12 +27,12 @@ internal sealed class SocialGaps
         this.before = before;
     }
 
-    /// <summary>As they stand, under the Social's lock.</summary>
+    /// <summary>Under the Social's lock.</summary>
     public static async Task<SocialGaps> BeforeAsync(
         TennisDbContext db, SocialSchedule schedule, DateTimeOffset now, CancellationToken cancellationToken) =>
         new(db, schedule, now, await ReadAsync(db, schedule, now, cancellationToken));
 
-    /// <summary>Once the change is saved: the gap it left on each week, to raise after the commit.</summary>
+    /// <summary>Save the change first, and raise these after the commit.</summary>
     public async Task<IReadOnlyList<SocialGap>> MadeAsync(CancellationToken cancellationToken)
     {
         var after = await ReadAsync(db, schedule, now, cancellationToken);
@@ -53,8 +46,6 @@ internal sealed class SocialGaps
         ];
     }
 
-    /// <summary>For those who run the Social, but the User who made the change.</summary>
-    /// <param name="raisedBy">That User; none for a job.</param>
     public static void Raise(Notifier notifier, IEnumerable<SocialGap> gaps, Guid clubId, Guid? raisedBy)
     {
         foreach (var gap in gaps)

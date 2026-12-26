@@ -7,11 +7,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its manager changes one week of a Social for that week alone: its times, courts, format,
-/// river start, singles and note, until it starts. What's set to the Social's follows the Social again. It lasts a round at least.
-/// New times tell those on its list (<see cref="SocialWeekMoved"/>).
-/// </summary>
+/// <summary>What's set to the Social's follows the Social again.</summary>
 public static class UpdateSocialSession
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult, ValidationProblem>> HandleAsync(

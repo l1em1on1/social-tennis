@@ -11,9 +11,7 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Takes the Social from a Social manager who runs it: a manager of its Club, an Admin, or another of its own
-/// Social managers. Their role stays, with the other Socials they run. A Social's own manager can't take it from
-/// themselves (409 <c>self-removal</c>): a manager of the Club does that. One who doesn't run it changes nothing.
+/// Their role stays. A Social's own manager can't take it from themselves: a manager of the Club does that.
 /// </summary>
 public static class UnassignSocialManager
 {

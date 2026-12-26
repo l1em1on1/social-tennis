@@ -9,11 +9,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Every Social of a Club, for its members, its Social managers and its managers: who each is for, its next
-/// week, and whether the caller runs it, in <see cref="ClubSocials"/>' order. An invitation-only one is left out
-/// for whoever it isn't for (<see cref="ManagerAccess.SeenSocials"/>).
-/// </summary>
 public static class GetClubSocials
 {
     public static async Task<Results<Ok<GetClubSocialsResponse>, NotFound>> HandleAsync(

@@ -2,16 +2,11 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
-/// <summary>One of a Club's Socials, in its list: what it is, who it's for, and its next week.</summary>
-/// <param name="StartTime">A time of day in the Club's time zone (ADR-0016), as is <paramref name="EndTime"/>.</param>
-/// <param name="Courts">Its usual courts, the top court first. They carry no closure: they have no date.</param>
-/// <param name="RiverStart">How round 1 is drawn, for up and down the river; null for the other formats.</param>
-/// <param name="MinLevel">Who it's for: the Level range, both ends or neither.</param>
-/// <param name="Gender">Who it's for: one gender, or null for anyone.</param>
-/// <param name="InvitationOnly">Only those its managers invite see it and reply, whatever its limits.</param>
-/// <param name="EndedAt">When its manager ended it; null while it runs.</param>
-/// <param name="NextSession">The week being played, or the next to be: null once it has ended.</param>
-/// <param name="CanManage">The caller runs it.</param>
+/// <summary>
+/// Times are in the Club's time zone (ADR-0016). Courts has the top court first, and no closures, having no date.
+/// NextSession is null once an ended Social has no week still being played, or
+/// while every week to come is cancelled.
+/// </summary>
 public record ClubSocial(
     Guid Id,
     string Name,

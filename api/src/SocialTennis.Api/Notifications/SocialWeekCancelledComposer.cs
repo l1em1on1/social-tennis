@@ -3,12 +3,7 @@ using SocialTennis.Api.Data;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>
-/// What a <see cref="SocialWeekCancelled"/> says, on any channel: which week of which Social is off, or on again, at
-/// which Club, and a link to it. One back on says its times, which could have changed while it was off, when nobody is
-/// told; a change after that takes this back (<see cref="Features.Socials.WeekTimes"/>). Read as it's sent: nothing when
-/// the week has changed back meanwhile, or gone with its Social's end.
-/// </summary>
+/// <summary>Back on, it says its times: they could have changed while it was off, when nobody is told.</summary>
 public sealed class SocialWeekCancelledComposer(TennisDbContext db) : NotificationComposer<SocialWeekCancelled>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialWeekCancelled cancelled, CancellationToken cancellationToken)

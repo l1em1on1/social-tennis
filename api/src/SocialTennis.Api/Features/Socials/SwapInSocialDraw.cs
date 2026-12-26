@@ -6,16 +6,7 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
 
-/// <summary>
-/// Its manager swaps two places in one round of a week's draw: on any court, either of them empty or not, so
-/// whoever holds each plays the other's game in that round only. The manager can always override: the swap needn't keep
-/// the games even. A swap is lost when the draw is made again.
-/// </summary>
-/// <remarks>
-/// Until the week ends, on the night too: a cancelled week is a 409 <c>session-off</c>, one played <c>session-ended</c>,
-/// an ended Social <c>social-ended</c>, and a week with no draw <c>no-draw</c>. A round the draw hasn't is a 404, and a
-/// place it hasn't a 400.
-/// </remarks>
+/// <summary>Any two places: the manager can always override, so the swap needn't keep the games even.</summary>
 public static class SwapInSocialDraw
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult, ValidationProblem>> HandleAsync(

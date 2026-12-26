@@ -10,11 +10,7 @@ using SocialTennis.Api.Validation;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// Its manager changes a Social's settings, until it ends. The change reaches every week that hasn't started,
-/// the open one too, except what a week changed for itself; the weeks that have started keep what they had. Its
-/// weekday stays: each week is a date on it. Turned invitation only, it takes the replies of those not invited off the
-/// weeks that haven't started (<see cref="SocialInvitations.TakeOffUninvitedAsync"/>). New usual times tell those on the list of each week they move
-/// (<see cref="SocialWeekMoved"/>).
+/// The weeks not started follow, except in what a week changed for itself; the others keep what they had.
 /// </summary>
 public static class UpdateSocial
 {
@@ -44,8 +40,8 @@ public static class UpdateSocial
             return refused;
         }
 
-        // All from the settings as they were: when its weeks are on, which are open, and what those it can't reach had.
-        // Every week that has started keeps what it had, back to the first, so this is the change that reads every row.
+        // All from the settings as they were. Every week that has started keeps what it had, back to the first, so this
+        // is the change that reads every row.
         var now = clock.GetUtcNow();
         var times = WeekTimes.Before(db, schedule, now);
         schedule.KeepOpen(db, now);

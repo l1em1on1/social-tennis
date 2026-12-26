@@ -11,25 +11,10 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
-/// A game played in the river, added with its score by picking its players from the draw. For scores put in
-/// after the night: the app works out each round from the one before, so a round whose scores aren't all in has nothing
-/// after it yet, and a round it worked out may not be what was played. Anyone in the game adds it, or whoever runs the
-/// Social, when its score could go in (<see cref="ScoreSocialGame"/>).
+/// For scores put in after the night, when the app has worked out a round otherwise than it was played, or hasn't yet.
+/// The game takes the place of any in that round on its court or with one of its players, unless one of those has a
+/// score.
 /// </summary>
-/// <remarks>
-/// <list type="bullet">
-/// <item><b>Its players</b> are the draw's places, as their holders held them in that round: those who played a round with
-/// a score (<see cref="Contracts.SocialDrawRound.Places"/>), someone who has left since included, or who hold the places
-/// now. So it's one of the round's games like any other, and the river carries on from it.</item>
-/// <item><b>It takes the place</b> of any game in that round on its court or with one of its players, as long as none of
-/// those has a score (409 <c>game-scored</c>): what the app worked out wasn't played that way.</item>
-/// <item>Refused with 409: a format other than the river (<c>not-the-river</c>), whose rounds are all drawn; a week with
-/// no draw (<c>no-draw</c>); a place nobody held in that round (<c>not-in-the-draw</c>); a round whose holders changed
-/// since the players were picked (<c>draw-changed</c>, by its places' version), by the list or by its first
-/// score keeping new ones; and what refuses a score. A round or court
-/// the draw hasn't, the wrong number a side, or a level score on a court of the river, is a 400.</item>
-/// </list>
-/// </remarks>
 public static class AddSocialGame
 {
     public static async Task<Results<Created<AddSocialGameResponse>, NotFound, ProblemHttpResult, ValidationProblem>> HandleAsync(
@@ -92,8 +77,7 @@ public static class AddSocialGame
             return TypedResults.ValidationProblem(errors);
         }
 
-        // Each place by who held it in that round: those who played it, someone who has left since included, once it has
-        // a score; who holds it now otherwise. An empty place, or one the draw hasn't, played nobody.
+        // Someone who has left since still holds their place in a round with a score.
         var holders = await SocialDrawing.HoldersAsync(db, socialId, date, request.Round, cancellationToken);
         // The round's holders now, against those the players were picked from: the list may have changed
         // them since, and the round may have got its first score since, keeping the new ones.
