@@ -12,7 +12,7 @@ Every server action used to repeat the same steps: call the API, tolerate a lost
 - **The app requires JavaScript.** Use native controls where they fit and keep any built-in behaviour that works without JavaScript. Interactive features can rely on React.
 - **Plain forms redirect.** A plain form posts to its server action and comes back by redirect. Only a form that must keep what was typed holds the reply in its own state.
 - **A refusal travels in the URL, with the API's code.** One query parameter names a slot on the page and a code. The code is the API's refusal code (ADR-0017), or one of the few the web names itself.
-- **A slot's words are declared once,** beside its page or in its area's file in `web/src/words/`, and actions land on those declarations. A code with no words doesn't compile, and a code a slot doesn't declare shows nothing.
+- **A slot's words are declared once,** beside its page or form, or in its area's file in `web/src/words/`, and actions land on those declarations. A code with no words doesn't compile, and a code a slot doesn't declare shows nothing.
 - **The triage's order is fixed, in one place** (`writes/core.ts`, which is pure). An action declares only what it tolerates and where it lands.
 - **Stories run the real server actions.** Storybook swaps the one seam, the client that carries the session (`lib/api/server.ts`), for a scripted one. So every way a write can go is tested without the e2e stack.
 

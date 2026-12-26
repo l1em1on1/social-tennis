@@ -27,6 +27,11 @@ const NO_WORDS_IN_CODE = [
   { selector: "JSXAttribute[name.name!='value'] > Literal[value=/^\\p{Lu}/u]", message: WORDS_ELSEWHERE },
   { selector: ":not(NewExpression) > Literal[value=/^\\p{Lu}\\S* \\S/u]", message: WORDS_ELSEWHERE },
   { selector: ":not(NewExpression) > TemplateLiteral > TemplateElement[value.cooked=/^\\p{Lu}\\S* /u]", message: WORDS_ELSEWHERE },
+  // After a value: "${name}'s clubs", "${name} is in".
+  {
+    selector: ":not(NewExpression) > TemplateLiteral > TemplateElement[value.cooked=/^(['’]| (?!.*[-:[])).*\\p{L}{2}/u]",
+    message: WORDS_ELSEWHERE,
+  },
 ];
 
 /** Every area whose words have moved to src/words/. */
