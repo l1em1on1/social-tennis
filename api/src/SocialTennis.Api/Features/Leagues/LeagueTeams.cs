@@ -6,8 +6,9 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
-/// The one place participants come and go with their Teams, under <see cref="LeagueEntryLock.BeginAsync"/>. A singles
-/// or Foursomes participant has a Team of one; a doubles one is in a Team of two, or unpaired.
+/// Where participants come and go with their Teams, except in a partner swap (<see cref="SwapPartner"/>). Call it under
+/// the <see cref="LeagueEntryLock"/>. A singles or Foursomes participant has a Team of one; a doubles one is in a Team
+/// of two, or unpaired.
 /// </summary>
 internal static class LeagueTeams
 {

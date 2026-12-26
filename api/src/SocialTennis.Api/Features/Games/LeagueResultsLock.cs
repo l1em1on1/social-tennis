@@ -5,7 +5,8 @@ namespace SocialTennis.Api.Features.Games;
 
 /// <summary>
 /// Every write to a Game's Score or played state takes it, and so does closing the Stage, so a close sees every result
-/// it counts and none lands after. Read the Game's state after taking it.
+/// it counts and none lands after. So does any change to a Team or a tie, so no Score or close lands in the middle of
+/// it. Read the Game's state after taking it.
 /// </summary>
 internal static class LeagueResultsLock
 {

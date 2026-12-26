@@ -46,6 +46,7 @@ public static class WithdrawTeam
         var open = await db.WithdrawalRequests
             .Where(r => r.TeamId == teamId && (r.Status == WithdrawalStatus.Pending || r.Status == WithdrawalStatus.PartnerLeaving))
             .ToListAsync(cancellationToken);
+        // A partner leaving at the close had their answer already, so only a request still waiting is answered.
         var asked = open.SingleOrDefault(r => r.Status == WithdrawalStatus.Pending);
         if (open.Count == 0)
         {

@@ -32,6 +32,7 @@ public static class SwapPartner
             .Where(p => p.Id == request.NewPlayerId && p.User != null)
             .Select(p => p.User!.Email)
             .SingleOrDefaultAsync(cancellationToken);
+        // The new partner's admission lock first, as deleting their User takes it, then the League's.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (email is not null)
         {

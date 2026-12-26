@@ -1,4 +1,4 @@
 namespace SocialTennis.Api.Features.Games.Contracts;
 
-/// <summary>Neither From nor To is any time.</summary>
+/// <summary>From and To both null: any time that day.</summary>
 public record SharedTime(DateOnly Date, TimeOnly? From, TimeOnly? To);
