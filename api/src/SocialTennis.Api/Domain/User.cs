@@ -10,8 +10,8 @@ public class User
     public DateTimeOffset CreatedAt { get; set; }
 
     /// <summary>
-    /// Retention counts from here (ADR-0024). Null for a User a Manager added, and for one who last signed in before
-    /// this was recorded.
+    /// Retention counts from here (ADR-0024). Null until they first sign in, as for a User a Manager added, and for one
+    /// who last signed in before this was recorded.
     /// </summary>
     public DateTimeOffset? LastSignedInAt { get; set; }
 

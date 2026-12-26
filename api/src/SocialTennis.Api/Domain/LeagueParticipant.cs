@@ -17,8 +17,8 @@ public class LeagueParticipant
     public DateTimeOffset JoinedAt { get; set; }
 
     /// <summary>
-    /// Null in a doubles League until they're paired. With <see cref="LeagueId"/>, so the Team is always of this
-    /// League.
+    /// Null in a doubles League until they're paired. With <see cref="LeagueId"/> it references the Team, so the Team
+    /// is always of this League.
     /// </summary>
     public Guid? TeamId { get; set; }
 
