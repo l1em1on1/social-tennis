@@ -3,7 +3,7 @@ using FluentValidation;
 namespace SocialTennis.Api.Validation;
 
 /// <summary>
-/// Attach it with <see cref="EndpointValidationExtensions.ValidatesBody{TRequest, TValidator"/>}, so the 400 is
+/// Attach it with <see cref="EndpointValidationExtensions.ValidatesBody{TRequest, TValidator}"/>, so the 400 is
 /// declared too. The validator is constructed rather than resolved: new() means it can't take dependencies, so
 /// validation never touches the database (ADR-0010).
 /// </summary>

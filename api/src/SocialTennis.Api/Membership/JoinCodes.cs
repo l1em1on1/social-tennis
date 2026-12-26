@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.WebUtilities;
-using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Membership;
 

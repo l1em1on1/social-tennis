@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace SocialTennis.Api.Validation;
 
 /// <summary>
-/// Binding fails before any endpoint filter runs, so <see cref="ValidationFilter{TRequest, TValidator"/>} can't see it.
+/// Binding fails before any endpoint filter runs, so <see cref="ValidationFilter{TRequest, TValidator}"/> can't see it.
 /// Minimal APIs throw <see cref="BadHttpRequestException"/> for it only when ThrowOnBadRequest is set, which outside
 /// Development it isn't by default; left to the exception handler, it would be a 500 (ASP.NET Core docs, "Handle errors
 /// in ASP.NET Core APIs", ThrowOnBadRequest).
