@@ -4,26 +4,21 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
 
 interface SearchFormProps {
-  /** The page the search opens, with the text as its `q` parameter. */
+  /** Opened with the text as its `q` parameter. */
   action: string;
-  /** Unique on the page: ties the label and hint to the box. */
+  /** Unique on the page. */
   id: string;
   label: string;
   hint?: string;
-  /** The search now in force, shown in the box. */
   defaultValue?: string;
   maxLength?: number;
-  /** More fields of the same search, between the box and the button. */
   children?: ReactNode;
 }
 
 /**
- * A search box and its button. A GET form through `next/form`, so a search is a URL (`?q=`): it survives a reload,
- * and paging links can keep it. Client-side navigation, with a plain form submit as the fallback (Next.js docs,
- * Form).
- *
- * The button goes under the box, both full width, as in the app's other forms. Beside it, on a phone, the button
- * would leave an email address too little room.
+ * A GET form through `next/form`, so a search is a URL (`?q=`): it survives a
+ * reload, and paging links can keep it. The button goes under the box: beside
+ * it, on a phone, it would leave an email address too little room.
  */
 export function SearchForm({ action, id, label, hint, defaultValue, maxLength, children }: SearchFormProps): ReactNode {
   return (

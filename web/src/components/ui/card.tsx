@@ -3,7 +3,7 @@ import { cx } from "@/lib/cx";
 
 interface CardProps extends Omit<ComponentProps<"section">, "title"> {
   title?: ReactNode;
-  /** Right-aligned header slot, e.g. a Badge or a link. */
+  /** E.g. a Badge or a link. */
   aside?: ReactNode;
 }
 

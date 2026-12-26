@@ -31,7 +31,6 @@ export const Unread: Story = {
   },
 };
 
-/** More than the badge has room for. */
 export const Many: Story = {
   args: { unread: 12 },
   play: async ({ canvas }) => {

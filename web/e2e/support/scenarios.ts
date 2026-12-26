@@ -6,20 +6,14 @@ import { signInThroughApi, userIdOf } from "./auth";
 import { inTheDatabase } from "./database";
 
 /**
- * What a test starts from, asked for by name and arranged through the real API (ADR-0009): a test clicks only through
- * the behaviour it asserts. Two are a League in a known state, each with a few knobs:
+ * What a test starts from, arranged through the real API (ADR-0009): a test
+ * clicks only through the behaviour it asserts.
  *
- * - `unstartedLeague`: its Club, its Type, its Club Players, and who of them is in, waiting or turned down.
- * - `startedLeague`: Division sizes, who was left out, Games already settled, and Teams withdrawn.
- *
- * Each is arranged as the League's own Manager, a manager of its Club (the suite's unless said) signed in through the
- * API, so who created the League, who runs it and "recorded by a manager" are what the clicks would have made.
- *
- * The rest are the people a test needs who aren't a League's: `user`, `admin`, `clubManager`, a `clubPlayer` one of the Club's
- * managers adds, and a `club` beside the suite's, in a time zone of its own if asked.
- *
- * The suite's Admin does only what takes an Admin: it grants the roles and makes the Clubs. Every call makes its own
- * League, Manager and Players (`fullyParallel`), and names them with a suffix, since the database outlives a run.
+ * Each League is arranged as its own Manager, signed in through the API, so who
+ * created it, who runs it and "recorded by a manager" are what the clicks would
+ * have made. The suite's Admin does only what takes an Admin. Every call makes
+ * its own League, Manager and Players (`fullyParallel`), and names them with a
+ * suffix, since the database outlives a run.
  *
  * Real project only: the mock's world is fixed.
  */
@@ -27,20 +21,22 @@ import { inTheDatabase } from "./database";
 type LeagueType = components["schemas"]["LeagueType"];
 type Session = { token: string; expiresAt: string };
 
-/** Someone the module made, whom a test can become. */
 export interface Persona {
   email: string;
   /**
-   * Signs them in on the page's browser: from the next page it opens, the app sees them. It plants the session cookie
-   * the verify page would have set (`st_session`, holding an API session, `src/lib/session.ts`), signing them in
-   * through the API the first time; a second browser reuses that session. `logIn` stays for tests about signing in.
+   * Plants the session cookie the verify page would have set, signing them in
+   * through the API the first time; a second browser reuses that session.
+   * `logIn` stays for tests about signing in.
    */
   signIn(page: Page): Promise<void>;
-  /** The API as them, on the same session: for what they do meanwhile, off the screens the test is on. */
+  /**
+   * On the same session: for what they do meanwhile, off the screens the test
+   * is on.
+   */
   api(): Promise<Api>;
 }
 
-/** A Club Player of the League's Club (the suite's, unless said), by the name asked for, with the suffix. */
+/** By the name asked for, with a suffix. */
 export interface Player extends Persona {
   name: string;
   playerId: string;
@@ -49,7 +45,7 @@ export interface Player extends Persona {
 interface Team {
   id: string;
   players: Player[];
-  /** Where it was placed at the start: none before it, or if it was left out. */
+  /** Null before the start, or if it was left out. */
   division: number | null;
   position: number | null;
   withdrawn: boolean;
@@ -59,11 +55,11 @@ interface Game {
   id: string;
   division: number;
   /**
-   * Its two Sides, first then second, as the ladder and the Match screen name them ("first v second"): a Side is one
-   * Team, or in Foursomes two Teams of one, the higher Player first.
+   * As the ladder and the Match screen name them ("first v second"): a Side is
+   * one Team, or in Foursomes two Teams of one, the higher Player first.
    */
   sides: [Team[], Team[]];
-  /** How the Manager settled it: a 6–0 win for the first Team, or not played. */
+  /** A 6–0 win for the first Team, or not played. */
   settled: "recorded" | "not played" | null;
 }
 
@@ -71,11 +67,14 @@ export interface League {
   id: string;
   name: string;
   manager: Persona;
-  /** Every Club Player made for it, in the order `players` named them, whether in the League or not. */
+  /** In the order `players` named them, whether in the League or not. */
   players: Player[];
-  /** Its Teams, top of the ladder first once it has started; before, in the order they were made. */
+  /**
+   * Top of the ladder first once it has started; before, in the order they were
+   * made.
+   */
   teams: Team[];
-  /** Its first and last days, as the API stores them (ISO dates). */
+  /** ISO dates. */
   starts: string;
   ends: string;
   managePage: string;
@@ -85,54 +84,57 @@ export interface League {
 }
 
 export interface StartedLeague extends League {
-  /** Stage 1, as the API worked it out from the League's dates. */
   stage: { starts: string; ends: string };
-  /** Every Game of Stage 1, Division 1's first. */
+  /** Division 1's first. */
   games: Game[];
 }
 
 interface Common {
-  /** The Club it's in, and its Manager and Club Players are of, by id: the suite's unless said. */
+  /** The suite's unless said. */
   club?: string;
-  /** The League's name, before its suffix. */
+  /** Before its suffix. */
   name?: string;
-  /** Its Type: Mixed singles unless said, the setup form's default. */
+  /** Mixed singles unless said, the setup form's default. */
   type?: LeagueType;
-  /** The Club Players made for it, by name before their suffix, in the order they join the League. */
+  /** Before their suffix, in the order they join the League. */
   players: string[];
 }
 
 export interface Unstarted extends Common {
-  /** How many of `players`, from the first, are in the League: all unless said. The rest are in the Club only. */
+  /**
+   * How many of `players`, from the first, are in the League: all unless said.
+   * The rest are in the Club only.
+   */
   in?: number;
-  /** How many of those not in asked to join, each by themselves, and were turned down. */
+  /** How many of those not in asked to join and were turned down. */
   rejected?: number;
-  /** How many of those not in nor turned down asked to join, each by themselves, and are waiting. */
+  /** How many of those not in nor turned down asked to join and are waiting. */
   asked?: number;
 }
 
 export interface Started extends Common {
-  /** Division sizes, top first: one Division of every Team placed, unless said. */
+  /** Top first: one Division of every Team placed, unless said. */
   divisions?: number[];
-  /** How many Teams, from the last to join, are left out at the start. */
+  /** How many Teams, from the last to join. */
   leftOut?: number;
   /**
-   * How many Games the Manager settles, in `games`' order: those recorded from the first, those marked not played from
-   * the last, so the bottom Division's last Game can be one nobody will play while the top's wait for a score. A Score
-   * is dated today, so recording needs a Stage under way; marking not played has no date.
+   * Recorded from the first of `games`, marked not played from the last, so the
+   * bottom Division's last Game can be one nobody will play while the top's
+   * wait for a score. A Score is dated today, so recording needs a Stage under
+   * way; marking not played has no date.
    */
   settled?: { recorded?: number; notPlayed?: number };
-  /** How many Teams, from the bottom of the ladder, the Manager withdraws. */
+  /** How many Teams, from the bottom of the ladder. */
   withdrawn?: number;
   /**
-   * When Stage 1 is. "under way" (the default): the League began on the first of last month, so a Score can be dated
-   * today, and its Stage runs a year, so its deadline is far off. "to come": the next December wholly ahead, a Stage
-   * of one month, every day of it still to come; on Greenwich time, so a time there is the same in UTC.
+   * "under way" (the default): it began on the first of last month, so a Score
+   * can be dated today, and runs a year, so its deadline is far off. "to come":
+   * the next December wholly ahead, every day of it still to come; on Greenwich
+   * time, so a time there is the same in UTC.
    */
   stage?: "under way" | "to come";
 }
 
-/** A League not yet started, with its Club Players, some or all of them in it. */
 export async function unstartedLeague(knobs: Unstarted): Promise<League> {
   const made = await arrange(knobs, "under way");
   const { players, rejected = 0, asked = 0 } = knobs;
@@ -151,7 +153,10 @@ export async function unstartedLeague(knobs: Unstarted): Promise<League> {
   return await readBack(made);
 }
 
-/** A started League: every Club Player in, as a Team of their own (singles, Foursomes) or paired in order (doubles). */
+/**
+ * Every Club Player in, as a Team of their own (singles, Foursomes) or paired
+ * in order (doubles).
+ */
 export async function startedLeague(knobs: Started): Promise<StartedLeague> {
   // The API refuses a Score dated before its Stage's first day (GameScores.Check): say so before anything is made.
   if (knobs.stage === "to come" && (knobs.settled?.recorded ?? 0) > 0) {
@@ -230,19 +235,17 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
   };
 }
 
-/** Someone who has signed in and nothing more: a User with no role and no Player. */
+/** No role and no Player. */
 export async function user(email = fresh("user")): Promise<Persona> {
   return persona(email, await signInThroughApi(email));
 }
 
-/** An Admin: a User the suite's Admin gave the role. */
 export async function admin(): Promise<Persona> {
   const made = await user(fresh("admin"));
   await asAdmin().PUT("/users/{userId}/roles/{role}", { params: { path: { userId: await userIdOf(made.email), role: "Admin" } } });
   return made;
 }
 
-/** A manager of a Club, the suite's unless another is given: a User the suite's Admin gave the role. */
 export async function clubManager(clubId = suiteClub()): Promise<Persona> {
   const made = await user(fresh("manager"));
   await asAdmin().PUT("/clubs/{clubId}/managers/{userId}", { params: { path: { clubId, userId: await userIdOf(made.email) } } });
@@ -250,8 +253,9 @@ export async function clubManager(clubId = suiteClub()): Promise<Persona> {
 }
 
 /**
- * A Club Player of a Club, the suite's unless another is given, added by one of its managers by name and email, as on
- * Manage: a User from then on, who hasn't signed in. An `email` given is used as it is, whether or not they have signed in.
+ * Added by one of its managers by name and email: a User from then on, who
+ * hasn't signed in. An `email` given is used as it is, whether or not they have
+ * signed in.
  */
 export async function clubPlayer(
   manager: Persona,
@@ -265,10 +269,7 @@ export async function clubPlayer(
   return { name: added.name, playerId: added.playerId, ...persona(email) };
 }
 
-/**
- * A Club beside the suite's, as only an Admin makes one. In London unless another IANA zone is given: no route sets
- * a Club's zone, so that is set straight in the database.
- */
+/** No route sets a Club's zone, so that is set straight in the database. */
 export async function club(base: string, timeZone?: string): Promise<{ id: string; name: string }> {
   const { id, name } = (await asAdmin().POST("/clubs", { body: { name: named(base) } })).data!;
   if (timeZone && !(await inTheDatabase('UPDATE "Clubs" SET "TimeZone" = $2 WHERE "Id" = $1', [id, timeZone]))) {
@@ -277,11 +278,9 @@ export async function club(base: string, timeZone?: string): Promise<{ id: strin
   return { id, name };
 }
 
-/** A day as the app writes it: "31 Oct 2027". */
+/** As the app writes it: "31 Oct 2027". */
 export const shortDate = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-// ---- How it's arranged
 
 interface Made {
   id: string;
@@ -290,12 +289,10 @@ interface Made {
   starts: string;
   ends: string;
   manager: Persona;
-  /** The API as the League's Manager. */
   as: Api;
   players: Player[];
 }
 
-/** The Manager, a manager of the League's Club; the Club Players they add; and the League they create. */
 async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<Made> {
   const clubId = knobs.club ?? suiteClub();
   const manager = await clubManager(clubId);
@@ -323,7 +320,10 @@ async function arrange(knobs: Common, stage: "under way" | "to come"): Promise<M
   return { id: created.id, name: created.name, type, starts, ends, manager, as, players };
 }
 
-/** Each in turn, so they join in the order given: the Start screen proposes that order. */
+/**
+ * In turn, so they join in the order given: the Start screen proposes that
+ * order.
+ */
 async function addToLeague(made: Made, players: Player[]): Promise<void> {
   for (const { playerId } of players) {
     await made.as.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path: { leagueId: made.id, playerId } } });
@@ -339,7 +339,6 @@ async function pair(made: Made, players: Player[]): Promise<void> {
   }
 }
 
-/** The League as the API has it now: its Teams, top of the ladder first once placed. */
 async function readBack(made: Made): Promise<League> {
   const league = (await made.as.GET("/leagues/{leagueId}", { params: { path: { leagueId: made.id } } })).data!;
   const { players } = made;
@@ -368,7 +367,10 @@ async function readBack(made: Made): Promise<League> {
   };
 }
 
-/** Someone who signs in through the API when first asked to (a `clubPlayer`), or has already (a `user`, and so an `admin` or a `clubManager`). */
+/**
+ * Signed in through the API when first asked to, unless there's a session
+ * already.
+ */
 function persona(email: string, session?: Session): Persona {
   let signedIn: Promise<Session> | undefined = session && Promise.resolve(session);
   const sessionOf = (): Promise<Session> => (signedIn ??= signInThroughApi(email));
@@ -387,7 +389,6 @@ function persona(email: string, session?: Session): Persona {
   };
 }
 
-/** The suite's Club (global-setup.ts), which every test's members and Leagues are in. */
 export const suiteClub = (): string => process.env.E2E_CLUB_ID!;
 
 const appUrl = (): string => test.info().project.use.baseURL ?? process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
@@ -399,18 +400,21 @@ function firstPlayerOf(proposal: { competitors: { teamId: string; players: { pla
 }
 
 const suffix = (): string => randomBytes(4).toString("hex");
-/** An email no other test or retry shares. */
+/** No other test or retry shares it. */
 const fresh = (local: string): string => `${local}+${suffix()}@example.com`;
-/** A name no other test or retry shares: the Manage page lists the whole Club, and the database outlives a run. */
+/**
+ * No other test or retry shares it: the Manage page lists the whole Club, and
+ * the database outlives a run.
+ */
 const named = (base: string): string => `${base} ${randomBytes(3).toString("hex")}`;
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
-/** Today in UTC: never after the Club's today, as London is UTC or an hour ahead. */
+/** In UTC: never after the Club's today, as London is UTC or an hour ahead. */
 const today = (): string => iso(new Date());
 
 /**
- * A League's dates for `createLeague`, worked out from today, as `Started.stage` describes: a fixed date would let a
- * Stage's deadline pass one day, and the ladder would show it held up.
+ * Worked out from today: a fixed date would let a Stage's deadline pass one
+ * day, and the ladder would show it held up.
  */
 export function datesFor(stage: "under way" | "to come"): { starts: string; ends: string; stageMonths: number } {
   const now = new Date();

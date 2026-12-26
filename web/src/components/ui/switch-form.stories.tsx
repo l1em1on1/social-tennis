@@ -16,7 +16,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** On, with what that means under it. A tap sends its form. */
 export const On: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ args, canvas, userEvent }) => {
@@ -36,7 +35,6 @@ export const Off: Story = {
   },
 };
 
-/** Saving: a spinner, and a second tap sends nothing. */
 export const Saving: Story = {
   args: { action: fn(() => new Promise<void>(() => {})) },
   play: async ({ args, canvas, userEvent }) => {

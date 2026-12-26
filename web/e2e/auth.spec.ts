@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail, requestSignInLink, takeNewestSignInCode } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -17,7 +15,6 @@ test("opening the emailed link asks for a button press before signing in", async
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  // Opening the link signed nobody in.
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
 });

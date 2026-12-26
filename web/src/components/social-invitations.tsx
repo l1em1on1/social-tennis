@@ -9,17 +9,15 @@ import { inviteToSocial, uninviteFromSocial } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 
 /**
- * Who's invited to a Social, for those who run it: each member invited, taken off behind a sheet that says what follows, and the Club's other
- * members to invite, picked by name as a week's list adds one. While it's invitation only, only they see it and reply,
- * whatever its limits. While it isn't, the list is kept for when it is again. Taken off, they come off the weeks
- * still to come, and nobody's told.
+ * While it isn't invitation only, the list is kept for when it is again. Taken
+ * off, they come off the weeks still to come, and nobody's told.
  */
 export function SocialInvitations({
   social,
   players,
 }: {
   social: { id: string; name: string; clubName: string; ended: boolean; invitationOnly: boolean };
-  /** The Club's members by name, each saying whether they're invited; with emails for a Club manager. */
+  /** With emails for a Club manager. */
   players: components["schemas"]["SocialInvitee"][];
 }): ReactNode {
   const invited = players.filter((player) => player.invited);

@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";

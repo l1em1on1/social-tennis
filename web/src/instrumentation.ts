@@ -1,4 +1,3 @@
-/** The settings no request can be served without: where the API is, and the address people reach this app at. */
 const REQUIRED = ["API_URL", "PUBLIC_BASE_URL"] as const;
 
 const isWebAddress = (value: string): boolean => URL.canParse(value) && ["http:", "https:"].includes(new URL(value).protocol);

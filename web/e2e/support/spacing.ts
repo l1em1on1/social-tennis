@@ -1,6 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-/** The least space between two buttons, one above the other. */
 const APART = 16;
 
 /**
@@ -33,7 +32,7 @@ export async function expectButtonsApart(page: Page, where: string): Promise<voi
   expect(tooClose, `${where}: buttons closer than ${APART}px, one above the other`).toEqual([]);
 }
 
-/** Every word of the text keeps to one line: none is broken in the middle. */
+/** None is broken in the middle. */
 export async function expectWordsWhole(text: Locator): Promise<void> {
   const broken = await text.evaluateAll((elements) =>
     elements.flatMap((element) => {

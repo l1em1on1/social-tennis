@@ -28,11 +28,8 @@ const HEADINGS: Record<ScoreEntryMode, string> = {
 };
 
 /**
- * Entering, correcting or overriding a Game's Score, or a
- * Manager recording one nobody entered: whichever the API permits now. Anyone
- * it permits none goes back to the Match screen, which says why. A correction
- * or override starts from the Score as it is, and one refused because the
- * Score changed meanwhile comes back here with the new one (ADR-0018).
+ * Anyone the API lets neither enter nor change the Score goes back to the Match
+ * screen, which says why.
  */
 export default async function ScorePage({ params, searchParams }: PageProps<"/games/[gameId]/score">): Promise<ReactNode> {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -53,7 +50,6 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
   const may = operationsFor(game, acting?.id);
   const mode = scoreEntryMode(may);
   if (!mode) {
-    // Nothing was sent, so there's no status: the Match screen says what the API's refusal would.
     const why = (score ? may.correctScore : may.enterScore) ?? may.recordScore;
     refuse(scoreFormClosedNotices.at(`/games/${gameId}`).on(409, why === "not-played" || why === "stage-closed" ? why : "not-in-game"));
   }

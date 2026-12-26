@@ -1,10 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * The Club Manage opens at and its join link, as its Manager copies it, turned
- * on if it's off. Turning on keeps a link that's on, so the tests sharing this
- * Club share its link; none of them resets it or turns it off. Returns the
- * link's path, since each project serves the app at its own address.
+ * Turning on keeps a link that's on, so the tests sharing this Club share its
+ * link; none of them resets it or turns it off. Returns the link's path, since
+ * each project serves the app at its own address.
  */
 export async function sharedJoinLink(manager: Page): Promise<{ path: string; clubName: string }> {
   await manager.goto("/manage");

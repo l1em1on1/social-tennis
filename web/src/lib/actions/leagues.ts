@@ -27,15 +27,8 @@ import { tieNotices } from "@/components/tie-mark-notices";
 
 type Schemas = components["schemas"];
 
-/** The League's Manager page, where its Manager's writes land. */
 const leaguePage = (leagueId: string): string => `/manage/leagues/${leagueId}`;
 
-/**
- * Someone who runs a League gives it to another to run beside them: a manager of its Club to anyone with a
- * player there, making them a League manager; its own managers to a League manager. A refusal goes back to the page by
- * its type: no player in the Club any more (`no-player-in-club`), or not a League manager (`not-a-league-manager`).
- * Otherwise back to the page without any message from before, as for a Social.
- */
 export async function assignLeagueManager(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "userId");
   if (!path) return;
@@ -48,11 +41,6 @@ export async function assignLeagueManager(formData: FormData): Promise<void> {
   });
 }
 
-/**
- * Someone who runs a League takes it from another who does. Its own managers can't take it from
- * themselves, and aren't offered it; a refusal (`self-removal`) says so all the same. Otherwise back to the page
- * without any message from before.
- */
 export async function unassignLeagueManager(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "userId");
   if (!path) return;
@@ -64,7 +52,6 @@ export async function unassignLeagueManager(formData: FormData): Promise<void> {
   });
 }
 
-/** The setup form's fields, as the API takes them. Null if a value isn't one the form offers. */
 function leagueFromForm(formData: FormData): Schemas["CreateLeagueRequest"] | null {
   const text = (key: string): string | null => {
     const value = formData.get(key);
@@ -119,7 +106,6 @@ function leagueFromForm(formData: FormData): Schemas["CreateLeagueRequest"] | nu
   } as const;
 }
 
-/** A refusal comes back as the API's own messages, which the setup page shows next to the fields they name. */
 export async function createLeague(_previous: CreateLeagueState, formData: FormData): Promise<CreateLeagueState> {
   const path = ids(formData, "clubId");
   const league = leagueFromForm(formData);
@@ -138,12 +124,7 @@ export interface CreateLeagueState {
 }
 
 /**
- * A Player asks to join a League, alone or, in a doubles League, with the
- * partner picked by name. The Player comes from the form and is checked
- * against this login's, as for `askToJoinClub`; the partner is checked by the API.
- * A refusal about the partner, or one because the League has ended, goes back
- * to the Leagues page by its type; asked already, or already in, the refreshed
- * page shows.
+ * Asked already, or already in, needs no message: the refreshed page shows it.
  */
 export async function askToJoinLeague(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
@@ -174,11 +155,7 @@ export async function askToJoinLeague(formData: FormData): Promise<void> {
   );
 }
 
-/**
- * The Player who asked to join a League, or the partner they named, takes the
- * request back while it waits. The API checks that this login holds one
- * of them. A 409 means it's decided: the refreshed page shows that.
- */
+/** A 409 means it's decided: the refreshed page shows that. */
 export async function takeBackLeagueJoinRequest(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -186,15 +163,13 @@ export async function takeBackLeagueJoinRequest(formData: FormData): Promise<voi
 }
 
 /**
- * Where a Manager's decision on a Join Request, or a Player added or taken out, lands. A 409 goes back to the page: a
- * pair the partner keeps from being approved, or a Team on the ladder, by its type; any other is a race (another
+ * A 409 of a type the page has words for says why; any other is a race (another
  * Manager decided first, or the Player left the Club).
  */
 const backFromEntry = (leagueId: string): Triage => ({
   refused: entryNotices.at(leaguePage(leagueId)).on(409, "conflict"),
 });
 
-/** A pair asking together comes in as a Team. */
 export async function approveLeagueJoinRequest(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -204,7 +179,6 @@ export async function approveLeagueJoinRequest(formData: FormData): Promise<void
   );
 }
 
-/** The Player who asked can't ask again, though they can be added. */
 export async function rejectLeagueJoinRequest(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -214,14 +188,12 @@ export async function rejectLeagueJoinRequest(formData: FormData): Promise<void>
   );
 }
 
-/** A Manager adds a Club Player straight in, with no request to approve. */
 export async function addLeagueParticipant(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
   await write((api) => api.PUT("/leagues/{leagueId}/participants/{playerId}", { params: { path } }), backFromEntry(path.leagueId));
 }
 
-/** A Manager takes a Player out of a League before they play: before the start, or off its ladder after it. They may ask to join again. */
 export async function removeLeagueParticipant(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
@@ -229,10 +201,7 @@ export async function removeLeagueParticipant(formData: FormData): Promise<void>
 }
 
 /**
- * A Player asks to leave a running League: their Team withdraws if a
- * Manager accepts. A 409 (asked already, already withdrawn, or no longer on
- * an open Stage's ladder) and a 404 need no message: the refreshed card shows
- * where things stand.
+ * A 409 or a 404 needs no message: the refreshed card shows where things stand.
  */
 export async function askToWithdraw(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
@@ -240,19 +209,16 @@ export async function askToWithdraw(formData: FormData): Promise<void> {
   await write((api) => api.POST("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }));
 }
 
-/** A Player takes back their waiting request to leave. One a Manager decided first is gone already, which the refreshed card shows. */
+/**
+ * One a Manager decided first is gone already, which the refreshed card shows.
+ */
 export async function cancelWithdrawal(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   if (!path) return;
   await write((api) => api.DELETE("/leagues/{leagueId}/players/{playerId}/withdrawal", { params: { path } }));
 }
 
-/**
- * A Manager accepts or declines a request to leave. `accept` must be
- * "true" or "false": a missing or mistyped one is dropped, never read as a
- * decline. A 409 goes back to the page by its type (another Manager decided
- * first, or the Stage has closed since).
- */
+/** A missing or mistyped `accept` is dropped, never read as a decline. */
 export async function decideWithdrawal(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "requestId");
   const decision = formData.get("accept");
@@ -263,10 +229,6 @@ export async function decideWithdrawal(formData: FormData): Promise<void> {
   );
 }
 
-/**
- * A Manager withdraws a Team straight away, with no request. A 409 goes back to the page by its type: the Team has
- * withdrawn already, or isn't on an open Stage's ladder any more.
- */
 export async function withdrawTeam(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
@@ -275,14 +237,12 @@ export async function withdrawTeam(formData: FormData): Promise<void> {
   });
 }
 
-/** Where a partner form goes back to: the League's Manager page, or its close screen. */
 const partnerBack = (leagueId: string, returnTo: FormDataEntryValue | null): Landing<(typeof partnerNotices)["words"]> =>
   partnerNotices.at(returnTo === "close" ? `${leaguePage(leagueId)}/close` : leaguePage(leagueId));
 
 /**
- * The League's Manager changes a doubles Team's partner: `when` is "now", with the new partner, who plays the Team's
- * Games still to play, or "close", when the Player leaving goes at the close and the Team plays on with subs until
- * then. A refusal goes back by the API's type, or the form's own.
+ * `when` is "now", with the new partner, or "close", when the Player leaving
+ * goes at the close and the Team plays on with subs until then.
  */
 export async function changePartner(formData: FormData): Promise<void> {
   const league = ids(formData, "leagueId");
@@ -314,11 +274,7 @@ export async function changePartner(formData: FormData): Promise<void> {
   );
 }
 
-/**
- * The League's Manager takes back a partner leaving at the close: they stay after all. Nothing left to take back changes
- * nothing. One another manager settled meanwhile (`already-decided`: the Team withdrew, or the new partner is in) can't
- * be: the page comes back as it is now, saying so.
- */
+/** Nothing left to take back changes nothing. */
 export async function takeBackPartnerLeaving(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
@@ -330,11 +286,6 @@ export async function takeBackPartnerLeaving(formData: FormData): Promise<void> 
   });
 }
 
-/**
- * A Manager makes a Team of two unpaired Players in a doubles League. A
- * Player already paired, or no longer in the League, comes back as a conflict;
- * the same Player twice, as a bad pairing.
- */
 export async function pairTeam(formData: FormData): Promise<void> {
   const league = ids(formData, "leagueId");
   if (!league) return;
@@ -347,7 +298,6 @@ export async function pairTeam(formData: FormData): Promise<void> {
   });
 }
 
-/** A Manager breaks up a doubles Team: both Players stay in the League, unpaired. */
 export async function unpairTeam(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "teamId");
   if (!path) return;
@@ -357,11 +307,9 @@ export async function unpairTeam(formData: FormData): Promise<void> {
 }
 
 /**
- * A Manager starts a Divisional League with the ladder they confirmed:
- * `ladder` in order, top first, its Division sizes, then who they
- * left out and who the start removes, as the Start screen showed them. If the
- * League changed since, the API refuses (`league-changed`) and the screen
- * reloads with the new proposal.
+ * The form sends the ladder as the Start screen showed it. If the League
+ * changed since, the API refuses (`league-changed`) and the screen reloads with
+ * the new proposal.
  */
 export async function startLeague(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId");
@@ -402,8 +350,7 @@ export async function renameLeague(formData: FormData): Promise<void> {
 }
 
 /**
- * A League's Manager allows subs, or stops new ones. Ones already named
- * still play. It changes at any time, even after the start.
+ * Ones already named still play. It changes at any time, even after the start.
  */
 export async function setSubstitutesAllowed(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId");
@@ -421,11 +368,8 @@ export interface CloseStageState {
 }
 
 /**
- * A Manager closes the current Stage as the close screen showed it:
- * each Division's final order, the waiting Teams they ticked, and the next
- * Stage's dates. Dates the API refuses come back to the form; a close that no
- * longer matches the League (a score changed, a Team went) reloads the screen
- * and says so.
+ * Dates the API refuses come back to the form; a close that no longer matches
+ * the League reloads the screen and says so.
  */
 export async function closeStage(_previous: CloseStageState, formData: FormData): Promise<CloseStageState> {
   const leagueId = formData.get("leagueId");
@@ -467,10 +411,6 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
   );
 }
 
-/**
- * A Manager moves a Team on the ladder to another Division mid-Stage.
- * The League's page says what happened, or why it couldn't.
- */
 export async function moveTeam(formData: FormData): Promise<void> {
   const league = ids(formData, "leagueId");
   if (!league) return;
@@ -487,12 +427,6 @@ export async function moveTeam(formData: FormData): Promise<void> {
   });
 }
 
-/**
- * A Foursomes Player says who goes up, or down, of the Players level on games
- * in their Division, as they settled it. The Player is the one
- * this login acts as, checked against the ones it holds; the API checks they
- * are in that Division. Back to where it was said: a Game, or the ladder.
- */
 export async function markTie(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");
   const place = formData.get("place");
@@ -527,13 +461,9 @@ export async function markTie(formData: FormData): Promise<void> {
 }
 
 /**
- * A Player saves the days they're free in their League's current Stage: every
- * day ticked, each at the default time for its weekday, any time, or its own
- * window, replacing the last ones. A day not ticked isn't free, whatever its
+ * Replaces every day saved before. A day not ticked isn't free, whatever its
  * row in the list still says; a day ticked with no row (a new tick, without
- * script) takes its default. The Player is the one this login acts as, checked
- * against the ones it holds; the API checks again. A window without both
- * times, or ending before it starts, saves nothing.
+ * script) takes its default.
  */
 export async function saveAvailability(formData: FormData): Promise<void> {
   const path = ids(formData, "leagueId", "playerId");

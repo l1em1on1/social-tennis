@@ -2,20 +2,18 @@ import type { components } from "@/lib/api/schema";
 import { registerServiceWorker } from "@/lib/service-worker";
 
 /**
- * The browser's half of notifications on this device: its permission, its subscription to its maker's push service,
- * and the service worker that shows them (public/sw.js). The API keeps the subscription with the session
- * (`src/lib/actions/notifications.ts`). Only client components call this.
+ * The browser's half of notifications on this device. The API keeps the
+ * subscription with the session (`src/lib/actions/notifications.ts`).
  */
 
-/** A subscription as the API takes it. */
 export type PushDevice = components["schemas"]["SetPushDeviceRequest"];
 
 /** Whose subscription this browser holds, by User id: the browser itself doesn't say. */
 const OWNER = "push-owner";
 
 /**
- * Whether this browser can show notifications: `ready` to ask or already allowed, `blocked` by the member,
- * `home-screen` on an iPhone or iPad, which allows it only in an app on the Home Screen, or `none`.
+ * `home-screen` is an iPhone or iPad, which allows it only in an app on the
+ * Home Screen.
  */
 export type PushSupport = "ready" | "blocked" | "home-screen" | "none";
 
@@ -51,36 +49,32 @@ export async function subscribe(publicKey: string): Promise<PushDevice | null> {
   return deviceOf(await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: publicKey }));
 }
 
-/** As the API writes the key. */
 const base64Url = (bytes: ArrayBuffer): string =>
   btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "");
 
-/** They don't want notifications in this browser: they turned down Home's offer, or turned them off. */
+/** They turned down Home's offer, or turned them off. */
 const TURNED_DOWN = "push-turned-down";
 
-/** Remembers that no, until `claim`. */
 export function turnDown(): void {
   localStorage.setItem(TURNED_DOWN, "1");
 }
 
 /**
- * Whether Home may offer to turn notifications on: not once turned down here, nor while this browser's subscription is
- * this User's, which PushDeviceKeeper gives the API again as they sign in.
+ * Not while this browser's subscription is this User's: PushDeviceKeeper gives
+ * it to the API again as they sign in.
  */
 export function offersPush(userId: string): boolean {
   return localStorage.getItem(TURNED_DOWN) === null && localStorage.getItem(OWNER) !== userId;
 }
 
-/** This browser's subscription is this User's, from now until it's forgotten. */
 export function claim(userId: string): void {
   localStorage.setItem(OWNER, userId);
   localStorage.removeItem(TURNED_DOWN);
 }
 
-/** Ends the browser's subscription, whoever's it was. Nothing it has already been sent is taken back. */
 export async function unsubscribe(): Promise<void> {
   localStorage.removeItem(OWNER);
   if (!("serviceWorker" in navigator)) return;

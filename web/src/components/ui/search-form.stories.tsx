@@ -18,7 +18,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Empty: Story = {};
 
-/** With another field, as the Users list has for a Club. */
 export const WithAnotherField: Story = {
   args: {
     children: (
@@ -34,7 +33,6 @@ export const WithAnotherField: Story = {
   },
 };
 
-/** A long address must fit the box at 360px. */
 export const WithSearch: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { defaultValue: "search-admin@example.com" },

@@ -19,13 +19,7 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "A week of a social" };
 
-/**
- * One week of a Social as its members see it: when it is, the courts and the note, and where it stands; each of the
- * member's Players' replies, In, Maybe or Out, while it's open, until it starts; its draw once it's made, with their
- * Players' nights as cards and the board of everyone's court each round; and its list by name, playing, waiting in
- * order and the Maybes, guests included. Once there's a draw, it says who plays. Whoever runs it also has the way to
- * its managers' page.
- */
+/** Once there's a draw, it says who plays, not the list. */
 export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">): Promise<ReactNode> {
   const [api, { socialId, date }, query] = await Promise.all([apiWithSession(), params, searchParams]);
   if (!isId(socialId) || !isWeekDate(date)) {
@@ -36,7 +30,6 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
     api.GET("/socials/{socialId}/sessions/{date}", { params: { path: { socialId, date } } }),
     api.GET("/socials/{socialId}", { params: { path: { socialId } } }),
   ]);
-  // A Social they can't see, or a date that isn't one of its weeks.
   if (response.status === 404 || response.status === 403) {
     notFound();
   }

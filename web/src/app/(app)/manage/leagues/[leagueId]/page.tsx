@@ -34,7 +34,6 @@ type Schemas = components["schemas"];
 /** Matches the API's limit (League.NameMaxLength). */
 const NAME_MAX_LENGTH = 200;
 
-/** One League as a manager runs it. */
 export default async function LeaguePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]">): Promise<ReactNode> {
   const [viewer, { leagueId }, query] = await Promise.all([getViewer(), params, searchParams]);
   if (!viewer.manages || !isId(leagueId)) {
@@ -77,23 +76,17 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
   );
 }
 
-/** What the page reads of a League. */
 interface LeagueRead {
   league: League;
-  /** Its open Stage's ladder, once it has started. */
   ladder: Ladder | undefined;
-  /** Who in the Club could be put in it. */
   addable: Schemas["AddablePlayer"][];
-  /** Who could be given it to run. */
   couldManage: Schemas["LeagueAddableManager"][];
 }
 
-/** The League, its ladder once it has started, and who in the Club could join it or run it. */
 async function readLeague(leagueId: string): Promise<LeagueRead> {
   const api = await apiWithSession();
   const path = { params: { path: { leagueId } } };
   const { data: league, response } = await api.GET("/leagues/{leagueId}", path);
-  // 403: a League they can see, but don't run.
   if (response.status === 404 || response.status === 403) {
     notFound();
   }
@@ -177,7 +170,6 @@ function FormatCard({ league }: { league: League }): ReactNode {
   );
 }
 
-/** Subs can be turned on or off at any time until the League has ended. */
 function SubsCard({ league, query }: { league: League; query: Query }): ReactNode {
   const notice = subsNotices.read(query);
   return (

@@ -6,16 +6,14 @@ import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
 
-/** What the card is about, as its forms name it: a League or a Social, by its id and name. */
 type Run = { field: "leagueId" | "socialId"; id: string; name: string };
 
-/** Someone who could be given it, one per login: their Players' names, and their email for a manager of the Club. */
+/** One per login. The email is for a manager of the Club. */
 type Candidate = { userId: string; names: string[]; email: string | null };
 
 /**
- * Who runs a League or a Social, besides its Club's managers: the same card for both, each with its own words. Its own
- * managers can't take it from themselves, so their own row has no Remove: a manager of the Club does that. What follows
- * the list is the caller's: `GiveToManager`, or why there's nobody to give it to.
+ * Its own managers can't take it from themselves, so their own row has no
+ * Remove: a manager of the Club does that.
  */
 export function ManagersCard({
   run,
@@ -30,16 +28,14 @@ export function ManagersCard({
 }: {
   run: Run;
   managers: { userId: string; name: string | null; email: string | null }[];
-  /** The viewer runs the Club: sees emails, and takes it from anyone, themselves too. */
+  /** Sees emails, and takes it from anyone, themselves too. */
   runsClub: boolean;
-  /** Who's looking, so their own row has no Remove unless they run the Club. */
+  /** Their own row has no Remove unless they run the Club. */
   viewerId: string;
-  /** Under the title: who runs it, in a line. */
   intro: string;
   listLabel: string;
   /** A manager with no Player in the Club, as a row names them: "manager", or "social manager". */
   unnamed: string;
-  /** Takes it back from one of them. */
   remove: (formData: FormData) => Promise<void>;
   children: ReactNode;
 }): ReactNode {
@@ -81,12 +77,10 @@ export function ManagersCard({
   );
 }
 
-/** Under the managers: nobody else can be given it, and why. */
 export function NobodyToGiveTo({ children }: { children: ReactNode }): ReactNode {
   return <p className="mt-3 text-sm text-fg-muted">{children}</p>;
 }
 
-/** Under the managers: the form that gives it to one more of those who could run it. */
 export function GiveToManager({
   run,
   action,

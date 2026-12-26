@@ -23,7 +23,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Two days suit everyone, each with the time they share; nothing agreed yet: the form starts on the first of them. */
 export const SharedDays: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -39,7 +38,6 @@ export const SharedDays: Story = {
   },
 };
 
-/** Tapping a day fills in its date and when it starts. One that suits any time leaves the time as it was. */
 export const PickADay: Story = {
   play: async ({ canvas, userEvent }) => {
     const [tuesday, friday] = within(canvas.getByRole("list", { name: "Days that suit everyone" })).getAllByRole("button");
@@ -56,7 +54,6 @@ export const PickADay: Story = {
   },
 };
 
-/** The days change under the form, as when a sub is named: it starts on the new first day, and marks it. */
 export const DaysChange: Story = {
   render: (args) => <WithASub {...args} />,
   play: async ({ canvas, userEvent }) => {
@@ -68,7 +65,6 @@ export const DaysChange: Story = {
   },
 };
 
-/** The same Game before and after a sub is named, whose days differ. */
 function WithASub(args: ComponentProps<typeof GameArrangement>): ReactNode {
   const [named, setNamed] = useState(false);
   const shared = [{ date: "2026-11-28", from: "10:00:00", to: "12:00:00" }];
@@ -82,7 +78,6 @@ function WithASub(args: ComponentProps<typeof GameArrangement>): ReactNode {
   );
 }
 
-/** Agreed, with who set it; any of them can change it. */
 export const Agreed: Story = {
   args: { date: "2026-11-27", startTime: "19:00:00", court: "6 - astro", dateSetBy: "Chris Lee" },
   play: async ({ canvas }) => {
@@ -96,7 +91,6 @@ export const Agreed: Story = {
   },
 };
 
-/** No day suits everyone yet, because someone hasn't said: it names them. */
 export const Waiting: Story = {
   args: { availability: { shared: [], notGiven: ["Ella Grant"] } },
   play: async ({ canvas }) => {

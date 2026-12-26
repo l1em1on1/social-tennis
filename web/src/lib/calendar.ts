@@ -3,31 +3,22 @@ import { asDate } from "@/lib/dates";
 const MINUTE_MS = 60 * 1000;
 
 /**
- * A calendar file (RFC 5545) for one arranged Game: an event at its start
- * time, an hour long for one set and two for best of three, or an all-day
- * event on its agreed Date for a Game arranged before start times. A start
- * time is the Club's clock (ADR-0016), so the file gives it in UTC, which
- * every calendar shows in its own zone, with no time zone to describe. Named
- * for its Sides, with the Court as its location. Lines end in CRLF and are
- * folded at 75 octets; text values escape backslashes, semicolons, commas and
- * newlines. The API writes the same file for the email sent when a Date is
- * agreed (`Notifications/GameCalendarFile.cs`): the two say the same, line for
- * line, so change both.
+ * A calendar file (RFC 5545). The start time goes in UTC, which every calendar
+ * shows in its own zone, with no time zone to describe. The API writes the same
+ * file for the email sent when a Date is agreed
+ * (`Notifications/GameCalendarFile.cs`): the two say the same, line for line,
+ * so change both.
  */
 export function gameCalendarFile(game: {
   id: string;
-  /** The agreed Date, YYYY-MM-DD. */
   date: string;
-  /** The agreed start time, HH:MM[:SS] on the Club's clock; none for a Game arranged before start times. */
+  /** None for a Game arranged before start times. */
   startTime?: string | null;
-  /** The Club's time zone, for the start time. */
   timeZone: string;
-  /** Sets in a Game, for how long it lasts: 1 or 3. */
   setsPerGame: number;
   summary: string;
   description: string;
   court?: string | null;
-  /** When the file is made, for DTSTAMP. */
   now: Date;
 }): string {
   const stamp = utc(game.now);
@@ -50,7 +41,6 @@ export function gameCalendarFile(game: {
   return lines.map(fold).join("\r\n") + "\r\n";
 }
 
-/** DTSTART and DTEND: at the start time for its length, or the whole day. */
 function when(game: { date: string; startTime?: string | null; timeZone: string; setsPerGame: number }): string[] {
   if (!game.startTime) {
     const day = game.date.replaceAll("-", "");
@@ -62,7 +52,6 @@ function when(game: { date: string; startTime?: string | null; timeZone: string;
   return [`DTSTART:${utc(start)}`, `DTEND:${utc(new Date(start.getTime() + minutes * MINUTE_MS))}`];
 }
 
-/** An instant as a UTC date-time: 20301212T190000Z. */
 const utc = (instant: Date): string =>
   instant
     .toISOString()
@@ -70,11 +59,10 @@ const utc = (instant: Date): string =>
     .replace(/\.\d{3}/, "");
 
 /**
- * The instant a time on a date is reached where the Club is: the wall-clock time read as UTC, less the zone's offset
- * then. The offset is taken at a first guess and again at the result, so a time near a change of clocks takes the
- * offset in force at it. A time the clocks skip as they go forward (01:30 in London, 02:30 in New York) has no instant:
- * it comes out at the later of the two readings, an hour on, as a clock that was set forward shows it, on either side
- * of UTC.
+ * The offset is taken at a first guess and again at the result, so a time near
+ * a change of clocks takes the offset in force at it. A time the clocks skip as
+ * they go forward (01:30 in London, 02:30 in New York) comes out an hour on, as
+ * a clock that was set forward shows it.
  */
 function instantOf(date: string, time: string, timeZone: string): Date {
   const [year, month, day] = date.split("-").map(Number);
@@ -85,7 +73,6 @@ function instantOf(date: string, time: string, timeZone: string): Date {
   return new Date(instant + offsetAt(instant, timeZone) === wall ? instant : Math.max(guess, instant));
 }
 
-/** How far a zone's clocks are ahead of UTC at an instant, in milliseconds. */
 function offsetAt(instant: number, timeZone: string): number {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-GB", {
@@ -108,7 +95,7 @@ function offsetAt(instant: number, timeZone: string): number {
 const text = (value: string): string =>
   value.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replace(/\r?\n/g, "\\n");
 
-/** Folds a line longer than 75 octets: a CRLF and a space before each further part, never inside a character. */
+/** At 75 octets, as RFC 5545 asks, never inside a character. */
 function fold(line: string): string {
   const encoder = new TextEncoder();
   const parts: string[] = [];

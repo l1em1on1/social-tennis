@@ -37,7 +37,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Social running: its settings in words, changed on a page of their own, and ending behind a sheet. */
 export const Running: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByText("Fridays, 10:00–12:00")).toBeVisible();
@@ -51,7 +50,6 @@ export const Running: Story = {
   },
 };
 
-/** Invitation only: it's for those invited, whatever its limits. */
 export const InvitationOnly: Story = {
   args: { social: { ...SOCIAL, invitationOnly: true } },
   play: async ({ canvas }) => {
@@ -60,7 +58,6 @@ export const InvitationOnly: Story = {
   },
 };
 
-/** Invitation only, on the members' page: it reads as private, the word members see. */
 export const PrivateForMembers: Story = {
   args: { social: { ...SOCIAL, invitationOnly: true }, forMembers: true },
   play: async ({ canvas }) => {
@@ -69,7 +66,6 @@ export const PrivateForMembers: Story = {
   },
 };
 
-/** As members see it: how it runs and who it's for, and nothing of its managers'. */
 export const ForMembers: Story = {
   args: { forMembers: true },
   play: async ({ canvas }) => {
@@ -80,7 +76,6 @@ export const ForMembers: Story = {
   },
 };
 
-/** Ended, as members see it: its past weeks are still there. */
 export const EndedForMembers: Story = {
   args: { forMembers: true, social: { ...SOCIAL, endedAt: "2026-11-27T12:00:00Z" } },
   play: async ({ canvas }) => {
@@ -88,7 +83,6 @@ export const EndedForMembers: Story = {
   },
 };
 
-/** Ended: its settings as they were, and nothing to change. */
 export const Ended: Story = {
   args: { social: { ...SOCIAL, endedAt: "2026-11-27T12:00:00Z" } },
   play: async ({ canvas }) => {
@@ -99,7 +93,6 @@ export const Ended: Story = {
   },
 };
 
-/** Where the real `endSocial` landed (ADR-0042), as the Social's page, ended, reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -109,7 +102,6 @@ function Landed(): ReactNode {
   ) : null;
 }
 
-/** Ended from its sheet: the whole app refreshes, and its page says so. */
 export const EndIt: Story = {
   render: (args) => (
     <div className="flex flex-col gap-4">

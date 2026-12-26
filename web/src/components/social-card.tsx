@@ -10,12 +10,6 @@ import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];
 
-/**
- * A Social on the members' Socials tab: when it's played and who it's for, then its next week, with each of the
- * member's Players' replies and places (from its draw, once there is one), or the limit that keeps one out. "Reply"
- * while the week is open and one of them hasn't replied yet and isn't kept out; otherwise "See the week". Its other
- * weeks, past ones too, are on its own page.
- */
 export function SocialCard({
   social,
   week,

@@ -4,26 +4,26 @@ import { turnOffDevice, turnOnDevice } from "@/lib/actions/notifications";
 import { claim, ownDevice, pushSupport, subscribe, turnDown, unsubscribe, type PushSupport } from "@/lib/push";
 import type { Written } from "@/lib/writes";
 
-/** Why notifications can't be turned on in this browser, and what to do about it. */
 export const CANT_PUSH: Record<Exclude<PushSupport, "ready">, string> = {
   blocked: "You've blocked notifications for this app. Allow them in your phone or browser's settings, then come back here.",
   "home-screen": "On an iPhone or iPad, add the app to your Home Screen first. Then open it from there and turn this on.",
   none: "This browser can't show notifications. Try your phone.",
 };
 
-/** Which of the member's own groups are on, of those with news that goes to a device: not Clubs and leagues. */
+/** Only groups with news that goes to a device: not Clubs and leagues. */
 export interface PushGroups {
   games: boolean;
   socials: boolean;
-  /** For those who run a Club, a League or a Social; null for anyone else. */
+  /** Null for anyone who runs no Club, League or Social. */
   managing: boolean | null;
-  /** Whether that group has anything to push for them: not for a League manager alone, whose news stays under the bell. */
+  /** Not for a League manager alone, whose news stays under the bell. */
   managingPushed: boolean;
 }
 
 /**
- * What would come to a device, to follow "when": only news in a group that's on, so none with them all off. What counts as
- * news, the groups' own switches say (`notification-switch.tsx`).
+ * Follows "when": only news in a group that's on, so none with them all off.
+ * What counts as news, the groups' own switches say
+ * (`notification-switch.tsx`).
  */
 export function pushedNews({ games, socials, managing, managingPushed }: PushGroups): string | null {
   const news = [...(games ? ["your games"] : []), ...(socials ? ["your socials"] : [])];
@@ -34,7 +34,7 @@ export function pushedNews({ games, socials, managing, managingPushed }: PushGro
   return whens.length > 0 ? whens.join(", or ") : null;
 }
 
-/** What became of a tap, but for turning it on, whose words follow the groups (`pushSaid`). */
+/** Turning it on isn't here: its words follow the groups (`pushSaid`). */
 const PUSH_SAID = {
   off: { tone: "good", words: "Got it! No more notifications on this device." },
   "not-allowed": { tone: "bad", words: "They're still off. To turn them on, tap again and allow notifications." },
@@ -43,7 +43,9 @@ const PUSH_SAID = {
 
 export type PushSaid = "on" | keyof typeof PUSH_SAID;
 
-/** What to say of a tap. The member may change the groups after it's said, and the words keep to them. */
+/**
+ * The member may change the groups after it's said, and the words keep to them.
+ */
 export function pushSaid(said: PushSaid, groups: PushGroups): { tone: "good" | "bad"; words: string } {
   if (said !== "on") return PUSH_SAID[said];
   const news = pushedNews(groups);
@@ -61,21 +63,18 @@ export function onReturn(changed: () => void): () => void {
   return () => document.removeEventListener("visibilitychange", changed);
 }
 
-/** What a component gets to turn this device on and off with. */
 interface PushDeviceControls {
-  /** What this browser can do; null until it has said. */
+  /** Null until the browser has said. */
   support: PushSupport | null;
   turnOn: () => Promise<PushSaid>;
   turnOff: () => Promise<PushSaid>;
 }
 
 /**
- * Turning notifications on and off for the phone or browser in hand (ADR-0040): what this browser can do, which only
- * it knows (null until then), and both ways, each answering what to say. Turning on asks the member first, so call it
- * straight from a tap.
- *
- * The browser may have dropped the subscription, as when notifications were blocked and allowed again, or hold one for
- * a signing key since replaced: nothing would come, so where the API has it `on`, it's turned off there too.
+ * Turning on asks the member first, so call it straight from a tap (ADR-0040).
+ * The browser may have dropped the subscription, as when notifications were
+ * blocked and allowed again, or hold one for a signing key since replaced:
+ * nothing would come, so where the API has it `on`, it's turned off there too.
  */
 export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKey: string; userId: string }): PushDeviceControls {
   const support = useSyncExternalStore(onReturn, pushSupport, () => null);
@@ -101,7 +100,6 @@ export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKe
     return "failed";
   }
 
-  /** Asks the browser, then saves this device. */
   async function subscribeAndSave(): Promise<PushSaid> {
     const device = await subscribe(publicKey);
     if (!device) return "not-allowed";
@@ -113,7 +111,6 @@ export function usePushDevice({ on, publicKey, userId }: { on: boolean; publicKe
     return refusal(saved);
   }
 
-  /** Stops it in the browser, then for the API. */
   async function unsubscribeAndSave(): Promise<PushSaid> {
     // Their no is the tap, whether or not the rest works.
     turnDown();

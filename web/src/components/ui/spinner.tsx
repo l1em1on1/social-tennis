@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-/**
- * "Working on it". Decorative: whatever shows it also says so in words or
- * `aria-busy`. Spins unless the person asked for reduced motion, where it
- * pulses instead.
- */
+/** Decorative: whatever shows it also says so in words or `aria-busy`. */
 export function Spinner({ className }: { className?: string }): ReactNode {
   return (
     <svg

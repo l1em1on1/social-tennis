@@ -29,7 +29,6 @@ type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 export const Doubles: Story = {};
 
-/** Mixed doubles: each Player's gender is shown, and two of the same gender get a warning, not a refusal. */
 export const MixedSameGender: Story = {
   args: { mixed: true },
   play: async ({ canvas, userEvent }) => {
@@ -39,13 +38,8 @@ export const MixedSameGender: Story = {
   },
 };
 
-/*
- * The real `pairTeam` (ADR-0042), with the API's reply scripted. A refusal lands on the League's Manager page, so
- * these render what it says above its cards.
- */
 const PAIR = "POST /leagues/{leagueId}/teams";
 const PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
-/** Where the action landed, as the League's Manager page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <LeagueRefusal query={queryOf(landed)} /> : null;
@@ -58,14 +52,12 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Alex and Jo, paired. */
 async function pair({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.selectOptions(canvas.getByLabelText("First player"), "00000000-0000-4000-8000-0000000000a1");
   await userEvent.selectOptions(canvas.getByLabelText("Second player"), "00000000-0000-4000-8000-0000000000a2");
   await userEvent.click(canvas.getByRole("button", { name: "Pair as a team" }));
 }
 
-/** One of them was paired meanwhile, or left the League: any 409 is the conflict, and nothing refreshes. */
 export const PairConflict: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [PAIR]: { status: 409, body: { type: "not-unpaired" } } }),
@@ -79,7 +71,6 @@ export const PairConflict: Story = {
   },
 };
 
-/** The API wouldn't pair them: the page says who it pairs. */
 export const PairRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [PAIR]: { status: 400, body: { errors: { secondPlayerId: ["Pick two different players."] } } } }),

@@ -6,16 +6,18 @@ import type { components } from "@/lib/api/schema";
 export type League = components["schemas"]["GetLeagueResponse"];
 export type Ladder = components["schemas"]["GetLeagueLadderResponse"];
 
-/** A League's Teams, as its Manager page asks about them. */
 export interface Roster {
   /** "Ann Lee & Bob Ray". */
   teamName: (teamId: string | null) => string;
-  /** Its Players can be removed, or unpaired. Not on the ladder, nor taken off it by a close: its results keep it. */
+  /**
+   * Not once it's on the ladder, nor taken off it by a close: its results keep
+   * it.
+   */
   canLeave: (teamId: string | null) => boolean;
   canWithdraw: (teamId: string | null) => boolean;
 }
 
-/** The League's Teams by name, and what its manager can do with each now. `ladder` is the open Stage's, once it has started. */
+/** `ladder` is the open Stage's, once it has started. */
 export function rosterOf(league: League, ladder: Ladder | undefined): Roster {
   const teamOf = (teamId: string | null): League["teams"][number] | undefined => league.teams.find((team) => team.id === teamId);
   const playerName = (playerId: string): string => league.participants.find((participant) => participant.playerId === playerId)?.name ?? "";
@@ -28,14 +30,13 @@ export function rosterOf(league: League, ladder: Ladder | undefined): Roster {
   };
 }
 
-/** A Team's Division, before its names, once the League has started: a space for one off the ladder, so names line up. */
+/** A space for a Team off the ladder, so names line up. */
 export function PlaceMark({ league, teamId }: { league: League; teamId: string | null }): ReactNode {
   if (!league.stage) return null;
   const division = league.teams.find((team) => team.id === teamId)?.division;
   return division == null ? <span className="w-7 shrink-0" /> : <DivisionMark division={division} />;
 }
 
-/** After a Team's names, once the League has started: it has withdrawn, or isn't on the ladder. */
 export function PlaceBadge({ league, teamId }: { league: League; teamId: string | null }): ReactNode {
   if (!league.stage) return null;
   const team = league.teams.find((candidate) => candidate.id === teamId);

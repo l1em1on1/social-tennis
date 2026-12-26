@@ -2,36 +2,31 @@ import type { ChromaticConfig } from "@chromatic-com/playwright";
 import { defineConfig } from "@playwright/test";
 
 /**
- * Frontend E2E seam (ADR-0009). Runs inside the `e2e` compose service against
- * the production build of the web app, in two projects; only its API_URL differs (ADR-0009):
+ * Two projects run against the production build of the web app; only its
+ * API_URL differs (ADR-0009):
  *
- *   mock — web-mock, with the mock API (mock-api/) behind it: fixed data, read
- *          only. It runs the screens' specs, which only look.
- *   real — web-e2e, the real api over the real Postgres. It runs every other
- *          spec: what the app does is tested here.
+ * - mock: web-mock, with the mock API (mock-api/) behind it: fixed data, read
+ *   only. It runs the screens' specs, which only look.
+ * - real: web-e2e, the real api over the real Postgres. It runs every other
+ *   spec: what the app does is tested here.
  *
- * A third project needs neither, nor a browser:
+ * A third needs neither, nor a browser:
  *
- *   logic — e2e/logic/: what src/lib's pure functions return, called directly.
- *           Its specs import `test` from @playwright/test, not Chromatic's,
- *           which opens a page. On its own it runs without the stack:
- *           `docker compose --profile e2e run --rm --no-deps e2e npx playwright test --project=logic`.
+ * - logic: e2e/logic/, what src/lib's pure functions return. Its specs import
+ * `test` from @playwright/test, not Chromatic's, which opens a page. On its own
+ * it runs without the stack: `docker compose --profile e2e run --rm --no-deps
+ * e2e npx playwright test --project=logic`.
  *
- * Visual review (ADR-0009): specs import `test` and `expect` from
- * e2e/support/chromatic.ts, which wraps @chromatic-com/playwright's and keeps
- * the bottom nav off a long page's content. It writes a DOM archive of the
- * final page of each test marked PICTURED to test-results/chromatic-archives;
- * `npx chromatic --playwright` uploads them. Only the mock project archives: its data is
- * fixed, while the real project's Users and timestamps differ every run.
- * Phones first: a 360px-wide touch viewport, the narrowest the shell supports.
+ * Specs import `test` and `expect` from e2e/support/chromatic.ts, which writes
+ * a DOM archive of the final page of each test marked PICTURED; `npx chromatic
+ * --playwright` uploads them. Only the mock project archives: the real
+ * project's Users and timestamps differ every run.
  */
 const mockUrl = process.env.E2E_MOCK_URL ?? "http://web-mock:3000";
 
-/** The specs that only look at the fixed data: the mock project's, and Chromatic's. */
 const SCREENS = /(screens|manager-pages)\.spec\.ts$/;
 const realUrl = process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
 
-/** The specs that call src/lib's functions directly: the logic project's. */
 const LOGIC = /[\\/]logic[\\/].*\.spec\.ts$/;
 
 export default defineConfig<ChromaticConfig>({

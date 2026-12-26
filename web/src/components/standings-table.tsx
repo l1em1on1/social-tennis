@@ -6,7 +6,7 @@ import { STANDINGS_MODES } from "@/lib/league";
 
 type Standing = components["schemas"]["LadderStanding"];
 
-/** Where a Team would go if the Stage closed now, in words beside the arrow: colour is never the only signal. */
+/** In words beside the arrow: colour is never the only signal. */
 function Move({ standing, results }: { standing: Standing; results: boolean }): ReactNode {
   if (!results) return null;
   switch (standing.move) {
@@ -27,14 +27,10 @@ const difference = (standing: Standing): string => {
 };
 
 /**
- * A Division's Standings: every Team from first, with its Games played, won and lost and its games
- * difference, and where it would go if the Stage closed now, and in a Bonus points League its points, which rank it.
- * Teams the tie-breaks can't separate share a rank (=2); where that decides who moves, it says "tied", for the
- * Manager to settle at close. Before any Score, it says so instead.
- *
- * A Foursomes Division lists its 4 Players with the Games they played and the games they banked, which
- * alone rank them; Players level where it decides a move say who goes, and a Game not played leaves the whole
- * Division to the Manager.
+ * Teams the tie-breaks can't separate share a rank (=2); where that decides who
+ * moves, it says "tied", for the Manager to settle at close. A Foursomes
+ * Division's Players level where it decides a move say who goes, and a Game not
+ * played leaves the whole Division to the Manager.
  */
 export function StandingsTable({
   number,
@@ -46,13 +42,13 @@ export function StandingsTable({
 }: {
   number: number;
   standings: Standing[];
-  /** A Foursomes Division: ranked by games banked, and whether one of its Games wasn't played. */
+  /** Ranked by games banked. */
   foursomes?: { gameNotPlayed: boolean };
-  /** Each Team's name, by Team id. */
+  /** By Team id. */
   names: Record<string, string>;
-  /** The Acting Player's Team, shown in bold. */
+  /** The Acting Player's Team. */
   mine?: string[];
-  /** Teams that have withdrawn: marked beside their name until the close takes them off the ladder. */
+  /** Marked beside their name until the close takes them off the ladder. */
   withdrawn?: string[];
 }): ReactNode {
   const results = standings.some((standing) => standing.played > 0);

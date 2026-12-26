@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 
-/**
- * On a Social's page, the member's own Players' ratings in it, each with how many games it's from. Nothing until one of
- * them has a game there with a score: the API leaves the others out.
- */
+/** The API leaves out one with no scored game there. */
 export function SocialRatingCard({ ratings }: { ratings: components["schemas"]["YourSocialRating"][] }): ReactNode {
   if (ratings.length === 0) return null;
   return (

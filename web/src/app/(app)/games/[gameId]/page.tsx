@@ -31,18 +31,8 @@ import { VersusTitle } from "@/components/ui/versus";
 export const metadata: Metadata = { title: "Match" };
 
 /**
- * One League Game: both Sides, its Score set by set once
- * entered, who entered it and every change since; until then, the deadline
- * and, for a Player in it, the way to enter it. A Player in it corrects it
- * while the Stage is open; a Manager overrides it at any time; after the
- * close, its Players see it locked. A Manager settles one nobody scored by
- * recording it or marking it not played, a mark they can undo. The League's
- * Players and Managers see it, and whoever plays it, a sub from outside the
- * League too; anyone else gets a 404. In Foursomes, once the Division's
- * scores leave Players level for a place that moves, its Players are asked
- * here who goes. A sub shows as "Sam Lee, sub for Alex Hart"; a regular of
- * the Game, or the League's manager, names or takes one out until it has a
- * score.
+ * The League's Players and Managers see it, and whoever plays it, a sub from
+ * outside the League too; anyone else gets a 404.
  */
 export default async function MatchPage({ params, searchParams }: PageProps<"/games/[gameId]">): Promise<ReactNode> {
   const [viewer, api, { gameId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -134,7 +124,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
     replacedPlayerId: sub.replacedPlayerId,
     replaced: sub.replaced,
     substitute: sub.substitute,
-    // Not gated on the League's setting: with subs turned off, one already named can still be taken out, as the
+    // With subs turned off, one already named can still be taken out, as the
     // API allows.
     canRemove: open && subActor !== undefined && (manager || sub.side === yourSide),
   }));
@@ -155,7 +145,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </p>
         {/* Who runs its League, by name: never an email. */}
         <p className="text-sm text-fg-muted">{describeManagers(game.managers)}</p>
-        {/* Who stands in, for everyone who sees the Game. */}
         {game.substitutes.length > 0 && (
           <ul aria-label="Subs" className="text-sm">
             {game.substitutes.map((sub) => (
@@ -316,7 +305,6 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
         </Card>
       )}
 
-      {/* Subs: below the score, as most games need none. */}
       {candidates !== null || named.some((sub) => sub.canRemove) ? (
         <SubstitutesCard
           gameId={game.id}

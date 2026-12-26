@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 /**
- * The app's few icons: 24px strokes drawn like the bottom nav's, owned rather than a library (ADR-0014). Always
- * decorative: whatever shows one names it in words or an `aria-label`.
+ * Owned rather than a library (ADR-0014). Always decorative: whatever shows one
+ * names it in words or an `aria-label`.
  */
 const paths = {
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",

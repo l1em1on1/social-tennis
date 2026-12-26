@@ -7,17 +7,14 @@ import { type TapPick, usePick } from "@/components/ui/pick-bar";
 
 export interface StartCompetitor {
   teamId: string;
-  /** Its Players' names: one in singles, two in doubles. */
   names: string[];
 }
 
-/** The starting ladder as it stands, and what changes it. */
 export interface StartingLadder {
-  /** The Teams in order, by id. */
+  /** By Team id, in order. */
   ladder: string[];
-  /** Each Division's size, top first. */
+  /** Top first. */
   sizes: number[];
-  /** The Teams in each Division. */
   divisions: string[][];
   /** Each Division's first place on the ladder, from 0. */
   starts: number[];
@@ -27,14 +24,12 @@ export interface StartingLadder {
   placed: number;
   leftOut: string[];
   canStart: boolean;
-  /** What the last change did, for the page's status line. */
+  /** For the page's status line. */
   announcement: string;
-  /** The picked Team's place, from 0, or -1. */
+  /** From 0, or -1. */
   pickedAt: number;
   drag: DragSort;
-  /** Escape unpicks, for the form's `onKeyDown`. */
   escape: TapPick<string>["escape"];
-  /** The pinned bar's Cancel, and its letting go when another bar shows. */
   pickBar: TapPick<string>["bar"];
   nameOf: (teamId: string) => string;
   tap: (index: number) => void;
@@ -45,17 +40,17 @@ export interface StartingLadder {
   putBack: (teamId: string) => void;
 }
 
-/** A Foursomes ladder: as many Divisions of exactly 4 as `count` fills. */
+/** As many Divisions of exactly 4 as `count` fills. */
 const fours = (count: number): number[] => Array.from({ length: Math.floor(count / 4) }, () => 4);
 
-/** `count` split into `divisions` Divisions as evenly as possible, the bigger ones at the bottom. */
+/** As evenly as possible, the bigger ones at the bottom. */
 function split(count: number, divisions: number): number[] {
   const parts = Math.min(Math.max(divisions, 1), Math.floor(count / 2));
   if (parts < 1) return [];
   return Array.from({ length: parts }, (_, index) => Math.floor(count / parts) + (index >= parts - (count % parts) ? 1 : 0));
 }
 
-/** `ids` with the one at `from` moved to `to`, everyone between shifting by one. */
+/** Everyone between shifts by one. */
 function moved(ids: string[], from: number, to: number): string[] {
   const next = [...ids];
   const [id] = next.splice(from, 1);
@@ -63,13 +58,9 @@ function moved(ids: string[], from: number, to: number): string[] {
   return next;
 }
 
-/** A Team's toggle, by its id. */
 export const toggleId = (teamId: string): string => `ladder-${teamId}`;
 
-/**
- * The starting ladder as a manager sorts it, until they confirm it: the Teams in order, cut into Divisions by their
- * sizes, and those left out. Every change keeps focus on what was changed, and says what it did.
- */
+/** Every change keeps focus on what was changed, and says what it did. */
 export function useStartingLadder({
   competitors,
   proposed,
@@ -111,15 +102,16 @@ export function useStartingLadder({
     (control && !control.disabled ? control : document.getElementById(fallback))?.focus();
   }, [ladder, sizes, leftOut, drag.drops]);
 
-  /** Says where a Team went: its place, and its Division, which the Divisions' sizes, unchanged by a move, decide. */
+  /**
+   * The Divisions' sizes, unchanged by a move, decide which one the Team is in.
+   */
   function announceMove(teamId: string, from: number, to: number): void {
     const where = to >= placed ? "not in a Division" : `Division ${divisionOf(to)}`;
     setAnnouncement(`${nameOf(teamId)} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${where}.`);
   }
 
   /**
-   * A tap on a Team: picks it, or, with one picked, moves that one to the place tapped, everyone between shifting by
-   * one; the picked one again unpicks it. Focus follows the Team moved, which React may have moved to another list.
+   * Focus follows the Team moved, which React may have moved to another list.
    */
   function tap(index: number): void {
     const teamId = ladder[index];
@@ -138,14 +130,12 @@ export function useStartingLadder({
   }
 
   /**
-   * Each Division is a list of its own, and dnd kit moves a row between them as it's dragged (dndkit.com, "Multiple
-   * sortable lists"). Dropped, the lists as seen are the ladder's order, which the Divisions cut by their sizes,
-   * unchanged: so a Team taken into the Division above sends that Division's last one down. A drag that moves a Team
-   * lets a pick go, and says where it went. One that ends where it started is a slow tap if the pointer stayed put, and
-   * otherwise was given up.
-   *
-   * Each drop starts the lists afresh (`drag.drops`, their key), so React never meets a row dnd kit moved, or dnd kit a
-   * place it counted before.
+   * dnd kit moves a row between the Divisions' lists as it's dragged
+   * (dndkit.com, "Multiple sortable lists"). Dropped, the lists as seen are the
+   * ladder's order, which the Divisions cut by their sizes, unchanged: so a
+   * Team taken into the Division above sends that Division's last one down.
+   * Each drop starts the lists afresh (`drag.drops`, their key), so React never
+   * meets a row dnd kit moved, or dnd kit a place it counted before.
    */
   function drop(event: DragEndEvent): void {
     drag.drop(event, (slowTap) => {
@@ -169,7 +159,7 @@ export function useStartingLadder({
     });
   }
 
-  /** Moves the line under Division `division` (1-based) a Team up or down. */
+  /** `division` is 1-based. */
   function moveLine(division: number, direction: "up" | "down"): void {
     const next = [...sizes];
     next[division - 1] += direction === "down" ? 1 : -1;

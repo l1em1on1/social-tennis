@@ -18,17 +18,10 @@ import { formatDates } from "@/lib/dates";
 import { gamesIn } from "@/lib/league";
 
 /**
- * The manager's Start screen: the proposed starting ladder, top first, in Divisions of about the
- * League's size. The manager sorts the Teams as a Social week's list is sorted: drags a Team, or taps it,
- * then taps where it goes, everyone between shifting by one, across a Division's line too, the Divisions keeping their
- * sizes. While one is picked, `PickBar` says so, with Cancel; Escape unpicks. The manager also moves the line between
- * two Divisions to make one a Team bigger; changes how many Divisions there are; and leaves Teams out. Every pair in a
- * Division plays once a Stage, so each Division says how many Games it plays. Nothing is sent until Confirm, which
- * sends the ladder, the Division sizes, who is left out and who is removed, as shown here.
- *
- * A Foursomes ladder is Divisions of exactly 4 Players, with no Bye: there is no line to move or number of Divisions to
- * change. Players below the last full Division are listed apart, with how many to leave out or add, and Confirm waits
- * until the count is a multiple of 4.
+ * Nothing is sent until Confirm, which sends the ladder, the Division sizes,
+ * who is left out and who is removed, as shown here. A Foursomes ladder is
+ * Divisions of exactly 4, with no Bye: there is no line to move or number of
+ * Divisions to change, and Confirm waits until the count is a multiple of 4.
  */
 export function LeagueStartForm({
   leagueId,
@@ -41,9 +34,9 @@ export function LeagueStartForm({
 }: {
   leagueId: string;
   competitors: StartCompetitor[];
-  /** The proposed Division sizes, top first. */
+  /** Top first. */
   divisions: number[];
-  /** Doubles Players without a partner: starting removes them. */
+  /** Starting removes them. */
   unpaired: { playerId: string; name: string }[];
   waitingRequestCount: number;
   firstStage: { startDate: string; endDate: string };
@@ -117,7 +110,6 @@ export function LeagueStartForm({
   );
 }
 
-/** How many Divisions there are, with one fewer and one more. */
 function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: StartingLadder }): ReactNode {
   return (
     <div className="flex shrink-0 items-center gap-1">
@@ -148,7 +140,6 @@ function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: S
   );
 }
 
-/** A Division, from 0, and the line below it. */
 function Division({ start, division, foursomes }: { start: StartingLadder; division: number; foursomes: boolean }): ReactNode {
   const size = start.sizes[division];
   return (
@@ -174,7 +165,6 @@ function Division({ start, division, foursomes }: { start: StartingLadder; divis
   );
 }
 
-/** A list to sort, within it and into the others. */
 function SortedTeams({
   start,
   label,
@@ -208,10 +198,6 @@ function SortedTeams({
   );
 }
 
-/**
- * A place on the ladder: its number, a grip and who, all one toggle to drag or to tap, as a Social week's list is
- * (`SocialListPlanner`), heard as the name first, then its place; Leave out is its own button beside it.
- */
 function LadderRow({
   teamId,
   name,
@@ -263,9 +249,8 @@ function LadderRow({
 }
 
 /**
- * The line below a Division, on one row: arrows move it a Team at a time, its label where the Teams' Leave out sits.
- * The line is a Division's size, not a place on the ladder, so it isn't dragged with the Teams. Neither arrow leaves
- * a Division under two.
+ * The line is a Division's size, not a place on the ladder, so it isn't dragged
+ * with the Teams. Neither arrow leaves a Division under two.
  */
 function DivisionLine({ start: { sizes, moveLine }, division }: { start: StartingLadder; division: number }): ReactNode {
   return (
@@ -290,7 +275,6 @@ function DivisionLine({ start: { sizes, moveLine }, division }: { start: Startin
   );
 }
 
-/** Foursomes: the Players below the last full Division of 4, until someone is left out or more join. */
 function SparePlayers({ start }: { start: StartingLadder }): ReactNode {
   const { ladder, spare } = start;
   return (
@@ -311,7 +295,6 @@ function SparePlayers({ start }: { start: StartingLadder }): ReactNode {
   );
 }
 
-/** Too few for a Division: the Teams still on the ladder stay in view, to leave out or add to. */
 function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingLadder }): ReactNode {
   return (
     <Section id="too-few" title="On the ladder" note="a Division needs at least two">
@@ -333,7 +316,6 @@ function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingL
   );
 }
 
-/** The Teams or Players the manager has left out of the start, each to put back. */
 function LeftOutTeams({ start: { leftOut, nameOf, putBack } }: { start: StartingLadder }): ReactNode {
   return (
     <Section id="left-out" title="Left out" note="in the league, without a place">
@@ -355,7 +337,6 @@ function LeftOutTeams({ start: { leftOut, nameOf, putBack } }: { start: Starting
   );
 }
 
-/** What Confirm does beside making the Games: to those left out, those with no partner, and those waiting. */
 function WhatStartingDoes({
   firstStage,
   foursomes,

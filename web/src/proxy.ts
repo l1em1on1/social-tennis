@@ -3,24 +3,19 @@ import { JOIN_CODE_HEADER, joinCodeIn, loginPath } from "@/lib/join";
 import { STRICT_TRANSPORT_SECURITY, contentSecurityPolicy, newNonce } from "@/lib/security-headers";
 import { publicUrl, secureCookies, sessionCookie } from "@/lib/session";
 
-/** Paths an anonymous visitor may open: the auth surface, the health check and the privacy notice. */
 const PUBLIC_PATH = /^\/(login|auth\/verify|health|privacy)(\/|$)/;
 
 /**
- * Runs on every page request (Next 16's proxy convention, the renamed
- * middleware). Two jobs:
+ * Next 16's proxy convention, the renamed middleware. It sets the headers that
+ * vary per request (a fresh CSP nonce, and HSTS over https; the static ones are
+ * in next.config.ts), and sends anonymous visitors to /login from all but the
+ * public paths.
  *
- * 1. Security headers: a fresh CSP nonce per request, set on the request
- *    so Next puts it on its own scripts while rendering, and on the response
- *    with the policy. HSTS when served over https. The static headers are in
- *    next.config.ts.
- * 2. Route gate: anonymous visitors are redirected to /login everywhere except
- *    the auth surface, /health and the privacy notice. Presence-only check:
- *    session validity is enforced by the API on every call, and pages redirect
- *    on 401. So a save from a page left open past the session's end goes on to
- *    its server action, which the API's 401 sends to sign in: redirected here,
- *    the browser would post it to /login, which has no such action, and the
- *    person would be left where they were.
+ * It only checks that a session cookie is there: the API checks the session on
+ * every call, and pages redirect on its 401. So a save from a page left open
+ * past the session's end goes on to its server action, which the API's 401
+ * sends to sign in: redirected here, the browser would post it to /login, which
+ * has no such action.
  */
 export function proxy(request: NextRequest): NextResponse {
   const https = secureCookies();

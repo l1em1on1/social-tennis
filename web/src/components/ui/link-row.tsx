@@ -5,12 +5,10 @@ import { Icon } from "./icons";
 import { LinkPending } from "./link-pending";
 
 /**
- * A row of a list that opens something: every list of Leagues, Socials, weeks or Games uses it, in a `<ul>` with
- * `divide-y divide-border`. The arrow says it can be tapped, as a phone has no hover to show it, and turns into a
- * spinner until the page arrives.
- *
- * Tapping anywhere on the row opens it, yet it holds one link, named by `title` alone: a screen reader hears a short
- * name, and Tab stops once. The link's `::after` covers the row, so put no other link or button in one.
+ * The arrow says it can be tapped, as a phone has no hover to show it. Tapping
+ * anywhere on the row opens it, yet it holds one link, named by `title` alone:
+ * a screen reader hears a short name, and Tab stops once. The link's `::after`
+ * covers the row, so put no other link or button in one.
  */
 export function LinkRow({
   href,
@@ -20,13 +18,18 @@ export function LinkRow({
   children,
 }: {
   href: string;
-  /** What it opens, and the link's name. */
+  /** The link's name. */
   title: ReactNode;
-  /** At the right of the title, before the arrow: a Badge, or a Score. */
+  /** E.g. a Badge, or a Score. */
   aside?: ReactNode;
-  /** A word beside the arrow, for a row that opens something to do: "Settle". It joins the link's name. */
+  /**
+   * For a row that opens something to do: "Settle". It joins the link's name.
+   */
   action?: string;
-  /** Quiet lines under the title and `aside`, with the row's full width, so few of them wrap on a phone. */
+  /**
+   * Under the title and `aside`, with the row's full width, so few of them wrap
+   * on a phone.
+   */
   children?: ReactNode;
 }): ReactNode {
   return (

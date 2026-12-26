@@ -1,24 +1,23 @@
 /**
- * The Content-Security-Policy and the other per-request security headers.
- * Dependency-free, because proxy.ts imports it and Next's proxy must not
- * import server-only modules.
+ * Dependency-free, because proxy.ts imports it and Next's proxy must not import
+ * server-only modules.
  *
- * The CSP follows Next's own guide (node_modules/next/dist/docs/01-app/
- * 02-guides/content-security-policy.md): a fresh nonce per request, set by
- * the proxy on both the request (Next reads it while rendering and puts it on
- * its own scripts) and the response. That needs every page rendered per
+ * The CSP follows Next's own guide
+ * (node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md): a
+ * fresh nonce per request, set by the proxy on both the request (Next puts it
+ * on its own scripts) and the response. That needs every page rendered per
  * request, which the root layout enforces.
  */
 
-/** A fresh nonce for one response, as in Next's CSP guide. */
 export const newNonce = (): string => Buffer.from(crypto.randomUUID()).toString("base64");
 
 /**
- * - `https`: the app is served over https (PUBLIC_BASE_URL). Only then is
- *   `upgrade-insecure-requests` sent: on the plain-http compose network it
- *   would rewrite the app's own requests to an https that isn't there.
- * - `dev`: `next dev`, where React needs `eval` for its debugging aids and
- *   dev-only inline styles carry no nonce (the guide's development variant).
+ * `https`: the app is served over https (PUBLIC_BASE_URL). Only then is
+ * `upgrade-insecure-requests` sent: on the plain-http compose network it would
+ * rewrite the app's own requests to an https that isn't there.
+ *
+ * `dev`: `next dev`, where React needs `eval` for its debugging aids and
+ * dev-only inline styles carry no nonce.
  */
 export function contentSecurityPolicy(nonce: string, { https, dev }: { https: boolean; dev: boolean }): string {
   return [
@@ -39,8 +38,7 @@ export function contentSecurityPolicy(nonce: string, { https, dev }: { https: bo
 }
 
 /**
- * Strict-Transport-Security, only over https: browsers ignore it on http, and
- * on localhost it would pin a name other local apps use. One year, no
+ * Only over https: on localhost it would pin a name other local apps use. No
  * `includeSubDomains` or preload: other names on the domain (mail records) are
  * not this app's to commit to https.
  */

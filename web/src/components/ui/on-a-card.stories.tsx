@@ -14,16 +14,16 @@ import { Stepper } from "./stepper";
 
 const tones: BadgeTone[] = ["neutral", "accent", "success", "warning", "danger", "info"];
 
-/** The Stepper holds no value of its own, so the story gives it one. */
 function Games(): ReactNode {
   const [games, setGames] = useState(4);
   return <Stepper label="Set 1, Alex Morgan" value={games} max={6} onChange={setGames} />;
 }
 
 /**
- * The primitives as the app mostly shows them, on a card: the other stories draw them on the page, and a token
- * pairing that passes there can fail on the card's colour. Storybook's accessibility check (storybook-tests/) runs on
- * this story in both themes.
+ * On a card, as the app mostly shows them: the other stories draw them on the
+ * page, and a token pairing that passes there can fail on the card's colour.
+ * Storybook's accessibility check (storybook-tests/) runs on this story in both
+ * themes.
  */
 const meta = { title: "UI/On a card", component: Card } satisfies Meta<typeof Card>;
 export default meta;

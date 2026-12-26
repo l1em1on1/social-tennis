@@ -4,7 +4,6 @@ import { SocialList, type SocialListEntry } from "./social-list";
 
 const id = (n: number): string => `00000000-0000-4000-8000-0000000006${String(n).padStart(2, "0")}`;
 
-/** A name on the list as members see it: no Level, gender or Rating. */
 const player = (n: number, name: string, singles = false, socialRating: number | null = null): SocialListEntry => ({
   id: id(n),
   playerId: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`,
@@ -54,10 +53,6 @@ const names = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], list
     .getAllByRole("listitem")
     .map((row) => (row.querySelector("p")?.textContent ?? "").replace(/\s+/g, " ").trim());
 
-/**
- * As members see it: playing cut from the top by its one court, names only, with the Guest badge, and nothing to tap.
- * The line of those waiting counts from its first, as a member's own place says it ("Waiting: 1st").
- */
 export const ForMembers: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -70,10 +65,6 @@ export const ForMembers: Story = {
   },
 };
 
-/**
- * In a Social that keeps scores: each Player's rating in it beside their name, and a line saying what it is. A guest has
- * none, nor someone with no game there yet.
- */
 export const WithRatings: Story = {
   args: {
     ins: [player(1, "Jo Bennett", false, 1823), player(2, "Nia Brooks", true), ALEX, PAT, player(5, "Ella Grant", true, 988)],
@@ -91,10 +82,6 @@ export const WithRatings: Story = {
   },
 };
 
-/**
- * A week that's off, as members see it: the list is kept for its coming back, but nobody plays, so it's the Ins in
- * order, with no places or courts.
- */
 export const Off: Story = {
   args: { ins: [JO, NIA, ALEX, PAT, ELLA], off: true },
   play: async ({ canvas }) => {
@@ -113,7 +100,6 @@ export const Off: Story = {
   },
 };
 
-/** Everyone in the draw has left, with enough waiting for a court: they aren't too few, a manager has to give them the places. */
 export const DrawnAndEveryoneLeft: Story = {
   args: { ins: [ALEX, ELLA, CHRIS], maybes: [], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
   play: async ({ canvas }) => {
@@ -123,7 +109,6 @@ export const DrawnAndEveryoneLeft: Story = {
   },
 };
 
-/** A week played with too few for a court: as it was, with no "yet" about it. */
 export const PlayedTooFew: Story = {
   args: { ins: [ALEX, ELLA], maybes: [], cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 }, over: true },
   play: async ({ canvas }) => {
@@ -139,10 +124,6 @@ export const PlayedEmpty: Story = {
   },
 };
 
-/**
- * After someone left with nobody waiting: the draw keeps its eight places, so all seven In play, though the courts'
- * cut would fill one court and leave three waiting, and it says a place is empty.
- */
 export const DrawnWithAnEmptyPlace: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -159,7 +140,6 @@ export const DrawnWithAnEmptyPlace: Story = {
   },
 };
 
-/** After someone left with others waiting: they wait still, though a place is empty, and it says who fills it. */
 export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
   args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
   play: async ({ canvas }) => {

@@ -7,9 +7,8 @@ const tones = {
 };
 
 /**
- * Something worth knowing, in a box. Its `tone` is its edge and fill: plain, or a warning.
- * `compact` is the smaller box, for inside a Card. One with a `label` is a region of the page by that name. What
- * became of a write is `DoneState` or `ErrorState`.
+ * `compact` is for inside a Card. One with a `label` is a region of the page by
+ * that name. What became of a write is `DoneState` or `ErrorState`.
  */
 export function Note({
   tone = "plain",

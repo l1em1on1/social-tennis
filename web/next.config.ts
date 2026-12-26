@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 /**
- * Security headers that are the same on every response, static files included.
  * The Content-Security-Policy and HSTS vary per request and are set in
  * src/proxy.ts.
  */
@@ -17,20 +16,21 @@ const staticSecurityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Self-contained server bundle for the Docker runtime image (web/Dockerfile).
   output: "standalone",
 
   poweredByHeader: false,
 
   experimental: {
     serverActions: {
-      // A Club's Past results spreadsheet is the one action that sends a file. Next refuses a body over 1 MB
-      // (the default) before the action runs, so a file just over the API's own cap (PastResultsWorkbook.MaxBytes,
-      // 1,000,000 bytes) would get Next's error page, not the page's notice. Twice that reaches the action and the
-      // API's refusal; the API's cap is the real one. A file over 2 MB still gets Next's error page: the form's hint
-      // gives the 1 MB limit before anyone picks a file, and a larger limit would only let bigger bodies in to refuse.
-      // Next's docs, "serverActions", "bodySizeLimit": the limit counts the multipart overhead too, and is
-      // experimental config.
+      // A Club's Past results spreadsheet is the one action that sends a file.
+      // Next refuses a body over 1 MB (the default) before the action runs, so
+      // a file just over the API's own cap (PastResultsWorkbook.MaxBytes) would
+      // get Next's error page, not the page's notice. Twice that reaches the
+      // action and the API's refusal; the API's cap is the real one. A file over
+      // 2 MB still gets Next's error page: the form's hint gives the 1 MB limit
+      // first, and more would only let bigger bodies in to refuse. The limit
+      // counts the multipart overhead too (Next's docs, "serverActions",
+      // "bodySizeLimit").
       bodySizeLimit: "2mb",
     },
   },

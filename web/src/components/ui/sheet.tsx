@@ -13,7 +13,6 @@ type SheetProps = {
   children: ReactNode;
 } & (
   | {
-      /** Content of the button that opens the sheet. */
       trigger: ReactNode;
       triggerVariant?: ButtonVariant;
       /**
@@ -24,20 +23,19 @@ type SheetProps = {
       triggerIcon?: never;
     }
   | {
-      /** An icon button opens it instead, named by `trigger`: "Remove Anna Smith". */
+      /** Named by `trigger`: "Remove Anna Smith". */
       triggerIcon: IconName;
       trigger: string;
-      /** A word under the icon; `trigger` starts with it. */
+      /** `trigger` starts with it. */
       triggerWord?: string;
       triggerTone?: IconButtonTone;
     }
 );
 
 /**
- * Bottom sheet on phones, centred dialog on wider screens. Built on the native
- * `<dialog>` + `showModal()`: the browser supplies the focus trap, Escape to
- * close, inert background, and top-layer stacking — the parts ADR-0014 says
- * are hard to get right by hand.
+ * The native `<dialog>` + `showModal()` supplies the focus trap, Escape to
+ * close, inert background and top-layer stacking, the parts ADR-0014 says are
+ * hard to get right by hand.
  */
 export function Sheet(props: SheetProps): ReactNode {
   const { title, trigger, triggerClassName, children } = props;
@@ -91,8 +89,8 @@ export function useSheetFor<T>(): { dialogRef: RefObject<HTMLDialogElement | nul
 }
 
 /**
- * The sheet itself, without its button: for a component that opens one sheet
- * from many places (`useSheetFor`), with `showModal()` on `dialogRef`.
+ * For a component that opens one sheet from many places (`useSheetFor`), with
+ * `showModal()` on `dialogRef`.
  */
 export function SheetDialog({
   dialogRef: ref,

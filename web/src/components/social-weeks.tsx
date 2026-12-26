@@ -11,12 +11,6 @@ import { hhmm } from "@/lib/times";
 
 type Week = components["schemas"]["SocialSessionSummary"];
 
-/**
- * A Social's weeks on its page: those to come, which fit one page, or past ones, a page at a time (ADR-0010). Each
- * opens the week's own page: its managers', where they open it early, cancel it or bring it back, change it, and sort
- * its list; or the members', where they reply and see the list. A row says the week's times and courts, whether it
- * changed anything for itself, and its status.
- */
 export function SocialWeeks({
   basePath,
   title,
@@ -29,12 +23,10 @@ export function SocialWeeks({
 }: {
   /** The Social's page its weeks' pages are under: `/manage/socials/{id}` for its managers, `/socials/{id}` for members. */
   basePath: string;
-  /** "Weeks to come", "Coming up" or "Past weeks": the card's title and the list's name. */
   title: string;
   weeks: Week[];
-  /** How many there are, said in the title: none for the few a member sees coming up, which aren't all of them. */
+  /** None for the few a member sees coming up, which aren't all of them. */
   total?: number;
-  /** Where this page of them starts, when they're paged. */
   offset?: number;
   empty: string;
   previousHref?: string;

@@ -11,8 +11,8 @@ type Schemas = components["schemas"];
 export type ScoreFormat = Schemas["ScoreFormat"];
 
 /**
- * One Set as recorded: Side 1's games first. A Set won on a tiebreak is 6–5
- * (or 9–8) with both Sides' points; a Match Tiebreak's games are its points.
+ * Side 1's games first. A Set won on a tiebreak is 6–5 (or 9–8) with both
+ * Sides' points; a Match Tiebreak's games are its points.
  */
 export interface ScoreSet {
   first: number;
@@ -36,7 +36,6 @@ export const isMatchTiebreak = (format: ScoreFormat, index: number): boolean =>
 
 type NotWon = Exclude<SetResult, { state: "won" }>;
 
-/** A first-to-`target`, 2-clear race: null once won, or why it isn't. */
 function race(high: number, low: number, target: number, name: string): NotWon | null {
   if (high < target) {
     return { state: "unfinished", message: `A ${name} is first to ${target} points.` };
@@ -120,10 +119,7 @@ export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: bool
   return { state: "unfinished", message: `A set ends at ${games} games, or ${games}–${games - 1} on a tiebreak.` };
 }
 
-/**
- * Checks `sets`, in the order played, against `format`. `retirementWinner` is
- * the declared winning Side of a Retirement, or null for a Game played out.
- */
+/** `retirementWinner` is null for a Game played out. */
 export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinner: Side | null): ScoreCheck {
   if (sets.length === 0) {
     return { ok: false, field: "sets", message: "Enter the score of each set." };
@@ -176,7 +172,6 @@ export function formatSet(
   return `${games}(${Math.min(set.firstTiebreak, set.secondTiebreak)})`;
 }
 
-/** A Set from Side 2's side: its games, and its tiebreak points, first. */
 const flipSet = <T extends Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak">>(set: T): T => ({
   ...set,
   first: set.second,
@@ -185,13 +180,13 @@ const flipSet = <T extends Pick<Schemas["SetScore"], "first" | "second" | "first
   secondTiebreak: set.firstTiebreak,
 });
 
-/** A Score's Sets, from `side`'s side: Side 1's games first unless the line names Side 2 first. */
+/** Side 1's games first unless the line names Side 2 first. */
 export const formatSets = (sets: Schemas["SetScore"][], side: 1 | 2 = 1): string =>
   sets.map((set) => formatSet(side === 1 ? set : flipSet(set))).join(" ");
 
 /**
- * One Set on the entry screen, as it was played: at the tiebreak score the
- * games stay level (5–5) and the points are entered beside them.
+ * As it was played: at the tiebreak score the games stay level (5–5) and the
+ * points are entered beside them.
  */
 export interface SetEntry {
   first: number;
@@ -203,7 +198,6 @@ export interface SetEntry {
 export const emptySet = (): SetEntry => ({ first: 0, second: 0, firstPoints: 0, secondPoints: 0 });
 
 /**
- * Whether the entry is at the tiebreak score, so its points are asked for:
  * 5–5 as played, or 6–5 either way as it's recorded, which is how a Player
  * stepping up to the final score gets there.
  */
@@ -215,10 +209,9 @@ export function atTiebreak(format: ScoreFormat, entry: SetEntry, index: number):
 }
 
 /**
- * The entry as recorded: a finished tiebreak at 5–5 makes the Set 6–5 to its
- * winner, with the points; an unfinished one keeps 5–5 and any points so far.
- * At 6–5 the points go with the games as they are, and the rules say whether
- * the tiebreak's winner won the Set.
+ * A finished tiebreak at 5–5 makes the Set 6–5 to its winner; an unfinished one
+ * keeps 5–5 and any points so far. At 6–5 the points go as they are, and the
+ * rules say whether the tiebreak's winner won the Set.
  */
 export function recordedSet(format: ScoreFormat, entry: SetEntry, index: number): ScoreSet {
   if (!atTiebreak(format, entry, index)) {
@@ -246,10 +239,7 @@ export function recordedSet(format: ScoreFormat, entry: SetEntry, index: number)
 const isEmpty = (set: ScoreSet): boolean =>
   set.first === 0 && set.second === 0 && set.firstTiebreak === null && set.secondTiebreak === null;
 
-/**
- * How many Sets the entry screen shows: one, or in best of three two, and the
- * third only at one set all.
- */
+/** In best of three, the third only at one set all. */
 export function shownSets(format: ScoreFormat, entries: SetEntry[]): number {
   if (format.setsPerGame === 1) {
     return 1;
@@ -261,7 +251,6 @@ export function shownSets(format: ScoreFormat, entries: SetEntry[]): number {
   return winners[0] && winners[1] && winners[0] !== winners[1] ? 3 : 2;
 }
 
-/** The Sets to send: those shown, less any untouched ones after the first. */
 export function setsToSend(format: ScoreFormat, entries: SetEntry[]): ScoreSet[] {
   const sets = entries.slice(0, shownSets(format, entries)).map((entry, index) => recordedSet(format, entry, index));
   while (sets.length > 1 && isEmpty(sets[sets.length - 1])) {
@@ -270,11 +259,7 @@ export function setsToSend(format: ScoreFormat, entries: SetEntry[]): ScoreSet[]
   return sets;
 }
 
-/**
- * A recorded Set back on the entry screen, to correct it: the games as
- * recorded, 6–5 with its points included, which `recordedSet` keeps as they
- * are; a Match Tiebreak's points are its games.
- */
+/** At 6–5 with its points included, which `recordedSet` keeps as they are. */
 export const entryOf = (set: Pick<Schemas["SetScore"], "first" | "second" | "firstTiebreak" | "secondTiebreak">): SetEntry => ({
   first: set.first,
   second: set.second,

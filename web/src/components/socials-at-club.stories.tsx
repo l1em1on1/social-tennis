@@ -18,7 +18,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's Socials on the Socials tab: each running one as a card, then those ended, each opening its page. */
 export const Socials: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Riverside Tennis Club", level: 2 })).toBeVisible();
@@ -30,7 +29,6 @@ export const Socials: Story = {
   },
 };
 
-/** A Club whose Socials have all ended: none running, rather than none yet, above the ended ones. */
 export const AllEnded: Story = {
   args: { socials: [{ social: SUMMER_EVENINGS, week: null }] },
   play: async ({ canvas }) => {

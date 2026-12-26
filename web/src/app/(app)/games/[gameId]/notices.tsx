@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { didntSave, notices, type Query } from "@/lib/writes/core";
 
-/**
- * What the Match screen says about a write sent back to it, by what it was about: the Score, when it's played and its
- * subs. Words that name the Stage take it from the screen ("Stage 1").
- */
+/** Words that name the Stage take it from the screen ("Stage 1"). */
 
 /** Why this reader can't give the Game a Score. */
 const CANT_SCORE = {
@@ -14,7 +11,6 @@ const CANT_SCORE = {
   "not-played": "A manager has marked this game as not played, so there's no score to enter.",
 } as const;
 
-/** Its Score entered, corrected, overridden or recorded, or the Game marked not played. */
 export const scoreNotices = notices("score", {
   refused: {
     "already-scored": "Someone got there first: here's the score they entered.",
@@ -31,7 +27,7 @@ export const scoreNotices = notices("score", {
   },
 });
 
-/** The score form opened by someone who can't use it, and sent back here: nothing was entered, so nothing failed to save. */
+/** Nothing was entered, so nothing failed to save. */
 export const scoreFormClosedNotices = notices("score-form-closed", { refused: CANT_SCORE });
 
 /** The Date, start time and Court its Players agreed. The Score's refusals of the same types talk about scores. */
@@ -51,7 +47,6 @@ export const arrangementNotices = notices("arrange", {
   },
 });
 
-/** A sub named, or taken out. The League's Manager page turns subs on and off, in a slot of its own ("subs"). */
 export const subNotices = notices("sub", {
   refused: {
     who: "Pick who can't play, then save again.",
@@ -71,7 +66,6 @@ export const subNotices = notices("sub", {
   },
 });
 
-/** What became of the write the Match screen was sent back with, or why the score form didn't open, under its heading. */
 export function GameNotice({ query, stage }: { query: Query; stage: string }): ReactNode {
   const closed = scoreFormClosedNotices.read(query);
   const notice = closed ?? scoreNotices.read(query) ?? arrangementNotices.read(query) ?? subNotices.read(query);

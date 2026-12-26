@@ -5,9 +5,9 @@ import { Switch, SwitchStatus } from "@/components/ui/switch";
 import { CANT_PUSH, pushedNews, pushSaid, usePushDevice, type PushGroups, type PushSaid } from "./use-push-device";
 
 /**
- * Notifications on the phone or browser in hand, on Profiles (ADR-0040): off until the member turns it on, when the
- * browser asks whether to allow them. It moves only once that's answered and saved. Where a browser can't, it says why
- * instead, which only the browser knows: nothing until then.
+ * Off until the member turns it on, when the browser asks whether to allow
+ * them: it moves only once that's answered and saved (ADR-0040). Only the
+ * browser knows whether it can, so it shows nothing until then.
  */
 export function PushDeviceSwitch({
   on,
@@ -18,7 +18,7 @@ export function PushDeviceSwitch({
   on: boolean;
   publicKey: string;
   userId: string;
-  /** Their switches for each group, above this one on Profiles: only what's on comes here. */
+  /** Only what's on comes here. */
   groups: PushGroups;
 }): ReactNode {
   const { support, turnOn, turnOff } = usePushDevice({ on, publicKey, userId });
@@ -38,7 +38,6 @@ export function PushDeviceSwitch({
 
   const news = pushedNews(groups);
 
-  /** Turns this device on or off, and says how it went. */
   function toggle(): void {
     // The browser may be asking: a second tap has nothing to add.
     if (saving) return;

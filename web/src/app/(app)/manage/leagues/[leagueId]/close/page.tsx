@@ -19,16 +19,10 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Close the Stage" };
 
-/** A date the close form typed, carried back through a refusal: only a well-formed one. */
+/** Carried back through a refusal: only a well-formed one. */
 const typed = (value: string | string[] | undefined): string | null =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 
-/**
- * Closing the current Stage, for Managers. Games nobody
- * scored must be settled first; then the Manager orders any tie that decides
- * who moves, ticks the Teams waiting for a place, checks the next Stage's
- * dates, and confirms.
- */
 export default async function CloseStagePage({ params, searchParams }: PageProps<"/manage/leagues/[leagueId]/close">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const { start, end } = query;
@@ -38,7 +32,6 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
   }
 
   const { data: close, response } = await api.GET("/leagues/{leagueId}/close", { params: { path: { leagueId } } });
-  // 403: a League they can see, but don't run.
   if (response.status === 404 || response.status === 403) {
     notFound();
   }

@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-/** On Manage: adds a Player to the Club it opens at, for an email nobody has signed in with yet. */
+/** For an email nobody has signed in with yet. */
 export async function addClubPlayer(manager: Page, name: string, email: string): Promise<void> {
   await manager.goto("/manage");
   await manager.getByLabel("Name (optional)").fill(name);
@@ -10,13 +10,8 @@ export async function addClubPlayer(manager: Page, name: string, email: string):
 }
 
 /**
- * From Manage: creates a League in the Club it opens at with the setup form's
- * defaults (or another Type, other dates, Stages of more months, or another
- * way to rank its Standings), and lands on its page.
- *
  * For the tests about creating one. A test that only needs a League asks
- * scenarios.ts for it (ADR-0009); a spec that still
- * clicks its way to one here moves there when next touched.
+ * scenarios.ts for it (ADR-0009).
  *
  * A League a test starts should keep its Stage 1 deadline far off: once it
  * passes, the ladder shows the "held up" banner, and the page would change with

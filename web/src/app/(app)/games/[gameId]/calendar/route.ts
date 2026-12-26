@@ -5,12 +5,6 @@ import { isId } from "@/lib/ids";
 // Each Game's file is the signed-in Player's, and its Date can change: never cached.
 export const dynamic = "force-dynamic";
 
-/**
- * "Add to calendar" for an arranged Game: an event at its agreed start time,
- * an hour or two by its score format, or all day for a Game arranged before
- * start times. For its own Players, who see it on the Game; anyone else, or a
- * Game with no Date, gets a 404.
- */
 export async function GET(_request: Request, { params }: RouteContext<"/games/[gameId]/calendar">): Promise<Response> {
   const { gameId } = await params;
   if (!isId(gameId)) {

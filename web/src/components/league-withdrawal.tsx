@@ -8,15 +8,10 @@ import { formatDayOf } from "@/lib/dates";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 
-/** Whether the Player's Team has left the League: the card then says so in place of their ladder. */
 export function hasWithdrawn(league: PlayerLeague): boolean {
   return league.withdrawal?.status === "Accepted";
 }
 
-/**
- * Where leaving a League stands, on the Player's card on Leagues: that their Team has withdrawn, that a partner leaves
- * at the close, a request waiting on a Manager, or a Manager's "no". Otherwise nothing.
- */
 export function WithdrawalState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;
   const who = partnerName ? `You and ${partnerName}` : "You";
@@ -77,10 +72,8 @@ export function WithdrawalState({ league, playerId }: { league: PlayerLeague; pl
 }
 
 /**
- * The way out of a running League, last and quiet on the Player's card, for a Team on an open Stage's ladder: Ask to
- * leave, behind a sheet, or Take back while a Manager decides. Before the start, or off the ladder, a Player leaves by
- * asking a Manager to take them out; a partner's leaving at the close is the Manager's to undo; and once they've
- * withdrawn or the League has ended, there's nothing left to leave.
+ * Before the start, or off the ladder, a Player leaves by asking a Manager to
+ * take them out. A partner's leaving at the close is the Manager's to undo.
  */
 export function LeaveLeague({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;

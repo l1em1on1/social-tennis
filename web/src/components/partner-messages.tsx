@@ -10,9 +10,9 @@ type League = components["schemas"]["GetLeagueResponse"];
 type Addable = components["schemas"]["AddablePlayer"];
 
 /**
- * What a partner change said, back on the page it came from: the League's Manager page, or its close screen
- * (ADR-0042). Why it didn't, by the API's type or the form's own, or what it did. `changePartner` and
- * `takeBackPartnerLeaving` land here, and `PartnerMessages` reads it on both pages.
+ * `changePartner` and `takeBackPartnerLeaving` land on the League's Manager
+ * page or its close screen (ADR-0042), so `PartnerMessages` reads these on
+ * both.
  */
 export const partnerNotices = notices("partner", {
   refused: {
@@ -54,7 +54,6 @@ export function PartnerMessages({ query }: { query: Query }): ReactNode {
   return <DoneState tone="success">{notice.words}</DoneState>;
 }
 
-/** What the partner sheets need from a League, and what waits on its close. */
 export interface PartnerSwap {
   team: (teamId: string) => PartnerTeam;
   sheet: { candidates: SwapCandidate[]; mixed: boolean; atClose: Exclude<AtClose, null> };
@@ -65,12 +64,9 @@ export interface PartnerSwap {
 }
 
 /**
- * What the partner sheets need from a League: each Team's two Players and who leaves at the close, who could be the
- * new partner, and whether "at the close" is on offer.
- *
- * The new partner: an unpaired Player in the League, or a member of the Club not in it, as the API allows. Not anyone
- * in a request to join it still waiting, as the one asking or the partner named: the API refuses them
- * (`in-a-request`).
+ * The new partner is an unpaired Player in the League, or a member of the Club
+ * not in it, as the API allows. Not anyone in a request to join it still
+ * waiting: the API refuses them (`in-a-request`).
  */
 export function partnerSwapData(league: League, addable: Addable[]): PartnerSwap {
   const asking = new Set(

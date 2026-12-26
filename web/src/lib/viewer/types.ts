@@ -1,4 +1,3 @@
-/** A Club a Player is in, or has asked to join. */
 interface PlayerClub {
   id: string;
   name: string;
@@ -8,35 +7,31 @@ interface PlayerClub {
   level: number | null;
 }
 
-/** What a Player plays as, for men's, women's and mixed leagues. */
 export type PlayerGender = "Male" | "Female";
 
 /** One of the User's Players: who they are, and which Clubs they are in. No Rating: the holder's routes don't return it. */
 export interface PlayerSummary {
   id: string;
   name: string;
-  /** They may leave it for later, so it can be unset. */
   gender: PlayerGender | null;
-  /** Each with its own Level for the Player. */
   clubs: PlayerClub[];
 }
 
-/** The logged-in User as every page sees them, including who they are acting as. */
 export interface Viewer {
   userId: string;
   email: string;
-  /** An Admin (CONTEXT.md). */
   admin: boolean;
   /**
-   * Manages a Club, a League or Socials, so Manage has something for them.
-   * What they may do with a Club, League, Social or Game, that Club, League, Social or Game says.
+   * Manages a Club, a League or Socials, so Manage has something for them. What
+   * they may do with one, that Club, League, Social or Game says.
    */
   manages: boolean;
-  /** Runs Socials: a Club manager, a Social manager or an Admin. Manage lists the ones they run. */
   managesSocials: boolean;
-  /** Manages a Club, so can let people into one: a League manager can't. */
+  /** A League manager can't let people into a Club. */
   managesClub: boolean;
   players: PlayerSummary[];
-  /** The Player the User is acting as; null for a User with no Player (just signed up, or a Manager-only account). */
+  /**
+   * Null for a User with no Player (just signed up, or a Manager-only account).
+   */
   actingPlayer: PlayerSummary | null;
 }

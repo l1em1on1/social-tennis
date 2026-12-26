@@ -5,11 +5,6 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { setLevel } from "@/lib/actions/clubs";
 import { LEVELS } from "@/lib/club";
 
-/**
- * A Club manager's form for a member's Level, on its Members page: the Club's own for them, which says who its Socials
- * are for and where their Rating starts. Beside it, their Rating worked out from results, to read: draws
- * and proposed ladders use it once the Club switches to it.
- */
 export function LevelForm({
   member,
   view,
@@ -52,7 +47,7 @@ export function LevelForm({
   );
 }
 
-/** The member's Rating worked out from results each night: none before its first run. */
+/** None before the first nightly run. */
 function WorkedOutRating({ rating }: { rating: number | null }): ReactNode {
   return (
     <dl className="flex flex-col gap-1.5">

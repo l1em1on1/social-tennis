@@ -17,7 +17,6 @@ interface StoryIndex {
 const index = JSON.parse(readFileSync(path.join(__dirname, "../storybook-static/index.json"), "utf8")) as StoryIndex;
 const stories = Object.values(index.entries).filter((entry) => entry.type === "story");
 
-/** What a story reported on Storybook's channel while it rendered. */
 interface StoryRun {
   finished?: { storyId: string; status: "success" | "error" };
   problems: string[];

@@ -20,26 +20,20 @@ import {
 export type { FormState, RefusalCode, Reply, Triage } from "./core";
 
 /**
- * Every write through the BFF (ADR-0042): a server action sends it with
- * `write`, `writeForm` for a `useActionState` form, or `writeCall` for a call a
- * client component makes, and declares what it tolerates and where it lands.
- * The pure core (`./core.ts`) triages the reply; this file runs what it
- * decides: `revalidatePath`, `redirect`, the form's state, or the error page.
- * A session that has gone sends any of them to sign in, as a page load does.
+ * Every write through the BFF (ADR-0042). `./core.ts` triages the reply; this
+ * file runs what it decides.
  *
  * `apiWithSession()` stays the only seam: stories put a scripted client there
  * (`src/lib/api/__mocks__/`), and run the real actions through this.
  */
 
-/** What any openapi-fetch method answers (its `FetchResponse`): `{ data, error, response }`, `data` a 2xx's body. */
 type Answer<D> = { readonly data?: D; readonly error?: unknown; readonly response: Response };
 
-/** The write itself: one call on the session's client, answered as openapi-fetch answers it. */
 type Send<D> = (api: Api) => Promise<Answer<D>>;
 
 const METHODS = new Set(["GET", "PUT", "POST", "DELETE", "PATCH"]);
 
-/** The client `send` gets: the session's own, noting the call it makes, so an error names it from the call itself. */
+/** Notes the call it makes, so an error names it from the call itself. */
 function noting(api: Api, note: (call: string) => void): Api {
   return new Proxy(api, {
     get(target, key, receiver) {
@@ -53,7 +47,6 @@ function noting(api: Api, note: (call: string) => void): Api {
   });
 }
 
-/** Sends the write, and triages the reply: what became of it, and the steps that land it. */
 async function attempt<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<{ outcome: Outcome; steps: Step[] }> {
   let call = "A write";
   const answer = await send(noting(await apiWithSession(), (made) => (call = made)));
@@ -90,7 +83,6 @@ export async function writeForm<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {
   return (await run(send, triage, true)) ?? { errors: {} };
 }
 
-/** What became of a write a client component called: it's saved, refused (the URL to go to), or it lost a race. */
 export type Written = "saved" | { refused: string } | undefined;
 
 /**
@@ -124,8 +116,8 @@ export function refuse(rule: Fallback): never {
 }
 
 /**
- * The ids a form names, by field, each one the API could have issued (ADR-0004, `isId`), or null if any isn't: ready
- * to go in an API path as `{ params: { path } }`.
+ * Null if any isn't an id the API could have issued (ADR-0004), so the rest can
+ * go in an API path.
  */
 export function ids<const K extends string>(formData: FormData, ...names: K[]): Record<K, string> | null {
   const found: Partial<Record<K, string>> = {};

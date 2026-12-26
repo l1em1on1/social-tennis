@@ -6,7 +6,6 @@ const meta = { title: "Shell/PageNotice", component: PageNotice } satisfies Meta
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A write conflicted with how things are now, and nothing has words for why. */
 export const Conflict: Story = {
   parameters: { nextjs: { navigation: { query: { notice: "page.conflict" } } } },
   play: async ({ canvas }) => {
@@ -16,7 +15,6 @@ export const Conflict: Story = {
   },
 };
 
-/** A notice of the page's own, or none, is the page's to show: the layout says nothing. */
 export const NotForTheLayout: Story = {
   parameters: {
     nextjs: { navigation: { query: { notice: "teams.conflict" } } },

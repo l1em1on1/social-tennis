@@ -15,7 +15,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager sees each League where someone no longer in the Club holds a place, naming them, and opens its page. */
 export const PlacesHeld: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Left the club, still in a league" })).toBeVisible();

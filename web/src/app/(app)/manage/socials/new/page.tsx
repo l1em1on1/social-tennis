@@ -13,7 +13,6 @@ import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "New social" };
 
-/** A new Social, for the Club named in `?club=`: its managers and Social managers create one there. */
 export default async function NewSocialPage({ searchParams }: PageProps<"/manage/socials/new">): Promise<ReactNode> {
   const [api, { club: clubId }] = await Promise.all([apiWithSession(), searchParams]);
   // Read before the viewer and their Clubs say whether to show it: the API refuses it to anyone it isn't for.

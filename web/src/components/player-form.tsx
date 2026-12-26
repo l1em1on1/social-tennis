@@ -15,9 +15,9 @@ interface PlayerFormProps {
   label: string;
   hint?: string;
   submitLabel: string;
-  /** The page the form is on, where a refused value is reported. */
+  /** Where a refused value is reported. */
   from: NameFormPage;
-  /** Edits this Player; without it the form adds a new one. */
+  /** Without it the form adds a new one. */
   player?: {
     id: string;
     name: string;
@@ -27,8 +27,8 @@ interface PlayerFormProps {
 }
 
 /**
- * A Player's own fields, the same at the first sign-in and on Profiles: adds one, or edits the one given. Level isn't the holder's: a Club manager gives it on Manage,
- * each Club its own, so an edited Player's Levels are shown. Their Rating, worked out from results, isn't.
+ * Level isn't the holder's: each Club gives its own on Manage, so an edited
+ * Player's Levels are only shown. Their Rating, worked out from results, isn't.
  */
 export function PlayerForm({ id, label, hint, submitLabel, from, player }: PlayerFormProps): ReactNode {
   return (

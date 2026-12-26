@@ -6,16 +6,13 @@ import { takeBackPartnerLeaving } from "@/lib/actions/leagues";
 
 export interface PartnerTeam {
   teamId: string;
-  /** Its two Players, as the ladder orders them. */
   players: SwapPlayer[];
-  /** The Player leaving at the close, if one is. */
   leavingPlayerId: string | null;
 }
 
 /**
- * Changing a doubles Team's partner, behind a sheet: who leaves and when, or, once a Player leaves at the close, who
- * takes their place, or taking it back. The same sheet opens from the Team on the League's Manager page, from a
- * Player's request to leave ("keep the team"), and from what waits on the close.
+ * Opens from the Team on the League's Manager page, from a Player's request to
+ * leave, and from what waits on the close.
  */
 export function PartnerSheet({
   leagueId,
@@ -31,9 +28,9 @@ export function PartnerSheet({
   team: PartnerTeam;
   candidates: SwapCandidate[];
   mixed: boolean;
-  /** Whether "at the close" is on offer, for a Team nobody is leaving yet. */
+  /** For a Team nobody is leaving yet. */
   atClose: Exclude<AtClose, null>;
-  /** The Player leaving, when it's their request the sheet opens from. */
+  /** When it's their request the sheet opens from. */
   leaving?: string;
   /** "icon" on the Team's row; otherwise the button's words. */
   trigger: "icon" | string;

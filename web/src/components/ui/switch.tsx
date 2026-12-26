@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Spinner } from "./spinner";
 import { cx } from "@/lib/cx";
 
-/** An on/off switch as wide as its card: its label, a spinner while it saves, the track and On or Off. */
 export function Switch({
   label,
   on,
@@ -13,7 +12,6 @@ export function Switch({
   label: string;
   on: boolean;
   saving: boolean;
-  /** The id of the text that says what it does as it stands. */
   hintId: string;
   /** Without it, the switch submits its form (`SwitchForm`), once at a time. */
   onToggle?: () => void;
@@ -55,7 +53,6 @@ export function Switch({
   );
 }
 
-/** What became of the last tap, under a switch: nothing until there's something to say. */
 export function SwitchStatus({ said }: { said: { tone: "good" | "bad"; words: string } | null }): ReactNode {
   return (
     <p

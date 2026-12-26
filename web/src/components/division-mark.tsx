@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
 /**
- * A Division before names, in a row's space: its number in a ring, one width up to 99 so the names line up, with room to
- * spare for a font whose digits run wide. The word is there for a screen reader, and for anyone reading the page's text.
+ * One width up to 99 so the names line up, with room to spare for a font whose
+ * digits run wide. The word is there for a screen reader, and for anyone
+ * reading the page's text.
  */
 export function DivisionMark({ division }: { division: number }): ReactNode {
   return (

@@ -8,7 +8,6 @@ import { expect, test, type Page, type Locator } from "@playwright/test";
  */
 test.use({ isMobile: true, hasTouch: true });
 
-/** A name's toggle on the list, heard as the name, then its place. */
 const toggle = (page: Page, name: string): Locator => page.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 const toggles = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("button", { name: /, place \d/ });

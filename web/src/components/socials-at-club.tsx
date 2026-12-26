@@ -7,10 +7,6 @@ import { describeWhen } from "@/lib/social";
 
 type Schemas = components["schemas"];
 
-/**
- * One Club's Socials on the members' Socials tab: each running one as a card, with its next week; then those ended,
- * by name, each opening its page and its past weeks. A Club with none says so.
- */
 export function SocialsAtClub({
   club,
   socials,

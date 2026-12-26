@@ -19,11 +19,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * A club's courts on its page: each by number, surface and lights, court 6 closed for a week. Its pencil opens it to
- * change, with its closure's days to change or remove, and a new one to add; "Add a court" opens an empty one, with
- * no closures yet.
- */
 export const Courts: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
@@ -62,7 +57,6 @@ export const Courts: Story = {
   },
 };
 
-/** A club with no courts yet: its socials pick theirs from those added here. */
 export const NoCourts: Story = {
   args: { club: { ...RIVERSIDE, courts: [] } },
   play: async ({ canvas }) => {
@@ -71,11 +65,6 @@ export const NoCourts: Story = {
   },
 };
 
-/*
- * The real `addClubCourt`, `updateClubCourt` and the closures' actions (ADR-0042), with the API's reply scripted.
- * Where they land is the Club's page's to show, so a story renders what that page reads from the query it's sent back
- * with (`ClubNotice`).
- */
 const ADD = "POST /clubs/{clubId}/courts";
 const CHANGE = "PUT /clubs/{clubId}/courts/{courtId}";
 const CLOSE = "POST /clubs/{clubId}/courts/{courtId}/closures";
@@ -84,7 +73,6 @@ const CLUB_PAGE = `/manage/clubs/${RIVERSIDE.id}`;
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the Club's page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
@@ -105,7 +93,6 @@ async function addSeven({ canvas, canvasElement, userEvent }: Play): Promise<voi
   await userEvent.click(sheet.getByRole("button", { name: "Add the court" }));
 }
 
-/** Added: the Club's page refreshes, and says which court is saved. */
 export const CourtAdded: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: "00000000-0000-4000-8000-000000c70007" } } }),
@@ -121,7 +108,6 @@ export const CourtAdded: Story = {
   },
 };
 
-/** The club has a court 7 already (another manager added it meanwhile): the API's type travels, and the page says so. */
 export const CourtNumberTaken: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 409, body: { type: "court-number-taken" } } }),
@@ -135,7 +121,6 @@ export const CourtNumberTaken: Story = {
   },
 };
 
-/** The API refused the court's values: the page says what it takes, and nothing refreshes. */
 export const CourtRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 400, body: { errors: { Number: ["A court's number is 1 to 99."] } } } }),
@@ -149,7 +134,6 @@ export const CourtRefused: Story = {
   },
 };
 
-/** Court 6 gets lights: the change lands as an added court does. */
 export const CourtChanged: Story = {
   beforeEach: () => scriptApi({ [CHANGE]: { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -166,7 +150,6 @@ export const CourtChanged: Story = {
   },
 };
 
-/** Court 4's new closure, from its first day and no last: until further notice. */
 async function closeFour({ canvas, canvasElement, userEvent }: Play, lastDay?: string): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Change Court 4" }));
   const four = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Court 4" }));
@@ -176,7 +159,6 @@ async function closeFour({ canvas, canvasElement, userEvent }: Play, lastDay?: s
   await userEvent.click(closure.getByRole("button", { name: "Close Court 4" }));
 }
 
-/** Court 4 closed until further notice: the Club's page refreshes, and says its closure is saved. */
 export const ClosureAdded: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [CLOSE]: { status: 201, body: { id: "00000000-0000-4000-8000-000000c80002" } } }),
@@ -192,7 +174,6 @@ export const ClosureAdded: Story = {
   },
 };
 
-/** A last day before the first: the page says what a closure takes, and nothing's sent. */
 export const ClosureRefused: Story = {
   render: landing,
   play: async (context) => {
@@ -205,7 +186,6 @@ export const ClosureRefused: Story = {
   },
 };
 
-/** Court 6's closure called off: it's gone, and the page says so. */
 export const ClosureRemoved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [REMOVE_CLOSURE]: { status: 204 } }),

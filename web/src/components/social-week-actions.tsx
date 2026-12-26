@@ -6,7 +6,6 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { cancelSocialWeek, openSocialWeek, uncancelSocialWeek } from "@/lib/actions/socials";
 import type { SocialWeekStatus } from "@/lib/social";
 
-/** What a week's status means for its manager, and what they can do about it. */
 const WHAT_NOW: Record<SocialWeekStatus, string> = {
   Upcoming: "It opens for replies when the week before it ends. Open it early to take replies and add to its list now.",
   Open: "It's taking replies until it starts. Sort the list, add to it or take anyone off below.",
@@ -16,8 +15,8 @@ const WHAT_NOW: Record<SocialWeekStatus, string> = {
 };
 
 /**
- * What a week's status means for its managers now, in a sentence: an ended Social's weeks stay as they are, and under
- * way with a draw, its names can still be swapped, as the list can still change.
+ * Under way with a draw, its names can still be swapped, as the list can still
+ * change.
  */
 export function weekNow(status: SocialWeekStatus, ended: boolean, drawn: boolean): string {
   if (ended) return "The social has ended, so this week stays as it is.";
@@ -26,15 +25,10 @@ export function weekNow(status: SocialWeekStatus, ended: boolean, drawn: boolean
     : WHAT_NOW[status];
 }
 
-/** Whether a week's own settings can change: until it starts, or while it's off, unless the Social has ended. */
 export const weekChangeable = (status: SocialWeekStatus, ended: boolean): boolean =>
   !ended && (status === "Upcoming" || status === "Open" || status === "Cancelled");
 
-/**
- * A week's own changes, until it starts: change its settings, open it early, cancel it, or bring it back. Each goes
- * back to the week's page, which says what happened. Cancelling is behind a sheet: members who replied lose their
- * night. Nothing, once it can't change (`weekChangeable`); `weekNow` says why.
- */
+/** Cancelling is behind a sheet: members who replied lose their night. */
 export function SocialWeekActions({
   socialId,
   date,
@@ -44,7 +38,6 @@ export function SocialWeekActions({
   socialId: string;
   date: string;
   status: SocialWeekStatus;
-  /** The Social has ended: nothing changes. */
   ended: boolean;
 }): ReactNode {
   if (!weekChangeable(status, ended)) return null;

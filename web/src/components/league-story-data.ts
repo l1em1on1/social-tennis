@@ -1,6 +1,5 @@
 import type { components } from "@/lib/api/schema";
 
-/** A singles League under way, with this Player in Division 2 of Stage 1. */
 export const RUNNING_LEAGUE: components["schemas"]["PlayerLeague"] = {
   id: "00000000-0000-4000-8000-000000000001",
   clubId: "00000000-0000-4000-8000-000000000002",

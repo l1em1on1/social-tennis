@@ -4,11 +4,10 @@ import { DRAW_MOVED, SOCIAL_ENDED } from "@/lib/social";
 import { didntSave, notices, THINGS_MOVED, type Query, type RefusedWords } from "@/lib/writes/core";
 
 /**
- * What a week's page for its managers says about a write sent back to it, by the place on the page it's about. A
- * score's, which the members' page shows too, are in `components/social-score-notices.tsx`.
+ * A score's notices, which the members' page shows too, are in
+ * `components/social-score-notices.tsx`.
  */
 
-/** The week itself: opened early, cancelled or brought back, or its settings changed. */
 export const socialWeekNotices = notices("week", {
   refused: {
     "social-ended": didntSave(SOCIAL_ENDED),
@@ -26,7 +25,6 @@ export const socialWeekNotices = notices("week", {
 
 const nobodyAsked = (description: string): RefusedWords => ({ title: "Nobody was asked", description });
 
-/** Calling for players. */
 export const callNotices = notices("call", {
   refused: {
     "called-lately": nobodyAsked("Someone called for players in the last few hours. Give them time to answer."),
@@ -46,7 +44,6 @@ const onTheList = (name: string): ReactNode => (
   </>
 );
 
-/** Its list: put in a new order, a member or a guest added, or anyone taken off, by name. */
 export const listNotices = notices("list", {
   refused: {
     "social-ended": didntSave(SOCIAL_ENDED),
@@ -81,7 +78,6 @@ export const listNotices = notices("list", {
 
 const notMade = (description: string): RefusedWords => ({ title: "The draw wasn't made", description });
 
-/** Made, or made again. */
 export const drawNotices = notices("draw", {
   refused: {
     "too-few-to-draw": notMade("There aren't enough in for a court yet, so there's nothing to draw."),
@@ -99,7 +95,6 @@ export const drawNotices = notices("draw", {
 
 const notTakenAway = (description: string): RefusedWords => ({ title: "The draw wasn't taken away", description });
 
-/** Taken away. */
 export const drawRemovalNotices = notices("draw-removal", {
   refused: {
     "session-not-open": notTakenAway("This week isn't open yet, so it has no draw to take away."),
@@ -111,7 +106,6 @@ export const drawRemovalNotices = notices("draw-removal", {
   done: { undrawn: "Done! The draw's gone. The list stays as it is." },
 });
 
-/** Two names swapped in a round, or a place given to someone waiting. */
 export const drawChangeNotices = notices("draw-change", {
   refused: {
     "session-off": didntSave("This week's social is off, so its draw can't change."),

@@ -5,20 +5,14 @@ import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 
 /**
- * The screenshots of the how-to guides, in the order they are taken:
- * a club is set up, a member joins it, a league is created and started, its
- * players say when they can play and bring in a sub, and it's scored and
- * closed. Then a doubles league, where players leave and a partner is swapped;
- * the club's courts, a Social manager and a level; and three socials: Club
- * Night, with its list and draw; River Night, played today, up and down the
- * river with scores; and Morning Squad, invitation only. Everyone in it is made
- * up. Needs an empty database, ten days left in the month (the days picked are
- * in this month's Stage), and to start by 21:00 in London: River Night starts a
- * few minutes after the story reaches it, and runs an hour.
+ * The screenshots of the how-to guides. Everyone in them is made up. Needs an
+ * empty database, ten days left in the month (the days picked are in this
+ * month's Stage), and to start by 21:00 in London: River Night starts a few
+ * minutes after the story reaches it, and runs an hour.
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
-/** What the guides show in place of the test stack's own address. */
+/** Shown in place of the test stack's own address. */
 const SHOWN_ADDRESS = "https://your-club.example";
 
 const CLUB = "Riverside Tennis Club";
@@ -27,21 +21,20 @@ const people = {
   morgan: { name: "Morgan Ellis", email: "morgan.ellis@example.com" },
   jo: { name: "Jo Bennett", email: "jo.bennett@example.com" },
   alex: { name: "Alex Carter", email: "alex.carter@example.com" },
-  /** Let in ahead of time by the club's manager; signs in later, and stands in for Alex as a sub. */
+  /**
+   * Let in ahead of time by the club's manager; signs in later, and stands in
+   * for Alex as a sub.
+   */
   dana: { name: "Dana Price", email: "dana.price@example.com" },
 };
 const players = ["Priya Shah", "Tom Okafor", "Nia Brooks", "Ella Grant", "Chris Lee", "Maya Ross", "Ben Whitfield"];
-/** The email address of a player the story adds by name. */
 const emailOf = (name: string): string => `${name.toLowerCase().replace(" ", ".")}@example.com`;
-/** The email address anyone in the story signs in with. */
 const emailFor = (name: string): string => Object.values(people).find((person) => person.name === name)?.email ?? emailOf(name);
 
 const DOUBLES = "Winter Doubles";
 const CLUB_NIGHT = "Club Night";
 const RIVER_NIGHT = "River Night";
-/** An invitation-only social, which Nia runs. */
 const SQUAD = "Morning Squad";
-/** Members who come along to the socials, added once the leagues are under way, each with the level the club gave them. */
 const socialPlayers = [
   { name: "Hana Mori", level: 4 },
   { name: "Leo Hart", level: 3 },
@@ -49,19 +42,16 @@ const socialPlayers = [
   { name: "Sid Khan", level: 3 },
   { name: "Zoe Quinn", level: 4 },
 ];
-/** Someone with no account, whom Club Night's manager puts on its list. */
+/** Someone with no account. */
 const GUEST = "Lou Fisher";
-/** The club's courts, added before the socials; its manager adds a fourth on Manage. */
 const courts: { number: number; surface: components["schemas"]["CourtSurface"]; lights: boolean }[] = [
   { number: 1, surface: "Astro", lights: false },
   { number: 2, surface: "Astro", lights: true },
   { number: 3, surface: "Acrylic", lights: true },
 ];
-/** A court as the forms say it: "Court 2 · Astro · Lights". */
 const courtLabel = ({ number, surface, lights }: { number: number; surface: string; lights: boolean }): string =>
   [`Court ${number}`, surface, ...(lights ? ["Lights"] : [])].join(" · ");
 
-/** The time where the club is, now: its weekday, and minutes into the day. */
 function londonNow(): { weekday: components["schemas"]["Weekday"]; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
@@ -77,18 +67,16 @@ const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const today = new Date();
-/** The league runs from this month's first day to the end of the month after next, so Stage 1 is this month. */
+/** The first of the month, so Stage 1 is this month. */
 const starts = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
 const ends = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 3, 0)));
-/** Stage 1's last day: the end of this month. */
 const stageOneEnds = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)));
-/** A day still to come, `n` days from today, for saying when someone could play. */
 const ahead = (n: number): string => iso(new Date(today.getTime() + n * 86_400_000));
-/** A day as the availability calendar labels its box: "Thursday 3 December". */
+/** As the availability calendar labels its box: "Thursday 3 December". */
 const longDay = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-/** The API as `email`, with a session of its own, for setting up what no guide shows. */
+/** For setting up what no guide shows. */
 const signedIn = async (email: string): Promise<Api> => api((await signInThroughApi(email)).token);
 
 async function newPage(browser: Browser): Promise<Page> {
@@ -129,10 +117,9 @@ async function toWebp(png: Buffer): Promise<Buffer> {
 }
 
 /**
- * One screenshot: `top` is scrolled to just under the header, and `ring` is
- * what the guide says to press. Rings are drawn by the page's own script
- * (CSSOM), as its Content-Security-Policy allows no style of ours. The test
- * stack's address is shown as an example one, and nothing keeps the focus.
+ * `top` is scrolled to just under the header, and `ring` is what the guide says
+ * to press. Rings are drawn by the page's own script (CSSOM), as its
+ * Content-Security-Policy allows no style of ours.
  */
 async function shot(page: Page, name: string, { top, ring }: { top?: Locator; ring?: Locator | Locator[] } = {}): Promise<void> {
   const rings = ring ? (Array.isArray(ring) ? ring : [ring]) : [];
@@ -363,7 +350,7 @@ test("the guides' screenshots", async ({ browser }) => {
     if (!found) throw new Error(`${one} and ${two} don't play each other`);
     return found;
   };
-  /** A day in the Stage, and not after today, for a game played. */
+  /** In the Stage, and not after today. */
   const day = (n: number): string => iso(new Date(Math.min(today.getTime(), Date.parse(starts) + n * 86_400_000)));
 
   const [priya, tom, nia, ella, chris, maya, ben] = players;
@@ -626,7 +613,7 @@ test("the guides' screenshots", async ({ browser }) => {
       removed: [],
     },
   });
-  /** A team as the app names it, either way round: "Nia Brooks & Ben Whitfield". */
+  /** Either way round: "Nia Brooks & Ben Whitfield". */
   const teamOf = (name: string): string => {
     const pair = teams.find((team) => team.includes(name))!;
     return `(${pair[0]} & ${pair[1]}|${pair[1]} & ${pair[0]})`;

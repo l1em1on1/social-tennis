@@ -27,7 +27,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The winner's row in bold with a tick, name included; the loser's isn't. */
 export const Won: Story = {
   play: async ({ canvas }) => {
     const weight = (name: RegExp): string => getComputedStyle(canvas.getByRole("rowheader", { name })).fontWeight;
@@ -36,7 +35,6 @@ export const Won: Story = {
   },
 };
 
-/** A name that is one long word breaks inside it, so the table keeps to its card on a phone. */
 export const LongName: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { sides: ["OpponentWithAnUnusuallyLongUnbrokenName", "Alex Morgan"] },

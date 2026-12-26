@@ -1,7 +1,6 @@
 /**
- * The pure core of every write through the BFF (ADR-0042): the notices a
- * page can be sent back with, and the triage of the API's reply, from the reply
- * to an outcome to the steps that land it. `./index.ts` runs those steps.
+ * The pure core of every write through the BFF (ADR-0042). `./index.ts` runs
+ * the steps it decides.
  *
  * Nothing here touches a request, imports `next/*` or uses the `@/` alias, so
  * it reads the same from a page, a server action, or a story.
@@ -37,7 +36,6 @@ type OwnCode =
 /** The one query parameter a write lands with: `?notice=<slot>.<code>`. */
 const NOTICE = "notice";
 
-/** What a page is sent back with: why a write was refused, or what it did. */
 type Kind = "refused" | "done";
 const KINDS = ["refused", "done"] as const satisfies readonly Kind[];
 
@@ -47,17 +45,18 @@ export type Words = { readonly [K in Kind]?: Readonly<Record<string, unknown>> }
 type Table<W, K extends Kind> = W extends { readonly [k in K]: infer T } ? T : Record<never, never>;
 type Code<W, K extends Kind> = Extract<keyof Table<W, K>, string>;
 
-/** A slot's refusals are the API's, or the web's own: words for any other code, a misspelt one say, don't compile. */
+/**
+ * Words for a code neither the API nor the web has, a misspelt one say, don't
+ * compile.
+ */
 type Sendable<W extends Words> = {
   readonly refused?: { readonly [C in Code<W, "refused">]: C extends RefusalCode | OwnCode ? unknown : never };
 };
 
-/** A notice as a page reads it: its kind, its code, and the words declared for it. */
 export type Notice<W> = {
   [K in Kind]: { [C in Code<W, K>]: { readonly kind: K; readonly code: C; readonly words: Table<W, K>[C] } }[Code<W, K>];
 }[Kind];
 
-/** A page's query, as Next.js hands it to the page (`await searchParams`). */
 export type Query = Readonly<Record<string, string | string[] | undefined>>;
 
 /**
@@ -81,30 +80,25 @@ export interface Fallback extends Refusal {
   readonly fallback: string;
 }
 
-/** Where a write that went through lands, and what it says there. A lost race lands there too, saying nothing. */
+/** A lost race lands there too, saying nothing. */
 interface Land {
   readonly to: string;
   readonly slot: string;
   readonly code: string;
 }
 
-/** A slot's notices on one page: the rules that send a page there (`on`, `done`). */
 export interface Landing<W> {
   /** Refused with `status`: the API's `type` when the slot has words for it, or else `fallback`. */
   on(status: number, fallback: Code<W, "refused">): Fallback;
   /** Refused with `status`, and only for the API's `type`s the slot has words for, or only these of them. */
   on(status: number, only?: readonly Code<W, "refused">[]): Refusal;
-  /** Went through: this page says so. */
   done(code: Code<W, "done">): Land;
 }
 
-/** The notices of one slot: a place on a page that says what became of a write. */
 interface Notices<S extends string, W extends Words> {
   readonly slot: S;
   readonly words: W;
-  /** The page a write lands on: its path, with any query of its own. */
   at(to: string): Landing<W>;
-  /** The notice the page was sent back with, if it's this slot's and one it declares; else nothing. */
   read(query: Query): Notice<W> | undefined;
 }
 
@@ -142,7 +136,6 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
   };
 }
 
-/** `to`, with the notice: `/manage/leagues/…?notice=teams.on-the-ladder`. */
 export const withNotice = (to: string, slot: string, code: string): string =>
   `${to}${to.includes("?") ? "&" : "?"}${NOTICE}=${encodeURIComponent(`${slot}.${code}`)}`;
 
@@ -152,10 +145,8 @@ export interface RefusedWords {
   description: string;
 }
 
-/** A refusal that kept nothing, in the words most of them open with, then why. */
 export const didntSave = (description: string): RefusedWords => ({ title: "That didn't save", description });
 
-/** A write refused with no words of its own: the page was out of date. */
 export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
 
 /**
@@ -169,12 +160,8 @@ export const pageNotices = notices("page", {
   },
 });
 
-/**
- * What a server action declares about its write: where it lands, and what it tolerates. `D` is what the API answers
- * when it went through, for a landing that depends on it.
- */
 export interface Triage<D = unknown> {
-  /** What it refreshes when it went through or lost a race (`revalidatePath`): the whole app, unless it says. */
+  /** The whole app, unless it says. */
   readonly refresh?: string | readonly [path: string, type: "layout" | "page"];
   /** Statuses, besides a 404, that mean someone got there first: refresh, then land without the notice, or return. */
   readonly lostRace?: readonly number[];
@@ -194,30 +181,27 @@ export interface Triage<D = unknown> {
    */
   readonly inForm?: (reply: Reply) => FormState["errors"] | undefined;
   /**
-   * Where it lands when it went through. Without it, the action returns. A path alone says nothing there, and clears
-   * a notice the page was sent back with before. A function of what the API answered (a name as the API holds it, a
-   * new id) lands only a write that went through: after a lost race the action returns, with nothing to go on.
+   * Without it, the action returns. A path alone says nothing there, and clears
+   * a notice the page was sent back with before. A function lands only a write
+   * that went through: after a lost race the action returns, with nothing to go
+   * on.
    */
   readonly land?: Land | string | ((data: D) => Land | string);
 }
 
-/** A `useActionState` form's state: the API's messages by field (ADR-0010), and "form" for the form's own. */
+/** The API's messages by field (ADR-0010), and "form" for the form's own. */
 export interface FormState {
   errors: Record<string, string[]>;
 }
 
-/** The API's reply, as the triage reads it. */
 export interface Reply {
   readonly status: number;
-  /** The ProblemDetails `type` (ADR-0017), when it has one. */
   readonly type?: string;
   /** A validation problem's messages by field, when it has them (`errors` null is none). */
   readonly errors?: Readonly<Record<string, string[]>>;
-  /** A 2xx's body, if it has one. */
   readonly data?: unknown;
 }
 
-/** The reply from what any openapi-fetch method answers: `{ data, error, response }`. */
 export function replyOf({
   data,
   error,
@@ -236,7 +220,6 @@ export function replyOf({
   };
 }
 
-/** What became of a write. */
 export type Outcome =
   | { readonly kind: "done"; readonly data?: unknown }
   | { readonly kind: "signed-out" }
@@ -285,17 +268,15 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
   return { kind: "failed", status: reply.status };
 }
 
-/** The page a write lands on, if it lands on one whatever the API answers. */
 function pageOf<D>(land: Triage<D>["land"]): string | undefined {
   if (typeof land === "function") return undefined;
   return typeof land === "string" ? land : land?.to;
 }
 
-/** One thing the runner does, in order. A redirect ends the action: nothing after it runs. */
+/** A redirect ends the action: nothing after it runs. */
 export type Step =
   | { readonly refresh: readonly [path: string, type?: "layout" | "page"] }
   | { readonly redirect: string }
-  /** A redirect too, to sign in: the runner knows where, from the request. */
   | { readonly signIn: true }
   | { readonly state: FormState }
   | { readonly fail: string };
@@ -329,7 +310,6 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
   }
 }
 
-/** A call as the error names it: the method, and the path with its ids in place (`PUT /clubs/…/join-link`). */
 export function callOf(method: string, path: string, params?: Readonly<Record<string, unknown>>): string {
   const filled = path.replace(/\{([^}]+)\}/g, (whole, name: string) =>
     params && Object.hasOwn(params, name) ? String(params[name]) : whole,

@@ -13,7 +13,10 @@ import {
   sideNames,
 } from "../../src/lib/league";
 
-/** Divisions of Teams by number, as RelegationTests (api/tests) writes them: the close screen previews the API's move. */
+/**
+ * As RelegationTests (api/tests) writes them: the close screen previews the
+ * API's move.
+ */
 const divisions = (...teams: number[][]): string[][] => teams.map((division) => division.map(String));
 
 test.describe("relegation, as the API's Relegation.Next", () => {

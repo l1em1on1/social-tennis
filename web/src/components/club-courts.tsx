@@ -10,7 +10,6 @@ import { COURT_NUMBERS, COURT_SURFACES, courtName, describeClosure, describeCour
 
 type Closure = ClubCourt["closures"][number];
 
-/** A court's form: its number at the Club, its surface and its lights. The API says what's wrong, and Manage shows it at the top. */
 function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }): ReactNode {
   const id = `court-${court?.id ?? `new-${clubId}`}`;
   return (
@@ -53,10 +52,6 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }): Re
   );
 }
 
-/**
- * One of a court's closures, or a new one: its first day, and its last or none, with a way to remove one there is. The
- * API says what's wrong, and Manage shows it at the top.
- */
 function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCourt; closure?: Closure }): ReactNode {
   const id = `closure-${closure?.id ?? `new-${court.id}`}`;
   const days = closure && describeClosure(closure);
@@ -97,8 +92,8 @@ function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCo
 }
 
 /**
- * When a court is closed (works, repairs), as periods of whole days: a heads-up for the Socials' managers, whose weeks
- * still play on it unless they pick another. Closures over by today aren't listed.
+ * A heads-up only: the weeks still play on it unless they pick another court.
+ * Closures over by today aren't listed.
  */
 function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }): ReactNode {
   const headingId = `closures-${court.id}`;
@@ -119,10 +114,8 @@ function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }):
 }
 
 /**
- * A Club's courts on Manage, for its managers: each by number, its surface and lights ("Court 6 · Astro · Lights"),
- * and when it's closed. They add one, change one, and close it for some days or until further notice. None is
- * deleted: one gone for good is closed until further notice, so the weeks played on it still show it. Its Socials
- * pick theirs from these.
+ * None is deleted: one gone for good is closed until further notice, so the
+ * weeks played on it still show it.
  */
 export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }): ReactNode {
   const headingId = `courts-${club.id}`;

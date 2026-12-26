@@ -26,10 +26,7 @@ import {
 type Week = components["schemas"]["GetSocialSessionResponse"];
 type Pill = { key: string; label: string; tone: BadgeTone; dashed?: boolean };
 
-/**
- * The summary's pills: where the week stands, its courts and rounds, how many are in the draw (or playing, before
- * one), its empty places, dashed in amber, and how many wait. A week that's off has nobody playing, only a list.
- */
+/** A week that's off has nobody playing, only a list. */
 function pillsOf(week: Week): Pill[] {
   const { list, draw, status } = week;
   const rounds = roundsIn(week.startTime, week.endTime, week.roundMinutes);
@@ -57,21 +54,9 @@ function pillsOf(week: Week): Pill[] {
 }
 
 /**
- * A week as its managers run it, on one line: its status, courts and draw, with "Change ⋯", which opens the week's
- * settings and today's actions under it (change this week, open it early, cancel it or bring it back:
- * `SocialWeekActions`), as a disclosure, so focus stays on the page. Under the line, what its status means now
- * (`weekNow`), the week's note and, while it's short, calling for players (`SocialCall`); then the summary's pills. A week that can't change any more says "Details ⋯".
+ * The settings open under the line as a disclosure, so focus stays on the page.
  */
-export function SocialWeekSummary({
-  socialId,
-  week,
-  ended,
-}: {
-  socialId: string;
-  week: Week;
-  /** The Social has ended: nothing about its weeks changes. */
-  ended: boolean;
-}): ReactNode {
+export function SocialWeekSummary({ socialId, week, ended }: { socialId: string; week: Week; ended: boolean }): ReactNode {
   const [open, setOpen] = useState(false);
   const heading = `week-${week.date}`;
   const panel = `week-change-${week.date}`;

@@ -7,7 +7,6 @@ const meta = { title: "UI/ButtonStack", component: ButtonStack, args: { children
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** 16px between two buttons, one above the other. */
 export const Stacked: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
@@ -26,7 +25,6 @@ export const Stacked: Story = {
   },
 };
 
-/** Side by side while they fit, and 16px apart once they wrap. */
 export const Wrapped: Story = {
   render: () => (
     <div className="w-56">

@@ -15,19 +15,18 @@ type Schemas = components["schemas"];
 type Round = Schemas["SocialDrawRound"];
 type Entry = Schemas["SocialListEntry"];
 
-/** What's picked, waiting for a second tap: a place in one round, by who holds it, or someone waiting. */
+/** Waiting for a second tap. */
 type Picked = { kind: "place"; round: number; place: number; name: string | null } | { kind: "waiting"; entry: Entry };
 
-/** A change to the draw: two places swapped in one round, or someone waiting given a place in every round. */
+/** A swap is in one round; a place is given in every round. */
 type Change = { kind: "swap"; round: number; first: number; second: number } | { kind: "give"; place: number; entry: Entry };
 
 type Shown = { rounds: Round[]; waiting: Entry[]; places: DrawPlace[] };
 
 /**
- * The draw with a change made, as it shows until the page comes back with it saved (react.dev, "useOptimistic"): a
- * swap trades two places' spots in that round's games; a place given is held by the one waiting in every round still
- * to score (a round with a score keeps who played it), and whoever held it takes their spot in the line, as the
- * list's two positions swap.
+ * As it shows until the page comes back with it saved (react.dev,
+ * "useOptimistic"). A place given is held in every round still to score, and
+ * whoever held it takes their spot in the line.
  */
 function changed(shown: Shown, change: Change): Shown {
   if (change.kind === "swap") {
@@ -72,10 +71,8 @@ function changed(shown: Shown, change: Change): Shown {
   };
 }
 
-/** What an empty place says under its name, while its managers can fill it: how to, or why they can't yet. */
 const emptyHint = (someoneWaiting: boolean): string => (someoneWaiting ? "tap to fill" : "nobody's waiting");
 
-/** A name, or an empty place with its `hint` (`emptyHint`), if it has one. */
 function Name({ place, hint = null }: { place: Pick<DrawPlace, "name" | "guest" | "empty">; hint?: string | null }): ReactNode {
   return place.empty ? (
     <span className="flex flex-col leading-tight">
@@ -96,16 +93,13 @@ function Name({ place, hint = null }: { place: Pick<DrawPlace, "name" | "guest" 
   );
 }
 
-/**
- * A name as a screen reader hears it, starting with the words shown (WCAG 2.5.3): "Pat Visitor Guest",
- * "Empty place: nobody's waiting".
- */
+/** Starts with the words shown (WCAG 2.5.3). */
 const spoken = (name: string | null, guest: boolean, hint = ""): string =>
   !name ? `Empty place: ${hint}` : guest ? `${name} Guest` : name;
 
 /**
- * A name on a court's card: a white chip on the court's blue, the same in both themes as the court is, or for an
- * empty place a dashed chip in the ball's yellow, with its words, so colour isn't the only sign.
+ * An empty place has its words and a dashed edge, so colour isn't the only
+ * sign.
  */
 const chipClasses = (empty: boolean): string =>
   cx(
@@ -113,7 +107,6 @@ const chipClasses = (empty: boolean): string =>
     empty ? "border-2 border-dashed border-ball text-ball" : "bg-[#fff] text-[#0b1f3a]",
   );
 
-/** A name its managers tap on a court's card: a toggle, in the ball's yellow while it's picked. */
 const courtToggleClasses = (empty: boolean): string =>
   cx(
     chipClasses(empty),
@@ -123,40 +116,26 @@ const courtToggleClasses = (empty: boolean): string =>
   );
 
 /**
- * A court's card is a grid of three columns, a side, the "v" and a side, and each of its parts takes the whole row
- * until the card is wide enough for each side to have 7.5rem, room for a name and its Guest mark (a container query,
- * Tailwind's `@container`): then its sides take the outer columns. On a phone that's a round's one court, or a last
- * court on a row of its own; on a wide screen, a round's one or two.
+ * Each part takes the whole row until the card is wide enough for each side to
+ * have 7.5rem, room for a name and its Guest mark (a container query,
+ * Tailwind's `@container`): then its sides take the outer columns of three.
  */
 const WHOLE_ROW = "col-span-3";
 const MATCH_SIDE = "col-span-3 @min-[16.5rem]:col-span-1";
 
-/** Someone not in the draw, to tap: on the card's own surface, in the ball's yellow while they're picked. */
 const waitingToggleClasses = cx(
   "min-h-11 w-full min-w-0 rounded-md border border-border px-2 py-1 text-left font-medium transition-colors hover:bg-surface-muted",
   "aria-pressed:border-transparent aria-pressed:bg-ball aria-pressed:text-ball-fg aria-pressed:hover:bg-ball-hover",
 );
 
 /**
- * A week's draw, as its managers plan it: each round, its start time in a ball-yellow pill, and its courts as cards
- * of the court's blue, each with its two sides, "v" between them. Partners stand one above the other, 16px apart, as
- * buttons one above another are (`ButtonStack`). A round's courts fill its row: two abreast on a phone, three on a
- * wide screen, and a court left on a row of its own, or a week's one court, takes the whole of it. A card wide enough
- * for it puts its sides left and right of the "v", as a court is seen from above, so a wide card isn't a column of
- * long chips (`MATCH_SIDE`).
- *
- * Its managers change it by tapping two names: two in the same round swap for that round, and a name in the draw and
- * someone waiting, either way round, give that place to the one waiting in every round. Each name is a toggle button,
- * so it works by keyboard and screen reader as by touch: the first tap picks it (pressed), a second on it unpicks it,
- * as Escape does, and one in another round picks that one instead. While a name is picked, a bar pinned above the nav
- * says what a second tap does, with Cancel; a status line, in the page from the start, says each change aloud. A
- * change shows at once and is saved at once (`swapInSocialDraw`, `giveSocialDrawPlace`), as the list's moves are; if
- * it's refused (the draw changed meanwhile, say), the line takes back its "Done!", and the page shows the draw as it
- * is and says why. Each name keeps its spot on the page, so focus stays on the one tapped while its name changes.
- *
- * Where the week keeps scores, each court's card has its score between the sides, and while its managers can put it
- * in, a button of its own under the names, apart from them (16px). A round with a score says it stays as it was
- * played: a change to the list doesn't reach it, though a swap in it still does.
+ * Two names tapped in the same round swap for that round; a name in the draw
+ * and someone waiting, either way round, give that place to the one waiting in
+ * every round. Each name is a toggle button, so it works by keyboard and screen
+ * reader as by touch. A change shows at once and is saved at once; if it's
+ * refused, the line takes back its "Done!", and the page shows the draw as it
+ * is and says why. Each name keeps its spot on the page, so focus stays on the
+ * one tapped while its name changes.
  */
 export function SocialDraw({
   socialId,
@@ -168,9 +147,9 @@ export function SocialDraw({
   socialId: string;
   date: string;
   draw: Pick<Draw, "format" | "doublesCourts" | "singlesCourts" | "rounds" | "places">;
-  /** The Ins with no place in the draw, in list order: who can take one. */
+  /** In list order: who can take a place. */
   waiting: Entry[];
-  /** Its managers can change it now: until the week ends, on the night too. */
+  /** Until the week ends, on the night too. */
   swappable: boolean;
 }): ReactNode {
   const [shown, change] = useOptimistic<Shown, Change>({ rounds: draw.rounds, waiting, places: draw.places }, changed);
@@ -253,7 +232,7 @@ export function SocialDraw({
     }
   }
 
-  /** One place on a court's card: a toggle its managers tap, or the name alone. `court` is as a screen reader hears it. */
+  /** `court` is as a screen reader hears it. */
   function place(round: number, court: string, spot: DrawPlace): ReactNode {
     if (!swappable) {
       return (
@@ -278,8 +257,8 @@ export function SocialDraw({
   }
 
   /**
-   * A side of a game: one name, or two partners, one above the other, 16px apart. Each keeps its spot, so a swap
-   * changes the name in it, not the button.
+   * Each place keeps its spot, so a swap changes the name in it, not the
+   * button.
    */
   function side(round: number, court: string, places: DrawPlace[]): ReactNode {
     return (

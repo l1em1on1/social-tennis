@@ -15,7 +15,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's join link, read-only so a long press selects it. */
 export const JoinLink: Story = {
   play: async ({ canvas }) => {
     const field = canvas.getByLabelText("Link to ask to join Riverside Tennis Club");

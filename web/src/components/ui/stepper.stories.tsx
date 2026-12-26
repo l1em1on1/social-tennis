@@ -16,7 +16,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** At 0, "One less" is off. */
 export const AtZero: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -24,7 +23,6 @@ export const AtZero: Story = {
   },
 };
 
-/** Up to the most a Set can hold, then "One more" is off. */
 export const UpToTheTop: Story = {
   args: { start: 5 },
   play: async ({ canvas, userEvent }) => {

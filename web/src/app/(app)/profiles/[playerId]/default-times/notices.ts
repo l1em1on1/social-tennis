@@ -1,6 +1,5 @@
 import { notices } from "@/lib/writes/core";
 
-/** What became of a Player's usual week, above the form. */
 export const weekNotices = notices("week", {
   refused: {
     invalid: {

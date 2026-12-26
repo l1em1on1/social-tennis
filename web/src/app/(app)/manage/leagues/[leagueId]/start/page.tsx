@@ -14,7 +14,6 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Start the league" };
 
-/** Why a League can't start, by the API's 409 type. */
 const CANT_START: Record<string, string> = {
   "already-started": "This league has already started.",
   "knockout-not-yet": "Starting a knockout league isn't built yet.",
@@ -35,7 +34,6 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   }
 
   const { data: league, response } = await api.GET("/leagues/{leagueId}", { params: { path: { leagueId } } });
-  // 403: a League they can see, but don't run.
   if (response.status === 404 || response.status === 403) {
     notFound();
   }

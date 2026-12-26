@@ -15,7 +15,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Off asks first, and says the link shared is gone for good. */
 export const AsksBeforeOff: Story = {
   beforeEach: () => scriptApi({ "DELETE /clubs/{clubId}/join-link": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -28,7 +27,6 @@ export const AsksBeforeOff: Story = {
   },
 };
 
-/** Closed without an answer, nothing's sent and the link stays on. */
 export const ChangesTheirMind: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("switch"));
@@ -39,7 +37,6 @@ export const ChangesTheirMind: Story = {
   },
 };
 
-/** On takes one tap. */
 export const TurnsOnAtATap: Story = {
   args: { on: false },
   beforeEach: () => scriptApi({ "PUT /clubs/{clubId}/join-link": { status: 200, body: { code: "AbCdEfGhIjKlMnOpQrStUv" } } }),

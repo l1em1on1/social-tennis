@@ -11,13 +11,16 @@ interface ComboboxOption {
 }
 
 interface ComboboxProps extends FieldControlProps {
-  /** The form field the chosen option's value is submitted as; empty when nothing is chosen. */
+  /**
+   * The field the chosen option's value is submitted as; empty when nothing is
+   * chosen.
+   */
   name: string;
   options: ComboboxOption[];
   placeholder?: string;
   /** The suggestions list's accessible name, e.g. "Players". */
   listLabel?: string;
-  /** Shown under the box when the typed text matches nothing. */
+  /** When the typed text matches nothing. */
   noMatches?: string;
   /** Asked of the browser on submit when text is typed but nothing is chosen. */
   pickMessage?: string;
@@ -26,16 +29,12 @@ interface ComboboxProps extends FieldControlProps {
 const matches = (option: ComboboxOption, text: string): boolean => option.label.toLowerCase().includes(text.trim().toLowerCase());
 
 /**
- * A text box that suggests options as you type, and submits the chosen
- * option's value, never the text: the ARIA combobox pattern, list
- * autocomplete with manual selection (WAI-ARIA APG). Focus stays in the box;
- * `aria-activedescendant` points at the highlighted option. Use inside a Field.
- *
- * Down and Up move through the suggestions (Alt+Down opens them, Alt+Up
- * closes them), Enter or a tap chooses one, and Escape closes the list, or
- * clears the box when it's already closed. Typed text that names no option is
- * refused on submit, so a half-typed name is never taken as "nothing chosen";
- * an exact name, if only one option has it, counts as choosing it.
+ * Submits the chosen option's value, never the text: the ARIA combobox pattern,
+ * list autocomplete with manual selection (WAI-ARIA APG). Focus stays in the
+ * box; `aria-activedescendant` points at the highlighted option. Use inside a
+ * Field. Typed text that names no option is refused on submit, so a half-typed
+ * name is never taken as "nothing chosen"; an exact name, if only one option
+ * has it, counts as choosing it.
  */
 export function Combobox({
   id,

@@ -4,8 +4,8 @@ import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 /**
- * A side's names, a partner to a line (a name broken across two lines reads as unfinished), heard as one: "Alex
- * Morgan and Sam Morgan". A place nobody holds is "Empty place".
+ * A partner to a line (a name broken across two lines reads as unfinished),
+ * heard as one: "Alex Morgan and Sam Morgan".
  */
 export function SideNames({ side }: { side: readonly DrawPlace[] }): ReactNode {
   return side.map((place, index) => (
@@ -18,22 +18,20 @@ export function SideNames({ side }: { side: readonly DrawPlace[] }): ReactNode {
   ));
 }
 
-/** Which side won a game, by its games: 1 or 2, or 0 for a level one, or one with no score. */
+/** 0 for a level one, or one with no score. */
 const winnerOf = (score: { side1: number; side2: number } | null): 0 | 1 | 2 =>
   !score ? 0 : score.side1 > score.side2 ? 1 : score.side2 > score.side1 ? 2 : 0;
 
 /**
- * Every game's score, round by round, once any game has one: each game a scoreboard, as a League's Game is
- * (`ScoreTable`), its court above it. A row a side, its partners one above the other, and its games large on the
- * right; the winner's side bold, with a tick heard as "won", and the other muted, so colour is never the only sign. A
- * game with no score yet has a dash for each side, heard as "no score yet". Each is a table named by its round and
- * court, so a screen reader can find one among many.
+ * The winner's side is bold, with a tick heard as "won", so colour is never the
+ * only sign. Each is a table named by its round and court, so a screen reader
+ * can find one among many.
  */
 export function SocialScores({
   date,
   draw,
 }: {
-  /** The week's date: the section's ids are by it, as the board's are. */
+  /** The section's ids are by it, as the board's are. */
   date: string;
   draw: SocialDraw;
 }): ReactNode {

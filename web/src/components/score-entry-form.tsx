@@ -24,30 +24,25 @@ import {
   type Side,
 } from "@/lib/score";
 
-/**
- * Entering a Score; a Player who played correcting it while the Stage is open; a Manager overriding it, open or
- * closed; or a Manager recording one for a Game nobody scored.
- */
 export type ScoreEntryMode = "enter" | "correct" | "override" | "record";
 
 export interface ScoreEntryFormProps {
   gameId: string;
   mode?: ScoreEntryMode;
-  /** The Acting Player, who plays in the Game, entering or correcting it as them. None for an override. */
+  /** None for an override. */
   playerId?: string;
-  /** The Score's version a correction or an override is made from (ADR-0018). */
+  /** The version a correction or an override is made from (ADR-0018). */
   version?: number;
   /** Side 1's name, then Side 2's ("Una", "Ann & Bob"). */
   sides: [string, string];
   format: ScoreFormat;
-  /** The Stage's first day and today where the Club is: the date played falls between them. */
+  /** Where the Club is: the date played falls between the two. */
   stageStart: string;
   today: string;
-  /** Where the form starts, such as the Score being corrected; by default an empty Score played today. */
+  /** By default an empty Score played today. */
   initial?: { sets?: SetEntry[]; playedOn?: string; retirementWinner?: Side };
 }
 
-/** The most points a tiebreak or a Match Tiebreak's stepper goes to. */
 const MAX_POINTS = 30;
 
 const setTitle = (format: ScoreFormat, index: number): string =>
@@ -60,18 +55,14 @@ const SAVE: Record<ScoreEntryMode, string> = {
   record: "Save score",
 };
 
-/** What the entry would save, to tell a change from none. */
+/** To tell a change from none. */
 const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null): string =>
   JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
 
 /**
- * Entering a Game's Score: every Set on one screen, two steppers each. The tiebreak points
- * appear at 5–5 (8–8), or at 6–5 either way as recorded; a finished tiebreak at 5–5 is saved as 6–5 to its winner.
- * The third Set appears only at one set all, as a Match Tiebreak where the League plays one. A Retirement keeps the
- * Sets as they stood, with a declared winner.
- *
- * The hints are the API's own rules (`lib/score.ts`); the API still decides, and anything it refuses shows where it
- * belongs.
+ * A finished tiebreak at 5–5 is saved as 6–5 to its winner. The hints are the
+ * API's own rules (`lib/score.ts`); the API still decides, and anything it
+ * refuses shows where it belongs.
  */
 export function ScoreEntryForm({
   gameId,

@@ -7,10 +7,9 @@ import { hhmm } from "@/lib/times";
 
 type YourPlayer = components["schemas"]["SocialSessionPlayer"];
 
-/** Where a score put in from a card goes: the week, and the draw's shape, for the river's rule. */
 type Scoring = { socialId: string; date: string; draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts"> };
 
-/** A court seen from above, net down the middle: a small mark beside a court's name. Decorative. */
+/** Decorative. */
 function CourtMark(): ReactNode {
   return (
     <span aria-hidden="true" className="relative inline-block h-4 w-7 shrink-0 rounded-[2px] border border-court-fg/80">
@@ -20,11 +19,8 @@ function CourtMark(): ReactNode {
 }
 
 /**
- * One round on a card: its time in large type and the round, the court by its number with "singles" when it is, then
- * who with and who against. "v" is heard as "against". Where the week keeps scores, the score from the Player's side
- * ("Won 6–4"), and while they can, a button to put it in or change it. It grows to share the row with the others
- * while they all fit: about 72% of a phone, so the next card shows at its edge, and two to a row beside the list on a
- * wide screen.
+ * "v" is heard as "against". It's about 72% of a phone, so the next card shows
+ * at its edge.
  */
 function RoundCard({ player, round, scoring }: { player: YourPlayer; round: PlayerRound; scoring?: Scoring }): ReactNode {
   const court = courtLabel(round);
@@ -72,11 +68,6 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
   );
 }
 
-/**
- * Your night: for each of the member's Players in the draw, their rounds as cards, from the first, in a row that
- * scrolls when they don't all fit (`NightRow`). It answers "where am I next?" before the board does. With `scoring`,
- * each card takes its game's score.
- */
 export function SocialNight({ players, scoring }: { players: YourPlayer[]; scoring?: Scoring }): ReactNode {
   return players
     .filter((player) => player.rounds.length > 0)

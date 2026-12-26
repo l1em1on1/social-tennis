@@ -1,6 +1,5 @@
-/** The browser as the stories about notifications on a device need it (`src/lib/push.ts`). Not in the image (`.dockerignore`). */
+/** Not in the image (`.dockerignore`). */
 
-/** A browser that answers as the story says, whatever the one showing it would. Returns the way back. */
 export function browser(permission: NotificationPermission, { push = true, userAgent = "Android" } = {}): () => void {
   const was = [
     [window, "PushManager"],
@@ -22,7 +21,6 @@ export function browser(permission: NotificationPermission, { push = true, userA
   };
 }
 
-/** A service worker whose push service gives a subscription. Returns the way back. */
 export function subscribes(): () => void {
   const subscription = {
     toJSON: () => ({ endpoint: "https://push.invalid/1", keys: { p256dh: "p", auth: "a" } }),

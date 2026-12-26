@@ -1,17 +1,14 @@
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
 import { type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
-/** Said on the window when a bar shows, with its id, so any other lets go. */
+/** Sent when a bar shows, so any other lets go of its pick. */
 const PICKED = "pick-bar:picked";
 
 /**
- * The bar pinned above the nav while a name is picked, in the draw or the list, waiting for a second tap: what the
- * second tap does, as seen, and Cancel. Its words are only seen: the page's status line (`statusId`) says them aloud,
- * and Cancel is described by it. Pinned above the nav on a phone, and to the foot of the screen from md, where the
- * nav is in the header, with room left under the last name so it never covers one to tap.
- *
- * One at a time on a page: the draw's and the list's sit side by side, and their bars would stack on one spot. A bar
- * that shows tells the others, which let go of their pick (`onOtherPick`), quietly: what was just picked says itself.
+ * Its words are only seen: the page's status line (`statusId`) says them aloud,
+ * and Cancel is described by it. One at a time on a page: the draw's and the
+ * list's sit side by side, and their bars would stack on one spot. A bar that
+ * shows tells the others, which let go of their pick (`onOtherPick`), quietly.
  */
 export function PickBar({
   statusId,
@@ -56,34 +53,31 @@ export function PickBar({
   );
 }
 
-/** What `usePick` gives: what's picked, and what picks and unpicks it. */
 export interface TapPick<T> {
-  /** What's picked, or null. */
   picked: T | null;
   pick: (value: T) => void;
-  /** Unpicks, saying nothing: something else was done, or picked, which says itself. */
+  /** Says nothing: something else was done, or picked, which says itself. */
   letGo: () => void;
-  /** Unpicks, and says so. */
+  /** Unlike `letGo`, says so. */
   unpick: () => void;
-  /** Escape unpicks, for an `onKeyDown`. */
+  /** For an `onKeyDown`. */
   escape: (event: KeyboardEvent) => void;
-  /** For the `PickBar`. */
   bar: { cancelRef: RefObject<HTMLButtonElement | null>; onCancel: () => void; onOtherPick: () => void };
 }
 
 /**
- * A pick, waiting for a second tap: the one tap-to-pick the draw, the list and the starting ladder share. What a tap
- * does is each one's own, so they call `pick` and `letGo`; what unpicks is the same everywhere, and here: the picked
- * one tapped again (`unpick`), Escape anywhere in it (`escape`, on its `onKeyDown`), and the bar's Cancel (`bar`, for
- * `PickBar`), which puts focus back on what was picked, since the bar, and its button, go.
+ * What a tap does is each caller's own, so they call `pick` and `letGo`. What
+ * unpicks is the same everywhere, and here: the picked one tapped again,
+ * Escape, and the bar's Cancel, which puts focus back on what was picked, since
+ * the bar, and its button, go.
  */
 export function usePick<T>({
   say,
   toggleOf,
 }: {
-  /** Says it in the page's status line. */
+  /** In the page's status line. */
   say: (words: string) => void;
-  /** The id of the toggle that shows a pick, or null for one the page no longer has: as if nothing were picked. */
+  /** Null for one the page no longer has: as if nothing were picked. */
   toggleOf: (picked: T) => string | null;
 }): TapPick<T> {
   const [held, setHeld] = useState<T | null>(null);
