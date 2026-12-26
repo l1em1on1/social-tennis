@@ -10,7 +10,7 @@ public enum SocialLimit
     /// <summary>A Club manager gives it.</summary>
     NoLevel = 2,
 
-    /// <summary>The Player is the other. One whose gender isn't set may reply.</summary>
+    /// <summary>A Player whose gender isn't set may still reply.</summary>
     Gender = 3,
 
     NotInvited = 4,

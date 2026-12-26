@@ -18,7 +18,7 @@ public class TieMark
 
     public TieMarkPlace Place { get; set; }
 
-    /// <summary>When it was marked, in id order.</summary>
+    /// <summary>The ids of the Teams level there when it was marked, not of their Players, in id order.</summary>
     public Guid[] Group { get; set; } = [];
 
     public Guid TeamId { get; set; }

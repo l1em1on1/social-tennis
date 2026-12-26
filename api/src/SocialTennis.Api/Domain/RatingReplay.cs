@@ -15,7 +15,7 @@ public static class RatingReplay
 
     public const double LeagueGameWeight = 1;
 
-    /// <summary>Whatever it, or a League Game, counts toward the Club's.</summary>
+    /// <summary>In full toward the Social's own rating, whatever the game counts toward the Club's.</summary>
     public const double SocialOwnWeight = 1;
 
     public const double PastResultWeight = LeagueGameWeight;

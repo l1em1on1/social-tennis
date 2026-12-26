@@ -36,7 +36,8 @@ public class UserNotification
     public SocialSession? Week { get; set; }
 
     /// <summary>
-    /// Taken back by these once one of them isn't where it says (<see cref="Features.Socials.DrawnPlaces"/>).
+    /// The Players it says have a place on the <see cref="Week"/>, or wait for one again. The notification is taken back
+    /// once one of them isn't where it says (<see cref="Features.Socials.DrawnPlaces"/>). Null for any other news.
     /// </summary>
     public List<Guid>? PlacePlayerIds { get; set; }
 

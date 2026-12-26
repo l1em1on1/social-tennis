@@ -85,7 +85,7 @@ public static class SocialRounds
         /// <summary>0 the strongest: names of the same Rating and Level share one.</summary>
         private readonly int[] step;
 
-        /// <summary>Of the names as strong as each one.</summary>
+        /// <summary>The first and last <see cref="position"/> of the names as strong as each one.</summary>
         private readonly int[] equalFrom;
 
         private readonly int[] equalTo;
