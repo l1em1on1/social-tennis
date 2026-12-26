@@ -39,8 +39,8 @@ public enum WithdrawalStatus
     Accepted = 2,
     Declined = 3,
     /// <summary>
-    /// The Team plays on with subs meanwhile, and the Manager names a new partner by then. Set without a request, it
-    /// names the Player who leaves.
+    /// The Player leaves at the Stage's close, and the Manager names a new partner by then. The Team plays on with subs
+    /// meanwhile. Set without a request, it names the Player who leaves.
     /// </summary>
     PartnerLeaving = 4,
     /// <summary>Nobody is shown it.</summary>

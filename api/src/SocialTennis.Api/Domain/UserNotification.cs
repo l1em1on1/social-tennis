@@ -43,10 +43,16 @@ public class UserNotification
     /// <summary>Off the <see cref="Week"/>'s list, or declined by the <see cref="Club"/>.</summary>
     public Guid? TakenOffPlayerId { get; set; }
 
-    /// <summary>The most of the gaps told of so far. Null once there was a draw, whose empty places say.</summary>
+    /// <summary>
+    /// How many courts the list filled before, not how many are missing: the most of the gaps told of so far. Null once
+    /// there was a draw, whose empty places say.
+    /// </summary>
     public int? CourtsToFill { get; set; }
 
-    /// <summary>So it's for those not on the <see cref="Week"/>'s list too, until it's played.</summary>
+    /// <summary>
+    /// It says the <see cref="Week"/> is open for replies, or needs players, so it's for those not on its list too,
+    /// until it's played.
+    /// </summary>
     public bool Opening { get; set; }
 
     /// <summary>

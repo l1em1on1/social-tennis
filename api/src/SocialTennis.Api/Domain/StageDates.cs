@@ -16,7 +16,8 @@ public static class StageDates
     }
 
     /// <summary>
-    /// However late a Stage closes. Null once the League's end date leaves no day for one. Months clamp as in
+    /// From the day after the previous Stage's end date, however late that Stage closes. Null once the League's end date
+    /// leaves no day for one. Months clamp as in
     /// <see cref="First"/>, so a Stage from the 31st drifts to the 28th after February.
     /// </summary>
     public static (DateOnly Start, DateOnly End)? Next(DateOnly previousEnd, DateOnly leagueEnd, StageLength length)
