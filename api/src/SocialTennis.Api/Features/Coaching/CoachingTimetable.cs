@@ -40,12 +40,14 @@ internal static class CoachingTimetable
     public static string? TrimmedOrNull(string? text) => text?.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 
     /// <summary>
-    /// Moving to another day, or going, would leave them expecting it: called off first, its weeks tell them.
+    /// Moving to another day, or going, would leave them expecting it: called off first, its weeks tell them. One being
+    /// held can't be called off any more, so it doesn't count.
     /// </summary>
     public static async Task<ProblemHttpResult?> PlayersInAsync(
         TennisDbContext db, CoachingSession session, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var dates = CoachingWeeks.Upcoming(session, session.Club.TimeZone, now);
+        var zone = session.Club.TimeZone;
+        var dates = CoachingWeeks.Upcoming(session, zone, now).Where(date => !CoachingWeeks.HasStarted(session, date, zone, now)).ToList();
         return await db.CoachingWeeks.AnyAsync(
             w => w.SessionId == session.Id && dates.Contains(w.Date) && w.CancelledAt == null && w.Players.Any(), cancellationToken)
             ? Refusals.Conflict(RefusalCode.CoachingPlayersIn, title: "Players are in for a week still to come.")

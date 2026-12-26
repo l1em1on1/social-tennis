@@ -7,6 +7,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Coaching.Contracts;
+using SocialTennis.Api.Features.Notifications.Contracts;
 using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -101,6 +102,9 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         Assert.Equal(
             (false, false, false, true), (club.CanManage, club.CanCreateLeagues, club.CanCreateSocials, club.CanManageCoaching));
         Assert.Equal(HttpStatusCode.Forbidden, (await kim.Client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
+        // None of the managers' news is about coaching.
+        var switches = (await kim.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!;
+        Assert.Equal((null, false), (switches.Managing, switches.ManagingPushed));
 
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/coaching-managers/{kim.UserId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await kim.Client.GetAsync($"/clubs/{clubId}/coaching")).StatusCode);
@@ -209,6 +213,19 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(path)).StatusCode);
         Assert.Empty((await ann.Client.GetFromJsonAsync<GetMemberCoachingResponse>("/coaching"))!.Clubs);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(path)).StatusCode);
+    }
+
+    [Fact]
+    public async Task While_a_week_is_held_its_players_dont_keep_the_session_from_going()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var sessionId = await SessionAsync(manager, clubId);
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+
+        factory.Clock.Now = new DateTimeOffset(Today, new TimeOnly(16, 30), TimeSpan.Zero);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/coaching/sessions/{sessionId}")).StatusCode);
     }
 
     [Fact]

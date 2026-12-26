@@ -29,6 +29,7 @@ export const coachingWords = {
   noSessions: "No days or times yet. Ask the coach what's on.",
   weeks: (session: string) => `Weeks of ${session}`,
   laterWeeks: "Later weeks",
+  full: "This one's full.",
   fullAskCoach: "This one's full. Email the coach in case a place comes up.",
   leave: "Can't make it",
   you: { in: "You're in", join: "I'm in" },
@@ -121,7 +122,7 @@ const notIn = (description: string): RefusedWords => ({ title: "That didn't go t
 
 export const coachingNotices = notices("coaching", {
   refused: {
-    "week-full": notIn("Someone took the last place. Email the coach in case another comes up."),
+    "week-full": notIn("Someone took the last place just before you."),
     "session-cancelled": notIn("That week's coaching is off."),
     "session-started": notIn("That one has started already."),
   },

@@ -57,11 +57,17 @@ function Week({
   clubId,
   session,
   week,
-  players, next = false }: {
+  players,
+  hasCoach,
+  next = false,
+}: {
   clubId: string;
   session: MemberSession;
   week: MemberWeek;
-  players: YourPlayer[]; next?: boolean }): ReactNode {
+  players: YourPlayer[];
+  hasCoach: boolean;
+  next?: boolean;
+}): ReactNode {
   const left = placesLeft(session.places, week.playersIn);
   const full = left === 0;
   const open = !week.cancelled && !week.started;
@@ -88,20 +94,36 @@ function Week({
           main={next && players.length === 1}
         />
       ))}
-      {open && full && week.yourPlayersIn.length < players.length && <p className="text-sm text-fg-muted">{words.fullAskCoach}</p>}
+      {open && full && week.yourPlayersIn.length < players.length && (
+        <p className="text-sm text-fg-muted">{hasCoach ? words.fullAskCoach : words.full}</p>
+      )}
     </li>
   );
 }
 
-function SessionCard({ clubId, session, players }: { clubId: string; session: MemberSession; players: YourPlayer[] }): ReactNode {
+function SessionCard({
+  clubId,
+  session,
+  players,
+  hasCoach,
+}: {
+  clubId: string;
+  session: MemberSession;
+  players: YourPlayer[];
+  hasCoach: boolean;
+}): ReactNode {
   const [next, ...later] = session.weeks;
-  const row = (week: MemberWeek): ReactNode => <Week key={week.date} clubId={clubId} session={session} week={week} players={players} />;
+  const row = (week: MemberWeek): ReactNode => (
+    <Week key={week.date} clubId={clubId} session={session} week={week} players={players} hasCoach={hasCoach} />
+  );
   return (
     <Card title={session.name} aria-label={session.name} aside={<Badge tone="accent">{audienceWords[session.audience]}</Badge>}>
       <div className="flex flex-col gap-3">
         <p className="font-medium">{words.when(session.weekday, session.startTime, session.endTime)}</p>
         {session.note && <p className="text-sm break-words whitespace-pre-line">{session.note}</p>}
-        <ul aria-label={words.weeks(session.name)}>{next && <Week clubId={clubId} session={session} week={next} players={players} next />}</ul>
+        <ul aria-label={words.weeks(session.name)}>
+          {next && <Week clubId={clubId} session={session} week={next} players={players} hasCoach={hasCoach} next />}
+        </ul>
         <details>
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-accent underline">{words.laterWeeks}</summary>
           <ul className="divide-y divide-border pt-2">{later.map(row)}</ul>
@@ -142,7 +164,7 @@ export function CoachingAtClub({ club, players }: { club: MemberClubCoaching; pl
       </h2>
       {club.sessions.length === 0 && <p className="text-sm text-fg-muted">{words.noSessions}</p>}
       {club.sessions.map((session) => (
-        <SessionCard key={session.id} clubId={club.id} session={session} players={players} />
+        <SessionCard key={session.id} clubId={club.id} session={session} players={players} hasCoach={club.coaches.length > 0} />
       ))}
       {club.coaches.length > 0 && <CoachesCard coaches={club.coaches} />}
     </section>

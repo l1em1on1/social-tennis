@@ -53,6 +53,14 @@ export const CoachesAlone: Story = {
   },
 };
 
+export const FullWithNoCoachListed: Story = {
+  args: { club: { ...RIVERSIDE_COACHING, coaches: [] } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText("Later weeks"));
+    await expect(canvas.getByText("This one's full.")).toBeVisible();
+  },
+};
+
 export const DroppedOut: Story = {
   beforeEach: () => scriptApi({ [`DELETE ${WEEK}`]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {

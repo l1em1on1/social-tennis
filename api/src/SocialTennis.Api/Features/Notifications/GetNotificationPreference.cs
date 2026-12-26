@@ -15,8 +15,8 @@ public static class GetNotificationPreference
     {
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
-        // Anyone who runs a Club, its Leagues or its Socials: every role there is.
-        var runs = db.ClubRoles.Where(r => r.UserId == userId);
+        // Nothing in the group goes to a Coaching manager.
+        var runs = db.ClubRoles.Where(r => r.UserId == userId && r.Kind != ClubRoleKind.CoachingManager);
         var off = await db.Users
             .Where(u => u.Id == userId)
             .Select(u => new
