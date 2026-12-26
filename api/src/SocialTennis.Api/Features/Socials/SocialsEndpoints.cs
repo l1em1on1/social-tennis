@@ -170,6 +170,7 @@ public static class SocialsEndpoints
             .ProducesRefusal()
             .WithName(nameof(ScoreSocialGame));
 
+        // The same check in the handler: only someone in the game, or who runs the Social, adds it.
         social.MapPost("/sessions/{date:datetime}/games", AddSocialGame.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)
             .ValidatesBody<AddSocialGameRequest, AddSocialGameRequest.Validator>()

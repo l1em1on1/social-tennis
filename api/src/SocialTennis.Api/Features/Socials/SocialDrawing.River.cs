@@ -19,7 +19,7 @@ internal static partial class SocialDrawing
         }
 
         var week = db.SocialGames.Where(g => g.SocialId == draw.SocialId && g.Date == draw.Date);
-        // In no order: RiverNext orders a round's games by court itself, and Whole compares the courts sorted.
+        // In no order: RiverNext orders a round's games by court itself, and IsComplete compares the courts sorted.
         var games = await week.AsNoTracking().Where(g => g.Round <= round + 1).ToListAsync(cancellationToken);
         var next = games.Where(g => g.Round == round + 1).ToList();
         if (next.Any(g => g.Scored) || (next.Count > 0 && !winnerChanged))
