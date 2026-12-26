@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Features.Leagues;
 public static class LeaguesEndpoints
 {
     /// <summary>
-    /// A route with no policy asks in its handler: the User must hold the Player or, for the ladder, have one in the
-    /// League or run it. Anyone else gets a 404.
+    /// A route with no policy asks in its handler: the User must hold the Player (or, to take a request back, the
+    /// partner it names) or, for the ladder, have one in the League or run it. Anyone else gets a 404.
     /// </summary>
     public static IEndpointRouteBuilder MapLeaguesEndpoints(this IEndpointRouteBuilder app)
     {

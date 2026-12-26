@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// Replaces what they picked before. A Stage held up past its deadline takes days for the next week only, so its late
-/// Games are played soon.
+/// Games are played soon. Under the League's results lock, so two saves at once don't both write.
 /// </summary>
 public static class SetAvailability
 {

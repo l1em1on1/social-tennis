@@ -7,7 +7,8 @@ namespace SocialTennis.Api.Features.Games.Contracts;
 /// YourPlayerIds are the signed-in User's own who play in it, and the Acting Player may be none of them.
 /// YourRegularPlayerIds are those on its Teams: a regular who is replaced is only there, and a Substitute only in the
 /// first. DateSetBy is "Former player" once their account is deleted. Availability is only for its own Players, while
-/// its Stage is open. Times are in the Club's time zone (ADR-0016).
+/// its Stage is open. StartTime is in the Club's time zone, and TimeZone is what the history's instants
+/// are shown in (ADR-0016).
 /// </summary>
 public record GetGameResponse(
     Guid Id,

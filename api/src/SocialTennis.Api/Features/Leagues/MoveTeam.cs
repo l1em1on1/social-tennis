@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Leagues;
 
 /// <summary>
 /// Its own path, not Relegation's (CONTEXT.md, Division). Every result stays where it was played, so a Team with a
-/// Score this Stage waits for the close (owner's to confirm, 2026-11-22).
+/// Score this Stage waits for the close.
 /// </summary>
 public static class MoveTeam
 {

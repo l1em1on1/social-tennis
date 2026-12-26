@@ -13,7 +13,7 @@ internal static class LeagueEntryLock
     public static Task<IDbContextTransaction> BeginAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 
-    /// <summary>For deleting a User, which takes several in one transaction.</summary>
+    /// <summary>In the transaction already open, for a caller that takes another lock first.</summary>
     public static Task TakeAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueEntry, leagueId, cancellationToken);
 }

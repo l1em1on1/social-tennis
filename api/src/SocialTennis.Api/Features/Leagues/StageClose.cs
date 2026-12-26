@@ -310,5 +310,5 @@ public enum CloseRefusal
     PartnersLeaving,
 }
 
-/// <summary>Errors are the dates' problems, by wire name.</summary>
+/// <summary>Errors are by wire name: the dates' or the replacements'.</summary>
 public sealed record CloseResult(CloseRefusal Refusal, Dictionary<string, string[]>? Errors = null, StageNews? Opened = null);

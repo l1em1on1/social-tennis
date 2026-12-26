@@ -46,6 +46,7 @@ public static class GetLeague
                         p.PlayerId,
                         p.Player.Name,
                         p.Player.User != null ? p.Player.User.Email : null,
+                        // Ratings are filled in below, from the League's Club.
                         0,
                         p.JoinedAt,
                         p.Player.Gender,
@@ -58,6 +59,7 @@ public static class GetLeague
                     .Select(r => new LeagueJoinRequestSummary(
                         r.PlayerId,
                         r.Player.Name,
+                        // A Former player's own requests are deleted with their User.
                         r.Player.User!.Email,
                         0,
                         r.Player.Gender,

@@ -12,7 +12,7 @@ internal static class LeagueResultsLock
     public static Task<IDbContextTransaction> BeginAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
 
-    /// <summary>For closing a Stage, which takes it beside the League's entry lock.</summary>
+    /// <summary>In the transaction already open, after the League's entry lock.</summary>
     public static Task TakeAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken) =>
         AdvisoryLocks.TakeAsync(db, AdvisoryLock.LeagueResults, leagueId, cancellationToken);
 }
