@@ -10,8 +10,8 @@ import { getViewer } from "@/lib/viewer";
 export const metadata: Metadata = { title: "Notifications" };
 
 /**
- * What happened that concerns the signed-in User (CONTEXT.md, "Notification"), for all their Players at once. The bell
- * in the header leads here, and opening it marks them read.
+ * For all their Players at once. The bell in the header leads here, and opening
+ * it marks them read.
  */
 export default async function NotificationsPage(): Promise<ReactNode> {
   // `getViewer` sends a session that has gone to sign in.

@@ -6,9 +6,8 @@ import type { components } from "@/lib/api/schema";
 type LeagueWithPlayersGone = components["schemas"]["LeagueWithPlayersGone"];
 
 /**
- * A Club's Leagues where a place on the ladder is held by someone no longer in the Club, naming them, for its managers.
- * Nothing withdraws their Team by itself: each League opens its own page, where a manager withdraws it or swaps in a
- * new partner.
+ * Nothing withdraws their Team by itself: each League opens its own page, where
+ * a manager withdraws it or swaps in a new partner.
  */
 export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] }): ReactNode {
   return (

@@ -46,7 +46,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Showing them marks them read, up to the newest unread one as the API wrote its time, and the bell refreshes. */
 export const OneNew: Story = {
   play: async ({ canvas }) => {
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
@@ -55,10 +54,8 @@ export const OneNew: Story = {
   },
 };
 
-/** What each refresh of the page hands the list: one arrives while it's open, then comes back read. */
 const REFRESHES = [[dated], [invited, dated], [{ ...invited, read: true }, dated]];
 
-/** A press stands in for the page's refresh. */
 function Refreshed(): ReactNode {
   const [refreshes, setRefreshes] = useState(0);
   return (
@@ -71,7 +68,6 @@ function Refreshed(): ReactNode {
   );
 }
 
-/** One that arrives while the list is open is new, and still says so once a refresh brings it back read. */
 export const StillNewOnceRead: Story = {
   render: () => <Refreshed />,
   play: async ({ canvas, userEvent }) => {
@@ -84,7 +80,6 @@ export const StillNewOnceRead: Story = {
   },
 };
 
-/** Nothing unread: nothing is sent, and nothing says it's new. */
 export const AllRead: Story = {
   args: { notifications: [{ ...invited, read: true }, dated] },
   play: async ({ canvas }) => {

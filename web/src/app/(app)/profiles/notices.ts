@@ -1,6 +1,5 @@
 import { notices } from "@/lib/writes/core";
 
-/** Why a Player on Profiles didn't save, above the list: adding one, or changing one's name and gender. */
 export const playerNotices = notices("players", {
   refused: {
     name: {

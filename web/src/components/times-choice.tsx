@@ -5,13 +5,11 @@ import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
 /**
- * One choice of times: a row of radio buttons styled as a segmented control (the caller's options, e.g. "Usual", "Any
- * time", "From – to"), and a From and a To time box in two columns that fit a 320px screen. The time boxes
- * appear only for "From – to". They're never
- * `required`: a row folded away by its list would then block the save with no message, so the server checks instead.
- *
- * Its fields: `name` (the choice), `name-from` and `name-to`. Key it by its saved value: React resets a form once its
- * action finishes, and the radios go back to the choice they were mounted with; the boxes follow the reset.
+ * The time boxes are never `required`: a row folded away by its list would then
+ * block the save with no message, so the server checks instead. Its fields:
+ * `name` (the choice), `name-from` and `name-to`. Key it by its saved value:
+ * React resets a form once its action finishes, and the radios go back to the
+ * choice they were mounted with; the boxes follow the reset.
  */
 export function TimesChoice({
   name,
@@ -23,14 +21,13 @@ export function TimesChoice({
   onChange,
 }: {
   name: string;
-  /** What it's for, read before each control: "Tuesday", "Tuesday 8 December". */
+  /** Read before each control: "Tuesday", "Tuesday 8 December". */
   label: string;
-  /** The choices, "Window" among them for "From – to". */
+  /** "Window" among them, for "From – to". */
   options: { value: string; label: string }[];
   choice: string;
   from?: string | null;
   to?: string | null;
-  /** Told of each change, choice or times, so a summary beside it can follow. */
   onChange?: (value: { choice: string; from: string; to: string }) => void;
 }): ReactNode {
   const [picked, setPicked] = useState(choice);

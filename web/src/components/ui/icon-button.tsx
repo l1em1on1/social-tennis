@@ -6,7 +6,6 @@ import { cx } from "@/lib/cx";
 import { Icon, type IconName } from "./icons";
 import { Spinner } from "./spinner";
 
-/** An icon button's colour: quiet by default, red for removing, the accent for something useful to do. */
 export type IconButtonTone = "neutral" | "danger" | "accent";
 
 const tones: Record<IconButtonTone, string> = {
@@ -16,8 +15,7 @@ const tones: Record<IconButtonTone, string> = {
 };
 
 /**
- * Shared look for an icon button: 44px, the shell's tap-target minimum, like every Button. With a word under its icon
- * it is as high, and only as wide as the word needs.
+ * 44px, the shell's tap-target minimum, with or without a word under its icon.
  */
 export function iconButtonClasses(tone: IconButtonTone = "neutral", word = false): string {
   return cx(
@@ -39,19 +37,20 @@ export function IconButtonContent({ icon, word, pending }: { icon: IconName; wor
 
 type IconButtonProps = Omit<ComponentProps<"button">, "children" | "aria-label"> & {
   icon: IconName;
-  /** Its accessible name, which is all a screen reader hears: say what and whom, "Remove Anna Smith". */
+  /** All a screen reader hears: say what and whom, "Remove Anna Smith". */
   label: string;
   /**
-   * Shown small under the icon, for one that isn't plain alone: a phone has no tooltip. `label` starts with it, so it
-   * can be said as seen (WCAG 2.5.3).
+   * For an icon that isn't plain alone: a phone has no tooltip. `label` starts
+   * with it, so it can be said as seen (WCAG 2.5.3).
    */
   word?: string;
   tone?: IconButtonTone;
-  /** What it started is still running: a spinner, and disabled so a second press does nothing. */
+  /**
+   * What it started is still running: disabled, so a second press does nothing.
+   */
   pending?: boolean;
 };
 
-/** A list row's button: an icon, named by its `label`, 44px to tap. */
 export function IconButton({
   icon,
   label,
@@ -78,7 +77,7 @@ export function IconButton({
   );
 }
 
-/** A plain link that looks like an icon button, for a file to download. */
+/** For a file to download. */
 export function IconLink({
   icon,
   label,
@@ -92,10 +91,7 @@ export function IconLink({
   );
 }
 
-/**
- * The icon submit button of a form with a server action: like `SubmitButton`,
- * a spinner and disabled while the action runs, so a second press sends nothing.
- */
+/** Disabled while the action runs, so a second press sends nothing. */
 export function SubmitIconButton({
   icon,
   label,

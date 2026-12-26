@@ -7,13 +7,8 @@ import type { components } from "@/lib/api/schema";
 import { WEEK_STATUS, describeFormat, describeSingles, roundsIn } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
-/** A week, its courts each with the closure it's in that day, for its managers. */
 type Week = components["schemas"]["SocialSessionSummary"];
 
-/**
- * A week's settings: its times and rounds, courts, draw, singles and scores, and whether it changed any of the
- * Social's for itself. Members read them on the week's card; its managers under "Change" on theirs.
- */
 export function WeekDetails({ week }: { week: Week }): ReactNode {
   const rounds = roundsIn(week.startTime, week.endTime, week.roundMinutes);
   return (
@@ -39,7 +34,6 @@ export function WeekDetails({ week }: { week: Week }): ReactNode {
   );
 }
 
-/** The managers' note for the week. */
 export function WeekNote({ note }: { note: string }): ReactNode {
   return (
     <Note compact>
@@ -49,10 +43,7 @@ export function WeekNote({ note }: { note: string }): ReactNode {
   );
 }
 
-/**
- * One week of a Social on its members' page: its status, its settings (`WeekDetails`) and its note. Its managers read
- * the week on a line of its own (`SocialWeekSummary`).
- */
+/** Its managers read the week on a line of its own (`SocialWeekSummary`). */
 export function SocialWeekCard({ week }: { week: Week }): ReactNode {
   const status = WEEK_STATUS[week.status];
   return (

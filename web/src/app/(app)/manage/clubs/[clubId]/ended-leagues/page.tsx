@@ -14,12 +14,11 @@ import { BackLink } from "@/components/ui/back-link";
 export const metadata: Metadata = { title: "Ended leagues" };
 
 /**
- * A Club's Leagues that have ended, linked from its page: all of them for its managers, and their own for a League
- * manager, as the API gives them.
+ * All of them for its managers, and their own for a League manager, as the API
+ * gives them.
  */
 export default async function EndedLeaguesPage({ params }: PageProps<"/manage/clubs/[clubId]/ended-leagues">): Promise<ReactNode> {
   const [api, { clubId }] = await Promise.all([apiWithSession(), params]);
-  // Only an id goes into an API path (lib/ids.ts): checked before the read starts, since nothing else has matched it yet.
   if (!isId(clubId)) {
     notFound();
   }

@@ -19,7 +19,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The first sign-in asks the name and who they play as, which can wait. */
 export const FirstSignIn: Story = {
   args: { hint: "It's the name other players see on ladders and scores.", submitLabel: "Save" },
   play: async ({ canvas }) => {
@@ -28,7 +27,6 @@ export const FirstSignIn: Story = {
   },
 };
 
-/** Profiles asks the same to add another. Their Level is the club's to give, so it isn't asked. */
 export const AddWithDetails: Story = {
   args: { id: "new-player", label: "Player's name", submitLabel: "Add player", from: "/profiles" },
   play: async ({ canvas }) => {
@@ -37,10 +35,6 @@ export const AddWithDetails: Story = {
   },
 };
 
-/**
- * Editing: the name and gender change here, and the Level each Club gave is shown, not changed. Each Club gives its
- * own: this one's a 2 at one, and hasn't one yet at the other.
- */
 export const Edit: Story = {
   args: {
     id: "edit-player",
@@ -66,7 +60,6 @@ export const Edit: Story = {
   },
 };
 
-/** A Player in no club yet, so with no Level. */
 export const EditWithNoLevel: Story = {
   args: {
     ...Edit.args,
@@ -77,24 +70,14 @@ export const EditWithNoLevel: Story = {
   },
 };
 
-/*
- * The real `createPlayer` and `updatePlayer` (ADR-0042), with the API's reply scripted. Where a refusal lands is
- * Profiles' or the welcome card's to show, so a story renders what the page reads from the query it's sent back with,
- * through the page's own declaration.
- */
 const PLAYER = "00000000-0000-4000-8000-0000000000a1";
 const ADD = "POST /players";
 const SAVE = "PUT /players/{playerId}";
-/** The API's 400 for a name it won't take: a validation problem, whose `type` has no words of its own here. */
 const NAME_REFUSED = {
   status: 400,
   body: { type: "https://tools.ietf.org/html/rfc9110#section-15.5.1", errors: { Name: ["The name can't be blank."] } },
 };
 
-/**
- * Where the action landed, as Profiles or the welcome card shows it: Storybook's redirect boundary pushes the action's
- * `redirect` to the router, then mounts the story again, which reads that query through the page's declaration.
- */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   const query = typeof landed === "string" ? queryOf(landed) : {};
@@ -109,7 +92,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Added on Profiles: the whole app refreshes (the header's "Playing as"), then Profiles comes back, saying nothing. */
 export const Added: Story = {
   args: AddWithDetails.args,
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: PLAYER, name: "Sam Morgan" } } }),
@@ -128,7 +110,6 @@ export const Added: Story = {
   },
 };
 
-/** The API refused the name: Profiles says why, and nothing refreshes. */
 export const NameRefused: Story = {
   args: AddWithDetails.args,
   render: landing,
@@ -143,7 +124,6 @@ export const NameRefused: Story = {
   },
 };
 
-/** The login holds as many Players as one may add: the API's type travels, and Profiles says so. */
 export const AsManyAsYouMayAdd: Story = {
   args: AddWithDetails.args,
   render: landing,
@@ -158,7 +138,6 @@ export const AsManyAsYouMayAdd: Story = {
   },
 };
 
-/** A name refused on Home's welcome card: Home says so, in words of its own. */
 export const WelcomeNameRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: NAME_REFUSED }),
@@ -171,7 +150,6 @@ export const WelcomeNameRefused: Story = {
   },
 };
 
-/** A gender the form doesn't offer: nothing is sent, and Profiles says why, as it does when the API refuses one. */
 export const NotAGenderOffered: Story = {
   args: AddWithDetails.args,
   play: async () => {
@@ -186,7 +164,6 @@ export const NotAGenderOffered: Story = {
   },
 };
 
-/** Changed: the whole app refreshes, then Profiles comes back without a refusal from before. */
 export const Saved: Story = {
   args: { ...Edit.args, player: { id: PLAYER, name: "Alex Junior", gender: "Male", clubs: [] } },
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
@@ -202,7 +179,6 @@ export const Saved: Story = {
   },
 };
 
-/** The API refused the change: Profiles says why, as for a Player added. */
 export const SaveRefused: Story = {
   args: Saved.args,
   render: landing,

@@ -10,10 +10,6 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Past weeks" };
 
-/**
- * A Social's past weeks as its members see them: the latest first, a page at a time (`?past=`), each opening the
- * week's page with its list and its draw. A tap from the Social's page, which shows only the weeks coming up.
- */
 export default async function SocialPastWeeksPage({
   params,
   searchParams,

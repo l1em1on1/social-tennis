@@ -11,7 +11,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Each side has a line of its own, however much room there is, and both names start on one edge. */
 export const Sides: Story = {
   play: async ({ canvas }) => {
     const [first, second] = ["Ann Lee & Bob Ray", "Cat Moss & Dan Hill"].map((side) => canvas.getByText(side).getBoundingClientRect());
@@ -20,7 +19,6 @@ export const Sides: Story = {
   },
 };
 
-/** A side that takes two lines: the ball stays where the two meet. */
 export const LongNames: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { sides: ["Ann Lee & Bob Ray", "Maximiliana Featherstonehaugh & Bartholomew Cholmondeley"] },
@@ -38,10 +36,8 @@ export const LongNames: Story = {
   },
 };
 
-/** Singles on your own list: only who you play. */
 export const NobodyFirst: Story = { args: { sides: [null, "Dev Shah"] } };
 
-/** A game's page: the ball on a line between the two, and still one title to a screen reader. */
 export const Title: Story = {
   render: ({ sides: [first, second] }) => (
     <PageTitle>
@@ -58,7 +54,6 @@ export const Title: Story = {
   },
 };
 
-/** A name that's one very long word breaks in a phone's title, rather than widening the page. */
 export const TitleWithALongName: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (

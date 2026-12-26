@@ -1,5 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come
-// from the fixed data (screens.spec.ts). `test` is e2e/support/chromatic.ts's all the same.
 import { expect, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
 import { uniqueName, userIdOf } from "./support/auth";
@@ -24,7 +22,6 @@ test("a Club's manager makes a member a League manager, who creates a League and
   const manager = await (await browser.newContext()).newPage();
   await clubs.manager.signIn(manager);
 
-  // In the Club, and nothing to manage.
   await robin.signIn(page);
   await page.goto("/");
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);

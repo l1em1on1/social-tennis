@@ -25,7 +25,6 @@ import { logIn } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart, expectWordsWhole } from "./support/spacing";
 
-/** No sideways scroll at the 360px phone width. */
 async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
@@ -224,14 +223,14 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
   await expect(page.getByRole("heading", { name: "Weeks to come (5)" })).toBeVisible();
 });
 
-/** The names on a week's list, as its managers plan it: one list, in order, each marked "waiting" when it is. */
+/** One list, in order, each marked "waiting" when it is. */
 const listed = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
 
-/** A name's toggle on a week's list, to drag or tap: heard as the name, then its place. */
+/** Heard as the name, then its place. */
 const onTheList = (page: Page, name: string): Locator =>
   page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-/** The open week's list, as its managers see it: one court this week, so four play, two wait, with a Maybe. */
+/** One court this week, so four play, two wait, with a Maybe. */
 async function expectOpenWeek(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Thursday 26 November 2026", level: 1 })).toBeVisible();
   await expect(listed(page)).toHaveCount(6);

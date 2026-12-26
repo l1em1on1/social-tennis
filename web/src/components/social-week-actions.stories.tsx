@@ -16,7 +16,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A week to come, not open yet: open it early, change it, or cancel it, behind a sheet. */
 export const NotOpenYet: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("button", { name: "Open it early" })).toBeVisible();
@@ -31,7 +30,6 @@ export const NotOpenYet: Story = {
   },
 };
 
-/** The open week: no opening it again. */
 export const Open: Story = {
   args: { status: "Open" },
   play: async ({ canvas }) => {
@@ -40,7 +38,6 @@ export const Open: Story = {
   },
 };
 
-/** A cancelled week: bring it back, list and all. */
 export const Cancelled: Story = {
   args: { status: "Cancelled" },
   play: async ({ canvas }) => {
@@ -49,7 +46,6 @@ export const Cancelled: Story = {
   },
 };
 
-/** Under way: its settings stay, so there's nothing here; the week's line says what can still change. */
 export const UnderWay: Story = {
   args: { status: "Started" },
   play: async ({ canvas }) => {
@@ -58,15 +54,10 @@ export const UnderWay: Story = {
   },
 };
 
-/*
- * The real `openSocialWeek`, `cancelSocialWeek` and `uncancelSocialWeek` (ADR-0042), with the API's reply scripted.
- * They land on the week's page for its managers, so these render what it says above its cards.
- */
 const PAGE = `/manage/socials/${meta.args.socialId}/weeks/${meta.args.date}`;
 const OPEN = "PUT /socials/{socialId}/sessions/{date}/open";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -83,7 +74,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** The whole app refreshed, and the week's page says this. */
 async function landedOn(canvas: Play["canvas"], query: string, says: RegExp): Promise<void> {
   await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(`${PAGE}${query}`);
@@ -123,7 +113,6 @@ export const BringItBack: Story = {
   },
 };
 
-/** The week is gone: a lost race, back to its page, refreshed, saying nothing. */
 export const WeekGone: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [OPEN]: { status: 404 } }),
@@ -133,7 +122,6 @@ export const WeekGone: Story = {
   },
 };
 
-/** Opening it refused: back to the week's page, unrefreshed, saying why. */
 const openRefused = (type: string, notice: string, says: RegExp): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [OPEN]: { status: 409, body: { type } } }),
@@ -145,14 +133,12 @@ const openRefused = (type: string, notice: string, says: RegExp): Story => ({
   },
 });
 
-/** Another manager cancelled it meanwhile: the API's type has words of its own. */
 export const OpenRefused = openRefused(
   "session-cancelled",
   "week.session-cancelled",
   /^That week didn't openIt's cancelled\. Bring it back first, then open it\.$/,
 );
 
-/** Refused by a type the page has no words for: things moved. */
 export const OpenChanged = openRefused(
   "something-new",
   "week.changed",

@@ -7,17 +7,13 @@ import type { PlayerSummary, Viewer } from "@/lib/viewer";
 
 const firstName = (player: PlayerSummary): string => player.name.trim().split(/\s+/)[0];
 
-/** A Player's first name, or all of it where another of the login's Players shares the first. */
+/** All of it where another of the login's Players shares the first. */
 function shortName(player: PlayerSummary, players: PlayerSummary[]): string {
   const shared = players.some((other) => other.id !== player.id && firstName(other).toLowerCase() === firstName(player).toLowerCase());
   return shared ? player.name : firstName(player);
 }
 
-/**
- * "Playing as" control in the shell header, by first name: a login's Players
- * are usually one family. A User holding one Player sees just the name; a User holding several opens a sheet and picks one. Each
- * choice posts to a server action.
- */
+/** By first name: a login's Players are usually one family. */
 export function PlayerSwitcher({ viewer }: { viewer: Viewer }): ReactNode {
   const { actingPlayer, players } = viewer;
   if (!actingPlayer) {

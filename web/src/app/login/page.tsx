@@ -62,7 +62,9 @@ async function requestMagicLink(_: SignInState, formData: FormData): Promise<Sig
   return { problem: errors[response.status === 400 ? "invalid-email" : "unexpected"] };
 }
 
-/** Signs in with the emailed code. It works only with what this browser was given when it asked for an email. */
+/**
+ * It works only with what this browser was given when it asked for an email.
+ */
 async function signInWithCode(_: CodeState, formData: FormData): Promise<CodeState> {
   "use server";
   const code = formData.get("code");

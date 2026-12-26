@@ -16,13 +16,7 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Social" };
 
-/**
- * One Social as its members see it: how it runs and who it's for, and the weeks coming up: the next one played (the
- * open one, or tonight's on the night) and the one played after it, with the weeks off before and between them and any
- * opened early after (`comingUp`), each opening the week's page with its list, and their own ratings in it, once they
- * have a game there with a score, and their switch for its notifications. Its past weeks are a tap away, on a page
- * of their own. Anyone who sees the Social sees this; whoever runs it also has the way to its managers' page.
- */
+/** Whoever runs it also has the way to its managers' page. */
 export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">): Promise<ReactNode> {
   const [api, { socialId }] = await Promise.all([apiWithSession(), params]);
   if (!isId(socialId)) {

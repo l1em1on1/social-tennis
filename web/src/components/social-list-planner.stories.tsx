@@ -71,14 +71,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-/** What an element shows, without what only a screen reader hears. */
 const seen = (element: Element | undefined): string => {
   const copy = element?.cloneNode(true) as Element | undefined;
   copy?.querySelectorAll(".sr-only").forEach((heard) => heard.remove());
   return (copy?.textContent ?? "").replace(/\s+/g, " ").trim();
 };
 
-/** Each row as seen: its place, the name, and its details' line, "1 Jo Bennett · L4 · M · R12". */
 const rows = (canvas: Canvas): string[] =>
   within(canvas.getByRole("list", { name: "On the list" }))
     .getAllByRole("listitem")
@@ -88,13 +86,8 @@ const rows = (canvas: Canvas): string[] =>
       return [`${place} ${seen(name)}`, seen(details)].filter(Boolean).join(" · ");
     });
 
-/** A name's toggle on the list, heard as the name, then its place. */
 const toggle = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
-/**
- * An open week, as its managers plan it: one list, in order, each name's place, its details on one line, in words for
- * a screen reader, and "waiting" past the courts' cut; the Maybes on a line under it.
- */
 export const OpenWeek: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -119,7 +112,6 @@ export const OpenWeek: Story = {
   },
 };
 
-/** In a Social that keeps scores: each Player's rating there too, and how many games it's from, in words for a screen reader. */
 export const WithRatingsHere: Story = {
   args: {
     ins: [
@@ -143,10 +135,6 @@ export const WithRatingsHere: Story = {
   },
 };
 
-/**
- * The whole name is what a pointer drags: its toggle, which still lets a finger's swipe scroll the page, a drag
- * starting only after a hold. The drag library adds no role, tabindex or words of its own.
- */
 export const DragTheWholeName: Story = {
   play: async ({ canvas }) => {
     const jo = toggle(canvas, "Jo Bennett");
@@ -158,11 +146,6 @@ export const DragTheWholeName: Story = {
   },
 };
 
-/**
- * Tap a name, then where it goes: the first tap picks it, in the ball's yellow, and the bar pinned above the nav says
- * so; the second moves it to the place tapped, everyone between shifting by one. It shows at once, focus follows the
- * name moved, and the list says where they are.
- */
 export const TapToMove: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(toggle(canvas, "Ella Grant"));
@@ -180,7 +163,6 @@ export const TapToMove: Story = {
   },
 };
 
-/** A pick is let go by a second tap on it, by Escape, or by the bar's Cancel, which puts focus back on the name. */
 export const Unpicked: Story = {
   play: async ({ canvas, userEvent }) => {
     const jo = toggle(canvas, "Jo Bennett");
@@ -199,10 +181,6 @@ export const Unpicked: Story = {
   },
 };
 
-/**
- * With singles allowed and two courts, two left over get the second court for singles when two or more on the list
- * ticked it, wherever they are: a move doesn't change who plays.
- */
 export const SinglesCourt: Story = {
   args: { courts: 2, ins: [NIA, ELLA, JO, ALEX, PAT, SAM], maybes: [] },
   play: async ({ canvas, userEvent }) => {
@@ -216,7 +194,6 @@ export const SinglesCourt: Story = {
   },
 };
 
-/** One tick isn't enough for a singles court: with only Nia ticking, the two left over wait for a fourth. */
 export const OneTick: Story = {
   args: { courts: 2, ins: [NIA, JO, ALEX, PAT, SAM, { ...ELLA, happyToPlaySingles: false }], maybes: [] },
   play: async ({ canvas }) => {
@@ -225,7 +202,6 @@ export const OneTick: Story = {
   },
 };
 
-/** One sheet takes anyone off, which each name's own Take off opens with theirs; a guest just comes off. */
 export const TakeOff: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
@@ -236,7 +212,6 @@ export const TakeOff: Story = {
   },
 };
 
-/** A Maybe has no place to move, so its own button on the Maybes' line takes them off. */
 export const TakeOffAMaybe: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("button", { name: "Take off Sam Morgan" }));
@@ -245,10 +220,6 @@ export const TakeOffAMaybe: Story = {
   },
 };
 
-/**
- * On the night its managers still take anyone off, but replies are closed: a Player taken off can't reply again, so
- * the sheet says only a manager can put them back.
- */
 export const TakeOffUnderWay: Story = {
   args: { over: true },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -261,7 +232,6 @@ export const TakeOffUnderWay: Story = {
   },
 };
 
-/** A week played, for women only: the list as it was, nothing to move or drag, and Sam's gender marked as not set. */
 export const Played: Story = {
   args: {
     courts: 2,
@@ -278,10 +248,6 @@ export const Played: Story = {
   },
 };
 
-/**
- * Once the draw's made, its places are the top of the list, and the list says moving someone out of them changes the
- * draw: before, in words, and as it happens, aloud. A move across the line hands that place on.
- */
 export const WithADraw: Story = {
   args: { drawn: { places: 4, empty: 0, doublesCourts: 1, singlesCourts: 0 } },
   play: async ({ canvas, userEvent }) => {
@@ -303,7 +269,6 @@ export const WithADraw: Story = {
   },
 };
 
-/** After someone left with nobody waiting: all seven play by the draw of eight, and it says a place is empty. */
 export const DrawnWithAnEmptyPlace: Story = {
   args: {
     courts: 2,
@@ -317,7 +282,6 @@ export const DrawnWithAnEmptyPlace: Story = {
   },
 };
 
-/** Everyone in the draw has left, with others waiting: its places are empty, not the list too short. */
 export const DrawnAndEveryoneLeft: Story = {
   args: { ins: [JO, NIA, ALEX], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
   play: async ({ canvas }) => {
@@ -327,7 +291,6 @@ export const DrawnAndEveryoneLeft: Story = {
   },
 };
 
-/** After someone left with others waiting: they wait still, though a place is empty, until a manager gives it to one. */
 export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { ins: [JO, NIA, ALEX, ELLA, CHRIS], drawn: { places: 4, empty: 1, doublesCourts: 1, singlesCourts: 0 } },
@@ -338,7 +301,6 @@ export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
   },
 };
 
-/** Long names wrap in their row, and nothing runs off a phone. */
 export const LongNames: Story = {
   args: {
     ins: [{ ...JO, name: "Bartholomew Featherstonehaugh-Cholmondeley" }, NIA, ALEX, { ...PAT, name: "Wilhelmina Fotheringay-Phipps" }],
@@ -350,10 +312,6 @@ export const LongNames: Story = {
   },
 };
 
-/**
- * A week that's off, for its managers: its list is kept for its coming back, in order, but nobody plays, so nobody's
- * marked waiting either, as the pills above say ("6 on the list").
- */
 export const Off: Story = {
   args: { editable: false, off: true },
   play: async ({ canvas }) => {
@@ -372,14 +330,9 @@ export const Empty: Story = {
   },
 };
 
-/*
- * The real `reorderSocialList` and `removeFromSocialList` (ADR-0042), with the API's reply scripted. Refused, or with
- * someone taken off, they land on the week's page for its managers, so these render what it says above its cards.
- */
 const { socialId, date } = meta.args;
 const PAGE = `/manage/socials/${socialId}/weeks/${date}`;
 const REORDER = "PUT /socials/{socialId}/sessions/{date}/list";
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -396,7 +349,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** A move saved: the whole order is sent, and the app refreshes where it is, dropping any message from before. */
 export const MoveSaved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [REORDER]: { status: 204 } }),
@@ -413,7 +365,6 @@ export const MoveSaved: Story = {
   },
 };
 
-/** A move refused: the list loads again as it is, saying why, with nothing refreshed. */
 const moveRefused = (reply: Reply, notice: string, says: RegExp): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [REORDER]: reply }),
@@ -426,28 +377,24 @@ const moveRefused = (reply: Reply, notice: string, says: RegExp): Story => ({
   },
 });
 
-/** An id twice, from a page out of date (a 400): the list changed under it. */
 export const ListChanged = moveRefused(
   { status: 400, body: { errors: { order: ["Each name is on the list once."] } } },
   "list-changed",
   /^That didn't saveThings moved while you were sorting the list\. Have a look and try again\.$/,
 );
 
-/** The week has been played meanwhile: the API's type has words of its own. */
 export const MoveRefused = moveRefused(
   { status: 409, body: { type: "session-ended" } },
   "session-ended",
   /^That didn't saveThis week's been played, so its list stays as it was\.$/,
 );
 
-/** Refused by a type the page has no words for: things moved. */
 export const MoveChanged = moveRefused(
   { status: 409, body: { type: "something-new" } },
   "changed",
   /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
 );
 
-/** Pat taken off, from the sheet: the whole app refreshes, and the page names who went. */
 export const TakenOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/sessions/{date}/list/{entryId}": { status: 204 } }),

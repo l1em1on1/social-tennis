@@ -30,7 +30,6 @@ const mixedOfOneGender = (league: League, request: JoinRequest): boolean =>
 
 const rejectedIn = (league: League): League["joinRequests"] => league.joinRequests.filter((request) => request.status === "Rejected");
 
-/** Who's asked to join, to approve or decline, then those declined. */
 export function JoinRequestsCard({ league }: { league: League }): ReactNode {
   const pending = league.joinRequests.filter((request) => request.status === "Pending");
   const rejected = rejectedIn(league);
@@ -87,7 +86,6 @@ export function JoinRequestsCard({ league }: { league: League }): ReactNode {
   );
 }
 
-/** Who's in the League, each to remove or, once their Team is on the ladder, to withdraw. */
 export function PlayersCard({ league, roster }: { league: League; roster: Roster }): ReactNode {
   const turnedDown = new Set(rejectedIn(league).map((request) => request.playerId));
   return (
@@ -110,7 +108,6 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
               }
               actions={
                 <>
-                  {/* On the ladder, leaving is a Withdrawal. */}
                   {league.stage && participant.teamId && roster.canWithdraw(participant.teamId) && (
                     <WithdrawSheet
                       league={league}

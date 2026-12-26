@@ -13,11 +13,6 @@ import { typeLabel } from "@/lib/league";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 
-/**
- * What the Player can do about a League they aren't in, or what became of
- * asking. In a doubles League they may name a partner, and someone may
- * have named them: either of the two can take that request back.
- */
 function JoinState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const partners = league.partnerCandidates;
   const request = league.joinRequest;
@@ -81,7 +76,6 @@ function JoinState({ league, playerId }: { league: PlayerLeague; playerId: strin
   );
 }
 
-/** A League at the Player's Club they aren't in, on Leagues: how it's played, then asking to join. */
 export function LeagueToJoinCard({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   return (
     <Card title={league.name} aria-label={league.name}>

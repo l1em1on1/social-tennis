@@ -28,7 +28,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The calendar ticks the days picked; the list below gives each its time, a day's own marked as such. */
 export const PickedDays: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -51,7 +50,6 @@ export const PickedDays: Story = {
   },
 };
 
-/** Ticking a day adds it to the list at its default; "Change" opens its times, and its own window shows. */
 export const TickingAndChanging: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
@@ -66,13 +64,11 @@ export const TickingAndChanging: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Done with Wednesday 25 November" }));
     await expect(canvas.getByLabelText("Wednesday 25 November, from")).not.toBeVisible();
     await expect(canvas.getByLabelText("Thursday 26 November, from")).toHaveValue("10:00");
-    // Unticked, it leaves the list.
     await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
     await expect(within(list).queryByText("Wed 25 Nov")).toBeNull();
   },
 };
 
-/** A Stage held past its deadline takes days into the next month: each month is its own group. */
 export const TwoMonths: Story = {
   args: { lastDay: "2026-12-10", days: [] },
   play: async ({ canvas }) => {
@@ -82,7 +78,6 @@ export const TwoMonths: Story = {
   },
 };
 
-/** A day's summary says what Save sends: the times being typed show, and a day unticked then ticked again starts afresh. */
 export const SummaryMatchesTheChoice: Story = {
   play: async ({ canvas, userEvent }) => {
     const list = canvas.getByRole("list", { name: "Your days" });
@@ -104,7 +99,6 @@ export const SummaryMatchesTheChoice: Story = {
   },
 };
 
-/** A last Stage held up past the League's end: no day is left to pick, so there's no calendar and nothing to save. */
 export const NoDaysLeft: Story = {
   args: { today: "2026-12-02", lastDay: "2026-11-30", days: [] },
   play: async ({ canvas }) => {

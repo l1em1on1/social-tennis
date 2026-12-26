@@ -9,17 +9,15 @@ import { Spinner } from "./spinner";
 type SubmitButtonProps = Omit<ComponentProps<"button">, "type"> & {
   variant?: ButtonVariant;
   fullWidth?: boolean;
-  /** Shown in place of the label while the form's action runs, e.g. "Sending…". */
+  /** E.g. "Sending…". */
   pendingLabel?: ReactNode;
 };
 
 /**
- * The submit button of a form with a server action. While the action runs it shows a spinner and is disabled, so an
- * impatient second press sends nothing (`useFormStatus`, per the Next.js forms guide). Every form that changes
- * something uses this, not a bare Button.
- *
- * A form with several, each sending its own `name` and `value` (a week's In, Maybe and Out), shows the spinner on the
- * one pressed only, from the data the form is sending (react.dev, `useFormStatus`'s `data`); all of them wait.
+ * Every form that changes something uses this, not a bare Button: disabled
+ * while the action runs, so an impatient second press sends nothing
+ * (`useFormStatus`, per the Next.js forms guide). In a form with several, each
+ * sending its own `name` and `value`, only the one pressed shows the spinner.
  */
 export function SubmitButton({ variant, fullWidth, pendingLabel, className, children, disabled, ...props }: SubmitButtonProps): ReactNode {
   const { pending, data } = useFormStatus();

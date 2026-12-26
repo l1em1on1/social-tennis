@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { SubmitButton } from "./submit-button";
 
-/** An action that never finishes, so the form stays pending. */
 const never = (): Promise<void> => new Promise<void>(() => {});
 
 const meta = {
@@ -24,10 +23,6 @@ export const Idle: Story = {};
 
 export const Danger: Story = { args: { variant: "danger", children: "Remove from club", pendingLabel: "Removing…" } };
 
-/**
- * One of a form's several buttons, each sending its own `name` and `value`: only the one pressed shows the spinner
- * and is busy; all of them wait.
- */
 export const OneOfSeveral: Story = {
   render: () => (
     <div className="flex gap-2">
@@ -47,7 +42,6 @@ export const OneOfSeveral: Story = {
   },
 };
 
-/** From the press until the server answers: disabled, with a spinner and its pending label. */
 export const Pending: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { fullWidth: true },

@@ -2,10 +2,7 @@ import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { Note } from "@/components/ui/note";
 
-/**
- * A Stage past its deadline and still open ("held up"): what it waits on, named, so the Players see
- * what the Manager does. Not a live region: it says how things stand when the page loads.
- */
+/** Not a live region: it says how things stand when the page loads. */
 export function HeldUpBanner({
   stageNumber,
   endDate,
@@ -15,14 +12,9 @@ export function HeldUpBanner({
 }: {
   stageNumber: number;
   endDate: string;
-  /** Each Game with no Score, and its Sides: "Una v Vic". */
   unscored: { gameId: string; label: string }[];
-  /**
-   * Each tie that decides who moves: its Division, and its Teams' ids and
-   * names. A middle Division can have two, for first and for last.
-   */
+  /** A middle Division can have two, for first and for last. */
   ties: { division: number; teamIds: string[]; names: string[] }[];
-  /** Each doubles Team whose partner leaves at this close, by name: the manager names the new partner. */
   partnersLeaving?: { teamId: string; name: string }[];
 }): ReactNode {
   const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0;

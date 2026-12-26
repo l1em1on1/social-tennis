@@ -1,4 +1,4 @@
-// Plain logic, no page: @playwright/test rather than Chromatic's test, which opens one.
+// No page: @playwright/test rather than Chromatic's test, which opens one.
 import { expect, test } from "@playwright/test";
 import { gameCalendarFile } from "../src/lib/calendar";
 
@@ -9,7 +9,6 @@ const game = {
   now: new Date("2030-11-30T12:00:00Z"),
 };
 
-/** The event's start and end lines, as the file gives them. */
 const times = (file: string): string[] => file.split("\r\n").filter((line) => /^DT(START|END)/.test(line));
 
 test("a Game with a start time is an event then, an hour for one set, given in UTC from the Club's time", () => {

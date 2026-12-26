@@ -18,10 +18,8 @@ import { BackLink } from "@/components/ui/back-link";
 export const metadata: Metadata = { title: "Social" };
 
 /**
- * One Social as its managers run it: its settings, which they change or end it from; its weeks to come, four weeks
- * ahead on one page, and its past weeks, a page at a time, each opening the week's own page; who runs it, which a
- * manager of its Club and its own managers decide; and who's invited, which they decide too. A member who can see the
- * Social but doesn't run it is answered as for a page that isn't there.
+ * A member who can see the Social but doesn't run it is answered as for a page
+ * that isn't there.
  */
 export default async function SocialPage({ params, searchParams }: PageProps<"/manage/socials/[socialId]">): Promise<ReactNode> {
   const [viewer, api, { socialId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
@@ -30,7 +28,6 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   }
 
   const { data: social, response } = await api.GET("/socials/{socialId}", { params: { path: { socialId } } });
-  // GET /socials/{id} is for every member: this page is for those who run it.
   if (response.status === 404 || response.status === 403 || (social && !social.canManage)) {
     notFound();
   }

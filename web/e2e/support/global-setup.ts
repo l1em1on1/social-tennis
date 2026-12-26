@@ -4,9 +4,9 @@ import { signInThroughApi } from "./auth";
 import { SUITE_COURTS } from "./courts";
 
 /**
- * Compose already holds the runner back until both web builds and the api
- * report healthy. This repeats the wait for runs that bypass that: a target
- * overridden with E2E_*_URL, or `run --no-deps`.
+ * Compose already holds the runner back until everything is healthy. This
+ * repeats the wait for runs that bypass that: a target overridden with
+ * E2E_*_URL, or `run --no-deps`.
  */
 const targets = [
   // web's /health says web is up and reaches its API: the mock here, the real one below.
@@ -32,13 +32,10 @@ async function waitFor(url: string, timeoutMs = 180_000): Promise<void> {
 }
 
 /**
- * The real API starts with no Club (an Admin creates it), and most specs
- * need one to ask to join. So the suite's Admin creates it, through the API as
- * a person would: sign in as the address the compose file lists in
- * Auth__AdminEmails, then POST /clubs. Same name as the mocked API's Club.
- *
- * Skipped when one exists already (the database outlives a run), and when
- * there is no database to sign in through (a mock-only run).
+ * The real API starts with no Club, and most specs need one to ask to join. The
+ * Admin is the address the compose file lists in Auth__AdminEmails, and the
+ * Club has the same name as the mocked API's. The database outlives a run, so
+ * there may be one already.
  *
  * The workers get the Admin's session and the Club's id, for granting the roles
  * a test's email names (auth.ts): Playwright passes env set here to them.
@@ -63,8 +60,8 @@ async function ensureAClub(): Promise<void> {
 }
 
 /**
- * The suite's Club's courts, for its Socials to pick: any missing is added, and any not as `SUITE_COURTS` says
- * (changed, say, by a run stopped part way) is put back, since the database outlives a run.
+ * Any missing is added, and any not as `SUITE_COURTS` says (changed, say, by a
+ * run stopped part way) is put back, since the database outlives a run.
  */
 async function ensureCourts(admin: Api, clubId: string): Promise<void> {
   const { courts } = (await admin.GET("/clubs/{clubId}/courts", { params: { path: { clubId } } })).data!;

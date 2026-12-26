@@ -1,4 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots: those come from the fixed data.
 import { expect, test } from "./support/chromatic";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
@@ -53,7 +52,6 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await expect(page.getByRole("list", { name: `Invited to ${social}` })).toContainText(ivy.name);
   await expectNoSeriousA11yViolations(page);
 
-  // The bell tells Ivy, once it's been sent, in the background. Opening the page clears the count, and it still says New.
   const bell = ivy.page.getByRole("banner").getByRole("link", { name: /^Notifications/ });
   await expect(async () => {
     await ivy.page.reload();

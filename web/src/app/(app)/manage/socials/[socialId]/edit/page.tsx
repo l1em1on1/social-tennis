@@ -11,10 +11,7 @@ import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Change a social" };
 
-/**
- * Its manager changes a Social's settings: the same form as a new one's, without the day, which stays. An ended
- * Social changes no more, so its page has no way here.
- */
+/** The same form as a new one's, without the day, which stays. */
 export default async function EditSocialPage({ params }: PageProps<"/manage/socials/[socialId]/edit">): Promise<ReactNode> {
   const [viewer, api, { socialId }] = await Promise.all([getViewer(), apiWithSession(), params]);
   if (!viewer.manages || !isId(socialId)) {

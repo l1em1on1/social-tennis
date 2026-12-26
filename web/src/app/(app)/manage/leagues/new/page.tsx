@@ -11,7 +11,6 @@ import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: "New league" };
 
-/** League setup, for the Club named in `?club=`. */
 export default async function NewLeaguePage({ searchParams }: PageProps<"/manage/leagues/new">): Promise<ReactNode> {
   const [viewer, clubs, { club: clubId }] = await Promise.all([getViewer(), managedClubs(), searchParams]);
   if (!viewer.manages) {

@@ -9,7 +9,10 @@ type Member = Parameters<typeof LevelForm>[0]["member"];
 
 const OpenFor = createContext<((member: Member) => void) | null>(null);
 
-/** One level sheet for a page of a Club's members, which each member's pencil (`LevelButton`) opens with that member's values. */
+/**
+ * One sheet for a page of members, which each pencil (`LevelButton`) opens with
+ * that member's values.
+ */
 export function LevelSheet({ view, children }: { view: string; children: ReactNode }): ReactNode {
   const { dialogRef, chosen: member, open } = useSheetFor<Member>();
   return (
@@ -24,7 +27,6 @@ export function LevelSheet({ view, children }: { view: string; children: ReactNo
   );
 }
 
-/** A member's pencil, inside a `LevelSheet`: opens it with their level and rating from results. */
 export function LevelButton({ member }: { member: Member }): ReactNode {
   const open = useContext(OpenFor);
   return <IconButton icon="pencil" word="Level" label={`Level for ${member.name}`} aria-haspopup="dialog" onClick={() => open?.(member)} />;

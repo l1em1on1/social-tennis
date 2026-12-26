@@ -26,7 +26,6 @@ export const Rename: Story = {
   args: { submitLabel: "Save name", club: { id: CLUB, name: "Riverside Tennis Club" } },
 };
 
-/** From the press until the server answers, which here it never does: nothing is scripted. */
 export const Saving: Story = {
   args: Rename.args,
   play: async ({ canvas, userEvent }) => {
@@ -35,24 +34,14 @@ export const Saving: Story = {
   },
 };
 
-/*
- * The real `createClub` and `renameClub` (ADR-0042), with the API's reply scripted. Where a refusal lands is the Admin
- * page's to show, so a story renders what the page reads from the query it's sent back with, through the page's own
- * `AdminRefusal`.
- */
 const CREATE = "POST /clubs";
 const RENAME = "PUT /clubs/{clubId}";
-/** The API's 400 for a name it won't take: a validation problem, whose `type` has no words of its own here. */
 const NAME_REFUSED = {
   status: 400,
   body: { type: "https://tools.ietf.org/html/rfc9110#section-15.5.1", errors: { Name: ["The name can't be blank."] } },
 };
 const SAYS_NAME_REFUSED = /^That club name didn't workType a name of up to 200 characters, then try again\.$/;
 
-/**
- * Where the action landed, as the Admin page shows it: Storybook's redirect boundary pushes the action's `redirect`
- * to the router, then mounts the story again, which reads that query through the page's own `AdminRefusal`.
- */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <AdminRefusal query={queryOf(landed)} /> : null;
@@ -65,7 +54,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Created: the whole app refreshes, then Admin comes back, saying nothing. */
 export const Created: Story = {
   beforeEach: () => scriptApi({ [CREATE]: { status: 201, body: { id: CLUB, name: "Hilltop Tennis Club" } } }),
   play: async ({ canvas, userEvent }) => {
@@ -78,7 +66,6 @@ export const Created: Story = {
   },
 };
 
-/** The API refused the name: Admin says what it takes, and nothing refreshes. */
 export const CreateRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [CREATE]: NAME_REFUSED }),
@@ -91,7 +78,6 @@ export const CreateRefused: Story = {
   },
 };
 
-/** Renamed: as for a Club created. */
 export const Renamed: Story = {
   args: Rename.args,
   beforeEach: () => scriptApi({ [RENAME]: { status: 204 } }),
@@ -108,7 +94,6 @@ export const Renamed: Story = {
   },
 };
 
-/** The API refused the new name: Admin says what it takes, as for a Club created. */
 export const RenameRefused: Story = {
   args: Rename.args,
   render: landing,
@@ -121,7 +106,6 @@ export const RenameRefused: Story = {
   },
 };
 
-/** A Club id the API couldn't have issued (ADR-0004), as a form changed by hand: nothing is sent, and Admin says so. */
 export const NotAClubId: Story = {
   args: Rename.args,
   play: async () => {

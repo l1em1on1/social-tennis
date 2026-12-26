@@ -24,7 +24,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** With its groups under it, as Profiles shows them while it's on. */
 const withGroups = (on: { Games: boolean; Socials: boolean; Managing?: boolean }): ReactElement => (
   <div className="flex flex-col gap-4">
     <NotificationSwitch on />
@@ -36,7 +35,6 @@ export const On: Story = { render: () => withGroups({ Games: true, Socials: true
 
 export const Off: Story = { args: { on: false } };
 
-/** Someone who runs a Club, a League or a Social has a switch of their own. */
 export const ForManagers: Story = { render: () => withGroups({ Games: true, Socials: true, Managing: true }) };
 
 export const OneGroupOff: Story = {
@@ -44,10 +42,7 @@ export const OneGroupOff: Story = {
   render: () => withGroups({ Games: true, Socials: false }),
 };
 
-/**
- * Two taps in a row: off, then on again, each at once, while the saves are still going (Storybook's never finish, so
- * the spinner stays).
- */
+/** Storybook's saves never finish, so the spinner stays. */
 export const TappedTwice: Story = {
   play: async ({ canvas, userEvent }) => {
     const toggle = canvas.getByRole("switch", { name: "All notifications" });
@@ -65,7 +60,6 @@ export const TappedTwice: Story = {
   },
 };
 
-/** One group turned off: only its own is sent, and it says so under that switch. */
 export const GroupTurnedOff: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => withGroups({ Games: true, Socials: true }),
@@ -81,7 +75,6 @@ export const GroupTurnedOff: Story = {
   },
 };
 
-/** A save that fails puts the switch back, and says so. */
 export const GroupFails: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => withGroups({ Games: true, Socials: true }),
@@ -94,7 +87,6 @@ export const GroupFails: Story = {
   },
 };
 
-/** A Social's own, on its page: turned off, it says what still comes. */
 export const OneSocialTurnedOff: Story = {
   render: () => <SocialNotificationSwitch socialId="0197a000-0000-7000-8000-000000000001" on />,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/notifications": { status: 204 } }),
@@ -108,7 +100,6 @@ export const OneSocialTurnedOff: Story = {
   },
 };
 
-/** The session has gone since the page loaded: to sign in. */
 export const SignedOut: Story = {
   beforeEach: () => scriptApi({ "PUT /notifications/preference": { status: 401 } }),
   play: async ({ canvas, userEvent }) => {

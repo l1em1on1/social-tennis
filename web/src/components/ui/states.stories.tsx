@@ -28,7 +28,6 @@ export const ErrorMessage: Story = {
   ),
 };
 
-/** Each tone, and the compact box a Card holds. */
 export const Done: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (

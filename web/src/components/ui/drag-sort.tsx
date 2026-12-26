@@ -60,15 +60,12 @@ function FollowPointer({ travelRef }: { travelRef: RefObject<number> }): ReactNo
   return null;
 }
 
-/** What a list sorted by drag and by tap takes from `useDragSort`. */
 export interface DragSort {
-  /** For the `DragDropProvider`. */
   plugins: ComponentProps<typeof DragDropProvider>["plugins"];
-  /** Drops so far, each rendered as it comes: a list put back new on each drop takes it as its key. */
+  /** A list put back new on each drop takes it as its key. */
   drops: number;
-  /** Goes inside the `DragDropProvider`: follows the drag's pointer. */
+  /** Goes inside the `DragDropProvider`. */
   followPointer: ReactNode;
-  /** For `onDragStart`. */
   start: () => void;
   /**
    * For `onDragEnd`: the drop, rendered at once, `onDrop` told whether the pointer stayed within a tap's reach, so
@@ -79,19 +76,18 @@ export interface DragSort {
    * "flushSync"), each time: a drop that changes nothing too.
    */
   drop: (event: DragEndEvent, onDrop: (slowTap: boolean) => void) => void;
-  /** Whether a click is a drag's own, sent as it's dropped, and not a tap. */
+  /** A drag sends a click of its own as it's dropped, which isn't a tap. */
   dragging: () => boolean;
 }
 
 /**
- * A list sorted by drag and by tap: the plugins its `DragDropProvider` takes, its drops, each rendered at once, and
- * the drag's pointer followed (`followPointer`, inside the provider), so a drag that ends where it started is told
- * apart. A finger held past the drag's 250ms, then lifted, is a slow tap, to pick the row or move the one picked
- * there; a drag taken away and brought back is given up, and does nothing.
- *
- * `remountsOnDrop`: the list puts its rows back new on each drop, so the row dnd kit would glide into place is gone.
- * Its drop animation is then never seen, and until it ends dnd kit starts no other drag: a finger on the next row
- * within 250ms of a drop does nothing. So it's turned off (dndkit.com, "Feedback": `dropAnimation: null`).
+ * A finger held past the drag's 250ms, then lifted, is a slow tap; a drag taken
+ * away and brought back is given up, and does nothing. `remountsOnDrop`: the
+ * list puts its rows back new on each drop, so the row dnd kit would glide into
+ * place is gone. Its drop animation is then never seen, and until it ends dnd
+ * kit starts no other drag: a finger on the next row within 250ms of a drop
+ * does nothing. So it's turned off (dndkit.com, "Feedback": `dropAnimation:
+ * null`).
  */
 export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boolean } = {}): DragSort {
   // The styles dragging needs go in with the page's nonce (dndkit.com, "StyleInjector"), or its policy blocks them.
@@ -150,10 +146,6 @@ export function useDragSort({ remountsOnDrop = false }: { remountsOnDrop?: boole
   };
 }
 
-/**
- * A row to drag or to tap: one toggle, in the ball's yellow while it's picked, its contents styled by its state
- * (`group-aria-pressed:`). Its row's other buttons sit beside it.
- */
 export function SortToggle({
   id,
   handleRef,

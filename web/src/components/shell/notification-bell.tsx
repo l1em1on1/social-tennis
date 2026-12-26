@@ -10,7 +10,6 @@ import { cx } from "@/lib/cx";
 /** The most the bell counts to: its badge has room for no more. */
 const MOST_SHOWN = 9;
 
-/** The way to the notifications page, in the shell's header, with how many are unread, if any. */
 export function NotificationBell({ unread = 0 }: { unread?: number }): ReactNode {
   // The same in the badge and the bell's name, so it can be said as seen (WCAG 2.5.3).
   const count = unread > MOST_SHOWN ? `${MOST_SHOWN}+` : `${unread}`;

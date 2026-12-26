@@ -1,28 +1,25 @@
 /**
- * Name of the HttpOnly cookie holding the opaque API session token. Lives in
- * its own dependency-free module because proxy.ts must not import server-only
- * modules (Next proxy runs outside the RSC runtime).
+ * In its own dependency-free module because proxy.ts must not import
+ * server-only modules.
  *
- * Over https it carries the `__Host-` prefix: the browser then accepts
- * it only if it is Secure, has Path=/ and no Domain, so no other subdomain can
- * plant a session cookie for this app. Over plain http (the compose network)
- * a Secure cookie is never sent back, so the prefix can't be used there.
+ * Over https it carries the `__Host-` prefix: the browser then accepts it only
+ * if it is Secure, has Path=/ and no Domain, so no other subdomain can plant a
+ * session cookie for this app. Over plain http (the compose network) a Secure
+ * cookie is never sent back, so the prefix can't be used there.
  */
 export const sessionCookie = (): string => (secureCookies() ? "__Host-st_session" : "st_session");
 
-/** What this browser was given for the sign-in emails it asked for (`./sign-in-requests.ts`). */
 export const signInRequestsCookie = (): string => (secureCookies() ? "__Host-st_sign_in" : "st_sign_in");
 
 /**
- * Which of the User's Players they are currently acting as (CONTEXT: User —
- * a User may hold several Players). Server-held so every server component
- * reads the same choice; an id the User doesn't hold is ignored, never trusted.
+ * Server-held so every server component reads the same choice; an id the User
+ * doesn't hold is ignored, never trusted.
  */
 export const ACTING_PLAYER_COOKIE = "st_player";
 
 /**
- * Which Club Manage opens: the one opened last, for someone who manages several (`RememberClub`). Only Manage is sent
- * it, and a Club the caller doesn't manage is ignored, never trusted.
+ * Only Manage is sent it, and a Club the caller doesn't manage is ignored,
+ * never trusted.
  */
 export const LAST_CLUB_COOKIE = { name: "st_club", path: "/manage" } as const;
 

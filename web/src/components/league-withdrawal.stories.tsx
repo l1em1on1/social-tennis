@@ -20,7 +20,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** On the ladder: Ask to leave opens a sheet that says what follows, and only then asks. */
 export const CanAsk: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Ask to leave" }));
@@ -30,7 +29,6 @@ export const CanAsk: Story = {
   },
 };
 
-/** In doubles the Team leaves together, and the sheet names the partner. */
 export const DoublesCanAsk: Story = {
   args: { league: { ...running, type: "DoublesMix", partnerName: "Sam Cole" } },
   play: async ({ canvas, userEvent }) => {
@@ -39,7 +37,6 @@ export const DoublesCanAsk: Story = {
   },
 };
 
-/** In Foursomes the sheet adds that the Manager names someone to take the place. */
 export const FoursomesCanAsk: Story = {
   args: { league: { ...running, type: "Foursomes" } },
   play: async ({ canvas, userEvent }) => {
@@ -48,7 +45,6 @@ export const FoursomesCanAsk: Story = {
   },
 };
 
-/** Waiting on a Manager: when it was asked, and Take back. */
 export const Pending: Story = {
   args: { league: { ...running, withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null } } },
   play: async ({ canvas }) => {
@@ -59,7 +55,6 @@ export const Pending: Story = {
   },
 };
 
-/** Doubles: either partner may have asked, so it doesn't say which. */
 export const PendingDoubles: Story = {
   args: {
     league: {
@@ -74,7 +69,6 @@ export const PendingDoubles: Story = {
   },
 };
 
-/** A partner leaves at the close, as the one leaving reads it: only a manager takes it back. */
 export const LeavingAtTheClose: Story = {
   args: {
     league: {
@@ -96,7 +90,6 @@ export const LeavingAtTheClose: Story = {
   },
 };
 
-/** As the partner who stays reads it: a manager names their new partner. */
 export const PartnerLeavingAtTheClose: Story = {
   args: {
     league: {
@@ -119,7 +112,6 @@ export const PartnerLeavingAtTheClose: Story = {
   },
 };
 
-/** A Manager said no: it says so, and the Player can still ask again. */
 export const Declined: Story = {
   args: {
     league: { ...running, withdrawal: { status: "Declined", requestedAt: "2026-12-10T09:00:00Z", decidedAt: "2026-12-11T18:00:00Z" } },
@@ -130,7 +122,6 @@ export const Declined: Story = {
   },
 };
 
-/** Withdrawn during the Stage: the place stays until the close, and nothing is left to ask. */
 export const Withdrawn: Story = {
   args: {
     league: { ...running, withdrawal: { status: "Accepted", requestedAt: "2026-12-10T09:00:00Z", decidedAt: "2026-12-11T18:00:00Z" } },
@@ -154,7 +145,6 @@ export const WithdrawnLateInTheClubsDay: Story = {
   },
 };
 
-/** After the close took the Team off the ladder: only that it left, and that its results stay. */
 export const WithdrawnAfterTheClose: Story = {
   args: {
     league: {
@@ -169,7 +159,6 @@ export const WithdrawnAfterTheClose: Story = {
   },
 };
 
-/** Before the start there's no ladder to leave: nothing shows (a Manager takes a Player out). */
 export const NotStarted: Story = {
   args: { league: { ...running, stage: null, place: null } },
   play: async ({ canvas }) => {
@@ -177,7 +166,6 @@ export const NotStarted: Story = {
   },
 };
 
-/** The League has ended: its last Stage's place is still there, but there's nothing to leave. */
 export const Ended: Story = {
   args: { league: { ...running, ended: true } },
   play: async ({ canvas }) => {
@@ -185,7 +173,6 @@ export const Ended: Story = {
   },
 };
 
-/** Withdrawn in the last Stage, after it closed: no "until Stage 1 closes", only that results stay. */
 export const WithdrawnInAnEndedLeague: Story = {
   args: {
     league: {

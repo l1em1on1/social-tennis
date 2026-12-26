@@ -16,7 +16,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Off, as every club starts: draws go by level, and the rating from results waits on the members' sheets. */
 export const Off: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Ratings" })).toBeVisible();
@@ -25,7 +24,6 @@ export const Off: Story = {
   },
 };
 
-/** On: draws read the ratings from results, which start at each member's level. */
 export const On: Story = {
   args: { usesWorkedOutRating: true },
   play: async ({ canvas }) => {
@@ -34,10 +32,6 @@ export const On: Story = {
   },
 };
 
-/*
- * The real `setClubRatingSwitch` (ADR-0042), with the API's reply scripted. The Club's page shows the switch as it is
- * now once it refreshes.
- */
 const switched = (usesWorkedOutRating: boolean, button: string): Story => ({
   args: { usesWorkedOutRating: !usesWorkedOutRating },
   beforeEach: () => scriptApi({ [SWITCH]: { status: 204 } }),
@@ -52,8 +46,6 @@ const switched = (usesWorkedOutRating: boolean, button: string): Story => ({
   },
 });
 
-/** Switched on: only the Club's page refreshes. */
 export const SwitchedOn = switched(true, "Use ratings from results");
 
-/** Switched back off. */
 export const SwitchedOff = switched(false, "Go by levels");

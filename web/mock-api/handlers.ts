@@ -84,7 +84,6 @@ function emailOf(request: Request): string | undefined {
 const problemJson = { headers: { "Content-Type": "application/problem+json" } };
 const wholeList = (total: number): Schemas["PageInfo"] => ({ total, offset: 0, limit: null });
 
-/** What a User may do. */
 interface Roles {
   admin: boolean;
   manages: (clubId: string) => boolean;
@@ -97,7 +96,7 @@ interface Roles {
   managesSocials: boolean;
 }
 
-/** What a User may do, as the API's roles say it (ADR-0003). */
+/** As the API's roles say it (ADR-0003). */
 function rolesOf(email: string): Roles {
   const admin = email === FIXTURE_ADMIN;
   // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials.
@@ -128,8 +127,8 @@ function rolesOf(email: string): Roles {
 }
 
 /**
- * Who could be given a League or a Social to run, as the API lists them: one per login, named by its Players in
- * the Club in name order, and an email only for the Club's managers.
+ * One per login, named by its Players in the Club in name order, and an email
+ * only for the Club's managers.
  */
 function loginsOf(members: { userId: string; name: string; email: string }[], emails: boolean): Schemas["LeagueAddableManager"][] {
   const logins = new Map<string, Schemas["LeagueAddableManager"]>();
@@ -144,7 +143,7 @@ const playersOf = (email: string): Schemas["PlayerSummary"][] => fixturePlayersO
 const playerIdsOf = (email: string): Set<string> => new Set(playersOf(email).map((player) => player.id));
 const isClub = (clubId: string): boolean => CLUBS.some((club) => club.id === clubId);
 
-/** Whom the Player could name as partner in a doubles League: its Club's members not in a Team or a waiting request. */
+/** Its Club's members not in a Team or a waiting request. */
 function partnerCandidates(league: (typeof LEAGUES_BY_START)[number], playerId: string): Schemas["LeaguePartner"][] {
   const busy = new Set([
     ...league.participants.filter((p) => p.teamId).map((p) => p.playerId),
@@ -159,11 +158,10 @@ function partnerCandidates(league: (typeof LEAGUES_BY_START)[number], playerId: 
 const isMember = (playerId: string, clubId: string): boolean =>
   (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId);
 
-/** A Social's next week to play, or being played: none once it has ended. */
+/** Null once it has ended. */
 const nextWeekOf = (socialId: string): Schemas["SocialSessionSummary"] | null =>
   fixtureSocialWeeks(socialId).find((week) => week.status !== "Ended" && week.status !== "Cancelled") ?? null;
 
-/** A Club's Socials as its list gives them: each says whether the caller runs it. */
 function clubSocialsOf(clubId: string, email: string): Schemas["ClubSocial"][] {
   const roles = rolesOf(email);
   return Object.values(fixtureSocials)
@@ -207,7 +205,7 @@ function clubSocialsOf(clubId: string, email: string): Schemas["ClubSocial"][] {
     );
 }
 
-/** One week of a Social as its page gives it to the caller: the list by name, each name's details only for those who run it. */
+/** Each name's details only for those who run it. */
 function socialWeekOf(
   social: (typeof fixtureSocials)[string],
   week: Schemas["SocialSessionSummary"],
@@ -255,16 +253,14 @@ function socialWeekOf(
   };
 }
 
-/** A fixed game's id, from its week, round and court: the same every time the mock answers. */
+/** The same every time the mock answers. */
 const gameIdOf = (date: string, round: number, court: number): string =>
   `00000000-0000-4000-8000-${date.replaceAll("-", "")}${String(round).padStart(2, "0")}${String(court).padStart(2, "0")}`;
 
 /**
- * A week's draw as the API answers it (`SocialDrawing.View`): each place by the name on the list holding it, or
- * empty; each round's start, a round's length after the one before; and, when it's out of date, who the list places
- * with no place in it (`nowIn`) and who it places that the list now leaves waiting (`nowOut`). Each game's score where
- * the week keeps them, and whether the caller may put it in: the week under way or played, and the caller runs the
- * Social or plays in it; in the river, whether they may add a game.
+ * As the API answers it (`SocialDrawing.View`). `nowIn` is who the list places
+ * with no place in the draw; `nowOut` who the draw places that the list now
+ * leaves waiting.
  */
 function drawOf(
   fixed: FixtureDraw | undefined,
@@ -331,7 +327,7 @@ function drawOf(
   };
 }
 
-/** A Player's rounds in a draw, as the API gives them (`SocialDrawing.RoundsOf`): court, start, partner and opponents. */
+/** As the API gives them (`SocialDrawing.RoundsOf`). */
 function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): Schemas["SocialPlayerRound"][] {
   return (draw?.rounds ?? []).flatMap((round) =>
     round.games.flatMap((game) =>
@@ -362,7 +358,6 @@ function roundsOf(draw: Schemas["SocialSessionDraw"] | null, playerId: string): 
   );
 }
 
-/** What every answer about a League says of it. */
 type LeagueFacts = Pick<
   Schemas["GetLeagueResponse"],
   | "id"
@@ -395,7 +390,6 @@ const leagueFacts = (league: Schemas["GetLeagueResponse"]): LeagueFacts => ({
 const teamOf = (league: Schemas["GetLeagueResponse"], playerId: string): string | null =>
   league.participants.find((participant) => participant.playerId === playerId)?.teamId ?? null;
 
-/** Whether one of these Teams has left the League. */
 const hasWithdrawn = (division: Schemas["LadderDivision"], teamIds: string[]): boolean =>
   division.competitors.some((competitor) => competitor.withdrawn && teamIds.includes(competitor.teamId));
 
@@ -406,7 +400,6 @@ interface FoundGame {
   game: Schemas["LadderGame"];
 }
 
-/** A Game, wherever it is: its League, Division, ladder entry and Players. */
 function gameById(gameId: string): FoundGame | undefined {
   for (const [leagueId, ladder] of Object.entries(fixtureLadders)) {
     for (const division of ladder.divisions) {
@@ -417,7 +410,7 @@ function gameById(gameId: string): FoundGame | undefined {
   return undefined;
 }
 
-/** Where a Team stands in its Division, as the API gives Home it: none before a Game in the Division has a Score. */
+/** None before a Game in the Division has a Score. */
 function standingOf(division: Schemas["LadderDivision"], teamId: string): Schemas["PlayerGamesStanding"] | null {
   if (division.standings.every((standing) => standing.played === 0)) return null;
   const { rank, tied } = division.standings.find((standing) => standing.teamId === teamId)!;
@@ -427,30 +420,25 @@ function standingOf(division: Schemas["LadderDivision"], teamId: string): Schema
 const namesOf = (division: Schemas["LadderDivision"], teamId: string): Schemas["LadderPlayer"][] =>
   division.competitors.find((competitor) => competitor.teamId === teamId)?.players ?? [];
 
-/** A Side's Players: one Team's, or in Foursomes a pair of Teams of one. */
+/** One Team's, or in Foursomes a pair of Teams of one. */
 const sidePlayers = (division: Schemas["LadderDivision"], teams: string[]): Schemas["LadderPlayer"][] =>
   teams.flatMap((teamId) => namesOf(division, teamId));
 
 type GamePlayer = Schemas["GamePlayer"];
 
-/** Who plays a Game, by Side: its regulars, and those who play once its subs are in. */
 interface Lineup {
   subs: FixtureSubstitute[];
   regulars: GamePlayer[][];
   plays: GamePlayer[][];
 }
 
-/** As the Match screen gets them: each Player, and whether their Team has withdrawn. */
 const gamePlayers = (division: Schemas["LadderDivision"], teams: string[]): GamePlayer[] =>
   teams.flatMap((teamId) => {
     const withdrawn = division.competitors.some((c) => c.teamId === teamId && c.withdrawn);
     return namesOf(division, teamId).map((player) => ({ ...player, withdrawn }));
   });
 
-/**
- * Who is in a Game, as the API's GameLineup: each Side's regulars, and who plays, a sub in place of the
- * regular they stand in for, with `subFor` saying whom.
- */
+/** As the API's GameLineup: `subFor` says whom a sub stands in for. */
 function lineupOf(division: Schemas["LadderDivision"], game: Schemas["LadderGame"]): Lineup {
   const subs = fixtureSubstitutes[game.id] ?? [];
   const regulars = sidesOf(game).map((teams) => gamePlayers(division, teams));
@@ -466,8 +454,8 @@ function lineupOf(division: Schemas["LadderDivision"], game: Schemas["LadderGame
 }
 
 /**
- * As the API's StageDates.LastDayToPick: the Stage's end, or once it's held up past its deadline, the next week from
- * today, never past the League's end.
+ * As the API's StageDates.LastDayToPick: once the Stage is held up past its
+ * deadline, the next week from today, never past the League's end.
  */
 function lastDayToPick(stageEnd: string, leagueEnd: string): string {
   if (FIXTURE_TODAY <= stageEnd) return stageEnd;
@@ -482,9 +470,9 @@ const firstOf = (...answers: (GameAnswer | false)[]): GameAnswer =>
   answers.find((answer): answer is GameAnswer => answer !== false) ?? "permitted";
 
 /**
- * What the User may do with a Game, as the API's GameRules answers each write: a Player's operations if one of
- * theirs plays in it, a Manager's if they run its League, none otherwise. When several refusals apply, the Game's own
- * state comes before its Stage's (ADR-0017); already so comes after every refusal.
+ * As the API's GameRules answers each write. When several refusals apply, the
+ * Game's own state comes before its Stage's (ADR-0017); already so comes after
+ * every refusal.
  */
 function operationsOf(
   { scored, notPlayed, stageClosed, sideWithdrawn }: { scored: boolean; notPlayed: boolean; stageClosed: boolean; sideWithdrawn: boolean },
@@ -526,7 +514,7 @@ const unanswered = [
   ),
 );
 
-/** Who could stand in for a regular, as the Acting Player or, with none, as a manager of the League. */
+/** As the Acting Player or, with none, as a manager of the League. */
 function substituteCandidates(gameId: string, acting: string | undefined, response: CandidatesReply): ReturnType<CandidatesResolver> {
   const found = gameById(gameId);
   if (!found) return response(404).empty();
@@ -560,7 +548,7 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
   return response(200).json({ candidates, page: wholeList(candidates.length) });
 }
 
-/** The code that signs in, for every address: the mock sends no email to read one from. */
+/** For every address: the mock sends no email to read one from. */
 const MOCK_SIGN_IN_CODE = "12345678";
 
 function newSession(email: string): Schemas["RedeemMagicLinkResponse"] {

@@ -7,24 +7,25 @@ import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 
 type LadderGame = Pick<components["schemas"]["LadderGame"], "id" | "date" | "startTime" | "court" | "score" | "notPlayed"> & {
-  /** Who plays whom, the reader's own side first. */
+  /** The reader's own first. */
   sides: [first: string, second: string];
-  /** The reader plays in it: shown in bold. */
   ours: boolean;
-  /** Someone in it has left the League. */
   withdrawn: boolean;
-  /** Its Score from the side named first, once there is one. */
+  /** From the side named first. */
   result: string | null;
 };
 
-/** One set, played out: short enough to sit beside the names on a phone. Anything longer goes under them. */
+/**
+ * Short enough to sit beside the names on a phone. Anything longer goes under
+ * them.
+ */
 function isShort(score: LadderGame["score"]): boolean {
   return score?.sets.length === 1 && !score.retired;
 }
 
 /**
- * A Division's Games on the ladder, under its Standings, each opening its Match screen. "Score needed" is only on the
- * reader's own; anyone else's still to play says when it's agreed for, or that it hasn't been played.
+ * "Score needed" is only on the reader's own: anyone else's still to play says
+ * when it's agreed for.
  */
 export function DivisionGames({ division, games }: { division: number; games: LadderGame[] }): ReactNode {
   return (

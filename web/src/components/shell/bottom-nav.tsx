@@ -35,9 +35,8 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 /**
- * The main navigation. On a phone, a bar of tabs fixed to the bottom of the screen; from the `md` breakpoint, a top
- * bar in the header, where the shell renders it either way. The server decides which entries a User sees (Manage and
- * Admin by role); this client component only marks the active one.
+ * The server decides which entries a User sees (Manage and Admin by role); this
+ * client component only marks the active one.
  */
 export function BottomNav({ keys }: { keys: NavKey[] }): ReactNode {
   const pathname = usePathname();

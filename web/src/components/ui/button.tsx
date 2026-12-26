@@ -18,10 +18,7 @@ const variants: Record<ButtonVariant, string> = {
   danger: "bg-danger text-surface hover:bg-danger-hover",
 };
 
-/**
- * Shared look for anything button-shaped. `min-h-11` keeps every tap target at
- * least 44px tall — the mobile minimum the shell's acceptance criteria set.
- */
+/** `min-h-11` keeps every tap target at least 44px tall. */
 export function buttonClasses(variant: ButtonVariant = "primary", fullWidth = false): string {
   return cx(
     // Squared off, as the court's lines are.
@@ -40,7 +37,7 @@ export function Button({ variant, fullWidth, className, type = "button", ...prop
 
 type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: ButtonVariant; fullWidth?: boolean };
 
-/** A link that looks like a Button — navigation stays a real `<a>`. Shows a spinner while the next page loads. */
+/** Navigation stays a real `<a>`. */
 export function ButtonLink({ variant, fullWidth, className, children, ...props }: ButtonLinkProps): ReactNode {
   return (
     <Link className={cx(buttonClasses(variant, fullWidth), className)} {...props}>

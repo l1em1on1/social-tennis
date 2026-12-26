@@ -33,7 +33,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** On the Team's row: an icon button, named for the Team, opens the sheet. */
 export const OnTheTeam: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Partner: change Ann Lee & Bob Ray's partner" }));
@@ -42,7 +41,6 @@ export const OnTheTeam: Story = {
   },
 };
 
-/** Bob leaves at the close: name who takes his place, or take it back. */
 export const LeavingAtTheClose: Story = {
   args: {
     team: { ...meta.args.team, leavingPlayerId: BOB },
@@ -57,7 +55,6 @@ export const LeavingAtTheClose: Story = {
   },
 };
 
-/** Where the real `takeBackPartnerLeaving` landed (ADR-0042), as the page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -67,7 +64,6 @@ function Landed(): ReactNode {
   ) : null;
 }
 
-/** Bob stays after all: the whole app refreshes, and the League's page says nothing waits on the close for them. */
 export const TakenBack: Story = {
   args: LeavingAtTheClose.args,
   render: (args) => (
@@ -89,7 +85,6 @@ export const TakenBack: Story = {
   },
 };
 
-/** Another manager settled it first: the Team withdrew, or the new partner's in. The page comes back as it is now. */
 export const TakenBackTooLate: Story = {
   args: LeavingAtTheClose.args,
   render: TakenBack.render,

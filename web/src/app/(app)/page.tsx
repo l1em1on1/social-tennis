@@ -13,15 +13,9 @@ import { welcomeNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 
 /**
- * Home: the Acting Player's Games this Stage across their
- * Leagues, to play by agreed date, still to arrange, and over; the Scores they
- * still owe; the Games they stand in for as a sub; each League's Division with
- * where they stand in it and the deadline; any Stage held up; and their next
- * social, the soonest week they've said In or Maybe to. It offers notifications
- * on the device in hand while they're off. It is also where a new
- * User says who they are. There's no list of Clubs to join: a Player asks
- * through their Club's join link, or a Manager adds them, so a Player in no
- * Club yet is told how to get in.
+ * There's no list of Clubs to join: a Player asks through their Club's join
+ * link, or a Manager adds them, so a Player in no Club yet is told how to get
+ * in.
  */
 export default async function Home({ searchParams }: PageProps<"/">): Promise<ReactNode> {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
@@ -57,7 +51,6 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
           actingPlayer.id,
         ).length
       : 0) + owedStandingIn(games?.standingIn ?? []).length;
-  // Games they stand in for, in Leagues they may not be in.
   const standingIn = games?.standingIn ?? [];
   const anyGames = standingIn.length > 0 || (games?.leagues ?? []).some((league) => league.games.length > 0);
 

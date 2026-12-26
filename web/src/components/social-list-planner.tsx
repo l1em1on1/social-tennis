@@ -18,13 +18,12 @@ import { courtCount, describeCourtsFilled, notEnoughIn, placesOf, type SocialSin
 
 type Entry = components["schemas"]["SocialListEntry"];
 
-/** The courts a week's places fill, and how many of its Ins play: the list's cut, or the draw's. */
+/** The list's cut, or the draw's. */
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
 /**
- * What its managers see of a name, on one line: "L3 · F · R1800 · here 1823 (14 games) · singles", or
- * "Guest · R1000", as shown; and the same in words, "Level 3, Female, Rating 1800, Rating in this social 1823 from 14
- * games, happy to play singles", as a screen reader hears it. Never an email.
+ * "L3 · F · R1800 · here 1823 (14 games) · singles" as shown, and the same in
+ * words for a screen reader. Never an email.
  */
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   const shown: string[] = [];
@@ -50,10 +49,8 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
 const toggleId = (entryId: string): string => `list-${entryId}`;
 
 /**
- * One name on the list: its place, the name and its details on a line, and "waiting" when it is. While its managers
- * can sort it, all of that is one toggle, to drag or to tap, in the ball's yellow while it's picked, with a grip to
- * say it moves; Take off is its own button beside it. Heard as the name first, then its place, so a speech command
- * that says the name finds it.
+ * All but Take off is one toggle, to drag or to tap. Heard as the name first,
+ * then its place, so a speech command that says the name finds it.
  */
 function Row({
   entry,
@@ -123,22 +120,13 @@ function Row({
 }
 
 /**
- * A week's list, as its managers plan it: every name In, in order, slim, each with its place, its details
- * on one line and "waiting" when it is, then the Maybes on a line, never placed.
- *
- * Once the draw's made, the draw says who plays: those with a place in it are the top of the list (the API's follow
- * step), and one left empty is filled on the draw (`SocialDraw`), not here, so the line between playing and waiting is the draw's, not the courts' cut. Before one, it's
- * the courts' cut as the API makes it, worked out again whenever its managers can sort it (`placesOf`).
- *
- * While the week is open, and on the night until it ends, its managers sort it two ways. They drag a name
- * (`@dnd-kit/react`), or tap it, then tap where it goes, as the draw swaps two names: a name is a toggle, so tapping
- * works by keyboard and screen reader as by thumb. While one is picked, a bar pinned above the nav says so, with
- * Cancel (`PickBar`); a second tap on it, or Escape, unpicks it. Either way a move shows at once and is saved at
- * once, the whole order sent (`reorderSocialList`), focus following the name moved; if the list changed meanwhile,
- * the page reloads with it as it is and says so. Each step is announced. With a draw, a move across its line hands
- * that place on in every round, which the list says before and as it happens. Each name has its own Take off, the
- * Maybes too, behind one sheet. On a week that's off, nobody plays or waits: the list is in order, kept for its
- * coming back (`off`).
+ * Once the draw's made, the draw says who plays: those with a place in it are
+ * the top of the list (the API's follow step), so the line between playing and
+ * waiting is the draw's, not the courts' cut. An empty place is filled on the
+ * draw (`SocialDraw`), not here. A move shows at once and is saved at once, the
+ * whole order sent; if the list changed meanwhile, the page reloads with it as
+ * it is and says so. With a draw, a move across its line hands that place on in
+ * every round.
  */
 export function SocialListPlanner({
   socialId,
@@ -155,21 +143,19 @@ export function SocialListPlanner({
 }: {
   socialId: string;
   date: string;
-  /** The week's courts and singles, as they are: the places follow them. */
   courts: number;
   singles: SocialSingles;
-  /** The Ins, top first: `playing`, then `waiting`. */
+  /** Top first: `playing`, then `waiting`. */
   ins: Entry[];
   maybes: Entry[];
-  /** The list's places as the API cut them, for a list its managers can't change. */
+  /** As the API cut them, for a list its managers can't change. */
   cut: Places;
   /** Once there's a draw: its places and how many are empty (`drawPlaces`), and the courts it's on. */
   drawn?: { places: number; empty: number; doublesCourts: number; singlesCourts: number } | null;
-  /** Whether its managers can change it: a week open, or under way. */
   editable: boolean;
-  /** The week is under way or played, so replies are closed: nothing is "yet". */
+  /** Under way or played, so replies are closed: nothing is "yet". */
   over?: boolean;
-  /** The week is off: its Ins in order, kept for its coming back, with nobody playing or waiting. */
+  /** Its Ins are kept for its coming back, with nobody playing or waiting. */
   off?: boolean;
 }): ReactNode {
   const saved = ins.map((entry) => entry.id);
@@ -211,8 +197,7 @@ export function SocialListPlanner({
   }, [order]);
 
   /**
-   * Moves a name from one place to another, by a tap or a drag, and says where it went: across the draw's line, who
-   * takes whose place. A move hands on at most one place, since everyone between shifts by one.
+   * A move hands on at most one place, since everyone between shifts by one.
    */
   function moveTo(from: number, to: number): void {
     const next = ordered.map((entry) => entry.id);
@@ -244,8 +229,7 @@ export function SocialListPlanner({
   }
 
   /**
-   * A tap on a name: picks it, or, with one picked, moves that one to the place tapped, everyone between shifting by
-   * one; the picked one again unpicks it. Focus follows the name moved, which React may have moved out from under it.
+   * Focus follows the name moved, which React may have moved out from under it.
    */
   function tap(index: number): void {
     const entry = ordered[index];

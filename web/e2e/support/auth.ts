@@ -4,11 +4,9 @@ import { api, asAdmin } from "./api";
 import { inTheDatabase } from "./database";
 
 /**
- * The email a test logs in with. The local part picks the roles: "manager" is
- * a manager of the shared Club and "admin" an Admin, which `logIn` has the
- * suite's Admin grant; anything else has none. Every login is a new User with
- * no Player: see
- * `addFirstPlayer`. A random `+tag` keeps tests from sharing a User in the one
+ * The local part picks the roles: "manager" is a manager of the shared Club and
+ * "admin" an Admin, which `logIn` has the suite's Admin grant; anything else
+ * has none. A random `+tag` keeps tests from sharing a User in the one
  * database. (The mock's fixed personas are fixed emails: mock-api/fixture.ts.)
  */
 export function personaEmail(testInfo: TestInfo, persona: string): string {
@@ -36,10 +34,9 @@ export async function requestSignInLink(page: Page, testInfo: TestInfo, email: s
 }
 
 /**
- * The address the sign-in email just requested for `email` would carry: the
- * verify page, with the code of the Club join link the sign-in started from,
- * if any. The API puts it in the email; its integration tests check
- * that, since the e2e stack sends none.
+ * The verify page, with the code of the Club join link the sign-in started
+ * from, if any. The API puts it in the email; its integration tests check that,
+ * since the e2e stack sends none.
  */
 export async function emailedLinkFor(testInfo: TestInfo, email: string, join?: string): Promise<string> {
   const back = join ? `&join=${join}` : "";
@@ -51,9 +48,8 @@ export async function emailedLinkFor(testInfo: TestInfo, email: string, join?: s
 }
 
 /**
- * Logs in: requests a link, opens it, and presses "Sign in" on the page it
- * lands on. Against the real API it then grants the roles the email names,
- * which take effect on the next page: the mock gave them already.
+ * Against the real API it then grants the roles the email names, which take
+ * effect on the next page: the mock gave them already.
  */
 export async function logIn(page: Page, testInfo: TestInfo, email: string): Promise<void> {
   await page.goto(await requestSignInLink(page, testInfo, email));
@@ -66,22 +62,19 @@ export async function logIn(page: Page, testInfo: TestInfo, email: string): Prom
 }
 
 /**
- * A Player name no other test or retry shares. The Manage page lists every
- * request in the Club, and the database outlives a test, so a fixed name could
- * match a leftover from a failed attempt: a random suffix.
+ * The Manage page lists every request in the Club, and the database outlives a
+ * test, so a fixed name could match a leftover from a failed attempt.
  */
 export function uniqueName(testInfo: TestInfo, base: string): string {
   return `${base} ${randomBytes(3).toString("hex")}`;
 }
 
-/** Answers Home's first-sign-in question, which makes `name` the Acting Player. */
 export async function addFirstPlayer(page: Page, name: string): Promise<void> {
   await page.getByLabel("Your name").fill(name);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
 }
 
-/** On Profiles: adds another Player to the login. */
 export async function addAnotherPlayer(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "Add another player" }).click();
   const sheet = page.getByRole("dialog", { name: "Add a player" });
@@ -93,7 +86,7 @@ export async function addAnotherPlayer(page: Page, name: string): Promise<void> 
 
 /**
  * Stands in for reading the email: makes the newest unused sign-in link for
- * this address redeemable with a token the caller knows, and returns it.
+ * this address redeemable with a token the caller knows.
  */
 export async function takeNewestMagicLink(email: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");
@@ -102,9 +95,9 @@ export async function takeNewestMagicLink(email: string): Promise<string> {
 }
 
 /**
- * Signs in through the API, as the login form and the verify page do, with the link taken in place of the email
- * (`takeNewestMagicLink`), and returns the session: the token the API takes, which `st_session` holds in a browser.
- * Counts toward the sign-in ceiling as the form does (`Auth:MagicLinkRequestsPerMinute`).
+ * Returns the session: the token the API takes, which `st_session` holds in a
+ * browser. Counts toward the sign-in ceiling as the form does
+ * (`Auth:MagicLinkRequestsPerMinute`).
  */
 export async function signInThroughApi(email: string): Promise<{ token: string; expiresAt: string }> {
   const anybody = api();
@@ -113,7 +106,10 @@ export async function signInThroughApi(email: string): Promise<{ token: string; 
   return data!;
 }
 
-/** The id of the User with this email: signing in makes the User, and so does being added to a Club by name and email. */
+/**
+ * Signing in makes the User, and so does being added to a Club by name and
+ * email.
+ */
 export async function userIdOf(email: string): Promise<string> {
   const { data } = await asAdmin().GET("/users", { params: { query: { q: email } } });
   const user = data!.users.find((candidate) => candidate.email === email.toLowerCase());
@@ -121,11 +117,7 @@ export async function userIdOf(email: string): Promise<string> {
   return user.id;
 }
 
-/**
- * Against the real API, as an Admin would: the suite's Admin (global-setup.ts)
- * makes this User a manager of the suite's Club, or an Admin, as their email's
- * local part says. Returns whether it granted anything.
- */
+/** Real API only. Returns whether it granted anything. */
 async function grantRolesNamedInEmail(email: string): Promise<boolean> {
   const local = email.split("@")[0].split("+")[0].toLowerCase();
   const manager = local.includes("manager");
@@ -138,7 +130,10 @@ async function grantRolesNamedInEmail(email: string): Promise<boolean> {
   return true;
 }
 
-/** As `takeNewestMagicLink`, for the email's code, which works only with the key the browser that asked was given. */
+/**
+ * As `takeNewestMagicLink`, for the email's code, which works only with the key
+ * the browser that asked was given.
+ */
 export async function takeNewestSignInCode(email: string, requestKey: string): Promise<string> {
   await replaceInNewestMagicLink(email, "CodeHash", `${requestKey}:12345678`);
   return "1234 5678";

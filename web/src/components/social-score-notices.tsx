@@ -4,9 +4,10 @@ import { DRAW_MOVED, scoreText, sideNames, type SocialDraw } from "@/lib/social"
 import { notices, type Query, type RefusedWords } from "@/lib/writes/core";
 
 /**
- * What a score put in, or a game added, says, back on the week's page it came from: its managers', or its members'
- * (ADR-0042). `scoreSocialGame` and `addSocialGame` land here, and `SocialScoreNotice` reads it on both pages. Beside
- * the sheets, which import those actions, so they can't hold it themselves.
+ * `scoreSocialGame` and `addSocialGame` land on the week's page, its managers'
+ * or its members', so `SocialScoreNotice` reads these on both (ADR-0042).
+ * Beside the sheets, which import those actions, so they can't hold it
+ * themselves.
  */
 
 // Both sheets', for a 400: a level score in the river, and games out of range.
@@ -20,7 +21,7 @@ const NOT_IN_GAME = "Only someone in this game, or whoever runs the social, can 
 
 const didntSave = (description: string): RefusedWords => ({ title: "That score didn't save", description });
 
-/** A game's score, with the game beside the notice: `?game=…&notice=score.saved`. */
+/** `?game=…&notice=score.saved`. */
 export const socialScoreNotices = notices("score", {
   refused: {
     level: didntSave(LEVEL),
@@ -36,8 +37,8 @@ export const socialScoreNotices = notices("score", {
   },
   done: {
     /**
-     * From the draw as it is now: "Got it! Round 2's score is in: Jo Bennett & Nia Brooks 6–4 Pat Visitor & Alex
-     * Morgan." Nothing if the game, or its score, isn't there any more.
+     * From the draw as it is now: nothing if the game, or its score, isn't
+     * there any more.
      */
     saved(draw: SocialDraw | null, gameId: unknown): string | null {
       for (const round of draw?.rounds ?? []) {
@@ -53,7 +54,6 @@ export const socialScoreNotices = notices("score", {
 
 const notAdded = (description: string): RefusedWords => ({ title: "That game wasn't added", description });
 
-/** A game added in the river, score and all. */
 export const socialGameNotices = notices("game", {
   refused: {
     level: notAdded(LEVEL),

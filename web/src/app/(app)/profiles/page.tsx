@@ -22,7 +22,7 @@ type Schemas = components["schemas"];
 
 export const metadata: Metadata = { title: "Profiles" };
 
-/** The signed-in User's notification switches; undefined if the API didn't answer, which the page reports. */
+/** Undefined if the API didn't answer, which the page reports. */
 async function notificationPreference(): Promise<Schemas["GetNotificationPreferenceResponse"] | undefined> {
   const api = await apiWithSession();
   const { data } = await api.GET("/notifications/preference");
@@ -36,7 +36,6 @@ async function pushDevice(): Promise<Schemas["GetPushDeviceResponse"] | undefine
   return data;
 }
 
-/** The Players on this login: add one, edit one, choose who to play as, leave a Club. Notifications, and sign-out. */
 export default async function ProfilesPage({ searchParams }: PageProps<"/profiles">): Promise<ReactNode> {
   // The switch's read never throws, so a session the API no longer honours still reaches getViewer's redirect to /login.
   const [viewer, query, notifications, device] = await Promise.all([getViewer(), searchParams, notificationPreference(), pushDevice()]);

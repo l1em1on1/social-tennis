@@ -10,17 +10,12 @@ import type { Viewer } from "./types";
 export type { PlayerGender, PlayerSummary, Viewer } from "./types";
 
 /**
- * The current User, their Players, and the Player they're acting as. Whether
- * they're an Admin or manage anything decides what the shell shows; the API
- * checks again on every call.
- *
  * proxy.ts only checks that a session cookie exists; this is the real validity
- * check — a revoked or expired session gets a 401 and lands back on /login,
- * with the code of the Club join link it was opening, if any.
- * Any other failure throws, so the route's error boundary shows it.
+ * check. A revoked or expired session gets a 401 and lands back on /login.
  *
- * Wrapped in React `cache`, so the layout and the page share its two calls,
- * made once per request.
+ * In React `cache`, so the layout and the page share its two calls. What it
+ * says of Admins and managers decides what the shell shows; the API checks
+ * again on every call.
  */
 export const getViewer = cache(async (): Promise<Viewer> => {
   const api = await apiWithSession();

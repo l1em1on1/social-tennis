@@ -11,7 +11,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A member's one Player with games in the Social. */
 export const One: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Your rating here" })).toBeVisible();
@@ -19,7 +18,6 @@ export const One: Story = {
   },
 };
 
-/** A login with two Players there, one with a single game so far. */
 export const Two: Story = {
   args: { ratings: [...meta.args.ratings, { playerId: PLAYERS.sam.id, name: PLAYERS.sam.name, rating: 988, games: 1 }] },
   play: async ({ canvas }) => {
@@ -28,7 +26,6 @@ export const Two: Story = {
   },
 };
 
-/** No game with a score there yet: no card at all. */
 export const None: Story = {
   args: { ratings: [] },
   play: async ({ canvas }) => {

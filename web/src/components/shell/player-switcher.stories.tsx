@@ -34,13 +34,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One Player: who you are playing as, with nothing to switch. */
 export const OnePlayer: Story = { args: { viewer: viewer([pat], pat) } };
 
-/** Several Players held by one login: a parent and their children. */
 export const SeveralPlayers: Story = {};
 
-/** Two of the login's Players share a first name: all of it shows. */
 export const SharedFirstName: Story = {
   args: { viewer: viewer([alex, { ...sam, name: "Alex Parent" }], alex) },
   play: async ({ canvas }) => {

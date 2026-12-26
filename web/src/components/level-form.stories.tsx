@@ -25,10 +25,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * A Club manager's sheet on its Members page: the member's Level in this Club as it is, saying what it's for, and
- * beside it their Rating worked out from results, to read.
- */
 export const Given: Story = {
   play: async ({ canvas, userEvent }) => {
     const level = canvas.getByLabelText("Level");
@@ -47,7 +43,6 @@ export const Given: Story = {
   },
 };
 
-/** Someone new: no Level yet, and no Rating worked out from results until the next night. */
 export const NotGivenYet: Story = {
   args: {
     member: {
@@ -64,14 +59,9 @@ export const NotGivenYet: Story = {
   },
 };
 
-/*
- * The real `setLevel` (ADR-0042), with the API's reply scripted. Where it lands is the Members page's to show, so a
- * story renders what that page reads from the query it's sent back with (`MembersNotice`).
- */
 const LEVEL = "PUT /clubs/{clubId}/members/{playerId}/level";
 const MEMBERS = "/manage/clubs/00000000-0000-4000-8000-0000000000a1/members";
 
-/** Where the action landed, as the Members page shows it: the redirect, pushed to the router, read by the page's own notice. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <MembersNotice query={queryOf(landed)} /> : null;
@@ -89,7 +79,6 @@ type Play = Parameters<NonNullable<Story["play"]>>[0];
 const save = ({ canvas, userEvent }: Play): Promise<void> =>
   userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level" }));
 
-/** Saved: the Level alone, only the Members page refreshed, and it says so by name, at the view they were on. */
 export const Saved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 } }),
@@ -108,7 +97,6 @@ export const Saved: Story = {
   },
 };
 
-/** Taken away: "Not set" sends none. */
 export const TakenAway: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 } }),
@@ -125,7 +113,6 @@ export const TakenAway: Story = {
   },
 };
 
-/** The API refused the Level: the page says what it takes, and nothing refreshes. */
 export const Refused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 400, body: { errors: { Level: ["The level is 1 to 5."] } } } }),
@@ -139,7 +126,6 @@ export const Refused: Story = {
   },
 };
 
-/** They left the club while the sheet was open: nothing saved, and the page says why. */
 export const LeftTheClub: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 404 } }),

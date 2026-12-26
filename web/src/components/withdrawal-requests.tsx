@@ -14,14 +14,14 @@ interface WithdrawalRequestRow {
   /** Who asked: a doubles Team can keep its place with a new partner instead. */
   playerId: string | null;
   playerName: string;
-  /** Their Team as the ladder names it: in doubles, both Players. */
+  /** As the ladder names it. */
   teamName: string;
   requestedAt: string;
 }
 
 /**
- * What withdrawing does, as the Manager confirms it: said the same way when they approve a request and when they
- * withdraw a Team themselves.
+ * Said the same way when they approve a request and when they withdraw a Team
+ * themselves.
  */
 export function WithdrawalConsequences({
   teamName,
@@ -47,10 +47,6 @@ export function WithdrawalConsequences({
   );
 }
 
-/**
- * Requests to leave the League, on its Manager page: who asked, for which Team, and when, with Approve behind a sheet
- * that says what follows, and Decline, which changes nothing. Shown only while one is waiting.
- */
 export function WithdrawalRequests({
   leagueId,
   stageNumber,

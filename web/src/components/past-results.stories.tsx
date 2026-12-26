@@ -13,7 +13,6 @@ const PAGE = `/admin/clubs/${CLUB}/past-results`;
 
 const CHRIS = "00000000-0000-4000-8000-0000000000b4";
 
-/** What an Admin's upload read: most rows, a name two players share, two new names, and two rows it couldn't. */
 const READ: Summary = {
   id: "00000000-0000-4000-8000-0000000005a2",
   uploadedAt: "2026-11-19T18:40:00Z",
@@ -38,7 +37,6 @@ const READ: Summary = {
   ],
 };
 
-/** What the ratings count, saved: every name a player's. */
 const SAVED: Summary = { ...READ, matched: 25, sharedNames: [], newNames: [] };
 
 const meta = {
@@ -49,10 +47,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * A preview to look over before saving: what was read, whose names match, whose a shared name is, a level for each new
- * name, and the rows that weren't read.
- */
 export const Preview: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("430 results, from 21 Nov 2025 to 13 Nov 2026.")).toBeVisible();
@@ -72,7 +66,6 @@ export const Preview: Story = {
   },
 };
 
-/** One saved already: saving this one replaces it. */
 export const PreviewReplacing: Story = {
   args: { replaces: true },
   play: async ({ canvas }) => {
@@ -80,7 +73,6 @@ export const PreviewReplacing: Story = {
   },
 };
 
-/** A file with nothing in it that could be read. */
 export const PreviewOfNothing: Story = {
   args: { preview: { ...READ, counted: 0, from: null, to: null, names: 0, matched: 0, sharedNames: [], newNames: [] } },
   play: async ({ canvas }) => {
@@ -88,7 +80,6 @@ export const PreviewOfNothing: Story = {
   },
 };
 
-/** The results the ratings count, with the way to remove them. */
 export const Saved: Story = {
   args: { preview: SAVED },
   render: ({ clubId, preview }) => <PastResultsSaved clubId={clubId} saved={preview} />,
@@ -98,7 +89,6 @@ export const Saved: Story = {
   },
 };
 
-/** None saved yet. */
 export const NoneSaved: Story = {
   render: ({ clubId }) => <PastResultsSaved clubId={clubId} saved={null} />,
   play: async ({ canvas }) => {
@@ -106,7 +96,6 @@ export const NoneSaved: Story = {
   },
 };
 
-/** The upload form: a file input that takes an .xlsx, as a plain form. */
 export const UploadForm: Story = {
   render: ({ clubId }) => <PastResultsUploadForm clubId={clubId} />,
   play: async ({ canvas }) => {
@@ -115,9 +104,6 @@ export const UploadForm: Story = {
   },
 };
 
-/*
- * The real actions (ADR-0042), with the API's reply scripted. The page shows where each lands.
- */
 const UPLOAD = "POST /clubs/{clubId}/past-results";
 const SAVE = "PUT /clubs/{clubId}/past-results/{uploadId}";
 const REMOVE = "DELETE /clubs/{clubId}/past-results/{uploadId}";
@@ -135,7 +121,6 @@ function chooseFile(input: HTMLElement): void {
   (input as HTMLInputElement).files = chosen.files;
 }
 
-/** Uploaded: the file goes to the API as a form, and the page comes back with the preview to look over. */
 export const Uploaded: Story = {
   render: UploadForm.render,
   beforeEach: () => scriptApi({ [UPLOAD]: { status: 201, body: { id: READ.id } } }),
@@ -152,7 +137,6 @@ export const Uploaded: Story = {
   },
 };
 
-/** Sent with no file chosen: the same notice, without asking the API. */
 export const UploadWithNoFile: Story = {
   render: UploadForm.render,
   beforeEach: () => scriptApi({}),
@@ -163,7 +147,6 @@ export const UploadWithNoFile: Story = {
   },
 };
 
-/** A file the API can't read: the page says what a file needs, and nothing refreshes. */
 export const UploadRefused: Story = {
   render: UploadForm.render,
   beforeEach: () => scriptApi({ [UPLOAD]: { status: 400, body: { errors: { file: ["This isn't an .xlsx file we can read."] } } } }),
@@ -176,14 +159,12 @@ export const UploadRefused: Story = {
   },
 };
 
-/** Picks whose Chris Taylor is, and gives Dee Hart level 3, as the Admin would before saving. */
 async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]): Promise<void> {
   await userEvent.click(within(canvas.getByRole("group", { name: "Which Chris Taylor?" })).getByRole("radio", { name: /chris\.taylor@/ }));
   await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Dee Hart" }), "3");
   await userEvent.click(canvas.getByRole("button", { name: "Save these results" }));
 }
 
-/** Saved: the preview by its id, with whose the shared name is and the levels given, and the page says so. */
 export const SavedIt: Story = {
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
   play: async (context) => {
@@ -196,7 +177,6 @@ export const SavedIt: Story = {
   },
 };
 
-/** A name became shared since the page was read: back to the page, to pick. */
 export const SaveRefused: Story = {
   beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "shared-name-not-picked" } } }),
   play: async (context) => {
@@ -205,7 +185,6 @@ export const SaveRefused: Story = {
   },
 };
 
-/** Discarded: the preview is removed, and the page says nothing was saved. */
 export const Discarded: Story = {
   beforeEach: () => scriptApi({ [REMOVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -214,7 +193,6 @@ export const Discarded: Story = {
   },
 };
 
-/** The saved results removed, from the sheet that asks first. */
 export const Removed: Story = {
   render: Saved.render,
   beforeEach: () => scriptApi({ [REMOVE]: { status: 204 } }),

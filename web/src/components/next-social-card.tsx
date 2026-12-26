@@ -7,11 +7,7 @@ import { formatDayWithYear } from "@/lib/dates";
 import { WEEK_STATUS, courtName, describePlace, isOver, notEnoughIn, placeOf } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
-/**
- * The Player's next social on Home: the soonest week they've said In or Maybe to, open or under way, with their place
- * now, its note, and the way to the week's page. Once the draw's made, their place comes from it, and the card says
- * where and when they start: their first round's court, by its number at the Club, and time.
- */
+/** Once the draw's made, their place comes from it. */
 export function NextSocialCard({
   week,
   playerId,

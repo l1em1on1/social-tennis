@@ -24,11 +24,7 @@ import {
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { pageNotices, type Query } from "@/lib/writes/core";
 
-/**
- * The League actions whose forms sit in a page, not a component (ADR-0042): the League's Manager page, and the Leagues
- * page's ask to join. Each refusal and confirmation makes the round trip: the API's reply scripted, the button
- * pressed, the redirect, and the words the page reads from it through its own declaration.
- */
+/** The League actions whose forms sit in a page, not a component (ADR-0042). */
 const meta = {
   title: "Writes/League actions",
 } satisfies Meta;
@@ -43,8 +39,8 @@ const BOB = "00000000-0000-4000-8000-0000000000a2";
 const SAM = "00000000-0000-4000-8000-0000000000b1";
 
 /**
- * Where the action landed, as the page shows it: Storybook's redirect boundary pushes the action's `redirect` to the
- * router, then mounts the story again, which reads that query.
+ * Storybook's redirect boundary pushes the action's `redirect` to the router,
+ * then mounts the story again, which reads that query.
  */
 function Landed({ shows }: { shows: (query: Query) => ReactNode }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -55,7 +51,6 @@ function Landed({ shows }: { shows: (query: Query) => ReactNode }): ReactNode {
   ) : null;
 }
 
-/** The form, below what the League's Manager page says above its cards. */
 const onManagerPage = (form: ReactNode): ReactElement => (
   <div className="flex flex-col gap-4">
     <Landed shows={(query) => <LeagueRefusal query={query} />} />
@@ -63,17 +58,14 @@ const onManagerPage = (form: ReactNode): ReactElement => (
   </div>
 );
 
-/** A refusal's round trip, on the League's Manager page. */
 interface Refusal {
   form: ReactNode;
   press: string;
   script: ApiScript;
-  /** Where it lands, with its notice. */
   landed: string;
   says: RegExp;
 }
 
-/** Pressed: the API refuses, and the page it lands on, unrefreshed, says why above its cards. */
 const refusedOnManagerPage = ({ form, press, script, landed, says }: Refusal): Story => ({
   render: () => onManagerPage(form),
   beforeEach: () => scriptApi(script),
@@ -85,7 +77,6 @@ const refusedOnManagerPage = ({ form, press, script, landed, says }: Refusal): S
   },
 });
 
-/** The rename sheet's form. */
 const renameForm = (
   <form action={renameLeague}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -94,7 +85,6 @@ const renameForm = (
   </form>
 );
 
-/** The API refused the name: the page says what it takes. */
 export const NameRefused = refusedOnManagerPage({
   form: renameForm,
   press: "Save name",
@@ -103,7 +93,9 @@ export const NameRefused = refusedOnManagerPage({
   says: /^That name didn't saveGive the league a name, up to 200 characters\.$/,
 });
 
-/** A conflict the page has no words for, from a write that lands on it: the layout says it didn't go through. */
+/**
+ * A conflict the page has no words for: the layout says it didn't go through.
+ */
 export const RenameConflict: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
@@ -127,7 +119,6 @@ export const RenameConflict: Story = {
   },
 };
 
-/** The Subs card's form: it says which way it went, in the card. */
 const SubsForm = ({ allowed }: { allowed: boolean }): ReactNode => (
   <div className="flex flex-col gap-3">
     <Landed
@@ -149,7 +140,6 @@ const SubsForm = ({ allowed }: { allowed: boolean }): ReactNode => (
 
 const SUBS = "PUT /leagues/{leagueId}/substitutes";
 
-/** Allowed: the whole app refreshes, since every Game's Match screen offers a sub now, and the card says so. */
 export const SubsAllowed: Story = {
   render: () => <SubsForm allowed />,
   beforeEach: () => scriptApi({ [SUBS]: { status: 204 } }),
@@ -167,7 +157,6 @@ export const SubsAllowed: Story = {
   },
 };
 
-/** Turned off: the card says no new subs. */
 export const SubsTurnedOff: Story = {
   render: () => <SubsForm allowed={false} />,
   beforeEach: () => scriptApi({ [SUBS]: { status: 204 } }),
@@ -180,7 +169,6 @@ export const SubsTurnedOff: Story = {
 
 const ASSIGN = "PUT /leagues/{leagueId}/managers/{userId}";
 
-/** The Managers card's form, with someone picked. */
 const assignForm = (
   <form action={assignLeagueManager}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -191,7 +179,6 @@ const assignForm = (
   </form>
 );
 
-/** They have no player in the Club any more: the API's type travels. */
 export const NoPlayerInClub = refusedOnManagerPage({
   form: assignForm,
   press: "Make league manager",
@@ -200,7 +187,6 @@ export const NoPlayerInClub = refusedOnManagerPage({
   says: /^That didn't saveOnly someone with a player in the club can run one of its leagues, and they may have left it since\.$/,
 });
 
-/** A League's own manager gives it to someone who isn't a League manager (any more). */
 export const NotALeagueManager = refusedOnManagerPage({
   form: assignForm,
   press: "Make league manager",
@@ -210,8 +196,8 @@ export const NotALeagueManager = refusedOnManagerPage({
 });
 
 /**
- * They don't run it any more themselves (a 403): a lost race. The whole app refreshes, then the page comes back with
- * nothing said, where it says the League isn't there.
+ * A lost race (a 403): nothing is said, and the page it comes back to says the
+ * League isn't there.
  */
 export const RunsItNoLonger: Story = {
   render: () => onManagerPage(assignForm),
@@ -224,7 +210,6 @@ export const RunsItNoLonger: Story = {
   },
 };
 
-/** Its own managers can't take it from themselves, and aren't offered it; a refusal says so all the same. */
 export const SelfRemoval = refusedOnManagerPage({
   form: (
     <form action={unassignLeagueManager}>
@@ -241,7 +226,6 @@ export const SelfRemoval = refusedOnManagerPage({
 
 const APPROVE = "PUT /leagues/{leagueId}/join-requests/{playerId}/approval";
 
-/** A Join Request's Approve, for Ann, who asked with Bob. */
 const approveForm = (
   <form action={approveLeagueJoinRequest}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -252,7 +236,6 @@ const approveForm = (
   </form>
 );
 
-/** Bob has a partner in the League already: the pair can't be approved, and pressing again won't help. */
 export const PairCantBeApproved = refusedOnManagerPage({
   form: approveForm,
   press: "Approve Ann Lee with Bob Ray",
@@ -261,7 +244,6 @@ export const PairCantBeApproved = refusedOnManagerPage({
   says: /^That pair can't be approvedOne of them already has a partner in this league\. Unpair them first/,
 });
 
-/** Bob left the Club since he was named. */
 export const PartnerLeftTheClub = refusedOnManagerPage({
   form: approveForm,
   press: "Approve Ann Lee with Bob Ray",
@@ -270,7 +252,6 @@ export const PartnerLeftTheClub = refusedOnManagerPage({
   says: /^That pair can't be approvedThe partner they named isn't a member of the club any more\./,
 });
 
-/** Another Manager decided it first: a conflict the page has no words of its own for. */
 export const DecidedMeanwhile = refusedOnManagerPage({
   form: approveForm,
   press: "Approve Ann Lee with Bob Ray",
@@ -279,7 +260,6 @@ export const DecidedMeanwhile = refusedOnManagerPage({
   says: /^That didn't go throughSomeone else may have decided it first, or the player is no longer a member of the club\./,
 });
 
-/** Removing a Player whose Team is on the ladder: withdraw it instead. */
 export const RemoveOnTheLadder = refusedOnManagerPage({
   form: (
     <form action={removeLeagueParticipant}>
@@ -298,7 +278,6 @@ export const RemoveOnTheLadder = refusedOnManagerPage({
 
 const WITHDRAW = "PUT /leagues/{leagueId}/teams/{teamId}/withdrawal";
 
-/** The Withdraw sheet's form. */
 const withdrawForm = (
   <form action={withdrawTeam}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
@@ -309,7 +288,6 @@ const withdrawForm = (
   </form>
 );
 
-/** Withdrawn already, by another manager or its own request accepted: the page says so. */
 export const WithdrawnAlready = refusedOnManagerPage({
   form: withdrawForm,
   press: "Withdraw from the league",
@@ -318,7 +296,6 @@ export const WithdrawnAlready = refusedOnManagerPage({
   says: /^That team has withdrawn alreadyThe lists below are up to date\.$/,
 });
 
-/** The Stage closed since the page loaded: the Team isn't on an open Stage's ladder any more. */
 export const WithdrawOffTheLadder = refusedOnManagerPage({
   form: withdrawForm,
   press: "Withdraw from the league",
@@ -329,10 +306,8 @@ export const WithdrawOffTheLadder = refusedOnManagerPage({
 
 const MOVE = "POST /leagues/{leagueId}/moves";
 
-/** The ladder's Teams, as the Move card finds the one moved. */
 const LADDER = [{ teamId: TEAM, name: "Ann Lee & Bob Ray", division: 2 }];
 
-/** The Move card, as the page has it: what it says above its form, then the form with a Team and Division picked. */
 const MoveCard = (): ReactNode => (
   <div className="flex flex-col gap-3">
     <Landed
@@ -354,7 +329,6 @@ const MoveCard = (): ReactNode => (
   </div>
 );
 
-/** Moved: the whole app refreshes, and the card names the Team, which travels beside the notice, and where it is now. */
 export const Moved: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 204 } }),
@@ -372,7 +346,6 @@ export const Moved: Story = {
   },
 };
 
-/** Refused by a type the card has words for: it travels as the API's own, and nothing refreshes. */
 export const MoveRefused: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 409, body: { type: "team-has-results" } } }),
@@ -386,7 +359,6 @@ export const MoveRefused: Story = {
   },
 };
 
-/** Refused by a type it has no words for (a Foursomes Division is fixed): things moved. */
 export const MoveChanged: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 409, body: { type: "foursomes-fixed" } } }),
@@ -399,7 +371,6 @@ export const MoveChanged: Story = {
   },
 };
 
-/** The API refused the Division: pick another. */
 export const MoveInvalid: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 400, body: { errors: { toDivision: ["That Team is in Division 2 already."] } } } }),
@@ -412,7 +383,6 @@ export const MoveInvalid: Story = {
 
 const ASK = "POST /leagues/{leagueId}/join-requests/{playerId}";
 
-/** The login asking holds Ann. */
 const ANN_SIGNED_IN: ApiScript = {
   "GET /auth/me": {
     status: 200,
@@ -421,7 +391,6 @@ const ANN_SIGNED_IN: ApiScript = {
   "GET /players": { status: 200, body: { players: [{ id: ANN, name: "Ann Lee", gender: null, clubs: [] }] } },
 };
 
-/** As on the Leagues page, for a doubles League Ann can join, asking with Bob, and what the page says above it. */
 const AskWithBob = (): ReactNode => (
   <div className="flex flex-col gap-4">
     <Landed
@@ -441,7 +410,6 @@ const AskWithBob = (): ReactNode => (
   </div>
 );
 
-/** Refused, about the partner or the League: back to the Leagues page, unrefreshed, saying why. */
 const askRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: reply }),
@@ -453,35 +421,30 @@ const askRefused = (reply: { status: number; body?: unknown }, notice: string, s
   },
 });
 
-/** Bob has a partner in the League already. */
 export const PartnerInATeam = askRefused(
   { status: 409, body: { type: "partner-in-a-team" } },
   "partner-in-a-team",
   /^That request didn't go throughThat partner's got a partner in this league already\. Pick someone else, or ask alone\.$/,
 );
 
-/** Bob is in a request to join already. */
 export const PartnerInARequest = askRefused(
   { status: 409, body: { type: "partner-in-a-request" } },
   "partner-in-a-request",
   /^That request didn't go throughThat partner's in a request to join this league already/,
 );
 
-/** Someone asked with Ann already. */
 export const NamedAsPartner = askRefused(
   { status: 409, body: { type: "named-as-partner" } },
   "named-as-partner",
   /^That request didn't go throughSomeone's already asked to join this league with you\./,
 );
 
-/** The League's last Stage closed since the page loaded, so it has ended. */
 export const LeagueEnded = askRefused(
   { status: 409, body: { type: "league-ended" } },
   "league-ended",
   /^That request didn't go throughThat league has finished, so there's nothing left to join\. Look out for the next one\.$/,
 );
 
-/** Bob left the Club since the page loaded: the API doesn't know him (404). */
 export const PartnerGone = askRefused(
   { status: 404 },
   "partner-gone",

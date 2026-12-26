@@ -28,13 +28,11 @@ export const FIXTURE_OUTSIDER = "olly.outside@example.com";
 /** Alex Morgan's Players on a day the API can't be read: signing in works, their lists fail (handlers.ts). */
 export const FIXTURE_UNANSWERED = "alex.unanswered@example.com";
 
-/** The day it is where the Club is, for every answer that says (ADR-0016). */
+/** The day where the Club is, for every answer that says (ADR-0016). */
 export const FIXTURE_TODAY = "2026-11-20";
 
 const id = (kind: string, n: number): string => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;
-/** Alex Morgan, FIXTURE_MEMBER's first Player (`member(1, …)` below). */
 export const FIXTURE_MEMBER_PLAYER_ID = id("b", 1);
-/** Sam Morgan, FIXTURE_MEMBER's child, with no level (`member(2, …)` below). */
 export const FIXTURE_CHILD_PLAYER_ID = id("b", 2);
 
 /** Fixed, so the Admin page marks the fixture Admin's own row as theirs. */
@@ -76,7 +74,6 @@ export const FIXTURE_FOURSOMES_LEAGUE_ID = id("e", 7);
 
 /** Autumn Singles' Games: Jo beat Alex on a tiebreak, Chris won when Jo stopped early, and Alex v Chris wasn't played. */
 export const FIXTURE_GAME_IDS = { played: id("9", 1), retirement: id("9", 2), notPlayed: id("9", 3) } as const;
-/** Summer Ladder's Games, by who plays. */
 export const FIXTURE_RUNNING_GAME_IDS = {
   joElla: id("9", 4),
   joNia: id("9", 5),
@@ -89,7 +86,7 @@ export const FIXTURE_RUNNING_GAME_IDS = {
 /** Thursday Foursomes' Games, by pairs: Jo & Nia v Ella & Alex, Jo & Ella v Nia & Alex, Jo & Alex v Nia & Ella. */
 export const FIXTURE_FOURSOMES_GAME_IDS = { joNia: id("9", 20), joElla: id("9", 21), joAlex: id("9", 22) } as const;
 
-/** A Player in a Club or asking to be. Their login's roles are the Club's to keep (`fixtureMembers`). */
+/** Their login's roles are the Club's to keep (`fixtureMembers`). */
 type FixtureMember = Omit<Schemas["ClubMember"], "roles">;
 
 const member = (n: number, name: string, email: string, rest: Partial<FixtureMember> = {}): FixtureMember => ({
@@ -122,8 +119,8 @@ const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female"
 const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2, workedOutRating: 1_463 });
 
 /**
- * Every Player, by id: the Club's members, and Olly, who is in none. Each Club gives its own Level, so a
- * Player's is on their membership, in `fixtureMembers`.
+ * The Club's members, and Olly, who is in none. Each Club gives its own Level,
+ * so a Player's is on their membership, in `fixtureMembers`.
  */
 const PLAYERS: Record<string, { id: string; name: string; email: string; gender: Schemas["PlayerGender"] | null }> = Object.fromEntries(
   [
@@ -140,13 +137,15 @@ const PLAYERS: Record<string, { id: string; name: string; email: string; gender:
 interface FixtureClubMembers {
   /** In the API's order: by name, with a login's Players together. */
   members: FixtureMember[];
-  /** Oldest request first. */
   asking: FixtureMember[];
   invites: Schemas["ClubInviteSummary"][];
   roles: Schemas["ClubRoleSummary"][];
 }
 
-/** Riverside has someone in every state; Hillside has no one, so its empty states show. */
+/**
+ * Riverside has someone in every state; Hillside has no one, so its empty
+ * states show.
+ */
 export const fixtureMembers: Record<string, FixtureClubMembers> = {
   [RIVERSIDE.id]: {
     members: [alex, sam, chris, ella, jo, nia],
@@ -175,7 +174,6 @@ export const fixtureMembers: Record<string, FixtureClubMembers> = {
 
 export const isFixturePlayer = (playerId: string): boolean => Object.hasOwn(PLAYERS, playerId);
 
-/** Each email's Players, with their Clubs and each Club's Level for them, as GET /players lists them. */
 export const fixturePlayersOf = (email: string): Schemas["PlayerSummary"][] => {
   const clubs = (playerId: string): Schemas["PlayerClub"][] =>
     CLUBS.flatMap((club) => {
@@ -311,7 +309,7 @@ const inLeague = (who: FixtureMember, joinedAt: string, teamId: string | null): 
   teamId,
 });
 
-/** A Team, with its Rating the average of its Players', as the API works it out, and its place once started. */
+/** Its Rating is the average of its Players', as the API works it out. */
 const team = (
   n: number,
   members: FixtureMember[],
@@ -346,14 +344,13 @@ const asked = (
   decidedAt,
 });
 
-/** The Club's time zone, which its times and days are said in (ADR-0016). */
 export const TIME_ZONE = "Europe/London";
 
 const club = { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, timeZone: TIME_ZONE };
 
 /**
- * Each League's own page, by id, as its Club's managers see it. Who runs it
- * (`managers`) is listed with emails; the mock blanks them for anyone else.
+ * As its Club's managers see it. Who runs it (`managers`) is listed with
+ * emails; the mock blanks them for anyone else.
  */
 export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = {
   /**
@@ -498,12 +495,12 @@ export const fixtureLeaguePages: Record<string, Schemas["GetLeagueResponse"]> = 
   },
 };
 
-/** A Club's Leagues, newest first as the API lists them. */
+/** As the API lists them. */
 export const LEAGUES_BY_START = Object.values(fixtureLeaguePages).sort(
   (a, b) => b.startDate.localeCompare(a.startDate) || a.name.localeCompare(b.name),
 );
 
-/** Who runs each League, besides its Club's managers: by email. */
+/** Besides its Club's managers: by email. */
 export const LEAGUE_RUNNERS: Record<string, string[]> = {
   [autumnSingles.id]: [jo.email!],
   [summerLadder.id]: [jo.email!],
@@ -542,7 +539,10 @@ const standing = (
 const G = FIXTURE_RUNNING_GAME_IDS;
 const F = FIXTURE_FOURSOMES_GAME_IDS;
 
-/** Each started League's ladder, as its Club's managers see it; the mock sets `yourPlayerIds` and `canManage` per User. */
+/**
+ * As its Club's managers see it; the mock sets `yourPlayerIds` and `canManage`
+ * per User.
+ */
 export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> = {
   [autumnSingles.id]: {
     id: autumnSingles.id,
@@ -671,7 +671,10 @@ export const fixtureLadders: Record<string, Schemas["GetLeagueLadderResponse"]> 
       },
     ],
   },
-  /** Thursday Foursomes' ladder: 3 Games of rotating pairs, ranked by games banked; one Division, so nobody moves. */
+  /**
+   * 3 Games of rotating pairs, ranked by games banked; one Division, so nobody
+   * moves.
+   */
   [thursdayFoursomes.id]: {
     id: thursdayFoursomes.id,
     name: thursdayFoursomes.name,
@@ -847,7 +850,6 @@ export const fixtureUsers: Schemas["UserSummary"][] = [
 
 const snapshot = (gameScore: Schemas["LadderGameScore"], playedOn: string): Schemas["ScoreSnapshot"] => ({ ...gameScore, playedOn });
 
-/** A sub in one of a Game's Sides: who plays for whom. */
 export interface FixtureSubstitute {
   side: number;
   replaced: { playerId: string; name: string };
@@ -864,7 +866,6 @@ export const fixtureSubstitutes: Record<string, FixtureSubstitute[]> = {
   ],
 };
 
-/** Who set each arranged Game's Date, by Game id. */
 export const fixtureDateSetBy: Record<string, string> = { [G.chrisAlex]: chris.name };
 
 /**
@@ -882,7 +883,6 @@ export const fixtureGameAvailability: Record<string, Schemas["GameAvailability"]
   [G.ellaNia]: { shared: [], notGiven: [ella.name] },
 };
 
-/** Each Player's default times, by Player: Alex's weekday evenings, and any time at weekends. */
 export const fixtureDefaultTimes: Record<string, Schemas["WeekdayTimes"][]> = {
   [alex.playerId]: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => ({
     weekday: weekday as Schemas["Weekday"],
@@ -907,7 +907,6 @@ export const fixtureStageDays: Record<string, Record<string, Schemas["Availabili
   },
 };
 
-/** A Game's score and history, by id: those with a score, and how it came to be. */
 export const fixtureGameScores: Record<string, Pick<Schemas["GetGameResponse"], "score" | "history">> = {
   // Alex entered it as Alex's win; Jo corrected the tiebreak the next morning.
   [FIXTURE_GAME_IDS.played]: {
@@ -967,17 +966,8 @@ function entered(
 /** Whether a League's current Stage has closed: Autumn's October, its last, has; the others' haven't. A latest Stage closes only as the League's last. */
 export const STAGE_CLOSED: Record<string, boolean> = { [autumnSingles.id]: true };
 
-/*
- * Socials: Riverside's weekly series, with weeks in every state and a list with each kind of name, for the
- * Social managers' screens and the members'. Nia runs Friday Mornings, as a Social manager; Jo was given Club Night.
- * Members see each week's list by name and their own Players' replies: on Club Night's open week Alex is playing, Sam
- * is a Maybe and Ella waits first, and its last week played keeps its list; Friday Mornings keeps Jo out by gender, and
- * Sam by having no level. Five weeks have a draw: a full redraw, the river under way with round 1's score in and round
- * 2 from it, the river played last week with every score in, one with an empty place, and one out of date with a
- * singles court (`fixtureSocialDraws`). Club Night plays on courts 3 and 4, so its draws say "Court 3", and its
- * out-of-date week was drawn on courts 3 and 6, then dropped court 6; Friday Mornings plays on courts 1 and 2, and
- * keeps scores.
- */
+/* Riverside's Socials, with weeks in every state and a list with each kind of
+   name. Friday Mornings keeps Jo out by gender, and Sam by having no level. */
 
 /** Thursday Club Night: an open week whose list has every kind of name, a cancelled week, and past weeks. */
 export const FIXTURE_SOCIAL_ID = id("5", 1);
@@ -1111,7 +1101,7 @@ const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubNam
   ...facts,
 });
 
-/** Riverside's Socials, in the API's order: running first, by weekday and start, then ended. */
+/** In the API's order: running first, by weekday and start, then ended. */
 export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
   [
     socialOf(1, {
@@ -1178,13 +1168,16 @@ export const fixtureSocials: Record<string, SocialFacts> = Object.fromEntries(
   ].map((social) => [social.id, social]),
 );
 
-/** Who runs each Social, besides its Club's managers: by email, while they hold the Social manager role. */
+/**
+ * Besides its Club's managers: by email, while they hold the Social manager
+ * role.
+ */
 export const SOCIAL_RUNNERS: Record<string, string[]> = {
   [FIXTURE_SOCIAL_ID]: [jo.email!],
   [FIXTURE_FRIDAY_SOCIAL_ID]: [nia.email!],
 };
 
-/** What a week changed for itself, and the weeks cancelled, by Social and date. */
+/** What a week changed for itself, and the weeks cancelled. */
 const ownWeeks: Record<string, Record<string, Partial<Schemas["SocialSessionSummary"]>>> = {
   [FIXTURE_SOCIAL_ID]: {
     [FIXTURE_PAST_CANCELLED_WEEK]: { status: "Cancelled" },
@@ -1274,7 +1267,7 @@ const entry = (
         details: { level: who.level, gender: who.gender, rating: levelStart(who.level), socialGames: here?.games ?? 0, genderUnset },
       };
 
-/** Ratings in Friday Mornings, the Social that keeps scores, by Player: from last week's rounds. */
+/** The Social that keeps scores: from last week's rounds. */
 export const fixtureFridayRatings: Record<string, { rating: number; games: number }> = {
   [alex.playerId]: { rating: 1809, games: 6 },
   [nia.playerId]: { rating: 1794, games: 6 },
@@ -1370,7 +1363,7 @@ export interface FixtureDraw {
   doublesCourts: number;
   singlesCourts: number;
   madeAt: string;
-  /** Each place's holder, place 1 first. */
+  /** Place 1 first. */
   holders: (string | null)[];
   /**
    * Each round's games: court, each side's places, and the games each side won where the week keeps scores. The river
@@ -1501,7 +1494,7 @@ export const fixtureSocialDraws: Record<string, Record<string, FixtureDraw>> = {
 };
 
 /**
- * Who's invited to each Social, by Player. None of the fixture's Socials is invitation only: Thursday Club Night keeps
+ * None of the fixture's Socials is invitation only: Thursday Club Night keeps
  * its list for when it is again.
  */
 export const fixtureInvitations: Record<string, string[]> = {
@@ -1513,7 +1506,6 @@ export const fixtureKeptOut: Record<string, Record<string, Schemas["SocialLimit"
   [FIXTURE_FRIDAY_SOCIAL_ID]: { [jo.playerId]: "Gender", [sam.playerId]: "NoLevel" },
 };
 
-/** What each User has been told in the app, newest first, by email: Alex's, one of them read. Everyone else has none. */
 export const fixtureNotifications: Record<string, Schemas["NotificationSummary"][]> = {
   [FIXTURE_MEMBER]: [
     {

@@ -4,7 +4,6 @@ import { cx } from "@/lib/cx";
 
 type SetScore = components["schemas"]["SetScore"];
 
-/** One Side's cell in a Set: its games, a Set lost on a tiebreak with its points, a Match Tiebreak in brackets. */
 function cell(set: SetScore, side: 0 | 1): string {
   const games = side === 0 ? set.first : set.second;
   if (set.matchTiebreak) {
@@ -16,8 +15,8 @@ function cell(set: SetScore, side: 0 | 1): string {
 }
 
 /**
- * A Game's Score set by set: a row per Side, the winner's in bold with a tick and named in words
- * below, so colour is never the only signal.
+ * The winner's row is in bold with a tick and named in words below, so colour
+ * is never the only signal.
  */
 export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; sets: SetScore[]; winner: number }): ReactNode {
   return (

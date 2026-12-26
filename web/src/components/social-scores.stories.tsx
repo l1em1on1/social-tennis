@@ -20,10 +20,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * A game's scoreboard, as heard: the table by its round and court, then each side's names (the winner's with "won")
- * and its games.
- */
 async function expectBoard(table: HTMLElement, name: string, sides: [string, string][]): Promise<void> {
   await expect(table).toHaveAccessibleName(name);
   const heard = within(table).getAllByRole("rowheader");
@@ -35,10 +31,6 @@ async function expectBoard(table: HTMLElement, name: string, sides: [string, str
   }
 }
 
-/**
- * Every game's score, round by round: each game a scoreboard, as a League's Game is, a side a row, partners one above
- * the other, and the winner's side bold, with a tick.
- */
 export const EveryScore: Story = {
   play: async ({ canvas }) => {
     const section = canvas.getByRole("region", { name: "Scores" });
@@ -63,7 +55,6 @@ export const EveryScore: Story = {
   },
 };
 
-/** Under way: a game without its score yet has a dash for each side, heard as "no score yet", and nobody's bold. */
 export const SomeStillToCome: Story = {
   args: { date: "2026-11-20", draw: RIVER_SCORED_DRAW },
   play: async ({ canvas }) => {
@@ -81,7 +72,6 @@ export const SomeStillToCome: Story = {
   },
 };
 
-/** Courts by their numbers at the club, and a singles court, said as the draw says them. */
 export const ClubCourts: Story = {
   args: {
     draw: {
@@ -100,7 +90,6 @@ export const ClubCourts: Story = {
   },
 };
 
-/** No score in yet: nothing to show, so nothing is. */
 export const NoScoresYet: Story = {
   args: { draw: CLUB_NIGHT_DRAW },
   play: async ({ canvasElement }) => {

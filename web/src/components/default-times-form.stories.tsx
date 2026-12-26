@@ -17,7 +17,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Weekday evenings, weekends any time: a weekday with no time is any time. */
 export const WeekdayEvenings: Story = {
   play: async ({ canvas, userEvent }) => {
     const monday = canvas.getByRole("group", { name: "Monday" });

@@ -4,7 +4,7 @@ import { expect, fn } from "storybook/test";
 import { allModes } from "../../../.storybook/modes";
 import { PickBar } from "./pick-bar";
 
-/** A phone's screen: the bar is pinned near its bottom, outside the story's own height. */
+/** The bar is pinned near a phone's bottom, outside the story's own height. */
 const screen = { width: 360, height: 640 };
 
 const meta = {
@@ -34,7 +34,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** While a name is picked: what a second tap does, as seen, and Cancel, described by the page's status line. */
 export const Picked: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: (args) => (
@@ -54,7 +53,6 @@ export const Picked: Story = {
   },
 };
 
-/** Something on the page that picks, as the draw and the list do: a toggle, and its bar while it's pressed. */
 function Picker({ name }: { name: string }): ReactNode {
   const [picked, setPicked] = useState(false);
   return (
@@ -71,7 +69,6 @@ function Picker({ name }: { name: string }): ReactNode {
   );
 }
 
-/** One at a time on a page: a pick in one lets go of the other's, so their bars never stack on one spot. */
 export const OneAtATime: Story = {
   render: () => (
     <div className="flex gap-2">

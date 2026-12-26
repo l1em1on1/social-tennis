@@ -4,23 +4,19 @@ import { asAdmin } from "./api";
 import { logIn, personaEmail, uniqueName } from "./auth";
 import { suiteClub } from "./scenarios";
 
-/** A day of the week as the API names it, and as en-GB writes it in full: "Monday". */
 export type Weekday = components["schemas"]["Weekday"];
 
-/** The suite's Club, as the path of a request about it. */
 export const inTheClub = (): { path: { clubId: string } } => ({ path: { clubId: suiteClub() } });
 
 /**
- * A weekday three days from now where the Club is: a Social's first week is then open from its creation, and
- * starts long after the test has finished, so no change to it is refused for a start gone by.
+ * Three days from now where the Club is: a Social's first week is then open
+ * from its creation, and starts long after the test has finished, so no change
+ * to it is refused for a start gone by.
  */
 export const weekdayAhead = (): Weekday =>
   new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" }) as Weekday;
 
-/**
- * A member of the suite's Club, added through the API as its Admin would, with the Level its manager gave them there
- * (none unless given), signed in in a browser of their own as the Player they hold.
- */
+/** In a browser of their own. No Level unless given. */
 export async function memberSignedIn(
   browser: Browser,
   testInfo: TestInfo,

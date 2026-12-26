@@ -18,7 +18,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Past its deadline with Games unscored and a tie: each is named. */
 export const WaitingOnTheManager: Story = {
   play: async ({ canvas }) => {
     const banner = canvas.getByRole("region", { name: "Stage held up" });
@@ -31,7 +30,6 @@ export const WaitingOnTheManager: Story = {
   },
 };
 
-/** A doubles partner leaves at the close: the Stage waits for the new partner, named by Team. */
 export const WaitingOnANewPartner: Story = {
   args: { unscored: [], ties: [], partnersLeaving: [{ teamId: "t3", name: "Ann Lee & Bob Ray" }] },
   play: async ({ canvas }) => {
@@ -41,7 +39,6 @@ export const WaitingOnANewPartner: Story = {
   },
 };
 
-/** Everything settled: it only waits for the Manager to close it. */
 export const ReadyToClose: Story = {
   args: { unscored: [], ties: [] },
   play: async ({ canvas }) => {
@@ -51,7 +48,6 @@ export const ReadyToClose: Story = {
   },
 };
 
-/** A middle Division of four ranked 1, 1, 3, 3: a tie for who goes up and one for who goes down. */
 export const TwoTiesInOneDivision: Story = {
   args: {
     unscored: [],

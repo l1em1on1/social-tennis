@@ -12,7 +12,6 @@ export interface SwapPlayer {
   gender: "Male" | "Female" | null;
 }
 
-/** Someone who could be the new partner: in the League without a partner, or a member of the Club who joins it. */
 export interface SwapCandidate extends SwapPlayer {
   inLeague: boolean;
   /** Shown to a manager of the Club, as two members can share a name. */
@@ -27,10 +26,10 @@ export interface SwapCandidate extends SwapPlayer {
 export type AtClose = "allowed" | "subs-off" | "last-stage" | null;
 
 /**
- * A doubles Team's partner changes: who leaves, unless the form is for them already (their request, or their leaving
- * at the close), and when. Now, the new partner plays the Team's Games still to play; at the close, the Team plays on
- * with subs until then. In mixed doubles, a new partner of the same gender as the one who stays gets the warning
- * pairing gives, not a refusal.
+ * Now, the new partner plays the Team's Games still to play; at the close, the
+ * Team plays on with subs until then. In mixed doubles, a new partner of the
+ * same gender as the one who stays gets the warning pairing gives, not a
+ * refusal.
  */
 export function PartnerSwapForm({
   leagueId,
@@ -47,7 +46,7 @@ export function PartnerSwapForm({
   teamId: string;
   teamName: string;
   players: SwapPlayer[];
-  /** The Player leaving, when the form is for them; otherwise the Manager picks. */
+  /** When the form is for them; otherwise the Manager picks. */
   leaving?: string;
   candidates: SwapCandidate[];
   mixed: boolean;

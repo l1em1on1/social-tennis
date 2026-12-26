@@ -36,7 +36,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** From the Team: who leaves, now or at the close, and who comes in, unpaired Players first. */
 export const WhoAndWhen: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByRole("group", { name: "Who's leaving Ann Lee & Bob Ray?" })).toBeVisible();
@@ -50,7 +49,6 @@ export const WhoAndWhen: Story = {
   },
 };
 
-/** At the close: no new partner yet, and the button says who leaves. */
 export const AtTheClose: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
@@ -60,7 +58,6 @@ export const AtTheClose: Story = {
   },
 };
 
-/** Subs off: "at the close" isn't on offer, and it says why. */
 export const SubsOff: Story = {
   args: { atClose: "subs-off" },
   play: async ({ canvas }) => {
@@ -69,7 +66,6 @@ export const SubsOff: Story = {
   },
 };
 
-/** From Bob's request to leave: he's the one leaving, so only when, and who. */
 export const ForTheirRequest: Story = {
   args: { leaving: BOB },
   play: async ({ canvas }) => {
@@ -78,7 +74,6 @@ export const ForTheirRequest: Story = {
   },
 };
 
-/** Bob leaves at the close already: the form names who takes his place. */
 export const NamingTheReplacement: Story = {
   args: { leaving: BOB, atClose: null },
   play: async ({ canvas }) => {
@@ -87,15 +82,10 @@ export const NamingTheReplacement: Story = {
   },
 };
 
-/*
- * The real `changePartner` (ADR-0042), with the API's reply scripted. It lands on the page the form was on, the
- * League's or its close screen, so these render what `PartnerMessages` says there.
- */
 const LEAGUE_PAGE = "/manage/leagues/00000000-0000-4000-8000-000000000001";
 const NOW = "PUT /leagues/{leagueId}/teams/{teamId}/partner";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -118,7 +108,6 @@ async function swapInHal({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Swap in the new partner" }));
 }
 
-/** Refused: back to the League's page, unrefreshed, saying why. */
 const swapRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [NOW]: reply }),
@@ -130,7 +119,6 @@ const swapRefused = (reply: { status: number; body?: unknown }, notice: string, 
   },
 });
 
-/** From the close screen, naming who takes Bob's place: the whole app refreshes, and the close screen says so. */
 export const Swapped: Story = {
   args: { leaving: BOB, atClose: null, returnTo: "close" },
   render: landing,
@@ -150,7 +138,6 @@ export const Swapped: Story = {
   },
 };
 
-/** Bob leaves at the close: the whole app refreshes, and the League's page says the Team plays on with subs. */
 export const LeavesAtTheClose: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}/teams/{teamId}/leaving": { status: 204 } }),
@@ -169,31 +156,24 @@ export const LeavesAtTheClose: Story = {
   },
 };
 
-/** Refused by a type the page has words for: Hal has a partner in the League already. */
 export const SwapRefused = swapRefused(
   { status: 409, body: { type: "in-a-team" } },
   "in-a-team",
   /^That didn't saveThe new partner has a partner in this league already\. Pick someone else, or unpair them first\.$/,
 );
 
-/** Refused by a type it has no words for: things moved. */
 export const SwapChanged = swapRefused(
   { status: 409, body: { type: "something-new" } },
   "changed",
   /^That didn't saveThings moved while you were picking\. Have a look and try again\.$/,
 );
 
-/** The API refused the values: they weren't ones the form offers. */
 export const SwapInvalid = swapRefused(
   { status: 400, body: { errors: { newPlayerId: ["Pick someone else."] } } },
   "invalid",
   /^That didn't saveSome of the choices weren't ones this form offers\. Reload and try again\.$/,
 );
 
-/**
- * No new partner for a swap now (the browser asks for one first, so called as a form changed by hand would): nothing is
- * sent, and the page asks for one.
- */
 export const NoNewPartnerPicked: Story = {
   play: async () => {
     const form = new FormData();

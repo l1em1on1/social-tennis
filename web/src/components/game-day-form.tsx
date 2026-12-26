@@ -14,8 +14,8 @@ import { describeWindow, hhmm } from "@/lib/times";
 type SharedDay = components["schemas"]["GameAvailability"]["shared"][number];
 
 /**
- * The days that suit everyone in a Game, and the form that agrees one. Tapping a day fills in its date, and its start
- * time if it has one; nothing is saved until Save. Give it a `key` of the day it starts on, so it starts again when that changes.
+ * Nothing is saved until Save. Give it a `key` of the day it starts on, so it
+ * starts again when that changes.
  */
 export function GameDayForm({
   gameId,
@@ -30,9 +30,7 @@ export function GameDayForm({
   shared: SharedDay[];
   /** Null until they agree one: the form then starts on the first shared day. */
   agreed: { date: string; startTime?: string | null; court?: string | null } | null;
-  /** The first day it can be played. */
   stageStart: string;
-  /** What's said when no day suits everyone, and the way to change when you're free. */
   children: ReactNode;
 }): ReactNode {
   const firstDate = agreed?.date ?? shared[0]?.date ?? "";
@@ -47,7 +45,7 @@ export function GameDayForm({
     if (box) setDate(box.value);
   }, []);
 
-  /** Fills in the day's date, and its start time if it has one: a day that suits any time leaves the time as it was. */
+  /** A day that suits any time leaves the time as it was. */
   function pick(day: SharedDay): void {
     if (dateBox.current) dateBox.current.value = day.date;
     if (day.from && startBox.current) startBox.current.value = hhmm(day.from);

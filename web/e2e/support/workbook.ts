@@ -36,7 +36,7 @@ export function singlesWorkbook(
   });
 }
 
-/** A day as the Singles sheet writes it: "Friday, 11 December 2026". */
+/** As the Singles sheet writes it: "Friday, 11 December 2026". */
 function inWords(day: Date): string {
   const part = (options: Intl.DateTimeFormatOptions): string => day.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })}, ${part({ day: "numeric" })} ${part({ month: "long" })} ${part({ year: "numeric" })}`;

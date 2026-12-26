@@ -1,19 +1,19 @@
-/** What the API, or the ingress in front of it, answers when it couldn't serve the request this time. */
 const FAILED_FOR_NOW = [500, 502, 503, 504];
 
-/** How long to wait before each further try. */
 const PAUSES_MS = [250, 1_000, 2_500];
 
-/** No further try once this long has gone by: whoever is waiting has waited for a cold start already. */
+/** Whoever is waiting has waited for a cold start already. */
 const GIVE_UP_AFTER_MS = 20_000;
 
 /**
- * `fetch` for the API's clients, which asks again when a read fails. Both apps and the database sleep when nobody is
- * using them (ADR-0019), and a request sent as one stops or wakes can fail where the same one a moment later works.
+ * Asks again when a read fails: both apps and the database sleep when nobody is
+ * using them (ADR-0019), and a request sent as one stops or wakes can fail
+ * where the same one a moment later works.
  *
- * Only a GET is sent again. A write that failed may still have been made, so it's sent once and its failure shown.
+ * Only a GET is sent again. A write that failed may still have been made, so
+ * it's sent once and its failure shown.
  *
- * Each failure is logged, without the query, so web's log says how often this happens.
+ * Each failure is logged, without the query.
  */
 export async function fetchRetryingReads(request: Request): Promise<Response> {
   if (request.method !== "GET") return fetch(request);

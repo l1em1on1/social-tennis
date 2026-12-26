@@ -5,32 +5,27 @@ import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
-/**
- * Where a place plays in one round: its court, by its number at the Club, or none now, and whether it's a singles
- * court.
- */
 type Cell = { courtNumber: number | null; singles: boolean };
 
-/** A game's court as a cell has it: none when the week has fewer courts now than when it was drawn. */
+/** None when the week has fewer courts now than when it was drawn. */
 const cellOf = (game: SocialDraw["rounds"][number]["games"][number]): Cell => ({
   courtNumber: game.courtNumber ?? null,
   singles: game.singles,
 });
 
-/** One row of the board: a place in the draw, who holds it, and its court each round. */
 type Row = { place: DrawPlace; cells: (Cell | null)[] };
 
 const byName = new Intl.Collator("en-GB").compare;
 
 /**
- * The names column: it stays at the left while the rounds scroll, on the board's green. It sticks where it starts,
- * past the region's padding (left-1), so it doesn't jump, and covers that padding and the spacing beside it.
+ * It sticks where it starts, past the region's padding (left-1), so it doesn't
+ * jump, and covers that padding and the spacing beside it.
  */
 const NAMES = "sticky left-1 z-10 bg-board shadow-[-0.5rem_0_0_var(--st-board),0.25rem_0_0_var(--st-board)]";
 
 /**
- * Who a row is: a Player, or a guest by their name on the list, or an empty place. A round with a score keeps who
- * played it, so a place's holder can differ from one round to the next: the row follows the person.
+ * A round with a score keeps who played it, so a place's holder can differ from
+ * one round to the next: the row follows the person.
  */
 const rowKey = (place: DrawPlace): string =>
   place.empty
@@ -41,10 +36,7 @@ const rowKey = (place: DrawPlace): string =>
         ? `entry:${place.entryId}`
         : `guest:${place.name}:${place.place}`;
 
-/**
- * The board's rows: one per name in the draw, with their court in each round, by name, an empty place last. Its
- * first sighting names the row.
- */
+/** By name, an empty place last. */
 function boardOf(draw: SocialDraw): Row[] {
   const rows = new Map<string, Row>();
   draw.rounds.forEach((round, r) => {
@@ -64,10 +56,7 @@ function boardOf(draw: SocialDraw): Row[] {
   );
 }
 
-/**
- * The key under the board: numbers are courts, by their numbers at the Club, S a singles court, when
- * there's one, and ? a game with no court now. "Numbers are courts. S is a singles court."
- */
+/** "Numbers are courts. S is a singles court." */
 function boardKey(draw: SocialDraw): string {
   const cells = draw.rounds.flatMap((round) => round.games).map(cellOf);
   const singles = cells.some((cell) => cell.singles) ? " S is a singles court." : "";
@@ -76,23 +65,20 @@ function boardKey(draw: SocialDraw): string {
 }
 
 /**
- * The board: everyone in the draw, one row each, and their court in each round, as a club's board by the courts shows
- * it. A court is its number in a blue square, or a ball-yellow outline with "S" for a singles court; the member's own
- * rows are in the ball's yellow, with a ball beside the name, so colour isn't the only sign; an empty place is a
- * muted, italic row. A screen reader hears each cell as its court ("Court 4, singles"), with its row's name and
- * round. A night of many rounds scrolls sideways on its own, and takes focus to: the names stay where they are while
- * the rounds pass under them, and the right edge fades while there are more. A name's cell is the board's green, with
- * the spacing either side of it, so nothing shows through.
+ * The member's own rows have a ball beside the name, and an empty place is in
+ * italics, so colour isn't the only sign. A night of many rounds scrolls
+ * sideways on its own, and takes focus to; a name's cell is the board's green,
+ * so the rounds pass under it.
  */
 export function SocialBoard({
   date,
   draw,
   yours,
 }: {
-  /** The week's date: the board's ids are by it, as the draw's are. */
+  /** The board's ids are by it, as the draw's are. */
   date: string;
   draw: SocialDraw;
-  /** The member's own Players, by id: their rows are marked. */
+  /** By id: their rows are marked. */
   yours: ReadonlySet<string>;
 }): ReactNode {
   const caption = `board-${date}`;

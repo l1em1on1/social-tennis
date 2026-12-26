@@ -15,8 +15,8 @@ const tones: Record<BadgeTone, string> = {
 };
 
 /**
- * Small status label. Always carries text — colour is never the only signal. `dashed` gives it a dashed edge in its
- * own colour, for something missing, as the draw marks an empty place.
+ * Always carries text: colour is never the only signal. `dashed` is for
+ * something missing, as the draw marks an empty place.
  */
 export function Badge({
   tone = "neutral",

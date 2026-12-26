@@ -9,10 +9,10 @@ import { LEVELS } from "@/lib/club";
 import { SOCIAL_LIMITS } from "@/lib/social";
 
 /**
- * Its managers add to a week's list while it's open, and on the night: a member of the Club who isn't In, whatever
- * the Social's limits, or a guest with no account, by name with an optional Level, whose start the draw counts them at.
- * Either goes In, at the end. On an invitation-only Social, a member not invited is invited too, and told (CONTEXT.md,
- * Social), so the form says so. One button under the list opens both forms in a sheet; the page says who was added.
+ * A member goes In whatever the Social's limits. A guest has no account: the
+ * draw counts them at their Level's start. On an invitation-only Social, a
+ * member not invited is invited too, and told (CONTEXT.md, Social), so the form
+ * says so.
  */
 export function SocialListAdd({
   socialId,
@@ -25,7 +25,7 @@ export function SocialListAdd({
   date: string;
   clubName: string;
   invitationOnly: boolean;
-  /** The Club's members not In that week, by name; with emails for a Club manager. */
+  /** With emails for a Club manager. */
   addable: components["schemas"]["SocialAddablePlayer"][];
 }): ReactNode {
   return (
@@ -89,7 +89,6 @@ export function SocialListAdd({
   );
 }
 
-/** A guest's level: the draw counts them at its start, as it does a member with no results yet. */
 function GuestLevel(): ReactNode {
   return (
     <Field

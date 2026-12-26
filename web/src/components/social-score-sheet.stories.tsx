@@ -29,10 +29,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * Putting a score in: the button says which game, and opens a sheet with a box for each side's games, labelled by its
- * names, a guest's too. Outside the river a level score is fine, so the sheet says nothing of it.
- */
 export const PutItIn: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Put the score in, round 1, Court 1" }));
@@ -53,7 +49,6 @@ export const PutItIn: Story = {
   },
 };
 
-/** In the river: a game can't end level, and the sheet says to settle it on court first. Changing starts from the score. */
 export const ChangeInTheRiver: Story = {
   args: {
     socialId: FRIDAY_ID,
@@ -70,7 +65,6 @@ export const ChangeInTheRiver: Story = {
   },
 };
 
-/** On a court's narrow card, for its managers: a word on the button, and the same sheet. */
 export const Short: Story = {
   args: { manage: true, short: true },
   play: async ({ canvas }) => {
@@ -78,10 +72,6 @@ export const Short: Story = {
   },
 };
 
-/**
- * A partner to a line, and the boxes in line: a long name takes more lines on its side, and both boxes still start at
- * the same height, under their labels.
- */
 export const LongNamesLineUp: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -104,22 +94,16 @@ export const LongNamesLineUp: Story = {
   },
 };
 
-/*
- * The real `scoreSocialGame` (ADR-0042), with the API's reply scripted. It lands on the week's page it came from, its
- * members' or its managers', so these render what those pages say above their cards.
- */
 const SCORE = "PUT /socials/{socialId}/sessions/{date}/games/{gameId}/score";
 const PAGE = `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26?game=${clubNightGame.id}`;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Club Night's draw with round 1's score in, as the page reads it once it's saved. */
 const [firstRound, ...laterRounds] = CLUB_NIGHT_DRAW.rounds;
 const SCORED_DRAW = {
   ...CLUB_NIGHT_DRAW,
   rounds: [{ ...firstRound, games: [{ ...clubNightGame, score: { side1: 6, side2: 4, version: 1 } }] }, ...laterRounds],
 };
 
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -146,7 +130,6 @@ async function score({ canvas, canvasElement, userEvent }: Play, games: [string,
   await userEvent.click(sheet.getByRole("button", { name: "Save the score" }));
 }
 
-/** Saved: the whole app refreshes, and the members' page says it, from the draw as it is now. */
 export const Saved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SCORE]: { status: 204 } }),
@@ -164,7 +147,6 @@ export const Saved: Story = {
   },
 };
 
-/** Refused: back to the week's page it came from, refreshed with the draw as it is now, saying why. */
 const scoreRefused = (args: Story["args"], games: [string, string], reply: Reply, landed: string, says: RegExp): Story => ({
   args,
   render: landing,
@@ -177,7 +159,6 @@ const scoreRefused = (args: Story["args"], games: [string, string], reply: Reply
   },
 });
 
-/** A level score in the river (a 400), from its managers' page. */
 export const LevelInTheRiver = scoreRefused(
   { ...ChangeInTheRiver.args, manage: true },
   ["5", "5"],
@@ -186,7 +167,6 @@ export const LevelInTheRiver = scoreRefused(
   /^That score didn't saveA river game can't end level: settle it on court, then put in the winning score\.$/,
 );
 
-/** Someone else put a score in meanwhile: the API's type has words of its own. */
 export const ScoreChanged = scoreRefused(
   {},
   ["6", "4"],
@@ -195,7 +175,6 @@ export const ScoreChanged = scoreRefused(
   /^That score didn't saveSomeone put a score in for this game while you were looking\. Have a look at it, and change it if it's wrong\.$/,
 );
 
-/** A game the draw no longer has (a 404, with no type): things moved. */
 export const GameGone = scoreRefused(
   {},
   ["6", "4"],
@@ -204,10 +183,6 @@ export const GameGone = scoreRefused(
   /^That score didn't saveThings moved while you were looking at the draw\. Have a look and try again\.$/,
 );
 
-/**
- * A side's games left out (the browser asks for them first, so called as a form changed by hand would): nothing is
- * sent, and the page says what it takes.
- */
 export const GamesLeftOut: Story = {
   play: async () => {
     const form = new FormData();

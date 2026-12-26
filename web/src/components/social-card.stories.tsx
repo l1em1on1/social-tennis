@@ -11,10 +11,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * A Social on the Socials tab: its night and who it's for, then its next week, with each of the member's Players'
- * places. Both have replied, so the week's page is to see.
- */
 export const Replied: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -36,7 +32,6 @@ export const Replied: Story = {
   },
 };
 
-/** Someone hasn't replied to an open week: "Reply" is the main thing to do. */
 export const ToReply: Story = {
   args: { week: weekOf({ yourPlayers: [yours(PLAYERS.alex, null)] }) },
   play: async ({ canvas }) => {
@@ -45,7 +40,6 @@ export const ToReply: Story = {
   },
 };
 
-/** For women at levels 2 to 4: Sam has no level, so the card says what keeps them out; Alex can still reply. */
 export const KeptOut: Story = {
   args: { social: FRIDAY_MORNINGS, week: FRIDAY_WEEK },
   play: async ({ canvas }) => {
@@ -56,7 +50,6 @@ export const KeptOut: Story = {
   },
 };
 
-/** Kept out by gender, with nothing to reply to: the card says who it's for, and the week's still there to see. */
 export const ForWomen: Story = {
   args: { social: FRIDAY_MORNINGS, week: { ...FRIDAY_WEEK, yourPlayers: [yours(PLAYERS.jo, null, { keptOutBy: "Gender" })] } },
   play: async ({ canvas }) => {
@@ -65,7 +58,6 @@ export const ForWomen: Story = {
   },
 };
 
-/** An invitation-only Social a member's invited to: it reads as private, whatever its limits. */
 export const Private: Story = {
   args: { social: { ...FRIDAY_MORNINGS, invitationOnly: true }, week: { ...FRIDAY_WEEK, yourPlayers: [yours(PLAYERS.alex, null)] } },
   play: async ({ canvas }) => {
@@ -73,7 +65,6 @@ export const Private: Story = {
   },
 };
 
-/** A Social with no week left to come. */
 export const NoWeeks: Story = {
   args: { week: null },
   play: async ({ canvas }) => {

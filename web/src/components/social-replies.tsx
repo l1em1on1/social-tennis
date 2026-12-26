@@ -29,8 +29,7 @@ type Schemas = components["schemas"];
 type YourPlayer = Schemas["SocialSessionPlayer"];
 
 /**
- * One answer's button. The answers share a form, so a tap sends its answer with the singles tick; `SubmitButton` shows
- * the one tapped working, by its `name` and `value`, and holds the others.
+ * The answers share a form, so a tap sends its answer with the singles tick.
  */
 function AnswerButton({ answer, current }: { answer: SocialAnswer; current: boolean }): ReactNode {
   return (
@@ -52,10 +51,9 @@ function ReplyFields({ socialId, date, playerId }: { socialId: string; date: str
 }
 
 /**
- * One of the member's Players on a week: where they stand, and their reply while the week is open. Their rounds, once
- * the draw's made, are their night's cards in the draw. A Player a limit keeps out sees who the Social is for, and
- * can't say In or Maybe. One who has an answer already (a manager added them) may send it again, with the singles
- * tick, or drop out, and then only a manager can put them back.
+ * A Player a limit keeps out can't say In or Maybe. One who has an answer
+ * already (a manager added them) may send it again, or drop out, and then only
+ * a manager can put them back.
  */
 function PlayerReply({
   player,
@@ -75,7 +73,7 @@ function PlayerReply({
   open: boolean;
   status: SocialWeekStatus;
   singles: SocialSingles;
-  /** The week's courts: the list's places count those it plays on. */
+  /** The list's places count those it plays on. */
   courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
   draw: SocialDraw | null;
@@ -135,12 +133,6 @@ function PlayerReply({
   );
 }
 
-/**
- * The member's replies to a week, one for each of their Players in the Club: In, Maybe or Out, the singles tick where
- * singles are allowed, and where each stands now ("You're playing", "Waiting: 3rd", "Maybe"), from the draw once it's
- * made. Replies are taken while the week is open, until it starts; otherwise it says why not, and each Player's
- * answer stays shown.
- */
 export function SocialReplies({
   socialId,
   date,
@@ -156,15 +148,13 @@ export function SocialReplies({
   socialId: string;
   date: string;
   status: SocialWeekStatus;
-  /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
   singles: SocialSingles;
-  /** The week's courts: the list's places count those it plays on. */
+  /** The list's places count those it plays on. */
   courts: readonly SocialCourt[];
   list: Schemas["SocialSessionList"];
-  /** The week's draw, once it's made: it says who plays, and each Player's rounds. */
+  /** Once it's made, it says who plays. */
   draw: SocialDraw | null;
-  /** Who the Social is for: its limits. */
   limits: { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
   players: YourPlayer[];
 }): ReactNode {

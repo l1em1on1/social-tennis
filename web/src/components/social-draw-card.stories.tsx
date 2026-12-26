@@ -43,7 +43,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-/** One game's names, side by side: "Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks". Its score's button isn't a side. */
 function game(canvas: Canvas, round: number, court = 1): string {
   const courts = within(canvas.getByRole("list", { name: `Round ${round}'s courts` })).getAllByRole("listitem");
   const sides = [...courts[court - 1].querySelectorAll(":scope > div:not(.mt-2)")].map((side) =>
@@ -55,10 +54,6 @@ function game(canvas: Canvas, round: number, court = 1): string {
   return sides.join(" v ");
 }
 
-/**
- * Where a court's card is in its round's row, and whether its two sides stand left and right of the "v" or one above
- * the other.
- */
 function court(canvas: Canvas, round: number, n = 1): { row: DOMRect; card: DOMRect; abreast: boolean } {
   const list = canvas.getByRole("list", { name: `Round ${round}'s courts` });
   const card = within(list).getAllByRole("listitem")[n - 1];
@@ -66,7 +61,6 @@ function court(canvas: Canvas, round: number, n = 1): { row: DOMRect; card: DOMR
   return { row: list.getBoundingClientRect(), card: card.getBoundingClientRect(), abreast: Math.abs(first.top - second.top) < 1 };
 }
 
-/** The week's open with no draw yet: its managers make it, from the top of the list. */
 export const NoDrawYet: Story = {
   args: { week: weekOf() },
   play: async ({ canvas, userEvent }) => {
@@ -77,7 +71,6 @@ export const NoDrawYet: Story = {
   },
 };
 
-/** Too few in for a court: nothing to draw yet, and the button says so by waiting. */
 export const TooFewToDraw: Story = {
   args: { socialId: FRIDAY_ID, week: FRIDAY_WEEK },
   play: async ({ canvas }) => {
@@ -86,10 +79,6 @@ export const TooFewToDraw: Story = {
   },
 };
 
-/**
- * As members see it: Alex's night as cards, then the board of everyone's court each round, by name, the guest too,
- * and nothing to tap. Sam, a Maybe on the same login, has no night.
- */
 export const ForMembers: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -115,7 +104,6 @@ export const ForMembers: Story = {
   },
 };
 
-/** For a member who isn't in the draw: no night of their own, only the board. */
 export const ForMembersNotInIt: Story = {
   args: { manage: false, week: weekOf({ draw: CLUB_NIGHT_DRAW, yourPlayers: [yours(PLAYERS.ella, "In", { singles: true })] }) },
   play: async ({ canvas }) => {
@@ -124,7 +112,6 @@ export const ForMembersNotInIt: Story = {
   },
 };
 
-/** The river for members, round 1 drawn: one card, a board of one round, and how the rest of the night goes. */
 export const RiverForMembers: Story = {
   args: {
     manage: false,
@@ -145,11 +132,6 @@ export const RiverForMembers: Story = {
   },
 };
 
-/**
- * Its managers swap two names in a round by tapping them: the first is picked, said aloud; one in another round picks
- * that one instead; the second in the same round swaps them, in that round only. It shows at once, and focus stays
- * where it was tapped.
- */
 export const SwapInARound: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText(/Tap two names in a round to swap them, for that round only/)).toBeVisible();
@@ -177,10 +159,6 @@ export const SwapInARound: Story = {
   },
 };
 
-/**
- * While a name is picked: a bar pinned above the nav says what a second tap does, with Cancel, which unpicks it and
- * puts focus back on the name. The bar goes with the pick.
- */
 export const PickedBar: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
@@ -200,7 +178,6 @@ export const PickedBar: Story = {
   },
 };
 
-/** Picked, then Escape on the bar's Cancel: the same as tapping it. */
 export const PickedBarEscape: Story = {
   play: async ({ canvas, userEvent }) => {
     const ella = canvas.getByRole("button", { name: "Ella Grant, not in the draw" });
@@ -212,7 +189,6 @@ export const PickedBarEscape: Story = {
   },
 };
 
-/** By keyboard: Enter picks a name, Escape unpicks it, and Space on another in the round swaps them. */
 export const SwapByKeyboard: Story = {
   play: async ({ canvas, userEvent }) => {
     const alex = canvas.getByRole("button", { name: "Alex Morgan, round 1, Court 3" });
@@ -232,10 +208,6 @@ export const SwapByKeyboard: Story = {
   },
 };
 
-/**
- * Someone not in the draw takes a place, for every round: tap them, then a name in the draw (either way round works).
- * Whoever held it takes their spot in the line.
- */
 export const GiveAPlace: Story = {
   play: async ({ canvas, userEvent }) => {
     const waiting = (): HTMLElement[] => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
@@ -260,10 +232,6 @@ export const GiveAPlace: Story = {
   },
 };
 
-/**
- * After someone left with nobody waiting: their place is empty in every round, marked and said, for a manager to fill
- * once someone's in. They can still swap it, to another court say.
- */
 export const EmptyPlace: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { week: weekOf({ courts: CLUB_NIGHT_COURTS, endTime: "20:00:00", list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
@@ -278,13 +246,8 @@ export const EmptyPlace: Story = {
   },
 };
 
-/** Waiting, and not in the draw with the empty place. */
 const NEXT_IN_LINE = named(49, { id: "49", name: "Kit Rowan" });
 
-/**
- * After someone left with others waiting: nobody takes the place by themselves. A manager taps it, then who gets it,
- * and once it's filled nothing is empty.
- */
 export const FillAnEmptyPlace: Story = {
   args: {
     week: weekOf({
@@ -304,7 +267,6 @@ export const FillAnEmptyPlace: Story = {
   },
 };
 
-/** An empty place as members see it: a muted row of the board, with the same words above. */
 export const EmptyPlaceForMembers: Story = {
   args: { ...EmptyPlace.args, manage: false },
   play: async ({ canvas }) => {
@@ -314,10 +276,6 @@ export const EmptyPlaceForMembers: Story = {
   },
 };
 
-/**
- * The week changed under the draw: court 6 dropped from it, so its singles court has no court now. It says why, who
- * would wait if it's made again, and offers to, behind a sheet, since names swapped in it go back.
- */
 export const OutOfDate: Story = {
   args: { week: weekOf({ courts: OUT_OF_DATE_COURTS, endTime: "20:00:00", list: OUT_OF_DATE_LIST, draw: OUT_OF_DATE_DRAW }) },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -334,10 +292,6 @@ export const OutOfDate: Story = {
   },
 };
 
-/**
- * Out of date on the night: it says why, and who'd move, but it can't be made again once the week's started, so it
- * says to swap names instead.
- */
 export const OutOfDateUnderWay: Story = {
   args: { week: { ...OutOfDate.args!.week!, status: "Started" } },
   play: async ({ canvas }) => {
@@ -348,7 +302,6 @@ export const OutOfDateUnderWay: Story = {
   },
 };
 
-/** A week that's off, for its managers: its draw is kept for its coming back, as it is, with nothing to change. */
 export const CancelledForManagers: Story = {
   args: { week: weekOf({ status: "Cancelled", draw: CLUB_NIGHT_DRAW }) },
   play: async ({ canvas }) => {
@@ -357,7 +310,6 @@ export const CancelledForManagers: Story = {
   },
 };
 
-/** Members see no draw on a week that's off: nobody plays. */
 export const CancelledForMembers: Story = {
   args: { ...CancelledForManagers.args, manage: false },
   play: async ({ canvasElement }) => {
@@ -365,7 +317,6 @@ export const CancelledForMembers: Story = {
   },
 };
 
-/** Taking the draw away, behind a sheet: for when too few are left to make it again. */
 export const TakeAway: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Take the draw away" }));
@@ -375,10 +326,6 @@ export const TakeAway: Story = {
   },
 };
 
-/**
- * The river under way, for Nia who runs it: round 1 only, by level, the rest from the scores. Names can still be
- * swapped on the night, but it can't be made again or taken away.
- */
 export const RiverUnderWay: Story = {
   args: { socialId: FRIDAY_ID, week: { ...FRIDAY_WEEK, date: "2026-11-20", status: "Started", list: RIVER_LIST, draw: RIVER_DRAW } },
   play: async ({ canvas }) => {
@@ -392,11 +339,6 @@ export const RiverUnderWay: Story = {
   },
 };
 
-/**
- * Club Night on its courts 3 and 4: each court's heading, and each name's label for a screen reader, say the court by
- * its number at the club, the draw's court 1 being court 3, the first picked. Two courts share a phone's row, half
- * each, too narrow for their sides to stand abreast.
- */
 export const ClubCourts: Story = {
   args: {
     week: weekOf({ courts: CLUB_NIGHT_COURTS, list: CLUB_NIGHT_COURTS_LIST, draw: CLUB_NIGHT_COURTS_DRAW }),
@@ -414,7 +356,6 @@ export const ClubCourts: Story = {
   },
 };
 
-/** Friday Mornings under way, keeping scores, as its managers' page has it. */
 const RIVER_SCORING_WEEK = {
   ...FRIDAY_WEEK,
   date: "2026-11-20",
@@ -423,11 +364,6 @@ const RIVER_SCORING_WEEK = {
   draw: RIVER_SCORED_DRAW,
 };
 
-/**
- * Scores in the river, for its managers: round 1's score is on its court's card, between the sides, and round 2 came
- * from it. Each card has a button of its own under the names, to put its score in or change it; it opens a sheet with
- * a box for each side's games, which says a river game can't end level. A game can be added too.
- */
 export const ScoresForManagers: Story = {
   args: { socialId: FRIDAY_ID, week: RIVER_SCORING_WEEK },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -447,7 +383,6 @@ export const ScoresForManagers: Story = {
   },
 };
 
-/** Changing a score: the sheet starts from the score as it is. */
 export const ChangeAScore: Story = {
   args: ScoresForManagers.args,
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -458,10 +393,6 @@ export const ChangeAScore: Story = {
   },
 };
 
-/**
- * Scores in the river, for members: Alex's cards say how round 1 went, from Alex's side, and round 2's takes its
- * score; under the board, every game's score so far. Alex can add a game they played.
- */
 export const ScoresForMembers: Story = {
   args: {
     manage: false,
@@ -487,11 +418,6 @@ export const ScoresForMembers: Story = {
   },
 };
 
-/**
- * A round with a score keeps who played it: Pat left after round 1, and Ella took Pat's place in the rounds still to
- * score. Its managers read that the list's changes leave it, and that a place given goes to every round without a
- * score.
- */
 export const KeptRound: Story = {
   args: { week: weekOf({ status: "Started", keepScores: true, list: KEPT_ROUND_LIST, draw: KEPT_ROUND_DRAW }) },
   play: async ({ canvas }) => {
@@ -502,7 +428,6 @@ export const KeptRound: Story = {
   },
 };
 
-/** Last week's river, for members: every round's score, from their side and for everyone. */
 export const PlayedWithScores: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -533,10 +458,6 @@ export const PlayedWithScores: Story = {
   },
 };
 
-/**
- * A week played, for its managers: the draw as it was, with nothing to change. Its one court takes the whole of each
- * round's row, its sides left and right of the "v".
- */
 export const Played: Story = {
   args: { week: weekOf({ status: "Ended", draw: CLUB_NIGHT_DRAW }) },
   play: async ({ canvas }) => {
@@ -548,10 +469,6 @@ export const Played: Story = {
   },
 };
 
-/*
- * The real `makeSocialDraw`, `removeSocialDraw`, `swapInSocialDraw` and `giveSocialDrawPlace` (ADR-0042), with the
- * API's reply scripted. They land on the week's page for its managers, so these render what it says above its cards.
- */
 const PAGE = `/manage/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`;
 const DRAW = "PUT /socials/{socialId}/sessions/{date}/draw";
 const REMOVE = "DELETE /socials/{socialId}/sessions/{date}/draw";
@@ -559,7 +476,6 @@ const SWAP = "POST /socials/{socialId}/sessions/{date}/draw/rounds/{round}/swaps
 const GIVE = "PUT /socials/{socialId}/sessions/{date}/draw/places/{place}";
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -587,7 +503,6 @@ const makeIt: Press = ({ canvas, userEvent }) => userEvent.click(canvas.getByRol
 const makeItAgain: Press = (context) => pressInSheet(context, "Make the draw again", "Make the draw again?", "Make it again");
 const takeItAway: Press = (context) => pressInSheet(context, "Take the draw away", "Take the draw away?", "Take it away");
 
-/** Done: the whole app refreshes, and the week's page says so. */
 const drawDone = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
   args,
   render: landing,
@@ -608,7 +523,6 @@ export const Made = drawDone(
   /^All set! The draw's made, and members can see their rounds now\.$/,
 );
 
-/** Made again, from its sheet: the same call, its own words. */
 export const MadeAgain = drawDone(
   {},
   makeItAgain,
@@ -625,7 +539,6 @@ export const TakenAway = drawDone(
   /^Done! The draw's gone\. The list stays as it is\.$/,
 );
 
-/** Refused: back to the week's page, unrefreshed, saying why. */
 const drawRefused = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
   args,
   render: landing,
@@ -638,7 +551,6 @@ const drawRefused = (args: Story["args"], press: Press, script: ApiScript, notic
   },
 });
 
-/** The week started meanwhile: no draw to make now, though names can still be swapped. */
 export const MakeRefused = drawRefused(
   {},
   makeItAgain,
@@ -647,7 +559,6 @@ export const MakeRefused = drawRefused(
   /^The draw wasn't madeThis week's social has started, so the draw can't be made again\. You can still swap names\.$/,
 );
 
-/** Refused by a type the page has no words for: things moved. */
 export const MakeChanged = drawRefused(
   NoDrawYet.args,
   makeIt,
@@ -656,7 +567,6 @@ export const MakeChanged = drawRefused(
   /^The draw wasn't madeThings moved while you were looking at the draw\. Have a look and try again\.$/,
 );
 
-/** The same type means a different thing for taking it away, in a slot of its own. */
 export const TakeAwayRefused = drawRefused(
   {},
   takeItAway,
@@ -665,7 +575,6 @@ export const TakeAwayRefused = drawRefused(
   /^The draw wasn't taken awayThis week's social has started, so its draw stays\. You can still swap names\.$/,
 );
 
-/** Taking it away refused by a type the page has no words for. */
 export const TakeAwayChanged = drawRefused(
   {},
   takeItAway,
@@ -684,7 +593,6 @@ const giveEllaNiasPlace: Press = async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Nia Brooks, round 3, Court 3" }));
 };
 
-/** Swapped: the app refreshes where it is, dropping any message from before, and the line keeps what was done. */
 export const Swapped: Story = {
   beforeEach: () => scriptApi({ [SWAP]: { status: 204 } }),
   play: async (context) => {
@@ -700,10 +608,6 @@ export const Swapped: Story = {
   },
 };
 
-/**
- * Refused: it didn't happen, so the names go back, the line takes back its "Done!", and the draw goes to the week's
- * page, refreshed with the draw as it is now, which says why.
- */
 const changeRefused = (press: Press, script: ApiScript, notice: string, description: string): Story => ({
   beforeEach: () => scriptApi(script),
   play: async (context) => {
@@ -721,7 +625,6 @@ const changeRefused = (press: Press, script: ApiScript, notice: string, descript
   },
 });
 
-/** A swap too late: the week's been played. */
 export const SwapRefused = changeRefused(
   swapPatAndJo,
   { [SWAP]: { status: 409, body: { type: "session-ended" } } },
@@ -729,7 +632,6 @@ export const SwapRefused = changeRefused(
   "This week's been played, so its draw stays as it was.",
 );
 
-/** A round the draw no longer has (a 404: made again under the page): things moved. */
 export const SwapChanged = changeRefused(
   swapPatAndJo,
   { [SWAP]: { status: 404 } },
@@ -737,7 +639,6 @@ export const SwapChanged = changeRefused(
   "Things moved while you were looking at the draw. Have a look and try again.",
 );
 
-/** The session gone since the page loaded (a 401): the names go back, and the draw goes to sign in. */
 export const SwapSignedOut: Story = {
   beforeEach: () => scriptApi({ [SWAP]: { status: 401 } }),
   play: async (context) => {
@@ -751,7 +652,6 @@ export const SwapSignedOut: Story = {
   },
 };
 
-/** A place for someone who isn't waiting any more. */
 export const GiveRefused = changeRefused(
   giveEllaNiasPlace,
   { [GIVE]: { status: 409, body: { type: "not-waiting" } } },

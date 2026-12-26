@@ -20,7 +20,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The link is named by the title alone, and a tap anywhere on the row lands on it, on its badge too. */
 export const WithLinesAndBadge: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -43,7 +42,6 @@ export const WithLinesAndBadge: Story = {
   },
 };
 
-/** A title alone is still 44px high. */
 export const TitleOnly: Story = {
   play: async ({ canvas }) => {
     const row = canvas.getByRole("link", { name: "Winter Singles" }).closest("li")!;
@@ -51,7 +49,6 @@ export const TitleOnly: Story = {
   },
 };
 
-/** A row to act on says what to do, in the link's name too. */
 export const WithAction: Story = {
   args: { title: "Nia Brooks v Ella Grant", action: "Settle" },
   play: async ({ canvas }) => {
@@ -59,7 +56,6 @@ export const WithAction: Story = {
   },
 };
 
-/** Long names wrap, and never run under the badge or the arrow. */
 export const LongName: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: {
@@ -69,7 +65,6 @@ export const LongName: Story = {
   },
 };
 
-/** From the keyboard, the ring goes round the whole row. */
 export const Focused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();

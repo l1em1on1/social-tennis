@@ -32,18 +32,7 @@ type Competitor = components["schemas"]["LadderCompetitor"];
 
 const names = (competitor: Competitor): string => competitor.players.map((player) => player.name).join(" & ");
 
-/**
- * A League's ladder: every Division this Stage from the top,
- * each with its Standings and who would move if the Stage closed now, and
- * every Game between its Teams, with its Score once entered and a
- * link to its Match screen. Past its deadline and still open, it says what
- * holds the Stage up. The Acting Player's Division is marked, with who they
- * play, or it says they aren't on the ladder. Only the League's Players and
- * managers see it: anyone else gets a 404. It names who runs it, and whoever
- * does has a way to its Manager page. A Foursomes Division is 4 Players with 3
- * Games of rotating pairs, ranked by the games each Player banked; a Player's
- * own Games name their partner first.
- */
+/** Only the League's Players and managers see it: anyone else gets a 404. */
 export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">): Promise<ReactNode> {
   const [viewer, api, { leagueId }, query] = await Promise.all([getViewer(), apiWithSession(), params, searchParams]);
   const tieNotice = tieNotices.read(query);
@@ -66,7 +55,6 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <p className="text-fg-muted">
         {ladder.clubName} · {typeLabel(ladder.type)}
       </p>
-      {/* Who runs it, by name: never an email. */}
       <p className="text-sm text-fg-muted">{describeManagers(ladder.managers)}</p>
       {ladder.canManage && (
         <div className="mt-1">
@@ -232,7 +220,6 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
                   mine={division.competitors.filter(isMe).map((competitor) => competitor.teamId)}
                   withdrawn={division.competitors.filter((competitor) => competitor.withdrawn).map((competitor) => competitor.teamId)}
                 />
-                {/* A Foursomes tie its Players settle: theirs to say; everyone else reads it. */}
                 {division.playersTies.map((playersTie) =>
                   // Once the League has ended, nothing more is said: it reads as it closed.
                   ours && me && !ladder.ended ? (

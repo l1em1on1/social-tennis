@@ -21,10 +21,8 @@ import type { SetEntry } from "@/lib/score";
 import type { Query } from "@/lib/writes/core";
 
 /**
- * The Game actions (ADR-0042): its Score, marking it not played, when it's played and its subs, which land on the
- * Match screen, and the days and times a Player is free. Each refusal and confirmation makes the round trip: the API's
- * reply scripted, the form's button pressed, the redirect, and the words the page reads from it through its own
- * declaration. How the forms look is in their own stories.
+ * The Game actions (ADR-0042) that land on the Match screen, and the days and
+ * times a Player is free. How the forms look is in their own stories.
  */
 const meta = {
   title: "Writes/Game actions",
@@ -38,7 +36,6 @@ const LEAGUE = "00000000-0000-4000-8000-000000000002";
 const ANN = "00000000-0000-4000-8000-0000000000a1";
 const SAM = "00000000-0000-4000-8000-0000000000b1";
 
-/** The login holds Ann, the Player it acts as. */
 const ANN_SIGNED_IN: ApiScript = {
   "GET /auth/me": {
     status: 200,
@@ -48,8 +45,8 @@ const ANN_SIGNED_IN: ApiScript = {
 };
 
 /**
- * Where the action landed, as the page shows it: Storybook's redirect boundary pushes the action's `redirect` to the
- * router, then mounts the story again, which reads that query.
+ * Storybook's redirect boundary pushes the action's `redirect` to the router,
+ * then mounts the story again, which reads that query.
  */
 function Landed({ shows }: { shows: (query: Query) => ReactNode }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -60,10 +57,8 @@ function Landed({ shows }: { shows: (query: Query) => ReactNode }): ReactNode {
   ) : null;
 }
 
-/** What the Match screen says under its heading. */
 const matchScreen = (query: Query): ReactNode => <GameNotice query={query} stage="Stage 1" />;
 
-/** The form, below what the page it landed on says. */
 const onPage = (form: ReactNode, shows: (query: Query) => ReactNode = matchScreen): ReactElement => (
   <div className="flex flex-col gap-4">
     <Landed shows={shows} />
@@ -71,16 +66,12 @@ const onPage = (form: ReactNode, shows: (query: Query) => ReactNode = matchScree
   </div>
 );
 
-/** A write's round trip, from a form to the page it lands on. */
 interface RoundTrip {
   form: ReactNode;
-  /** What's filled in first, if the form doesn't start with it. */
   fill?: (play: Play) => Promise<void>;
   press: string;
   script?: ApiScript;
-  /** What the page it lands on shows: the Match screen, unless it says. */
   shows?: (query: Query) => ReactNode;
-  /** Where it lands, with its notice. */
   landed: string;
   says: string;
 }
@@ -99,13 +90,10 @@ const roundTrip = ({ form, fill, press, script, shows, landed, says }: RoundTrip
   },
 });
 
-/** It went through: the whole app refreshes, and the page it lands on says so. */
 const wentThrough = (trip: RoundTrip): Story => roundTrip(trip, true);
 
-/** Refused, by the API or the form's own values: the page it lands on, unrefreshed, says why. */
 const refused = (trip: RoundTrip): Story => roundTrip(trip, false);
 
-/** The story, and what its action sent. */
 const sends = (story: Story, ...call: Parameters<typeof apiCall>): Story => ({
   ...story,
   play: async (play) => {
@@ -116,7 +104,6 @@ const sends = (story: Story, ...call: Parameters<typeof apiCall>): Story => ({
 
 const set = (first: number, second: number): SetEntry => ({ first, second, firstPoints: 0, secondPoints: 0 });
 
-/** The score form at 5–4: one more game for Ann makes it 6–4, a finished set, and a change from what it started from. */
 const scoreForm = (mode: ScoreEntryMode): ReactNode => (
   <ScoreEntryForm
     gameId={GAME}
@@ -157,7 +144,6 @@ const score = (
   },
 });
 
-/** Entered by a Player who played it. */
 export const ScoreEntered = sends(
   wentThrough({
     ...score("enter", "Save score"),
@@ -169,7 +155,6 @@ export const ScoreEntered = sends(
   { params: { path: { gameId: GAME, playerId: ANN } }, body: entry },
 );
 
-/** Corrected by one, from the Score as the form showed it (ADR-0018). */
 export const ScoreCorrected = sends(
   wentThrough({
     ...score("correct", "Save correction"),
@@ -181,7 +166,6 @@ export const ScoreCorrected = sends(
   { params: { path: { gameId: GAME, playerId: ANN } }, body: { ...entry, version: 7 } },
 );
 
-/** Overridden by a Manager, as no Player. */
 export const ScoreOverridden = sends(
   wentThrough({
     ...score("override", "Save override"),
@@ -193,7 +177,6 @@ export const ScoreOverridden = sends(
   { params: { path: { gameId: GAME } }, body: { ...entry, version: 7 } },
 );
 
-/** Recorded by a Manager, for a Game nobody scored. */
 export const ScoreRecorded = sends(
   wentThrough({
     ...score("record", "Save score"),
@@ -205,7 +188,6 @@ export const ScoreRecorded = sends(
   { params: { path: { gameId: GAME } }, body: entry },
 );
 
-/** A Score the API won't take: its own messages, by the set they're about. Nothing lands, and what was entered stays. */
 export const ScoreNotTaken: Story = {
   render: () => onPage(scoreForm("enter")),
   beforeEach: () =>
@@ -223,7 +205,6 @@ export const ScoreNotTaken: Story = {
   },
 };
 
-/** Changed by someone else while it was open (ADR-0018): back to the score form, which starts again from the new one. */
 export const ScoreChangedMeanwhile = refused({
   ...score("correct", "Save correction", { status: 409, body: { type: "score-changed" } }),
   shows: (query) => scoreFormNotices.read(query)?.words,
@@ -238,7 +219,6 @@ export const ScoredMeanwhile = refused({
   says: "That didn't saveSomeone got there first: here's the score they entered.",
 });
 
-/** The Stage closed: the Match screen's words name it. */
 export const StageClosedMeanwhile = refused({
   ...score("correct", "Save correction", { status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
@@ -252,7 +232,6 @@ export const NotTheirsToScore = refused({
   says: "That didn't saveOnly the players in this game can enter its score.",
 });
 
-/** The Game went (a 404): a lost race. The whole app refreshes, and the Match screen comes back with nothing said. */
 export const GameGone: Story = {
   render: () => onPage(scoreForm("enter")),
   beforeEach: () => scriptApi({ "POST /games/{gameId}/players/{playerId}/score": { status: 404 } }),
@@ -265,7 +244,6 @@ export const GameGone: Story = {
   },
 };
 
-/** The Match screen's own forms: a Manager marks a Game not played, or takes that back. */
 const notPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> => ({
   form: (
     <form action={voidGame}>
@@ -304,14 +282,12 @@ export const BackOn = wentThrough({
   says: "Done! It's back on, so it can be played and scored.",
 });
 
-/** It was scored since the page loaded, so it was played. */
 export const NotPlayedButScored = refused({
   ...notPlayed({ status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=score.already-scored`,
   says: "That didn't saveSomeone got there first: here's the score they entered.",
 });
 
-/** Its Stage closed since. */
 export const BackOnTooLate = refused({
   ...undoNotPlayed({ status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
@@ -320,7 +296,6 @@ export const BackOnTooLate = refused({
 
 const DATE = "PUT /games/{gameId}/players/{playerId}/date";
 
-/** When to play: it starts on the first day that suits everyone, from its window's start. */
 const arrangement = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> => ({
   form: (
     <GameArrangement
@@ -346,7 +321,6 @@ export const Arranged = sends(
   { params: { path: { gameId: GAME, playerId: ANN } }, body: { date: "2026-11-24", startTime: "18:30", court: null } },
 );
 
-/** An empty Date clears it, and its time: nothing is agreed then. */
 export const DateCleared = sends(
   wentThrough({
     ...arrangement({ status: 204 }),
@@ -359,7 +333,6 @@ export const DateCleared = sends(
   { params: { path: { gameId: GAME, playerId: ANN } }, body: { date: null, startTime: null, court: null } },
 );
 
-/** A Date needs its time: nothing is sent. */
 export const DateWithoutATime = refused({
   ...arrangement({ status: 204 }),
   fill: async ({ canvas, userEvent }) => userEvent.clear(canvas.getByLabelText("Start time")),
@@ -367,21 +340,19 @@ export const DateWithoutATime = refused({
   says: "That didn't saveAdd a start time to go with the date.",
 });
 
-/** A day the Stage doesn't take, or too long a court note. */
 export const DateNotTaken = refused({
   ...arrangement({ status: 400, body: { errors: { date: ["Pick a day in the Stage."] } } }),
   landed: `/games/${GAME}?notice=arrange.invalid`,
   says: "That didn't savePick a day from the Stage's start to the league's end, and check the court note isn't too long.",
 });
 
-/** It was scored since the page loaded: its words are about arranging, not the Score's. */
+/** Its words are about arranging, not the Score's. */
 export const ArrangedButScored = refused({
   ...arrangement({ status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=arrange.already-scored`,
   says: "That didn't saveThis game has a score now, so it's been played.",
 });
 
-/** Someone in it has left the League since. */
 export const ArrangedButWithdrawn = refused({
   ...arrangement({ status: 409, body: { type: "side-withdrawn" } }),
   landed: `/games/${GAME}?notice=arrange.side-withdrawn`,
@@ -390,10 +361,8 @@ export const ArrangedButWithdrawn = refused({
 
 const SUB = "PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}";
 
-/** The form that names one is in a sheet. */
 const openSubs = async ({ canvas, userEvent }: Play): Promise<void> => userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
 
-/** Who plays for Ann, with Sam to pick, or in for her already; as Ann, or as the League's manager (no Player). */
 const subs = (reply: Reply, named = false, as: string | null = ANN): Pick<RoundTrip, "form" | "fill" | "press" | "script"> => ({
   form: (
     <SubstitutesCard
@@ -440,7 +409,6 @@ export const SubTakenOut = sends(
   { params: { path: { gameId: GAME, playerId: ANN, replacedPlayerId: ANN } } },
 );
 
-/** The League's manager takes one out as no Player: the path has no Player in it. */
 export const SubTakenOutByManager = sends(
   wentThrough({
     ...subs({ status: 204 }, true, null),
@@ -454,7 +422,6 @@ export const SubTakenOutByManager = sends(
   { params: { path: { gameId: GAME, replacedPlayerId: ANN } } },
 );
 
-/** Nobody picked: nothing is sent. */
 export const NobodyPicked = refused({
   ...subs({ status: 204 }),
   fill: openSubs,
@@ -476,21 +443,18 @@ export const NobodyToReplace: Story = {
   },
 };
 
-/** Sam left the Club since the page loaded (a 400). */
 export const SubNotAMember = refused({
   ...subs({ status: 400, body: { errors: { substituteId: ["Not a member."] } } }),
   landed: `/games/${GAME}?notice=sub.not-member`,
   says: "That didn't saveThey're not a member of the club any more. Pick someone else.",
 });
 
-/** The League's manager turned subs off since: the API's type travels. */
 export const SubsOff = refused({
   ...subs({ status: 409, body: { type: "substitutes-off" } }),
   landed: `/games/${GAME}?notice=sub.substitutes-off`,
   says: "That didn't saveThe league's manager has turned subs off.",
 });
 
-/** Ann isn't on that side any more. */
 export const NotOnThatSide = refused({
   ...subs({ status: 403, body: { type: "not-on-side" } }, true),
   fill: undefined,
@@ -501,7 +465,6 @@ export const NotOnThatSide = refused({
 
 const usualWeek = [{ weekday: "Tuesday" as const, from: "18:00:00", to: "22:00:00" }];
 
-/** The days Ann's free: a Tuesday from noon, until when depending on `to`. */
 const availability = (reply: Reply, to = "14:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
   form: (
     <AvailabilityForm
@@ -536,21 +499,18 @@ export const DaysSaved = sends(
   },
 );
 
-/** It ends before it starts: nothing is sent. */
 export const DayEndsBeforeItStarts = refused({
   ...availability({ status: 204 }, "10:00:00"),
   landed: `/leagues/${LEAGUE}/availability?notice=availability.invalid`,
   says: "That didn't saveOne of your times is missing or ends before it starts. Fix it and try again.",
 });
 
-/** The Stage closed since the page loaded. */
 export const DaysMoved = refused({
   ...availability({ status: 409, body: { type: "stage-closed" } }),
   landed: `/leagues/${LEAGUE}/availability?notice=availability.changed`,
   says: "That didn't saveThings moved while you were picking. Have a look and save again.",
 });
 
-/** Ann's usual week, come to from a League's days: where it lands keeps the way back. */
 const week = (reply: Reply, to = "22:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
   form: <DefaultTimesForm playerId={ANN} leagueId={LEAGUE} defaults={[{ ...usualWeek[0], to }]} />,
   press: "Save my week",
@@ -572,7 +532,6 @@ export const WeekSaved = sends(
   { params: { path: { playerId: ANN } }, body: { days: [{ weekday: "Tuesday", from: "18:00", to: "22:00" }] } },
 );
 
-/** A day that ends before it starts: nothing is sent. */
 export const WeekEndsBeforeItStarts = refused({
   ...week({ status: 204 }, "17:00:00"),
   landed: `/profiles/${ANN}/default-times?league=${LEAGUE}&notice=week.invalid`,

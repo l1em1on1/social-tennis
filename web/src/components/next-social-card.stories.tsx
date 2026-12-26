@@ -24,7 +24,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Home's card for the Player's next social: when, their place, the week's note, and the way to it. */
 export const Playing: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -37,7 +36,6 @@ export const Playing: Story = {
   },
 };
 
-/** In line for a place: Ella waits first. */
 export const Waiting: Story = {
   args: { week: weekOf({ yourPlayers: [yours(PLAYERS.ella, "In", { singles: true })] }), playerId: PLAYERS.ella.id },
   play: async ({ canvas }) => {
@@ -45,7 +43,6 @@ export const Waiting: Story = {
   },
 };
 
-/** A Maybe, never given a place. */
 export const Maybe: Story = {
   args: { playerId: PLAYERS.sam.id },
   play: async ({ canvas }) => {
@@ -53,7 +50,6 @@ export const Maybe: Story = {
   },
 };
 
-/** In, with too few for a court so far: the card says what's missing. */
 export const NotEnoughYet: Story = {
   args: { week: { ...FRIDAY_WEEK, yourPlayers: [yours(PLAYERS.nia, "In")] }, playerId: PLAYERS.nia.id },
   play: async ({ canvas }) => {
@@ -70,7 +66,6 @@ export const UnderWay: Story = {
   },
 };
 
-/** The draw's made: the card says where and when the Player starts, their first round's court and time. */
 export const WithACourt: Story = {
   args: {
     week: weekOf({
@@ -85,7 +80,6 @@ export const WithACourt: Story = {
   },
 };
 
-/** Club Night on its courts 3 and 4: the card says the court by its number. Ella starts on the singles court. */
 export const OnTheSinglesCourt: Story = {
   args: {
     week: weekOf({
@@ -102,8 +96,8 @@ export const OnTheSinglesCourt: Story = {
 };
 
 /**
- * After someone left with nobody waiting, the draw keeps its places: Ella holds one though the list's cut by the
- * courts leaves her waiting, so the card says she's playing, and where she starts.
+ * The list's cut by the courts would leave her waiting, but the draw keeps its
+ * places.
  */
 export const InTheDrawPastTheCut: Story = {
   args: {

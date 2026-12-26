@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
-/** A Club's name, from the Clubs card: creating one, or renaming one. */
 export const clubNotices = notices("clubs", {
   refused: {
     name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
@@ -26,12 +25,10 @@ const userKept = {
   description: "They're you, the only Admin, or an Admin in the app's configuration.",
 };
 
-/** Removing a User: the API's three refusals, and any other 409. */
 export const removalNotices = notices("removal", {
   refused: { "own-account": userKept, "admin-by-setting": userKept, "last-admin": userKept, "user-kept": userKept },
 });
 
-/** Why a write the Admin page was sent back with didn't go through, above its Clubs. */
 export function AdminRefusal({ query }: { query: Query }): ReactNode {
   for (const notice of [clubNotices.read(query), roleNotices.read(query), removalNotices.read(query)]) {
     if (notice) return <ErrorState {...notice.words} />;

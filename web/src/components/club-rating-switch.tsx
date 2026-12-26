@@ -4,9 +4,8 @@ import { Section } from "@/components/ui/section";
 import { setClubRatingSwitch } from "@/lib/actions/clubs";
 
 /**
- * A Club's switch, on its page for its managers: whether its Social draws and its League starts' suggested order go by
- * each member's level, or by the ratings worked out from results each night. Off for every Club until its
- * managers trust what they see on the members' sheets.
+ * Off for every Club until its managers trust what they see on the members'
+ * sheets.
  */
 export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: string; usesWorkedOutRating: boolean }): ReactNode {
   return (

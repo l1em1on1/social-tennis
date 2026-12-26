@@ -1,6 +1,3 @@
-// Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project
-// only; see playwright.config.ts), through e2e/support/chromatic.ts. Otherwise identical to
-// @playwright/test.
 import { expect, PICTURED, test } from "./support/chromatic";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import {
@@ -53,7 +50,7 @@ test.beforeEach(({}, testInfo) => {
 
 const h1 = (page: Page, name: string | RegExp): Locator => page.getByRole("heading", { name, level: 1 });
 
-/** No sideways scroll at the 360px phone width: a row of cards or a wide board scrolls on its own. */
+/** A row of cards or a wide board scrolls on its own. */
 async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
@@ -865,7 +862,6 @@ test.describe("an Admin", () => {
   });
 });
 
-/** The wide layouts. None is sent to Chromatic for now, which is kept to a phone to save snapshots. */
 test.describe("on a desktop screen", () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 

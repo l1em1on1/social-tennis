@@ -14,13 +14,8 @@ import { getViewer } from "@/lib/viewer";
 export const dynamic = "force-dynamic";
 
 /**
- * The signed-in app shell (ADR-0014): header with the notifications bell and the
- * "Playing as" switcher, the main navigation, and the page. The navigation is in the header, first in
- * reading order: on a phone it is the bar of tabs at the bottom, and from the
- * `md` breakpoint a top bar in the header. Content is a phone's width
- * below `md` and up to `max-w-5xl` above it, where pages lay out in columns.
- * Manage and Admin entries appear only for Users who manage something or are
- * an Admin — the pages themselves check again.
+ * Manage and Admin entries appear only for Users who manage something or are an
+ * Admin; the pages themselves check again (ADR-0014).
  */
 export default async function AppLayout({ children }: { children: ReactNode }): Promise<ReactNode> {
   const [viewer, unread] = await Promise.all([getViewer(), unreadNotifications()]);

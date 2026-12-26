@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-/** The "v" on a tennis ball. */
 function Ball({ className }: { className: string }): ReactNode {
   return (
     <span
@@ -16,9 +15,8 @@ function Ball({ className }: { className: string }): ReactNode {
 }
 
 /**
- * Who plays whom, wherever a Game is listed: a line for each side, both starting on one edge, and the "v" on a
- * tennis ball before them, where the two meet, however many lines either takes. With nobody to name first, it's the
- * ball and the second side. Read out as "Ann & Bob v Cat & Dan".
+ * The ball sits where the two lines meet, however many either takes. Read out
+ * as "Ann & Bob v Cat & Dan".
  */
 export function Versus({ sides: [first, second] }: { sides: readonly [first: ReactNode, second: ReactNode] }): ReactNode {
   return (
@@ -31,15 +29,12 @@ export function Versus({ sides: [first, second] }: { sides: readonly [first: Rea
   );
 }
 
-/** Lines about a Game under its `Versus`, starting where its names do. */
+/** Starts where its names do. */
 export function UnderVersus({ children }: { children: ReactNode }): ReactNode {
   return <div className="flex flex-col gap-0.5 pl-7">{children}</div>;
 }
 
-/**
- * Who plays whom, as a page's title: a side above and a side below, and between them the ball on a line as wide as the
- * longer. Read out as `Versus` is.
- */
+/** Read out as `Versus` is. */
 export function VersusTitle({ sides: [first, second] }: { sides: readonly [first: string, second: string] }): ReactNode {
   return (
     <span className="grid w-fit max-w-full grid-cols-[minmax(0,auto)]">

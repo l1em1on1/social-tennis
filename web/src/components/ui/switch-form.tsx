@@ -6,8 +6,8 @@ import { type FormFields, HiddenFields } from "./hidden-fields";
 import { Switch } from "./switch";
 
 /**
- * A switch that saves by submitting a form, so it works without script too, with what it does as it stands under it.
- * Where the other way can't simply be undone, a tap only opens a `ConfirmSheet` (`ask`), which saves it.
+ * Submits a form, so it works without script too. Where the other way can't
+ * simply be undone, a tap only opens a `ConfirmSheet` (`ask`), which saves it.
  */
 export function SwitchForm({
   action,
@@ -18,14 +18,12 @@ export function SwitchForm({
   saving = false,
   children,
 }: {
-  /** Turns it to the other way from `on`. */
   action: (formData: FormData) => Promise<void>;
   fields: FormFields;
   label: string;
   on: boolean;
   /** Opens the sheet that asks first. The switch then never submits, so a tap before the page is ready does nothing (ADR-0042). */
   ask?: () => void;
-  /** Whether what the sheet asked is still being saved. */
   saving?: boolean;
   children: ReactNode;
 }): ReactNode {
@@ -41,7 +39,6 @@ export function SwitchForm({
   );
 }
 
-/** The switch itself, which sends its form at a tap, or asks first, and shows a spinner until it's saved. */
 function SubmitSwitch({
   saving,
   ask,

@@ -29,18 +29,16 @@ import {
 import { LEVELS } from "@/lib/club";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 
-/** What a week sets for itself, as the API gives it. */
 interface SocialWeekSettings {
   startTime: string;
   endTime: string;
-  /** The courts it picks, the top court first. */
+  /** The top court first. */
   courts: readonly { id: string }[];
   format: SocialFormat;
   riverStart: RiverStart | null;
   singles: SocialSingles;
 }
 
-/** A Social's settings: the week's, and the rest that's the Social's alone. */
 interface SocialSettings extends SocialWeekSettings {
   name: string;
   weekday: Weekday;
@@ -48,28 +46,27 @@ interface SocialSettings extends SocialWeekSettings {
   minLevel: number | null;
   maxLevel: number | null;
   gender: SocialGender | null;
-  /** Only the members its managers invite see it and reply, whatever its limits. */
   invitationOnly: boolean;
   keepScores: boolean;
   ratingWeight: SocialRatingWeight;
-  /** Its draws go by its own rating, for whoever has enough games there. */
+  /** Only for players with enough games there. */
   drawsUseSocialRating: boolean;
 }
 
 type SocialFormProps = {
-  /** The Club's courts, in number order, to pick from. */
+  /** In number order. */
   clubCourts: readonly ClubCourt[];
-  /** The courts the Club's other Socials have at the same time as a Social's, or a week's: a heads-up beside each picked. */
   courtClashes?: readonly CourtClash[];
-} &
-  /** A new Social for the Club. */
-  (
-    | { mode: "create"; clubId: string }
-    /** A Social's settings, changed for every week still to come. */
-    | { mode: "edit"; socialId: string; social: SocialSettings }
-    /** One week, changed for that week alone, with a note; `roundMinutes` is how long it must last at least. */
-    | { mode: "week"; socialId: string; date: string; week: SocialWeekSettings & { note: string | null }; roundMinutes: number }
-  );
+} & (
+  | { mode: "create"; clubId: string }
+  /** Changed for every week still to come. */
+  | { mode: "edit"; socialId: string; social: SocialSettings }
+  /**
+   * Changed for that week alone; `roundMinutes` is how long it must last at
+   * least.
+   */
+  | { mode: "week"; socialId: string; date: string; week: SocialWeekSettings & { note: string | null }; roundMinutes: number }
+);
 
 const initialState: SocialFormState = { errors: {} };
 
@@ -96,10 +93,8 @@ const NEW_SOCIAL: SocialSettings = {
 };
 
 /**
- * A Social's form, as the League setup form is built: every field controlled, the API's
- * messages beside the fields they name, and what the API would refuse not offered. It creates a Social, changes its
- * settings (its weekday stays: each week is a date on it), or changes one week: its times, courts, format, singles
- * and a note. Round 1's start shows only for up and down the river, and a summary says what a week makes.
+ * What the API would refuse isn't offered. Its weekday stays once it's created:
+ * each week is a date on it.
  */
 export function SocialForm(props: SocialFormProps): ReactNode {
   const action = props.mode === "create" ? createSocial : props.mode === "edit" ? updateSocial : updateSocialWeek;

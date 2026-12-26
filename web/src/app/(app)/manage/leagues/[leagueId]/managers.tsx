@@ -5,8 +5,9 @@ import type { components } from "@/lib/api/schema";
 import type { League } from "./roster";
 
 /**
- * Who runs the League. A manager of its Club gives it to any member, making them a league manager; its own managers
- * give it to another league manager, and take it from the others.
+ * A manager of its Club gives it to any member, making them a League manager;
+ * its own managers give it to another League manager, and take it from the
+ * others.
  */
 export function LeagueManagers({
   league,

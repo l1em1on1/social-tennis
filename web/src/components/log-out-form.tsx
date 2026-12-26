@@ -8,7 +8,10 @@ import { unsubscribe } from "@/lib/push";
 /** How long signing out waits for the browser to end its push subscription. The API forgets the device regardless. */
 const PATIENCE_MS = 2000;
 
-/** Logs out, and ends the browser's push subscription, so notifications don't come back by themselves at the next sign-in. */
+/**
+ * Ends the browser's push subscription too, so notifications don't come back by
+ * themselves at the next sign-in.
+ */
 export function LogOutForm(): ReactNode {
   async function leave(): Promise<void> {
     await Promise.race([unsubscribe().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, PATIENCE_MS))]);

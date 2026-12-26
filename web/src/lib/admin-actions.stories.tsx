@@ -10,9 +10,8 @@ import { deleteUser, revokeAdmin } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 
 /**
- * The Admin actions whose forms sit in the Admin page's sheets, not a component (ADR-0042): a User's Roles and Remove
- * sheets. Each refusal makes the round trip: the API's reply scripted, the button pressed, the redirect, and the words
- * the page reads from it through its own declaration.
+ * The Admin actions whose forms sit in the Admin page's sheets, not a component
+ * (ADR-0042).
  */
 const meta = {
   title: "Writes/Admin actions",
@@ -26,7 +25,6 @@ const USER = "00000000-0000-4000-8000-0000000000c1";
 const REVOKE_ADMIN = "DELETE /users/{userId}/roles/{role}";
 const REMOVE_USER = "DELETE /users/{userId}";
 
-/** The view and page of the Users list a form is on, as the Admin page's hidden fields keep them. */
 interface AdminView {
   q: string;
   club: string;
@@ -34,20 +32,16 @@ interface AdminView {
   offset: string;
 }
 
-/** The second page of a search in one Club. */
 const SEARCHED: AdminView = { q: "sam", club: CLUB, all: "", offset: "50" };
-/** As the page opens: without the members. */
 const OPENED: AdminView = { q: "", club: "", all: "", offset: "0" };
 /** The second page of everyone, after "Show all". */
 const EVERYONE: AdminView = { q: "", club: "", all: "1", offset: "50" };
 
-/** Where an action landed, as the Admin page shows it above its Clubs: the redirect, pushed to the router, read by its own refusal. */
 function AdminLanded(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <AdminRefusal query={queryOf(landed)} /> : null;
 }
 
-/** As in a User's sheets on the Admin page: their id, and the view a refusal comes back to. */
 const AdminUserForm = ({
   action,
   view,
@@ -70,7 +64,6 @@ const AdminUserForm = ({
   </div>
 );
 
-/** The Roles sheet's Remove admin. */
 const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={revokeAdmin} view={view}>
     <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
@@ -79,7 +72,6 @@ const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
   </AdminUserForm>
 );
 
-/** The Remove sheet's Remove user. */
 const RemoveUserForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={deleteUser} view={view}>
     <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
@@ -88,7 +80,6 @@ const RemoveUserForm = ({ view }: { view: AdminView }): ReactNode => (
   </AdminUserForm>
 );
 
-/** The words for a User kept, whichever of the API's refusals. */
 const SAYS_USER_KEPT = /^That user wasn't removedThey're you, the only Admin, or an Admin in the app's configuration\.$/;
 
 /**
@@ -114,7 +105,6 @@ export const AdminKept: Story = {
   },
 };
 
-/** They became the only Admin meanwhile: the API's type travels, back to the same search, Club and page. */
 export const LastAdmin: Story = {
   render: () => <RemoveUserForm view={SEARCHED} />,
   beforeEach: () =>
@@ -127,7 +117,6 @@ export const LastAdmin: Story = {
   },
 };
 
-/** A 409 of a type the page has no words for, from the first page: the same words, under the web's name. */
 export const UserKept: Story = {
   render: () => <RemoveUserForm view={OPENED} />,
   beforeEach: () => scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "something-new", status: 409 } } }),

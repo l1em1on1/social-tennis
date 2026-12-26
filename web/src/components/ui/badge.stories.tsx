@@ -22,7 +22,6 @@ export const Tones: Story = {
   ),
 };
 
-/** A dashed edge in each tone's own colour, for something missing: an empty place in a draw. */
 export const Dashed: Story = {
   args: { children: "" },
   render: () => (
@@ -36,7 +35,6 @@ export const Dashed: Story = {
   ),
 };
 
-/** Where a Game's result stands (CONTEXT.md: Game, Score, Retirement, Walkover, Void). */
 export const ResultStatuses: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { children: "" },

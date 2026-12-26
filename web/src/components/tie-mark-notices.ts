@@ -1,9 +1,8 @@
 import { notices } from "@/lib/writes/core";
 
 /**
- * Why saying who goes up or down of the Players level on games didn't save (ADR-0042), back where it was said: the
- * ladder, or a Game's Match screen. Beside `TieMarkForm`, which imports `markTie`, so it can't hold them itself:
- * `lib/actions/leagues.ts` imports these.
+ * Beside `TieMarkForm`, which imports `markTie`, so it can't hold them itself:
+ * `lib/actions/leagues.ts` imports these (ADR-0042).
  */
 export const tieNotices = notices("tie", {
   refused: {

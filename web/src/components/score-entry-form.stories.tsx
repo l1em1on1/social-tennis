@@ -33,7 +33,6 @@ const save = (canvas: Canvas): HTMLElement => canvas.getByRole("button", { name:
 const more = (canvas: Canvas, group: string): HTMLElement =>
   within(canvas.getByRole("group", { name: group })).getByRole("button", { name: "One more" });
 
-/** Nothing entered yet: one set of 6, played today, and nothing to save. */
 export const Empty: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("Date played")).toHaveValue("2026-11-22");
@@ -42,7 +41,6 @@ export const Empty: Story = {
   },
 };
 
-/** Tapping a set to 6–4 finishes it, and the winner is named. */
 export const OneSet: Story = {
   args: { initial: { sets: [set(5, 4)] } },
   play: async ({ canvas, userEvent }) => {
@@ -53,7 +51,6 @@ export const OneSet: Story = {
   },
 };
 
-/** At 5–5 the tiebreak points appear; a finished tiebreak makes the set 6–5, shown with the loser's points. */
 export const TiebreakAtFiveAll: Story = {
   args: { initial: { sets: [set(5, 5, 7, 6)] } },
   play: async ({ canvas, userEvent }) => {
@@ -65,7 +62,6 @@ export const TiebreakAtFiveAll: Story = {
   },
 };
 
-/** Sets of 9: the tiebreak is at 8–8. */
 export const SetOfNine: Story = {
   args: { format: oneSetOf9, initial: { sets: [set(8, 8, 3, 7)] } },
   play: async ({ canvas }) => {
@@ -74,7 +70,6 @@ export const SetOfNine: Story = {
   },
 };
 
-/** Best of three: the third set is held back until one set all. */
 export const BestOfThreeStraightSets: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { format: bestOf3, initial: { sets: [set(6, 4), set(6, 3)] } },
@@ -84,7 +79,6 @@ export const BestOfThreeStraightSets: Story = {
   },
 };
 
-/** At one set all, the decider is a first-to-10 match tiebreak where the League plays one. */
 export const MatchTiebreak: Story = {
   args: { format: bestOf3MatchTiebreak, initial: { sets: [set(6, 4), set(3, 6), set(9, 7)] } },
   play: async ({ canvas, userEvent }) => {
@@ -96,7 +90,6 @@ export const MatchTiebreak: Story = {
   },
 };
 
-/** A Game that stopped early keeps its sets as they stood, and needs its winner picked. */
 export const Retirement: Story = {
   args: { format: bestOf3, initial: { sets: [set(6, 4), set(2, 1)] } },
   play: async ({ canvas, userEvent }) => {
@@ -110,7 +103,6 @@ export const Retirement: Story = {
   },
 };
 
-/** Stepping up to the final 6–5 asks for the tiebreak's points there too: no need to go back to 5–5. */
 export const TiebreakEnteredAsSixFive: Story = {
   args: { initial: { sets: [set(6, 4)] } },
   play: async ({ canvas, userEvent }) => {
@@ -124,7 +116,6 @@ export const TiebreakEnteredAsSixFive: Story = {
   },
 };
 
-/** 6–6 can't happen in sets of 6: the set says so in red, and the steppers stop at 6. */
 export const Impossible: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { initial: { sets: [set(6, 6)] } },
@@ -137,7 +128,6 @@ export const Impossible: Story = {
   },
 };
 
-/** Correcting a Score: it opens as recorded, a 6–5 on a tiebreak included, and saves a correction only once something changes. */
 export const Correcting: Story = {
   args: {
     mode: "correct",
@@ -163,7 +153,6 @@ export const Correcting: Story = {
   },
 };
 
-/** A Manager overriding a Retirement: it opens with its winner picked, and saves once the winner changes. */
 export const Overriding: Story = {
   args: {
     mode: "override",

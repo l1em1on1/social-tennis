@@ -29,7 +29,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's manager: who's invited, with emails, each taken off behind a sheet that asks first, and the others to invite. */
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Invited (2)" })).toBeVisible();
@@ -40,7 +39,6 @@ export const ClubManager: Story = {
   },
 };
 
-/** Remove says what follows first: on an invitation-only Social, off the weeks still to come too. */
 export const RemoveAsksFirst: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
@@ -48,7 +46,6 @@ export const RemoveAsksFirst: Story = {
   },
 };
 
-/** One of its own Social managers: names only. */
 export const SocialManager: Story = {
   args: { players: [ALEX, JO, SAM].map((player) => ({ ...player, email: null })) },
   play: async ({ canvas }) => {
@@ -57,7 +54,6 @@ export const SocialManager: Story = {
   },
 };
 
-/** Not invitation only now: the list is kept, unused, for when it is again. */
 export const KeptWhileOpen: Story = {
   args: { social: { ...SOCIAL, invitationOnly: false } },
   play: async ({ canvas }) => {
@@ -65,7 +61,6 @@ export const KeptWhileOpen: Story = {
   },
 };
 
-/** Nobody invited yet. */
 export const NoneYet: Story = {
   args: { players: [ALEX, JO, SAM].map((player) => ({ ...player, invited: false })) },
   play: async ({ canvas }) => {
@@ -74,7 +69,6 @@ export const NoneYet: Story = {
   },
 };
 
-/** Everyone in the Club invited: nobody left to pick. */
 export const EveryoneInvited: Story = {
   args: { players: [ALEX, JO, SAM].map((player) => ({ ...player, invited: true })) },
   play: async ({ canvas }) => {
@@ -82,7 +76,6 @@ export const EveryoneInvited: Story = {
   },
 };
 
-/** Ended: who was invited, and nothing to change. */
 export const Ended: Story = {
   args: { social: { ...SOCIAL, ended: true } },
   play: async ({ canvas }) => {
@@ -91,12 +84,7 @@ export const Ended: Story = {
   },
 };
 
-/*
- * The real `inviteToSocial` and `uninviteFromSocial` (ADR-0042), with the API's reply scripted. They land on the
- * Social's page, which names the member from its list, so these render what it says above its cards.
- */
 const PAGE = `/manage/socials/${SOCIAL_ID}`;
-/** Where the action landed, as the Social's page reads the redirect's query. */
 function Landed({ invitationOnly }: { invitationOnly: boolean }): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? (
@@ -124,7 +112,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Invited: the page names them. */
 export const Invited: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
@@ -140,7 +127,6 @@ export const Invited: Story = {
   },
 };
 
-/** Taken off an invitation-only Social: off the weeks still to come too. */
 export const TakenOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
@@ -156,7 +142,6 @@ export const TakenOff: Story = {
   },
 };
 
-/** Whoever invited doesn't run it any more (a 403): a lost race, as if it went through, and no notice. */
 export const NotTheirsToInvite: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
@@ -169,7 +154,6 @@ export const NotTheirsToInvite: Story = {
   },
 };
 
-/** Nor taking someone off (a 403): the same. */
 export const NotTheirsToTakeOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 403 } }),

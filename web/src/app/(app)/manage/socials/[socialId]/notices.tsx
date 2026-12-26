@@ -9,7 +9,6 @@ type Social = Pick<
   "name" | "weekday" | "firstDate" | "endedAt" | "runsClub" | "invitationOnly"
 >;
 
-/** The Social itself: created, its settings changed, or ended. */
 export const socialNotices = notices("social", {
   done: {
     created: ({ name, weekday, firstDate }: Social) => (
@@ -26,7 +25,6 @@ export const socialNotices = notices("social", {
   },
 });
 
-/** Who runs it, from its Managers card. */
 export const socialManagerNotices = notices("managers", {
   refused: {
     // Worded for who's reading it: one of its own managers can't make anyone a Social manager, so isn't sent to
@@ -42,7 +40,6 @@ export const socialManagerNotices = notices("managers", {
   },
 });
 
-/** Who's invited, from its Invited card: whom, by their name on the card. */
 export const invitationNotices = notices("invitations", {
   refused: {
     pick: () => didntSave("Pick a member to invite, then try again."),
@@ -61,10 +58,7 @@ export const invitationNotices = notices("invitations", {
   },
 });
 
-/**
- * What the page says above its cards about a write sent back to it: what it did, or why it didn't. A change to the
- * invitations names the member from `invitees`.
- */
+/** A change to the invitations names the member from `invitees`. */
 export function SocialNotice({
   query,
   social,

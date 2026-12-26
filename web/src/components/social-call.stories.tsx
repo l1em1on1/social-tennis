@@ -10,7 +10,6 @@ import { CLUB_NIGHT_COURTS, CLUB_NIGHT_ID, drawOf, EMPTY_PLACE_DRAW, EMPTY_PLACE
 
 const CALL = "POST /socials/{socialId}/sessions/{date}/calls";
 
-/** Where the action landed, as the week's page reads the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <WeekNotice query={queryOf(landed)} ins={[]} /> : null;
@@ -39,7 +38,6 @@ async function askThem({ canvas, canvasElement, userEvent }: Play, says: RegExp)
   await userEvent.click(within(sheet).getByRole("button", { name: "Ask them" }));
 }
 
-/** A court short: asked first, then sent. */
 export const ShortOfACourt: Story = {
   beforeEach: () => scriptApi({ [CALL]: { status: 204 } }),
   play: async (context) => {
@@ -51,7 +49,6 @@ export const ShortOfACourt: Story = {
   },
 };
 
-/** An empty place in the draw: whoever answers waits for it. Another manager called meanwhile, so nobody hears twice. */
 export const CalledMeanwhile: Story = {
   args: { week: weekOf({ canManage: true, courts: CLUB_NIGHT_COURTS, list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
   beforeEach: () => scriptApi({ [CALL]: { status: 409, body: { type: "called-lately" } } }),
@@ -62,7 +59,6 @@ export const CalledMeanwhile: Story = {
   },
 };
 
-/** Called a while ago: no button until they can again. */
 export const CalledLately: Story = {
   args: { week: weekOf({ canManage: true, courts: CLUB_NIGHT_COURTS, calledLately: true }) },
   play: async ({ canvas }) => {
@@ -89,7 +85,6 @@ const TWO_EMPTY = drawOf(
   ],
 );
 
-/** Every court has enough players, but the draw has empty places. */
 export const EmptyPlacesInTheDraw: Story = {
   args: { week: weekOf({ canManage: true, courts: CLUB_NIGHT_COURTS, list: SIX_IN, draw: TWO_EMPTY }) },
   play: async ({ canvas }) => {
@@ -97,7 +92,6 @@ export const EmptyPlacesInTheDraw: Story = {
   },
 };
 
-/** As many wait as the draw has empty places: whoever runs it gives them those, so there's nobody to call for. */
 export const EnoughWaiting: Story = {
   args: {
     week: weekOf({
@@ -118,7 +112,6 @@ export const EnoughWaiting: Story = {
   },
 };
 
-/** Its one court is full: nothing to call for. */
 export const Full: Story = {
   args: { week: weekOf({ canManage: true }) },
   play: async ({ canvas }) => {

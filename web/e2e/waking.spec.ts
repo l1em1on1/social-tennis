@@ -1,4 +1,3 @@
-// Runs in the real project only (playwright.config.ts), which takes no snapshots.
 import type { Page, Locator } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expect, test } from "./support/chromatic";
@@ -10,7 +9,7 @@ test.use({
   launchOptions: { args: [`--unsafely-treat-insecure-origin-as-secure=${process.env.E2E_REAL_URL ?? "http://web-e2e:3000"}`] },
 });
 
-/** A first visit, which leaves the browser with the service worker. */
+/** It leaves the browser with the service worker. */
 async function visit(page: Page): Promise<void> {
   await page.goto("/login");
   await page.evaluate(async () => void (await navigator.serviceWorker.ready));

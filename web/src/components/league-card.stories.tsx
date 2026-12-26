@@ -11,7 +11,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Under way: the Division, who they play and by when; the ladder is the main button, and leaving is last. */
 export const Playing: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -26,7 +25,6 @@ export const Playing: Story = {
   },
 };
 
-/** Doubles: the partner, and each other Team by both names. */
 export const Doubles: Story = {
   args: {
     league: {
@@ -51,7 +49,6 @@ export const Doubles: Story = {
   },
 };
 
-/** Foursomes: three games with and against the same three Players, not one against each. */
 export const Foursomes: Story = {
   args: {
     league: {
@@ -75,7 +72,6 @@ export const Foursomes: Story = {
   },
 };
 
-/** Asked to leave: Take back is as quiet as asking was. */
 export const AskedToLeave: Story = {
   args: { league: { ...RUNNING_LEAGUE, withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null } } },
   play: async ({ canvas }) => {
@@ -84,7 +80,6 @@ export const AskedToLeave: Story = {
   },
 };
 
-/** Before the start there's no ladder, but the League's page says who runs it and how it's played. */
 export const NotStarted: Story = {
   args: { league: { ...RUNNING_LEAGUE, stage: null, place: null } },
   play: async ({ canvas }) => {
@@ -96,7 +91,6 @@ export const NotStarted: Story = {
   },
 };
 
-/** In without a partner, and someone has asked to join with them: either of the two can take it back. */
 export const NamedAsPartner: Story = {
   args: {
     league: {
@@ -114,7 +108,6 @@ export const NamedAsPartner: Story = {
   },
 };
 
-/** Started without them. */
 export const OffTheLadder: Story = {
   args: { league: { ...RUNNING_LEAGUE, place: null } },
   play: async ({ canvas }) => {
@@ -123,7 +116,6 @@ export const OffTheLadder: Story = {
   },
 };
 
-/** Over: it says so, and asks nobody to play. */
 export const Ended: Story = {
   args: { league: { ...RUNNING_LEAGUE, ended: true } },
   play: async ({ canvas }) => {
@@ -135,7 +127,6 @@ export const Ended: Story = {
   },
 };
 
-/** They've left: that's where they stand, with nobody to play. */
 export const Withdrawn: Story = {
   args: {
     league: {

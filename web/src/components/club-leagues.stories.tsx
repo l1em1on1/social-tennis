@@ -40,7 +40,6 @@ const AUTUMN = league(3, {
   stage: { number: 1, startDate: "2026-10-01", endDate: "2026-10-31" },
   ended: true,
 });
-/** Ended, with someone asking to join: it stays with the others, where its request shows. */
 const ASKED = league(4, {
   name: "Autumn Doubles",
   startDate: "2026-10-01",
@@ -58,7 +57,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A Club's Leagues that still need its managers, an ended one with someone asking among them, and the link to the rest. */
 export const StillToEnd: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Leagues (3)" })).toBeVisible();
@@ -70,7 +68,6 @@ export const StillToEnd: Story = {
   },
 };
 
-/** Every League has ended: none to list, and the link to them. */
 export const AllEnded: Story = {
   args: { leagues: [], endedCount: 3 },
   play: async ({ canvas }) => {
@@ -79,7 +76,6 @@ export const AllEnded: Story = {
   },
 };
 
-/** Someone who runs a League there but can't create one, whose Leagues have all ended: the link to them. */
 export const RunsOnlyEnded: Story = {
   args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 1 },
   play: async ({ canvas }) => {
@@ -89,7 +85,6 @@ export const RunsOnlyEnded: Story = {
   },
 };
 
-/** Someone who helps run the Club, runs no League there and can't create one: nothing. */
 export const RunsNone: Story = {
   args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 0 },
   play: async ({ canvas }) => {
@@ -97,7 +92,6 @@ export const RunsNone: Story = {
   },
 };
 
-/** None ended yet: no link. */
 export const NoneEnded: Story = {
   args: { endedCount: 0 },
   play: async ({ canvas }) => {
@@ -105,7 +99,6 @@ export const NoneEnded: Story = {
   },
 };
 
-/** The ended page's rows: "Ended", not "Started", on a League whose last Stage has closed. */
 export const EndedRows: Story = {
   render: () => <LeagueRows leagues={[AUTUMN]} />,
   play: async ({ canvas }) => {

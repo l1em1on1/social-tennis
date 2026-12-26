@@ -10,8 +10,8 @@ interface Choice<T extends string> {
 }
 
 /**
- * A row of radio buttons that reads as a segmented control. Real radios in a fieldset, so the group has a name and
- * arrow keys move between choices. Shared by the League setup form and the Social form.
+ * Real radios in a fieldset, so the group has a name and arrow keys move
+ * between choices.
  */
 export function ChoiceGroup<T extends string>({
   name,

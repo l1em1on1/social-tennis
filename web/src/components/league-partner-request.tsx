@@ -8,7 +8,6 @@ import { formatDayOf } from "@/lib/dates";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 
-/** Takes back a waiting request to join, the Player's own or one that names them. */
 export function TakeBackRequest({
   league,
   askerId,
@@ -32,18 +31,10 @@ export function TakeBackRequest({
 }
 
 /**
- * A waiting request in which someone named this Player as their partner,
- * with Take back. Shown wherever the Player's card is: they may already be in
- * the League without a partner, or have been turned down themselves.
+ * Shown wherever the Player's card is: they may already be in the League
+ * without a partner, or have been turned down themselves.
  */
-export function NamedAsPartner({
-  league,
-  takeBack,
-}: {
-  league: PlayerLeague;
-  /** How its Take back looks: `ghost` on a card with a main button, outlined on one without. */
-  takeBack?: ButtonVariant;
-}): ReactNode {
+export function NamedAsPartner({ league, takeBack }: { league: PlayerLeague; takeBack?: ButtonVariant }): ReactNode {
   const named = league.partnerRequest;
   if (!named) return null;
   return (

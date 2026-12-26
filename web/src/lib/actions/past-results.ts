@@ -6,9 +6,8 @@ import { ids, refuse, write } from "@/lib/writes";
 import { pastResultsNotices } from "@/app/(app)/admin/clubs/[clubId]/past-results/notices";
 
 /**
- * An Admin uploads a Club's spreadsheet of Past results. The API reads it and keeps it as a preview, which the page
- * shows for the Admin to save or discard. A file it can't read comes back as one notice: the API's reason is for the
- * API's callers, and the page says what a file needs.
+ * The API's reason for a file it can't read is for the API's callers, so the
+ * page says what a file needs instead.
  */
 export async function uploadPastResults(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId");
@@ -36,9 +35,9 @@ export async function uploadPastResults(formData: FormData): Promise<void> {
 }
 
 /**
- * Saves the preview the Admin looked over, by its id, replacing what was saved before: with a level for each new name
- * given one, and whose each shared name is. One gone meanwhile lands quietly; a shared name left unpicked, or one that
- * became shared since the page was read, lands back on it, to pick.
+ * By the preview's id: one gone meanwhile lands quietly. A shared name left
+ * unpicked, or one that became shared since the page was read, lands back on
+ * it, to pick.
  */
 export async function savePastResults(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "uploadId");
@@ -52,7 +51,6 @@ export async function savePastResults(formData: FormData): Promise<void> {
   });
 }
 
-/** What the preview's form says of its names: each new name's level, beside it, and each shared name's pick. */
 function namesDecided(formData: FormData): components["schemas"]["SavePastResultsRequest"] {
   const levels = formData.getAll("level");
   const newNames = formData.getAll("newName").map((name, i) => [name, levels[i]] as const);
@@ -70,7 +68,6 @@ function namesDecided(formData: FormData): components["schemas"]["SavePastResult
   };
 }
 
-/** Removes an upload: the preview, discarded, or the saved one. */
 export async function removePastResults(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "uploadId");
   if (!path) return;

@@ -39,10 +39,7 @@ type Week = Pick<
   | "yourPlayers"
 >;
 
-/**
- * What an empty place says above the draw: "A place is empty in every round.", and while the week can still change, who
- * fills it. A manager does, by hand: nobody waiting takes one by themselves.
- */
+/** Nobody waiting takes one by themselves: a manager fills it. */
 function emptyPlaces(empty: number, reader: "member" | "manager" | "over", someoneWaiting: boolean): string {
   const which = `${empty === 1 ? "A place is" : `${empty} places are`} empty in every round`;
   const it = empty === 1 ? "it" : "them";
@@ -54,16 +51,9 @@ function emptyPlaces(empty: number, reader: "member" | "manager" | "over", someo
 }
 
 /**
- * A week's draw on its page: who plays with and against whom in each round. Its managers make it from the top of the
- * list while the week is open, make it again or take it away until it starts, and swap names in it until it ends, on
- * each round's courts (`SocialDraw`); those buttons sit beside it. When the week has changed under it, it says why,
- * who a draw made again would bring in or leave waiting, and offers to make it again. Members see it from the time
- * it's made: their own Players' rounds as cards (`SocialNight`), then the board of everyone's court each round
- * (`SocialBoard`). A week that's off shows them none, though it's kept for its coming back.
- *
- * Where the week keeps scores, each game takes its score once the week has started: on its court's card for its
- * managers, on a member's own cards, with every game's score under the board (`SocialScores`). In the river the
- * rounds after the first come from the scores, and a game can be added by picking its players (`SocialAddGame`).
+ * Its managers make it again or take it away until the week starts, and swap
+ * names in it until it ends. A week that's off shows members no draw, though
+ * it's kept for its coming back.
  */
 export function SocialDrawCard({
   socialId,
@@ -73,9 +63,7 @@ export function SocialDrawCard({
 }: {
   socialId: string;
   week: Week;
-  /** Its managers' page: they make and change it. */
   manage: boolean;
-  /** The Social has ended: nothing about its weeks changes. */
   ended: boolean;
 }): ReactNode {
   const { draw, list, status, date } = week;

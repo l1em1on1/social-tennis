@@ -11,18 +11,13 @@ import { andList } from "@/lib/list";
 type Availability = components["schemas"]["GameAvailability"];
 
 /**
- * "Agreed for Sat 20 Jul, 18:30 · 6 - astro": a Game's agreed Date, start time and Court, for anyone who can see it.
- * A Game arranged before times has its Date alone.
+ * "Agreed for Sat 20 Jul, 18:30 · 6 - astro". A Game arranged before times has
+ * its Date alone.
  */
 export function describeArrangement(date: string, startTime?: string | null, court?: string | null): string {
   return `Agreed for ${formatShortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`;
 }
 
-/**
- * When a Game is played, for its own Players while it can be arranged: the days and times that suit everyone in it,
- * who hasn't said yet, and the agreed Date with its start time and Court, which any of them sets and the last change
- * stands. When they're free is a page of their own.
- */
 export function GameArrangement({
   gameId,
   leagueId,
@@ -36,7 +31,6 @@ export function GameArrangement({
 }: {
   gameId: string;
   leagueId: string;
-  /** The Acting Player, who plays in it. */
   playerId: string;
   availability: Availability;
   date?: string | null;
@@ -44,7 +38,6 @@ export function GameArrangement({
   startTime?: string | null;
   court?: string | null;
   dateSetBy?: string | null;
-  /** The first day it can be played. */
   stageStart: string;
 }): ReactNode {
   const { shared, notGiven } = availability;

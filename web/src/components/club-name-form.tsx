@@ -10,7 +10,7 @@ interface ClubNameFormProps {
   /** Unique on the page: there is one form per Club on Admin. */
   id: string;
   submitLabel: string;
-  /** Renames this Club; without it the form creates one. */
+  /** Without it the form creates one. */
   club?: { id: string; name: string };
 }
 

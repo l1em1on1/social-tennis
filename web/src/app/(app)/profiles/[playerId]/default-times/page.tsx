@@ -14,9 +14,7 @@ import { BackLink } from "@/components/ui/back-link";
 export const metadata: Metadata = { title: "Your usual week" };
 
 /**
- * A Player's default times, on their profile: the time a day they pick takes
- * in every League, unless they give it its own. Only for a Player this login
- * holds; a parent sets each child's. `league`, a League id, is where "Back"
+ * Only for a Player this login holds. `league`, a League id, is where "Back"
  * goes when the Player came from its days.
  */
 export default async function DefaultTimesPage({

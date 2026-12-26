@@ -1,7 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-/** Props a Field hands to its control, so label, hint, and error are wired for screen readers. */
 export interface FieldControlProps {
   id: string;
   "aria-describedby"?: string;
@@ -17,8 +16,8 @@ interface FieldProps {
 }
 
 /**
- * Label + control + hint/error. The control is a render prop so the ids that
- * tie them together are computed once, here, instead of by every caller.
+ * The control is a render prop so the ids that tie them together are computed
+ * once, here, instead of by every caller.
  */
 export function Field({ id, label, hint, error, children }: FieldProps): ReactNode {
   const hintId = hint ? `${id}-hint` : undefined;
@@ -55,8 +54,8 @@ export function Input({ className, ...props }: ComponentProps<"input">): ReactNo
 }
 
 /**
- * A tick box on a bordered row of its own, with what it turns on and, under that, what it means. The row is its label,
- * so all of it takes the tap. An unticked box sends nothing.
+ * The row is its label, so all of it takes the tap. An unticked box sends
+ * nothing.
  */
 export function Checkbox({
   label,

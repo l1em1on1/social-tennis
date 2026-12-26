@@ -13,7 +13,6 @@ const DID: Record<Entry["kind"], string> = {
   Recorded: "recorded it",
 };
 
-/** Who made a change: the Player, or for a Manager's change their own Player, or just "A manager". */
 function who(entry: Entry): string {
   if (entry.kind !== "Overridden" && entry.kind !== "Recorded") {
     return entry.by ?? "Someone";
@@ -21,7 +20,6 @@ function who(entry: Entry): string {
   return entry.by ? `${entry.by} (manager)` : "A manager";
 }
 
-/** A Score in a line: its Sets, who won, a Retirement, and the day if it moved. */
 function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string): string {
   const winner = sides[snapshot.winner - 1];
   return [
@@ -33,10 +31,7 @@ function describe(snapshot: Snapshot, sides: [string, string], playedOn?: string
     .join(" · ");
 }
 
-/**
- * A Score's history: every change, the latest first, with who made it, when (in the Club's time zone),
- * and from what to what. In the first release it stands in for voting (CONTEXT.md, Reaction).
- */
+/** In the first release it stands in for voting (CONTEXT.md, Reaction). */
 export function ScoreHistory({ history, sides, timeZone }: { history: Entry[]; sides: [string, string]; timeZone: string }): ReactNode {
   return (
     <ol aria-label="Changes to the score" className="flex flex-col gap-3 border-l-2 border-border pl-4">

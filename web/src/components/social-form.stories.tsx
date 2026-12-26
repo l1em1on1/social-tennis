@@ -12,9 +12,7 @@ import { SocialForm } from "./social-form";
 import { CLUB_COURTS, courtsOf } from "./social-story-data";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
-/** How much a Social's games count toward ratings: offered only while it keeps scores. */
 const RATING_WEIGHT = "How much its games count toward ratings";
-/** A new Social's: each story names its own, since the form's props differ by mode. */
 const CREATE = { mode: "create", clubId: "00000000-0000-4000-8000-000000000001", clubCourts: CLUB_COURTS } as const;
 
 const meta = {
@@ -25,19 +23,16 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The courts the form sends, by number, in order: the hidden `courtIds`. */
 const sent = (form: HTMLElement): (number | undefined)[] =>
   [...form.querySelectorAll<HTMLInputElement>('input[name="courtIds"]')].map(
     (input) => CLUB_COURTS.find((court) => court.id === input.value)?.number,
   );
 
-/** The picked courts, top court first, as the list shows them. */
 const picked = (canvas: HTMLElement): string[] =>
   within(within(canvas).getByRole("list", { name: "Picked, the top court first" }))
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 
-/** A new social: every setting, and the club's courts to pick from, with what a week makes. */
 export const New: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: CREATE,
@@ -61,7 +56,6 @@ export const New: Story = {
   },
 };
 
-/** Up and down the river asks how round 1 is drawn; singles only halves the places. */
 export const River: Story = {
   args: CREATE,
   play: async ({ canvas, userEvent }) => {
@@ -79,7 +73,6 @@ export const River: Story = {
   },
 };
 
-/** The API refused it: its messages sit beside the fields they name, with a summary on top. */
 export const Refused: Story = {
   args: CREATE,
   beforeEach: () =>
@@ -102,12 +95,10 @@ export const Refused: Story = {
     await canvas.findByText("That social wasn't created");
     await expect(canvas.getByLabelText("Round (minutes)")).toHaveAccessibleDescription(/A round can't be longer than the social./);
     await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(/Pick a court at least./);
-    // Nothing typed is lost.
     await expect(canvas.getByLabelText("Name")).toHaveValue("Thursday Club Night");
   },
 };
 
-/** A club with no courts yet: the form says its managers add them on Manage. */
 export const NoCourts: Story = {
   args: { ...CREATE, clubCourts: [] },
   play: async ({ canvas }) => {
@@ -116,7 +107,6 @@ export const NoCourts: Story = {
   },
 };
 
-/** Friday Mornings' settings, as its manager changes them. */
 const FRIDAY_MORNINGS: Extract<ComponentProps<typeof SocialForm>, { mode: "edit" }>["social"] = {
   name: "Friday Mornings",
   weekday: "Friday",
@@ -136,7 +126,6 @@ const FRIDAY_MORNINGS: Extract<ComponentProps<typeof SocialForm>, { mode: "edit"
   drawsUseSocialRating: false,
 };
 
-/** Changing a social: its settings as they are, and no day to pick, since it stays. */
 export const Settings: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
   play: async ({ canvas }) => {
@@ -152,10 +141,6 @@ export const Settings: Story = {
   },
 };
 
-/**
- * The usual courts in order: the first is the top court. Moved, they keep the order they're given, and a court picked
- * after that goes last; focus stays on the button moved, or its other one at the top.
- */
 export const CourtOrder: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -175,10 +160,6 @@ export const CourtOrder: Story = {
   },
 };
 
-/**
- * A usual court that's closed for some days: it stays picked, with its days beside it and a heads-up that it's still
- * played on, and the summary counts it.
- */
 export const ClosedCourt: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courts: courtsOf(3, 6) } },
   play: async ({ canvas, canvasElement }) => {
@@ -190,16 +171,11 @@ export const ClosedCourt: Story = {
   },
 };
 
-/** A court another Social of the Club has at the same time, by its number. */
 const clash = (number: number, socialName: string): CourtClash => ({
   courtId: courtsOf(number)[0].id,
   socialName,
 });
 
-/**
- * Usual courts other Socials have on Friday mornings too: a heads-up beside each picked, naming them, that follows
- * the picks before they're saved, and stops none.
- */
 export const ClashingCourt: Story = {
   args: {
     mode: "edit",
@@ -217,7 +193,6 @@ export const ClashingCourt: Story = {
     await expect(canvas.getByRole("checkbox", { name: "Court 5 · Astro" })).not.toHaveAccessibleDescription();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
     await expect(canvas.getByText("Heads-up: Friday Juniors and Cardio Tennis have Court 5 then too.")).toBeVisible();
-    // Unpicked, court 2's goes.
     await userEvent.click(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" }));
     await expect(canvas.queryByText(/Court 2 then too/)).toBeNull();
     await expect(sent(canvasElement)).toEqual([1, 5]);
@@ -225,7 +200,6 @@ export const ClashingCourt: Story = {
   },
 };
 
-/** One week: its times, courts, draw and singles, and a note, for that week alone; a start gone already is refused. */
 export const Week: Story = {
   args: {
     mode: "week",
@@ -262,10 +236,6 @@ export const Week: Story = {
   },
 };
 
-/**
- * A week on a court that's closed that day: a heads-up beside it, and the week still plays on it. Its manager picks
- * another instead, and the heads-up goes.
- */
 export const WeekWithAClosedCourt: Story = {
   args: {
     mode: "week",
@@ -295,10 +265,6 @@ export const WeekWithAClosedCourt: Story = {
   },
 };
 
-/**
- * A week on a court another Social has that evening: a heads-up beside it, naming it. Unpicked, it goes; picked again,
- * it's back.
- */
 export const WeekWithAClashingCourt: Story = {
   args: {
     mode: "week",
@@ -331,18 +297,12 @@ export const WeekWithAClashingCourt: Story = {
   },
 };
 
-/*
- * The real `createSocial`, `updateSocial` and `updateSocialWeek` (ADR-0042), with the API's reply scripted. Saved,
- * they land on the Social's page or the week's, so these render what those pages say. Refused, the form says why, and
- * keeps what was typed.
- */
 const SAVE_SETTINGS = "PUT /socials/{socialId}";
 const SAVE_WEEK = "PUT /socials/{socialId}/sessions/{date}";
 const SOCIAL_PAGE = `/manage/socials/${SOCIAL_ID}`;
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Where the action landed, as the Social's page and the week's read the redirect's query. */
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   if (typeof landed !== "string") return null;
@@ -372,14 +332,12 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Where it landed says this, and the whole app was refreshed. */
 async function landedOn(canvas: Play["canvas"], url: string, says: RegExp): Promise<void> {
   await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(url);
   await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
 }
 
-/** Created: its page, by the id the API gave it, says when it starts. */
 export const Created: Story = {
   args: CREATE,
   render: landing,
@@ -400,7 +358,6 @@ export const Created: Story = {
   },
 };
 
-/** A new social keeping scores: its games count half toward ratings unless its manager picks otherwise, and that's sent. */
 export const CreatedWithScores: Story = {
   args: CREATE,
   render: landing,
@@ -411,7 +368,6 @@ export const CreatedWithScores: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: /Keep scores/ }));
     const weight = canvas.getByRole("group", { name: RATING_WEIGHT });
     await expect(within(weight).getByRole("radio", { name: "Half" })).toBeChecked();
-    // No past games to reach yet.
     await expect(weight).toHaveAccessibleDescription("Half as much as a league game, since social games are shorter.");
     await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
     await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.created`, /^All set!/);
@@ -422,7 +378,6 @@ export const CreatedWithScores: Story = {
   },
 };
 
-/** Its settings saved: back to its page, which says which weeks follow them. */
 export const SettingsSaved: Story = {
   args: Settings.args,
   render: landing,
@@ -437,10 +392,6 @@ export const SettingsSaved: Story = {
   },
 };
 
-/**
- * Scores turned off hide how much the games count, and the form keeps it: turned back on, it's as it was, and turned off
- * and saved, it's sent as it was, for when scores are kept again.
- */
 export const RatingWeightKept: Story = {
   args: Settings.args,
   render: landing,
@@ -461,10 +412,6 @@ export const RatingWeightKept: Story = {
   },
 };
 
-/**
- * Its draws switched to its own ratings: off to start, and sent once ticked, hidden and kept while the social keeps no
- * scores.
- */
 export const DrawnByItsOwnRatings: Story = {
   args: Settings.args,
   render: landing,
@@ -485,7 +432,6 @@ export const DrawnByItsOwnRatings: Story = {
   },
 };
 
-/** Turned invitation only: the form says who comes off the weeks to come, and it's sent. */
 export const InvitationOnlyTurnedOn: Story = {
   args: Settings.args,
   render: landing,
@@ -505,7 +451,6 @@ export const InvitationOnlyTurnedOn: Story = {
   },
 };
 
-/** Invitation only already: it shows ticked, with no warning, since nobody comes off by saving it. */
 export const InvitationOnlySettings: Story = {
   args: { ...Settings.args, social: { ...FRIDAY_MORNINGS, invitationOnly: true } },
   play: async ({ canvas }) => {
@@ -514,7 +459,6 @@ export const InvitationOnlySettings: Story = {
   },
 };
 
-/** One week saved: back to the week's page, which says so. */
 export const WeekSaved: Story = {
   args: Week.args,
   render: landing,
@@ -529,7 +473,6 @@ export const WeekSaved: Story = {
   },
 };
 
-/** The Social is gone: a lost race, back to its page, refreshed, saying nothing. */
 export const SettingsGone: Story = {
   args: Settings.args,
   render: landing,
@@ -540,7 +483,6 @@ export const SettingsGone: Story = {
   },
 };
 
-/** A refusal the form shows on top, with nothing refreshed, and what was typed as it was. */
 const refusedInTheForm = (
   args: Story["args"],
   [field, typed]: [label: string, typed: string],
@@ -561,7 +503,6 @@ const refusedInTheForm = (
   },
 });
 
-/** The Social ended meanwhile: the API's type has words of its own. */
 export const SettingsOfAnEndedSocial = refusedInTheForm(
   Settings.args,
   ["Name", "Friday Evenings"],
@@ -578,7 +519,6 @@ export const WeekStarted = refusedInTheForm(
   /^That didn't saveThis week has started, so it stays as it is now\.$/,
 );
 
-/** Refused by a type the form has no words for: things moved. */
 export const WeekChanged = refusedInTheForm(
   Week.args,
   ["Note for this week (optional)", "Bring a jumper."],
@@ -587,7 +527,6 @@ export const WeekChanged = refusedInTheForm(
   /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
 );
 
-/** A 400 with no messages of the API's own (a value it couldn't bind): the form says to reload it. */
 export const NotOffered = refusedInTheForm(
   Settings.args,
   ["Name", "Friday Evenings"],

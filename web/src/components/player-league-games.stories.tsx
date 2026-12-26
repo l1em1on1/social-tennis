@@ -12,7 +12,6 @@ const set = (first: number, second: number): Schemas["SetScore"] => ({
   secondTiebreak: null,
   matchTiebreak: false,
 });
-/** A Game not played yet, first Side the Player's, with what a story changes. */
 const game = (gameId: string, opponents: string[], extra: Partial<Schemas["PlayerGame"]> = {}): Schemas["PlayerGame"] => ({
   gameId,
   yourSide: 1,
@@ -28,10 +27,9 @@ const game = (gameId: string, opponents: string[], extra: Partial<Schemas["Playe
   ...extra,
 });
 
-/** The Player the page is for. */
 const YOU = "00000000-0000-4000-8000-0000000000a1";
 
-/** Third of five in Division 3: a Game agreed, one won, one still to arrange. Listed first: its deadline is sooner. */
+/** Listed first: its deadline is sooner. */
 const winterSingles = {
   leagueId: "00000000-0000-4000-8000-000000000001",
   leagueName: "Winter Singles",
@@ -51,7 +49,6 @@ const winterSingles = {
   ],
 };
 
-/** Level with another Team for 2nd of 4: two Games agreed, one still to arrange, one not played. */
 const mixedDoubles = {
   ...winterSingles,
   leagueId: "00000000-0000-4000-8000-000000000002",
@@ -85,10 +82,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * In two Leagues: the Games to play, the soonest first whatever their League, each naming it; those still to arrange;
- * and those over, played or not. The button is for the first in its list, and says which: its score, or a day for it.
- */
 export const TwoLeagues: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
@@ -120,7 +113,6 @@ export const TwoLeagues: Story = {
   },
 };
 
-/** Nothing agreed yet in either League: only the Games still to arrange. */
 export const NothingAgreedYet: Story = {
   args: {
     leagues: [
@@ -139,10 +131,6 @@ export const NothingAgreedYet: Story = {
   },
 };
 
-/**
- * Someone in a Game left the League: it can't be arranged, so it's with those over and the button passes to the next.
- * It still opens, as a score from before they left can go in.
- */
 export const OpponentWithdrew: Story = {
   args: { leagues: [{ ...winterSingles, games: [game("g1", ["Dev Shah"], { withdrawn: true }), game("g3", ["Liam Moss"])] }] },
   play: async ({ canvas }) => {
@@ -152,7 +140,6 @@ export const OpponentWithdrew: Story = {
   },
 };
 
-/** Every Game scored: nothing to arrange, and nothing to enter. */
 export const AllScored: Story = {
   args: { leagues: [{ ...winterSingles, games: [winterSingles.games[1]] }] },
   play: async ({ canvas }) => {
@@ -162,10 +149,6 @@ export const AllScored: Story = {
   },
 };
 
-/**
- * Subs: one plays for the Player, so that Game isn't theirs to score; another plays for an opponent, named as a sub
- * for them.
- */
 export const WithSubs: Story = {
   args: {
     leagues: [
@@ -189,7 +172,6 @@ export const WithSubs: Story = {
   },
 };
 
-/** A League's card: the Division with where the Player stands in it so far, and the deadline. */
 export const StandingInTheDivision: Story = {
   render: () => <PlayerLeagueCard league={winterSingles} />,
   play: async ({ canvas }) => {
@@ -203,7 +185,6 @@ export const StandingInTheDivision: Story = {
   },
 };
 
-/** Level with another Team, as the ladder's "=2": the standing is shared. */
 export const StandingShared: Story = {
   render: () => <PlayerLeagueCard league={mixedDoubles} />,
   play: async ({ canvas }) => {
@@ -211,7 +192,6 @@ export const StandingShared: Story = {
   },
 };
 
-/** No score in the Division yet: nobody has a standing, so just the Division. */
 export const NoStandingYet: Story = {
   render: () => <PlayerLeagueCard league={{ ...winterSingles, standing: null }} />,
   play: async ({ canvas }) => {
@@ -219,7 +199,6 @@ export const NoStandingYet: Story = {
   },
 };
 
-/** In the League but left off this Stage's ladder. */
 export const OffTheLadder: Story = {
   render: () => <PlayerLeagueCard league={{ ...winterSingles, division: null, standing: null, games: [] }} />,
   play: async ({ canvas }) => {
@@ -227,7 +206,6 @@ export const OffTheLadder: Story = {
   },
 };
 
-/** Past the deadline with things unsettled: held up, and on what, above the card as on Home. */
 export const HeldUp: Story = {
   render: () => {
     const league = { ...winterSingles, heldUp: true, unscoredGames: 2, openTies: 1 };
@@ -250,7 +228,6 @@ export const HeldUp: Story = {
   },
 };
 
-/** Held up on a doubles partner leaving at the close too: the manager names the new partner. */
 export const HeldUpOnANewPartner: Story = {
   render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 1, openTies: 1, partnersLeaving: 1 }} />,
   play: async ({ canvas }) => {
@@ -260,7 +237,6 @@ export const HeldUpOnANewPartner: Story = {
   },
 };
 
-/** Held up with nothing left to settle: the manager closes it next. */
 export const HeldUpSettled: Story = {
   render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 0, openTies: 0 }} />,
   play: async ({ canvas }) => {
@@ -268,7 +244,6 @@ export const HeldUpSettled: Story = {
   },
 };
 
-/** One the Player stands in for as a sub, not played yet, with what a story changes. */
 const standing = (gameId: string, extra: Partial<Schemas["StandingInGame"]> = {}): Schemas["StandingInGame"] => ({
   gameId,
   leagueId: "00000000-0000-4000-8000-000000000003",
@@ -289,7 +264,6 @@ const standing = (gameId: string, extra: Partial<Schemas["StandingInGame"]> = {}
   ...extra,
 });
 
-/** Standing in as a sub: the Game, whom for and in which League, and its score to enter. */
 export const StandingIn: Story = {
   render: () => (
     <StandingInGames

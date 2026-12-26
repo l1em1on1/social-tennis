@@ -6,7 +6,6 @@ import { PushOfferCard } from "./push-offer-card";
 
 const USER = "00000000-0000-4000-8000-000000000001";
 
-/** A browser that can, with nothing turned on or down in it yet, unless `kept` says. */
 const ready =
   (
     permission: NotificationPermission,
@@ -29,7 +28,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Offered: Story = {};
 
-/** It offers only what would come. */
 export const OfferedForSocials: Story = {
   args: { groups: { games: false, socials: true, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
@@ -38,7 +36,6 @@ export const OfferedForSocials: Story = {
   },
 };
 
-/** With Games and Socials off, a manager still hears what waits on them. */
 export const OfferedForManaging: Story = {
   args: { groups: { games: false, socials: false, managing: true, managingPushed: true } },
   play: async ({ canvas }) => {
@@ -51,7 +48,6 @@ export const OfferedForManaging: Story = {
   },
 };
 
-/** Turned on, it says so, and stays to say it. */
 export const TurnedOn: Story = {
   beforeEach: ready("granted", { api: { "PUT /notifications/device": { status: 204 } } }),
   play: async ({ canvas, userEvent }) => {
@@ -63,7 +59,6 @@ export const TurnedOn: Story = {
   },
 };
 
-/** The browser asked, and the member closed the question without allowing it. */
 export const NotAllowed: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
@@ -80,7 +75,6 @@ export const SaveFails: Story = {
   },
 };
 
-/** Turned down, it goes, and the browser remembers. */
 export const TurnedDown: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "No thanks" }));
@@ -97,7 +91,6 @@ export const OnAnIPhoneInSafari: Story = {
   },
 };
 
-/** Nothing to offer, so nothing shows. */
 const nothing = (story: Partial<Story>): Story => ({
   ...story,
   play: async ({ canvas }) => {
@@ -107,12 +100,10 @@ const nothing = (story: Partial<Story>): Story => ({
 
 export const AlreadyOn = nothing({ args: { on: true } });
 export const EveryGroupOff = nothing({ args: { groups: { games: false, socials: false, managing: null, managingPushed: false } } });
-/** A League's news stays in the app, so someone who only runs Leagues isn't offered it here. */
 export const OnlyLeaguesToRun = nothing({
   args: { groups: { games: false, socials: false, managing: true, managingPushed: false } },
 });
 export const TurnedDownBefore = nothing({ beforeEach: ready("default", { kept: { "push-turned-down": "1" } }) });
-/** Signed in again: PushDeviceKeeper is about to give the API this browser's subscription. */
 export const OnBeforeSigningInAgain = nothing({ beforeEach: ready("granted", { kept: { "push-owner": USER } }) });
 export const Blocked = nothing({ beforeEach: ready("denied") });
 export const BrowserCant = nothing({ beforeEach: () => browser("default", { push: false }) });

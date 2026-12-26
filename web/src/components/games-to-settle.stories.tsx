@@ -21,7 +21,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Each row is one link, 44px high, read out whole. */
 export const Rows: Story = {
   play: async ({ canvas }) => {
     const row = canvas.getByRole("link", { name: "Division 1 Nia Brooks v Ella Grant Settle" });
