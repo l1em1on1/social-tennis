@@ -27,7 +27,7 @@ export function SocialScoreSheet({
 }: {
   socialId: string;
   date: string;
-  /** The sheet sends them back there. */
+  /** From its managers' page, where the sheet sends them back. */
   manage: boolean;
   round: number;
   /** Its name, or "Court 2". */

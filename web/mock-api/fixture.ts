@@ -28,7 +28,7 @@ export const FIXTURE_OUTSIDER = "olly.outside@example.com";
 /** Alex Morgan's Players on a day the API can't be read: signing in works, their lists fail (handlers.ts). */
 export const FIXTURE_UNANSWERED = "alex.unanswered@example.com";
 
-/** Where the Club is, for every answer that says (ADR-0016). */
+/** The day where the Club is, for every answer that says (ADR-0016). */
 export const FIXTURE_TODAY = "2026-11-20";
 
 const id = (kind: string, n: number): string => `00000000-0000-4000-8000-f${kind}${String(n).padStart(10, "0")}`;

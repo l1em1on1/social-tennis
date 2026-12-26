@@ -26,7 +26,9 @@ const nextConfig: NextConfig = {
       // Next refuses a body over 1 MB (the default) before the action runs, so
       // a file just over the API's own cap (PastResultsWorkbook.MaxBytes) would
       // get Next's error page, not the page's notice. Twice that reaches the
-      // action and the API's refusal; the API's cap is the real one. The limit
+      // action and the API's refusal; the API's cap is the real one. A file over
+      // 2 MB still gets Next's error page: the form's hint gives the 1 MB limit
+      // first, and more would only let bigger bodies in to refuse. The limit
       // counts the multipart overhead too (Next's docs, "serverActions",
       // "bodySizeLimit").
       bodySizeLimit: "2mb",

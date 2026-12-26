@@ -26,7 +26,7 @@ export function SocialAddGame({
 }: {
   socialId: string;
   date: string;
-  /** They add any game. */
+  /** On its managers' page, where they add any game. */
   manage: boolean;
   draw: Pick<SocialDraw, "roundCount" | "doublesCourts" | "singlesCourts" | "places" | "rounds" | "placesVersion">;
   /** The top court first: the draw's court 1 is the first it plays on. */
