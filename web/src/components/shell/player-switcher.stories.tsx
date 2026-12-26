@@ -12,8 +12,6 @@ const viewer = (players: PlayerSummary[], acting: PlayerSummary): Viewer => ({
   email: "pat@example.com",
   admin: false,
   manages: false,
-  managesSocials: false,
-  managesCoaching: false,
   managesClub: false,
   players,
   actingPlayer: acting,

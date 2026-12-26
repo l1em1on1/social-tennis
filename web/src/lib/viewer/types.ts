@@ -26,8 +26,6 @@ export interface Viewer {
    * they may do with one, that Club, League, Social or Game says.
    */
   manages: boolean;
-  managesSocials: boolean;
-  managesCoaching: boolean;
   /** A League manager can't let people into a Club. */
   managesClub: boolean;
   players: PlayerSummary[];

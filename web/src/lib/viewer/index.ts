@@ -45,8 +45,6 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     admin: me.admin,
     manages: me.manages || me.managesSocials || me.managesCoaching,
     managesClub: me.managesClub,
-    managesSocials: me.managesSocials,
-    managesCoaching: me.managesCoaching,
     players,
     actingPlayer,
   };
