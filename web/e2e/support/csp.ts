@@ -9,6 +9,5 @@ export async function recordCspViolations(page: Page): Promise<void> {
   });
 }
 
-/** The directives this page has broken so far, once `recordCspViolations` is on. */
 export const cspViolations = (page: Page): Promise<string[]> =>
   page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations);

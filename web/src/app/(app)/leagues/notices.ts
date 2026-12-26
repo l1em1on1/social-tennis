@@ -1,6 +1,5 @@
 import { notices, type RefusedWords } from "@/lib/writes/core";
 
-/** A refusal of a request to join a League. */
 const didntGoThrough = (description: string): RefusedWords => ({ title: "That request didn't go through", description });
 
 /** Why asking to join a League, mostly with a partner, didn't go through, above the Leagues page, by the API's type. */

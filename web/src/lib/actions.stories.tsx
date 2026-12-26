@@ -237,7 +237,6 @@ function ClubPageLanded(): ReactNode {
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
 }
 
-/** Adding someone, as the Club's page shows it, with where it landed. */
 const AddOnClubPage = (): ReactNode => (
   <div className="flex flex-col gap-4">
     <ClubPageLanded />

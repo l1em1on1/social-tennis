@@ -365,7 +365,6 @@ function Landed(): ReactNode {
   );
 }
 
-/** The form, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -471,7 +470,6 @@ export const DrawnByItsOwnRatings: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    /** The switch for drawing by the Social's own ratings; null where it isn't offered. */
     const own = (): HTMLElement | null => canvas.queryByRole("checkbox", { name: /Draw by this social's own ratings/ });
     await expect(own()).not.toBeChecked();
     await userEvent.click(own()!);

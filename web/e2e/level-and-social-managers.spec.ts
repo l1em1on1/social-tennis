@@ -10,7 +10,6 @@ import { openMember } from "./support/members";
 
 test.use({ disableAutoSnapshot: true });
 
-/** The app's main navigation, which shows what this login may open. */
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 test("a Club's manager gives a member a level, which the member sees but can't change", async ({ page, browser }, testInfo) => {

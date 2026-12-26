@@ -23,7 +23,6 @@ interface ComboboxProps extends FieldControlProps {
   pickMessage?: string;
 }
 
-/** Whether the option has what was typed anywhere in its label, capitals aside. */
 const matches = (option: ComboboxOption, text: string): boolean => option.label.toLowerCase().includes(text.trim().toLowerCase());
 
 /**
@@ -49,7 +48,6 @@ export function Combobox({
   ...described
 }: ComboboxProps): ReactNode {
   const listId = `${useId()}-options`;
-  /** The id of an option in the list, for `aria-activedescendant` to name. */
   const optionId = (index: number): string => `${listId}-${index}`;
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -76,7 +74,6 @@ export function Combobox({
     if (expanded) list.current?.scrollIntoView({ block: "nearest" });
   }, [expanded]);
 
-  /** Takes an option, and closes the list. */
   function choose(option: ComboboxOption): void {
     setChosen(option);
     setText(option.label);
@@ -84,7 +81,6 @@ export function Combobox({
     setActive(-1);
   }
 
-  /** Follows the typing. A label typed in full is chosen, unless two options share it. */
   function type(value: string): void {
     setText(value);
     setOpen(true);
@@ -93,7 +89,6 @@ export function Combobox({
     setChosen(exact.length === 1 ? exact[0] : null);
   }
 
-  /** The keys of a combobox: arrows through the list, Enter to choose, Escape to close it. */
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     switch (event.key) {
       case "ArrowDown":

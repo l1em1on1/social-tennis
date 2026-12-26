@@ -45,7 +45,6 @@ export const viewport: Viewport = {
   ],
 };
 
-/** What every page is in: the fonts, and what keeps the service worker registered. */
 export default async function RootLayout({ children }: LayoutProps<"/">): Promise<ReactNode> {
   // Every page, including the not-found page, renders per request: Next puts
   // the proxy's CSP nonce on its scripts only while rendering one (Next's CSP

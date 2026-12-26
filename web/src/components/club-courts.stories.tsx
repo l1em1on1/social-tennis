@@ -90,7 +90,6 @@ function Landed(): ReactNode {
   return typeof landed === "string" ? <ClubNotice query={queryOf(landed)} /> : null;
 }
 
-/** The Club's courts, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -98,7 +97,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Adds Court 7, with lights. */
 async function addSeven({ canvas, canvasElement, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a court" }));

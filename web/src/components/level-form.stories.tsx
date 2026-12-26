@@ -77,7 +77,6 @@ function Landed(): ReactNode {
   return typeof landed === "string" ? <MembersNotice query={queryOf(landed)} /> : null;
 }
 
-/** The form, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -87,7 +86,6 @@ const landing: Story["render"] = (args) => (
 
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-/** Saves the Level that's picked. */
 const save = ({ canvas, userEvent }: Play): Promise<void> =>
   userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level" }));
 

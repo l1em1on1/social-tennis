@@ -13,7 +13,6 @@ export const asDate = (day: string): Date => new Date(`${day}T00:00:00Z`);
 const say = (instant: Date, timeZone: string, options: Intl.DateTimeFormatOptions): string =>
   new Intl.DateTimeFormat("en-GB", { ...options, timeZone }).format(instant);
 
-/** A calendar date in words. It's read in UTC, so no time zone can move it to another day (ADR-0016). */
 const sayDate = (day: string, options: Intl.DateTimeFormatOptions): string => say(asDate(day), "UTC", options);
 
 const FULL_DATE = { day: "numeric", month: "short", year: "numeric" } as const;

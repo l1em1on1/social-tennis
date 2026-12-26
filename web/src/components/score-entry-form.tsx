@@ -50,7 +50,6 @@ export interface ScoreEntryFormProps {
 /** The most points a tiebreak or a Match Tiebreak's stepper goes to. */
 const MAX_POINTS = 30;
 
-/** What to call a set: "Set 2", or "Match tiebreak" for one that decides the Game. */
 const setTitle = (format: ScoreFormat, index: number): string =>
   isMatchTiebreak(format, index) ? "Match tiebreak" : format.setsPerGame === 1 ? "Set" : `Set ${index + 1}`;
 
@@ -106,7 +105,6 @@ export function ScoreEntryForm({
     .map(({ set, index }) => formatSet({ ...set, matchTiebreak: isMatchTiebreak(format, index) }))
     .join(" ");
 
-  /** Changes some of one set's numbers. */
   const change = (index: number, patch: Partial<SetEntry>): void =>
     setEntries((current) => current.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
 

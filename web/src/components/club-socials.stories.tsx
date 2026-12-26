@@ -6,7 +6,6 @@ import { courtsOf } from "./social-story-data";
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 
-/** A Social's next week, on this date and as it stands. */
 const week = (
   date: string,
   status: components["schemas"]["SocialSessionStatus"],
@@ -26,7 +25,6 @@ const week = (
   changed: false,
 });
 
-/** A Social of the Club's, usual but for these facts. */
 const social = (n: number, facts: Partial<ClubSocial>): ClubSocial => ({
   id: `00000000-0000-4000-8000-00000000005${n}`,
   name: "Thursday Club Night",

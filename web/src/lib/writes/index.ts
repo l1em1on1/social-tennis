@@ -61,7 +61,6 @@ async function attempt<D>(send: Send<D>, triage: Triage<D>, form: boolean): Prom
   return { outcome, steps: stepsOf(outcome, triage, call) };
 }
 
-/** Sends a write, then does what its answer calls for: refreshes pages, goes somewhere, or gives the form its new state. */
 async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<FormState | undefined> {
   const { steps } = await attempt(send, triage, form);
   for (const step of steps) {

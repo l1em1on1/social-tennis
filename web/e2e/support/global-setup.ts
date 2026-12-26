@@ -15,7 +15,6 @@ const targets = [
   `${process.env.E2E_API_URL ?? "http://api:8080"}/health/ready`,
 ];
 
-/** Waits until this address answers with a success, and fails with the last answer it gave if it never does. */
 async function waitFor(url: string, timeoutMs = 180_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let last = "no response";
@@ -83,7 +82,6 @@ async function ensureCourts(admin: Api, clubId: string): Promise<void> {
 /** A run of the logic project alone calls functions, and needs no stack up (playwright.config.ts). */
 const needsTheStack = (config: FullConfig): boolean => config.filteredProjects.some((project) => project.name !== "logic");
 
-/** Before any test: waits for the stack, where the tests picked need one, and makes the suite's Club. */
 export default async function globalSetup(config: FullConfig): Promise<void> {
   if (!needsTheStack(config)) return;
   await Promise.all(targets.map((url) => waitFor(url)));

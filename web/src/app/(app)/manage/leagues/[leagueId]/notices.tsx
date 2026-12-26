@@ -106,7 +106,6 @@ export const subsNotices = notices("subs", {
   done: { on: "Done! Players can bring in a sub now.", off: "Done! No new subs from now on." },
 });
 
-/** A refusal of moving a Team to another Division. */
 const didntMove = (description: string): RefusedWords => ({ title: "That move didn't happen", description });
 
 /** Moving a Team mid-Stage, in its card: why it didn't, by the API's type, or where the Team is now. */

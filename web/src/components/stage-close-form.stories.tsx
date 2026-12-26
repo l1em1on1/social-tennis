@@ -9,7 +9,6 @@ import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { closeStage } from "@/lib/actions/leagues";
 import { StageCloseForm, type StageCloseFormProps } from "./stage-close-form";
 
-/** A Team in its Division, with how its Stage went. */
 const team = (
   teamId: string,
   name: string,
@@ -42,7 +41,6 @@ type Story = StoryObj<typeof meta>;
 
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
-/** The rows of a Division's order for the next Stage. */
 const order = (canvas: Canvas, division: number): HTMLElement[] =>
   within(canvas.getByRole("list", { name: `Division ${division} order` })).getAllByRole("listitem");
 
@@ -207,7 +205,6 @@ export const DivisionTooSmallJoinerTicked: Story = {
  * and the page it lands on isn't here.
  */
 const LEAGUE = "00000000-0000-4000-8000-000000000001";
-/** The nth Team's id, as the action takes one. */
 const teamId = (n: number): string => `00000000-0000-4000-8000-0000000000${n}`;
 const SENT = {
   divisions: [
@@ -218,7 +215,6 @@ const SENT = {
   replaceable: [],
 };
 const CLOSE = "POST /leagues/{leagueId}/close";
-/** Closes the Stage. */
 const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]): Promise<void> =>
   userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
 

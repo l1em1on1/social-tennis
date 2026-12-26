@@ -5,7 +5,6 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { switchActingPlayer } from "@/lib/actions/players";
 import type { PlayerSummary, Viewer } from "@/lib/viewer";
 
-/** The first word of the Player's name, which is what fits. */
 const firstName = (player: PlayerSummary): string => player.name.trim().split(/\s+/)[0];
 
 /** A Player's first name, or all of it where another of the login's Players shares the first. */

@@ -28,7 +28,6 @@ export function iconButtonClasses(tone: IconButtonTone = "neutral", word = false
   );
 }
 
-/** What's in an icon button: its icon, or a spinner while it saves, and its word under it, if it has one. */
 export function IconButtonContent({ icon, word, pending }: { icon: IconName; word?: string; pending?: boolean }): ReactNode {
   return (
     <>

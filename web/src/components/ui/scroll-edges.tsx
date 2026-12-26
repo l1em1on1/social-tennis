@@ -33,7 +33,6 @@ export function useScrollEdges<T extends HTMLElement>(): [RefObject<T | null>, S
     if (!scroller) {
       return;
     }
-    /** Works out which sides have more to scroll to. */
     const update = (): void => {
       // A pixel's slack each side: a zoomed page scrolls by fractions.
       const before = scroller.scrollLeft > 1;

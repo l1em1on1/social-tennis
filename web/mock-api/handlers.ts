@@ -74,7 +74,6 @@ type Schemas = components["schemas"];
 const SESSION_PREFIX = "mock-session.";
 let sessions = 0;
 
-/** Who's asking, by the email their session was made with; none when they aren't signed in. */
 function emailOf(request: Request): string | undefined {
   const bearer = request.headers.get("Authorization")?.replace(/^Bearer /, "");
   if (!bearer?.startsWith(SESSION_PREFIX)) return undefined;
@@ -83,7 +82,6 @@ function emailOf(request: Request): string | undefined {
 }
 
 const problemJson = { headers: { "Content-Type": "application/problem+json" } };
-/** The page details of an answer that holds the whole list. */
 const wholeList = (total: number): Schemas["PageInfo"] => ({ total, offset: 0, limit: null });
 
 /** What a User may do. */
@@ -104,19 +102,16 @@ function rolesOf(email: string): Roles {
   const admin = email === FIXTURE_ADMIN;
   // `manages` is about Leagues, as the API's is; `managesSocials` says who runs Socials.
   const clubRoles = fixtureMembers[CLUBS[0].id].roles.filter((role) => role.email === email && role.role !== "SocialManager");
-  /** Whether they're a Club manager here, or an Admin. */
   const manages = (clubId: string): boolean =>
     admin || (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "Manager");
-  /** Whether they're a League manager here. */
   const leagueManagerIn = (clubId: string): boolean =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "LeagueManager");
-  /** Whether they're a Social manager here. */
   const socialManagerIn = (clubId: string): boolean =>
     (fixtureMembers[clubId]?.roles ?? []).some((role) => role.email === email && role.role === "SocialManager");
-  /** Whether they run this League. It's its Club's managers', and its League managers' while they hold the role, as a Social is. */
+  // A League is its Club's managers', and its League managers' while they hold the role, as a Social is.
   const runs = (league: Schemas["GetLeagueResponse"]): boolean =>
     manages(league.clubId) || (leagueManagerIn(league.clubId) && (LEAGUE_RUNNERS[league.id] ?? []).includes(email));
-  /** Whether they run this Social. It's its Club's managers', and its Social managers' while they hold the role. */
+  // A Social is its Club's managers', and its Social managers' while they hold the role.
   const runsSocial = (social: { id: string; clubId: string }): boolean =>
     manages(social.clubId) || (socialManagerIn(social.clubId) && (SOCIAL_RUNNERS[social.id] ?? []).includes(email));
   return {
@@ -145,11 +140,8 @@ function loginsOf(members: { userId: string; name: string; email: string }[], em
   return [...logins.values()];
 }
 
-/** The Players this login holds. The one whose lists fail holds Alex's. */
 const playersOf = (email: string): Schemas["PlayerSummary"][] => fixturePlayersOf(email === FIXTURE_UNANSWERED ? FIXTURE_MEMBER : email);
-/** The ids of the Players this login holds. */
 const playerIdsOf = (email: string): Set<string> => new Set(playersOf(email).map((player) => player.id));
-/** Whether the mock has this Club. */
 const isClub = (clubId: string): boolean => CLUBS.some((club) => club.id === clubId);
 
 /** Whom the Player could name as partner in a doubles League: its Club's members not in a Team or a waiting request. */
@@ -164,7 +156,6 @@ function partnerCandidates(league: (typeof LEAGUES_BY_START)[number], playerId: 
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Whether the Player is a member of the Club, and not just asking. */
 const isMember = (playerId: string, clubId: string): boolean =>
   (fixtureMembers[clubId]?.members ?? []).some((m) => m.playerId === playerId);
 
@@ -224,10 +215,8 @@ function socialWeekOf(
 ): Schemas["GetSocialSessionResponse"] {
   const runs = rolesOf(email).runsSocial(social);
   const list = fixtureSocialLists[social.id]?.[week.date] ?? { playing: [], waiting: [], maybes: [], doublesCourts: 0, singlesCourts: 0 };
-  /** The names on a list, their details only for those who run the Social. */
   const names = (entries: Schemas["SocialListEntry"][]): Schemas["SocialListEntry"][] =>
     entries.map((entry) => ({ ...entry, details: runs ? entry.details : null }));
-  /** What the Player has said to the week, by the list they're on. Nobody here has said Out. */
   const answerOf = (playerId: string): Schemas["SocialAnswer"] | null =>
     list.playing.concat(list.waiting).some((entry) => entry.playerId === playerId)
       ? "In"
@@ -287,11 +276,9 @@ function drawOf(
   // The courts the week plays on now: the draw's court 1 is the first, and one past them has none.
   const playing = week.courts;
   const scoring = week.keepScores && (week.status === "Started" || week.status === "Ended");
-  /** Whether one of the caller's Players holds one of these places. */
   const yours = (places: Schemas["SocialGamePlace"][]): boolean =>
     places.some((place) => place.playerId && caller.players.has(place.playerId));
   const ins = new Map([...list.playing, ...list.waiting].map((entry) => [entry.id, entry]));
-  /** Who holds the draw's place with this number; empty once they're off the list. */
   const placeOf = (n: number): Schemas["SocialGamePlace"] => {
     const holder = ins.get(fixed.holders[n - 1] ?? "");
     return holder
@@ -299,7 +286,6 @@ function drawOf(
       : { place: n, entryId: null, playerId: null, name: null, guest: false, empty: true };
   };
   const [hours, minutes] = week.startTime.split(":").map(Number);
-  /** When a round starts, from the week's start and how long each round is. */
   const startOf = (round: number): string => {
     const at = hours * 60 + minutes + (round - 1) * week.roundMinutes;
     return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`;
@@ -392,7 +378,6 @@ type LeagueFacts = Pick<
   | "standingsMode"
 >;
 
-/** How the League is set up, as each answer about it says. */
 const leagueFacts = (league: Schemas["GetLeagueResponse"]): LeagueFacts => ({
   id: league.id,
   name: league.name,
@@ -407,7 +392,6 @@ const leagueFacts = (league: Schemas["GetLeagueResponse"]): LeagueFacts => ({
   standingsMode: league.standingsMode,
 });
 
-/** The Player's Team in the League; null while they've none. */
 const teamOf = (league: Schemas["GetLeagueResponse"], playerId: string): string | null =>
   league.participants.find((participant) => participant.playerId === playerId)?.teamId ?? null;
 
@@ -440,7 +424,6 @@ function standingOf(division: Schemas["LadderDivision"], teamId: string): Schema
   return { rank, tied, of: division.standings.length };
 }
 
-/** The Team's Players, from this Division. */
 const namesOf = (division: Schemas["LadderDivision"], teamId: string): Schemas["LadderPlayer"][] =>
   division.competitors.find((competitor) => competitor.teamId === teamId)?.players ?? [];
 
@@ -507,9 +490,7 @@ function operationsOf(
   { scored, notPlayed, stageClosed, sideWithdrawn }: { scored: boolean; notPlayed: boolean; stageClosed: boolean; sideWithdrawn: boolean },
   { playsInIt, runsLeague }: { playsInIt: boolean; runsLeague: boolean },
 ): Schemas["GameOperations"] {
-  /** This answer for someone who plays in the Game; nothing for anyone else. */
   const player = (answer: GameAnswer): GameAnswer | null => (playsInIt ? answer : null);
-  /** This answer for someone who runs the League; nothing for anyone else. */
   const manager = (answer: GameAnswer): GameAnswer | null => (runsLeague ? answer : null);
   const enter = firstOf(notPlayed && "not-played", scored && "already-scored", stageClosed && "stage-closed");
   return {
@@ -562,7 +543,6 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
       problemJson,
     );
   }
-  /** A 409, as the API words this refusal. */
   const refused = (type: Schemas["RefusalCode"], title: string): ReturnType<CandidatesResolver> =>
     response(409).json({ type, title, status: 409 }, problemJson);
   if (game.score) return refused("already-scored", "This game has a score, so who played it is settled.");
@@ -583,7 +563,6 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
 /** The code that signs in, for every address: the mock sends no email to read one from. */
 const MOCK_SIGN_IN_CODE = "12345678";
 
-/** A session for this email, for 30 days, in the API's shape. Its token says who it is. */
 function newSession(email: string): Schemas["RedeemMagicLinkResponse"] {
   return {
     // The counter makes every sign-in its own session: base64url has no ".".
@@ -781,10 +760,7 @@ export const handlers = [
   http.get("/players/{playerId}/leagues", ({ params, response }) => {
     if (!isFixturePlayer(params.playerId)) return response(404).empty();
     const playerId = params.playerId;
-    /**
-     * Whether the League is on the Player's list. An ended one is nothing to join: only for a Player in it, or with a
-     * request on it, or named in a waiting one.
-     */
+    // An ended League is nothing to join: only for a Player in it, or with a request on it, or named in a waiting one.
     const listed = (league: (typeof LEAGUES_BY_START)[number]): boolean =>
       fixtureLadders[league.id]?.ended !== true ||
       league.participants.some((p) => p.playerId === playerId) ||
@@ -929,9 +905,7 @@ export const handlers = [
     if (!isClub(params.clubId)) return response(404).empty();
     const roles = rolesOf(emailOf(request) ?? "");
     const run = LEAGUES_BY_START.filter((league) => league.clubId === params.clubId && roles.runs(league));
-    /** Whether the League's last Stage has closed. */
     const hasEnded = (league: (typeof run)[number]): boolean => fixtureLadders[league.id]?.ended === true;
-    /** Whether it needs nothing more from its managers: ended, with nobody asking to join. */
     const done = (league: (typeof run)[number]): boolean => hasEnded(league) && !league.joinRequests.some((r) => r.status === "Pending");
     const ended = new URL(request.url).searchParams.get("ended") === "true";
     const leagues = run
@@ -1272,10 +1246,8 @@ export const handlers = [
     const offset = Number(query.get("offset") ?? 0);
     const limit = Number(query.get("limit") ?? 50);
     const players = clubId ? [...fixtureMembers[clubId].members, ...fixtureMembers[clubId].asking] : [];
-    /** Whether the User belongs to the Club searched for: with a role in it, or a Player in it or asking. */
     const inClub = (user: Schemas["UserSummary"]): boolean =>
       !clubId || user.clubs.some((held) => held.clubId === clubId) || players.some((player) => player.email === user.email);
-    /** Whether this User still shows with the ordinary members left out: one who has never signed in, an Admin or a Club manager. */
     const toLookAt = (user: Schemas["UserSummary"]): boolean =>
       !user.signedIn || user.admin || user.clubs.some((held) => held.role === "Manager");
     const matching = fixtureUsers

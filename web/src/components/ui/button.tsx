@@ -34,7 +34,6 @@ export function buttonClasses(variant: ButtonVariant = "primary", fullWidth = fa
 
 type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant; fullWidth?: boolean };
 
-/** The app's button. It submits a form only if given `type="submit"`; a form that changes something uses `SubmitButton`. */
 export function Button({ variant, fullWidth, className, type = "button", ...props }: ButtonProps): ReactNode {
   return <button type={type} className={cx(buttonClasses(variant, fullWidth), className)} {...props} />;
 }

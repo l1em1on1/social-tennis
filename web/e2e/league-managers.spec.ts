@@ -10,9 +10,7 @@ import { clubManager, clubPlayer, suiteClub, unstartedLeague, type Player } from
 
 test.use({ disableAutoSnapshot: true });
 
-/** The app's main navigation, which shows what this login may open. */
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
-/** The path of the page's address. */
 const pathOf = (page: Page): string => new URL(page.url()).pathname;
 
 test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({ page, browser }, testInfo) => {
@@ -182,7 +180,6 @@ test("giving a League to someone who has just left the Club says so, and gives n
 
   // Meanwhile another of the Club's managers takes them out of it.
   const other = await (await clubManager()).api();
-  /** Takes someone out of the Club, as another of its managers. */
   const takeOut = async (who: Player): Promise<void> => {
     await other.DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId: suiteClub(), playerId: who.playerId } } });
   };
@@ -194,10 +191,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   );
   await expect(page.getByText("Run by the club's managers.")).toBeVisible();
 
-  /**
-   * Gives the League to someone who then leaves the Club: they have no Player to be named by, and the button that takes
-   * it back says whose.
-   */
+  // Given to someone who then leaves: they have no Player to be named by, and the button that takes it back says whose.
   const giveToOneWhoLeaves = async (name: string): Promise<Player> => {
     const who = await clubPlayer(contested.manager, name);
     await page.goto(contested.managePage);

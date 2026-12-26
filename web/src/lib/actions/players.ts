@@ -26,7 +26,6 @@ export async function switchActingPlayer(formData: FormData): Promise<void> {
   (await cookies()).set(ACTING_PLAYER_COOKIE, playerId, cookieOptions());
 }
 
-/** Signs this browser out: its session ends on the server, and its cookies go. */
 export async function logout(): Promise<void> {
   const api = await apiWithSession();
   // Revoke server-side first — the credential dies even if a cookie copy

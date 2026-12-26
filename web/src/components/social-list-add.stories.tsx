@@ -94,7 +94,6 @@ function Landed(): ReactNode {
   ) : null;
 }
 
-/** The sheet's button, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -102,14 +101,12 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Adds a member to the list. */
 async function addSam(context: Context): Promise<void> {
   const sheet = await openSheet(context);
   await context.userEvent.selectOptions(sheet.getByLabelText("A member"), SAM.playerId);
   await context.userEvent.click(sheet.getByRole("button", { name: "Add to the list" }));
 }
 
-/** Adds a guest to the list, with a Level. */
 async function addPat(context: Context): Promise<void> {
   const sheet = await openSheet(context);
   await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");

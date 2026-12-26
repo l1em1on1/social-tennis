@@ -9,7 +9,6 @@ import { inTheDatabase } from "./support/database";
 import { admin, club, clubManager, clubPlayer, user } from "./support/scenarios";
 import { singlesWorkbook } from "./support/workbook";
 
-/** The app's main navigation, which shows what this login may open. */
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 /** The Users row for exactly this email: "admin@example.com" must not match "manager-admin@example.com". */
@@ -362,7 +361,6 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   await (await admin()).signIn(page);
   await page.goto("/admin");
 
-  /** Finds this test's Users in one Club. */
   const search = async (clubName: string): Promise<void> => {
     await page.getByLabel("Find a user").fill(tag);
     await page.getByLabel("Club", { exact: true }).selectOption({ label: clubName });

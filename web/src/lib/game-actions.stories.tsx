@@ -85,7 +85,6 @@ interface RoundTrip {
   says: string;
 }
 
-/** A story that fills a form in, sends it, and checks what's said where it lands, and whether the app's pages refresh. */
 const roundTrip = ({ form, fill, press, script, shows, landed, says }: RoundTrip, refreshes: boolean): Story => ({
   render: () => onPage(form, shows),
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, ...script }),
@@ -115,7 +114,6 @@ const sends = (story: Story, ...call: Parameters<typeof apiCall>): Story => ({
   },
 });
 
-/** A set with no tiebreak, as the score form holds it. */
 const set = (first: number, second: number): SetEntry => ({ first, second, firstPoints: 0, secondPoints: 0 });
 
 /** The score form at 5–4: one more game for Ann makes it 6–4, a finished set, and a change from what it started from. */
@@ -133,7 +131,6 @@ const scoreForm = (mode: ScoreEntryMode): ReactNode => (
   />
 );
 
-/** Gives the first side one more game, which makes the score a finished one. */
 const sixFour = async ({ canvas, userEvent }: Play): Promise<void> => {
   await userEvent.click(canvas.getAllByRole("button", { name: "One more" })[0]);
 };
@@ -144,7 +141,6 @@ const entry = {
   retirementWinner: null,
 };
 
-/** The score form in this mode, a score to enter, and what the API answers however it's sent. */
 const score = (
   mode: ScoreEntryMode,
   press: string,
@@ -283,7 +279,6 @@ const notPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> =
   script: { "PUT /games/{gameId}/not-played": reply },
 });
 
-/** The manager's button that undoes "not played", and what the API answers. */
 const undoNotPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> => ({
   form: (
     <form action={unvoidGame}>
@@ -395,7 +390,7 @@ export const ArrangedButWithdrawn = refused({
 
 const SUB = "PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}";
 
-/** Opens the sheet with the form that names a sub. */
+/** The form that names one is in a sheet. */
 const openSubs = async ({ canvas, userEvent }: Play): Promise<void> => userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
 
 /** Who plays for Ann, with Sam to pick, or in for her already; as Ann, or as the League's manager (no Player). */

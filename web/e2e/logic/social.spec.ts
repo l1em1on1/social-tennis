@@ -68,7 +68,6 @@ test("places come from the courts and the top of the list, as the API cuts them"
 });
 
 test("the courts the places fill are said in words", () => {
-  /** The words for the courts a list fills. */
   const filled = (doublesCourts: number, singlesCourts: number): string => describeCourtsFilled({ doublesCourts, singlesCourts });
 
   expect(filled(0, 0)).toBe("no courts yet");
@@ -98,7 +97,6 @@ test("a week's rounds are its length over the round's, rounded down", () => {
   }
 });
 
-/** A court of the Social's, open. */
 const court = (number: number, id = `court-${number}`): SocialCourt => ({ id, number, surface: "Astro", lights: false, closure: null });
 
 test("courts are named by their numbers at the Club, the top court first", () => {
@@ -136,7 +134,6 @@ test.describe("the closure a court is in on a day, as the API's CourtClosure.On"
 
   test("covers its first and last days and those between", () => {
     const closure = { firstDay: "2027-03-03", lastDay: "2027-03-10" };
-    /** Whether the closure covers this day. */
     const closed = (date: string): boolean => closureOn([closure], date) !== null;
 
     expect(["2027-03-02", "2027-03-03", "2027-03-10", "2027-03-11"].map(closed)).toEqual([false, true, true, false]);
@@ -171,7 +168,6 @@ test("a Social's format and who it's for are said in a few words", () => {
   // A start left over from the river isn't said for another format.
   expect(describeFormat("NeighbouringCourts", "ByLevel")).toBe("Neighbouring courts");
 
-  /** The words for whom a Social is for, by its limits. */
   const whoFor = (minLevel: number | null, maxLevel: number | null, gender: "Female" | "Male" | null): string =>
     describeWhoFor({ minLevel, maxLevel, gender, invitationOnly: false }, "member");
   expect(whoFor(null, null, null)).toBe("Anyone");
@@ -262,7 +258,6 @@ test("the weeks to come a member sees: the next two played, the weeks off around
 type ListEntry = SocialDraw["nowIn"][number];
 type SessionList = Parameters<typeof placeOf>[0]["list"];
 
-/** A member on the list, as another member sees them. */
 const listEntry = (name: string): ListEntry => ({
   id: `entry-${name}`,
   playerId: `player-${name}`,
@@ -272,7 +267,6 @@ const listEntry = (name: string): ListEntry => ({
   socialRating: null,
   details: null,
 });
-/** A week's list with these names playing and waiting. */
 const list = (playing: string[], waiting: string[], doublesCourts: number, singlesCourts = 0): SessionList => ({
   playing: playing.map(listEntry),
   waiting: waiting.map(listEntry),
@@ -304,13 +298,10 @@ const draw = (holders: (string | null)[], changes: Partial<SocialDraw> = {}): So
   placesVersion: 1,
   ...changes,
 });
-/** This many courts, numbered from 1. */
 const courts = (count: number): SocialCourt[] => Array.from({ length: count }, (_, index) => court(index + 1));
-/** The entries' names, in order. */
 const names = (entries: { name: string }[]): string[] => entries.map((entry) => entry.name);
 
 test.describe("a Player's place on a week", () => {
-  /** One of the login's Players, with their answer to the week and how many rounds of its draw they play. */
   const player = (name: string, answer: "In" | "Maybe" | "Out" | null, rounds = 0): Parameters<typeof placeOf>[1] => ({
     playerId: `player-${name}`,
     answer,
@@ -453,7 +444,6 @@ test.describe("a draw that's out of date", () => {
   });
 
   test("says who'd get a place and who'd wait if it were made again", () => {
-    /** The words for who a new draw would let in and leave out. */
     const moves = (nowIn: string[], nowOut: string[]): string | null =>
       whoMovesIfRedrawn({ nowIn: nowIn.map(listEntry), nowOut: nowOut.map(listEntry) });
 

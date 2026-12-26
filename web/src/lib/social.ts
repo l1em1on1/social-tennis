@@ -64,7 +64,6 @@ export function describeClosure({ firstDay, lastDay }: Closure): string {
  * as the API picks for a week (`CourtClosure.On`).
  */
 export function closureOn<C extends Closure>(closures: readonly C[], date: string): C | null {
-  /** The closure's last day, or a day after any other while it has no end, so that dates compare. */
   const ends = (closure: Closure): string => closure.lastDay ?? "9999-12-31";
   const on = closures.filter((closure) => closure.firstDay <= date && date <= ends(closure));
   return on.sort((a, b) => ends(b).localeCompare(ends(a)) || a.firstDay.localeCompare(b.firstDay))[0] ?? null;
@@ -123,7 +122,6 @@ export const SOCIAL_RATING_WEIGHTS: { value: SocialRatingWeight; label: string; 
   { value: "None", label: "Not at all", rule: "Its scores don't change anyone's rating." },
 ];
 
-/** What members read for how a Social's draw works. */
 const formatLabel = (format: SocialFormat): string => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;
 
 /** "Up and down the river, by level": the format, and for the river how round 1 is drawn. */
@@ -132,7 +130,6 @@ export function describeFormat(format: SocialFormat, riverStart: RiverStart | nu
   return format === "UpAndDownTheRiver" && start ? `${formatLabel(format)}, ${start.label.toLowerCase()}` : formatLabel(format);
 }
 
-/** What members read for whether a Social has singles. */
 export const describeSingles = (singles: SocialSingles): string =>
   ({ None: "No singles", Allowed: "Singles allowed", Only: "Singles only" })[singles];
 
@@ -172,7 +169,6 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
   return from !== null && to !== null && to > from && roundMinutes > 0 ? Math.floor((to - from) / roundMinutes) : 0;
 }
 
-/** "1 court", "3 courts". */
 export const courtCount = (courts: number): string => `${courts} ${courts === 1 ? "court" : "courts"}`;
 
 /** A game whose week has fewer courts now than when it was drawn has none: its managers draw again. */
@@ -209,7 +205,6 @@ export const weeksOffset = (value: string | string[] | undefined): number =>
 
 /** The pager's links for a Social's past weeks (`?past=`) on the page at `basePath`. */
 export function pastWeeksPager(basePath: string, offset: number, total: number): { previousHref?: string; nextHref?: string } {
-  /** The address of a page of past weeks; the first has the plain one. */
   const href = (to: number): string => (to > 0 ? `${basePath}?past=${to}` : basePath);
   return {
     previousHref: offset > 0 ? href(Math.max(0, offset - WEEKS_A_PAGE)) : undefined,

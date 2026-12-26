@@ -25,7 +25,6 @@ export function resultStatus(game: { score: { retired: boolean } | null; notPlay
   return game.withdrawn ? "withdrawn" : "pending";
 }
 
-/** How a Game stands, in a word or two. */
 export function ResultStatusBadge({ status }: { status: ResultStatus }): ReactNode {
   const { label, tone } = statuses[status];
   return <Badge tone={tone}>{label}</Badge>;

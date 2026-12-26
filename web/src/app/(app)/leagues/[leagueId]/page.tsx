@@ -30,7 +30,6 @@ export const metadata: Metadata = { title: "Ladder" };
 
 type Competitor = components["schemas"]["LadderCompetitor"];
 
-/** A Team's Players, as one name: "Ann & Bob". */
 const names = (competitor: Competitor): string => competitor.players.map((player) => player.name).join(" & ");
 
 /**
@@ -107,12 +106,10 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
   // The API lets in a login with any of its Players in the League, and says which;
   // the Acting Player may be another of them (a parent switched to a child who isn't in it).
   const actingInLeague = viewer.actingPlayer ? ladder.yourPlayerIds.includes(viewer.actingPlayer.id) : false;
-  /** Whether the acting Player is in this Team. */
   const isMe = (competitor: Competitor): boolean => competitor.players.some((player) => player.playerId === me);
   const mine = ladder.divisions.find((division) => division.competitors.some(isMe));
   const opponents = mine?.competitors.filter((competitor) => !isMe(competitor)).map(names) ?? [];
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
-  /** A Team's name by its id, from anywhere on the ladder; empty for one that isn't on it. */
   const teamName = (teamId: string): string => {
     const team = competitors.find((competitor) => competitor.teamId === teamId);
     return team ? names(team) : "";
@@ -212,12 +209,10 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <ol aria-label="Ladder" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         {ladder.divisions.map((division) => {
           const ours = division === mine;
-          /** A Team's name by its id, from this Division; empty for one that isn't in it. */
           const nameOf = (teamId: string): string => {
             const team = division.competitors.find((competitor) => competitor.teamId === teamId);
             return team ? names(team) : "";
           };
-          /** The names of a Team's Players, from this Division; none for a Team that isn't in it. */
           const playersOf = (teamId: string): string[] =>
             division.competitors.find((competitor) => competitor.teamId === teamId)?.players.map((player) => player.name) ?? [];
           const divisionNames = Object.fromEntries(division.competitors.map((competitor) => [competitor.teamId, names(competitor)]));

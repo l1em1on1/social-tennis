@@ -70,7 +70,6 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
   }
 
   const competitors = ladder.divisions.flatMap((division) => division.competitors);
-  /** A Team's name by its id, "Ann & Bob"; empty for one not on the ladder. */
   const name = (teamId: string): string =>
     competitors
       .find((competitor) => competitor.teamId === teamId)

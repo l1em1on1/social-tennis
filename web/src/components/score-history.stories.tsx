@@ -3,7 +3,6 @@ import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { ScoreHistory } from "./score-history";
 
-/** A set, or a match tiebreak, as the API gives it. */
 const set = (first: number, second: number, matchTiebreak = false): components["schemas"]["SetScore"] => ({
   first,
   second,

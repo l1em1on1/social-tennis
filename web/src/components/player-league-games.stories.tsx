@@ -5,7 +5,6 @@ import { HeldUpNotice, PlayerGames, PlayerLeagueCard, StandingInGames } from "./
 
 type Schemas = components["schemas"];
 
-/** A set with no tiebreak, as the API gives it. */
 const set = (first: number, second: number): Schemas["SetScore"] => ({
   first,
   second,

@@ -66,7 +66,6 @@ const namesIn = (page: Page, part: "Playing" | "Waiting"): Locator => page.getBy
 
 /** The names on a week's list, in order, as its managers plan it: one list, each marked "waiting" when it is. */
 const listed = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
-/** The rows of the list that are waiting for a place. */
 const waitingOn = (page: Page): Locator => listed(page).filter({ hasText: "waiting" });
 
 /** A name's toggle on its managers' list, to drag or tap: heard as the name, then its place. */
@@ -125,7 +124,6 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
   return { socialId: id, date: firstDate };
 }
 
-/** A member's own part of the week's page, where they reply. */
 const replyOf = (member: { page: Page; name: string }): Locator => member.page.getByRole("region", { name: member.name });
 
 /** The names in one round of a week's draw, in order (each side's, then the other's), as its managers' toggles name them. */
@@ -424,7 +422,6 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
     });
   }
   const weekPath = `/socials/${socialId}/weeks/${date}`;
-  /** A member's own part of the week's page, where they reply. */
   const reply = (member: { page: Page; name: string }): Locator => member.page.getByRole("region", { name: member.name });
 
   // Dee finds it on the Socials tab, replies In, and is the fourth: the court is full, and she plays.
@@ -682,12 +679,10 @@ function londonNow(): { weekday: Weekday; minutes: number } {
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date());
-  /** One part of the Club's clock now, such as its hour. */
   const part = (type: string): string => parts.find((each) => each.type === type)!.value;
   return { weekday: part("weekday") as Weekday, minutes: Number(part("hour")) * 60 + Number(part("minute")) };
 }
 
-/** Minutes since midnight as a time box takes them: "19:30". */
 const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 test("with Keep scores, a member puts a game's score in once the week starts, the river's next round follows, and its manager corrects it", async ({
@@ -1013,7 +1008,6 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   // By finger, as on a phone: a touch held on Ed's name a moment, then moved up to second. Playwright's touchscreen
   // only taps, so the touches go through Chrome's DevTools protocol.
   const touch = await page.context().newCDPSession(page);
-  /** Sends one touch event, at this point of the page. */
   const touchAt = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number): Promise<void> => {
     await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   };
@@ -1047,15 +1041,14 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect(listed(page)).toHaveText(sorted);
   await expect(page.locator("li[data-dnd-dragging]")).toHaveCount(0);
 
-  /** Holds a finger still on a name for 400ms, then lifts it. */
+  // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
+  // one moves it there. Nothing is half-dragged, and the bar says what's picked.
   const holdOn = async (name: string): Promise<void> => {
     const held = (await onTheList(page, name).boundingBox())!;
     await touchAt("touchStart", x, held.y + held.height / 2);
     await page.waitForTimeout(400);
     await touchAt("touchEnd", x, held.y + held.height / 2);
   };
-  // A slow tap, a touch held past the drag's 250ms without moving, is still a tap: it picks the name, and the next
-  // one moves it there. Nothing is half-dragged, and the bar says what's picked.
   await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   await holdOn(names[3]);
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");

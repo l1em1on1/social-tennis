@@ -6,7 +6,6 @@ import { fetchRetryingReads } from "../../src/lib/api/retry-reads";
 /** Asks a server that answers its nth request with the nth status, or hangs up on "none"; the last one repeats. */
 async function ask(method: string, answers: (number | "none")[]): Promise<{ outcome: number | "failed"; asked: number }> {
   let asked = 0;
-  /** Gives the next answer in line, or hangs up. */
   const answer: RequestListener = (_, response) => {
     const next = answers[Math.min(asked, answers.length - 1)];
     asked++;

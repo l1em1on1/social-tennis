@@ -96,7 +96,6 @@ function Landed(): ReactNode {
   return notice ? <ErrorState {...notice.words} /> : null;
 }
 
-/** The form, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />

@@ -14,7 +14,6 @@ interface ClubNameFormProps {
   club?: { id: string; name: string };
 }
 
-/** Names a Club: a new one, or the one given, which it renames. */
 export function ClubNameForm({ id, submitLabel, club }: ClubNameFormProps): ReactNode {
   return (
     <form action={club ? renameClub : createClub} className="flex flex-col gap-4">

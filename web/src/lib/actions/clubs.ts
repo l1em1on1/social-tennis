@@ -11,7 +11,7 @@ import { addNotices, closureNotices, courtNotices } from "@/app/(app)/manage/clu
 
 type Schemas = components["schemas"];
 
-/** A manager turns on the Club's join link. One that's on already stays as it is. */
+/** One that's on already stays as it is. */
 export async function turnOnJoinLink(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId");
   if (!path) return;
@@ -42,7 +42,6 @@ export async function setClubRatingSwitch(formData: FormData): Promise<void> {
   });
 }
 
-/** A manager lets in a Player who asked to join the Club. */
 export async function approveClubMember(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;

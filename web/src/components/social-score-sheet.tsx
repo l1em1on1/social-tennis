@@ -47,7 +47,6 @@ export function SocialScoreSheet({
   whose?: string;
 }): ReactNode {
   const label = game.score ? (short ? "Change" : "Change the score") : short ? "Score" : "Put the score in";
-  /** The id of a side's box, different for each copy of the sheet on the page (`whose`). */
   const box = (side: 1 | 2): string => `score-${whose ? `${whose}-` : ""}${game.id}-${side}`;
   return (
     <Sheet

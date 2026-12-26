@@ -51,7 +51,6 @@ test.beforeEach(({}, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
 });
 
-/** The page's own heading. */
 const h1 = (page: Page, name: string | RegExp): Locator => page.getByRole("heading", { name, level: 1 });
 
 /** No sideways scroll at the 360px phone width: a row of cards or a wide board scrolls on its own. */
@@ -60,7 +59,6 @@ async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
 }
 
-/** Opens a page as this User. */
 async function as(page: Page, testInfo: TestInfo, email: string, path: string): Promise<void> {
   await logIn(page, testInfo, email);
   if (path !== "/") await page.goto(path);
@@ -267,7 +265,6 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Game's Date and time typed before the page's scripts run stay as typed", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    /** Lets the scripts held back below load; set as `held` is made. */
     let runScripts = (): void => {};
     const held = new Promise<void>((resolve) => (runScripts = resolve));
     await page.route("**/_next/static/**/*.js*", async (route) => {
@@ -399,7 +396,6 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("dialog", { name: "Play as" })).toBeVisible();
   });
 
-  /** Switches the login to its other Player. */
   async function playAsTheChild(page: Page): Promise<void> {
     await page.getByRole("button", { name: /switch player/ }).click();
     await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Morgan" }).click();

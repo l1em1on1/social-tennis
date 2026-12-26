@@ -167,7 +167,6 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
 
   // The Start screen's proposal, ordered as `players` named them, so a test knows who is above whom.
   const proposal = (await made.as.GET("/leagues/{leagueId}/start", path)).data!;
-  /** Where the test named this Player, from 0. */
   const order = (playerId: string): number => made.players.findIndex((player) => player.playerId === playerId);
   const teams = proposal.competitors.map((competitor) => competitor.teamId);
   teams.sort((one, two) => order(firstPlayerOf(proposal, one)) - order(firstPlayerOf(proposal, two)));
@@ -212,7 +211,6 @@ export async function startedLeague(knobs: Started): Promise<StartedLeague> {
 
   const league = await readBack(made);
   const after = (await made.as.GET("/leagues/{leagueId}/ladder", path)).data!;
-  /** The Team with this id, as the League has it. */
   const teamOf = (id: string): Team => league.teams.find((team) => team.id === id)!;
   const recordedIds = toSettle.slice(0, recorded);
   return {
@@ -332,7 +330,6 @@ async function addToLeague(made: Made, players: Player[]): Promise<void> {
   }
 }
 
-/** Pairs the Players as Teams, two by two in the order given. */
 async function pair(made: Made, players: Player[]): Promise<void> {
   for (let first = 0; first + 1 < players.length; first += 2) {
     await made.as.POST("/leagues/{leagueId}/teams", {
@@ -346,9 +343,7 @@ async function pair(made: Made, players: Player[]): Promise<void> {
 async function readBack(made: Made): Promise<League> {
   const league = (await made.as.GET("/leagues/{leagueId}", { params: { path: { leagueId: made.id } } })).data!;
   const { players } = made;
-  /** The Player the test made with this id. */
   const playerOf = (playerId: string): Player => players.find((player) => player.playerId === playerId)!;
-  /** A Team's position, for sorting: one with none comes last. */
   const placed = (position: number | null): number => (position === null ? Number.MAX_SAFE_INTEGER : position);
   return {
     id: made.id,
@@ -376,7 +371,6 @@ async function readBack(made: Made): Promise<League> {
 /** Someone who signs in through the API when first asked to (a `clubPlayer`), or has already (a `user`, and so an `admin` or a `clubManager`). */
 function persona(email: string, session?: Session): Persona {
   let signedIn: Promise<Session> | undefined = session && Promise.resolve(session);
-  /** Their session, signed in the first time it's asked for. */
   const sessionOf = (): Promise<Session> => (signedIn ??= signInThroughApi(email));
   return {
     email,
@@ -396,25 +390,20 @@ function persona(email: string, session?: Session): Persona {
 /** The suite's Club (global-setup.ts), which every test's members and Leagues are in. */
 export const suiteClub = (): string => process.env.E2E_CLUB_ID!;
 
-/** The address of the app under test. */
 const appUrl = (): string => test.info().project.use.baseURL ?? process.env.E2E_REAL_URL ?? "http://web-e2e:3000";
 
-/** Whether Teams of this type of League are pairs. */
 const isDoubles = (type: LeagueType): boolean => type.startsWith("Doubles");
 
-/** The first Player of a Team on the Start screen's proposal. */
 function firstPlayerOf(proposal: { competitors: { teamId: string; players: { playerId: string }[] }[] }, teamId: string): string {
   return proposal.competitors.find((competitor) => competitor.teamId === teamId)!.players[0].playerId;
 }
 
-/** Eight random characters, to tell one run's data from another's. */
 const suffix = (): string => randomBytes(4).toString("hex");
 /** An email no other test or retry shares. */
 const fresh = (local: string): string => `${local}+${suffix()}@example.com`;
 /** A name no other test or retry shares: the Manage page lists the whole Club, and the database outlives a run. */
 const named = (base: string): string => `${base} ${randomBytes(3).toString("hex")}`;
 
-/** The date as the API writes one, in UTC: "2027-01-05". */
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
 /** Today in UTC: never after the Club's today, as London is UTC or an hour ahead. */
 const today = (): string => iso(new Date());

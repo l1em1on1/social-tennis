@@ -63,7 +63,6 @@ export function PartnerSwapForm({
   const stayer = players.find((player) => player.playerId !== leavingId);
   const newPartner = candidates.find((candidate) => candidate.playerId === newId);
   const sameGender = mixed && leaver && newPartner?.gender != null && newPartner.gender === stayer?.gender;
-  /** A new partner to pick, with what tells them from another of the same name, and their Gender where the League is mixed. */
   const label = (candidate: SwapCandidate): string =>
     [
       candidate.name,

@@ -16,12 +16,9 @@ type DayTimes = AvailabilityDay["times"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
-/** The calendar date of a time, as the API writes one: "2026-07-01". */
 const asDay = (date: Date): string => date.toISOString().slice(0, 10);
-/** The weekday a date falls on. */
 const weekdayOf = (day: string): Weekday => WEEKDAYS[(asDate(day).getUTCDay() + 6) % 7];
 
-/** Every date from the first to the last, in their months, as the calendar shows them. */
 function months(first: string, last: string): { name: string; days: string[] }[] {
   const result: { name: string; days: string[] }[] = [];
   for (let time = asDate(first).getTime(); time <= asDate(last).getTime(); time += DAY_MS) {
@@ -77,7 +74,6 @@ export function AvailabilityForm({
   // Each listed day's choice and times as they change, for its summary line. A day unticked forgets them: ticked
   // again, its row starts afresh from what was saved, and so does its summary.
   const [edits, setEdits] = useState(() => new Map<string, { choice: DayTimes; from: string; to: string }>());
-  /** The member's usual times on that date's weekday, in words. */
   const defaultFor = (date: string): string => {
     const time = defaults.find((day) => day.weekday === weekdayOf(date));
     return describeWindow(time?.from, time?.to);
@@ -85,7 +81,6 @@ export function AvailabilityForm({
   const firstShown = firstPickableDay(today, firstDay);
   const listed = [...picked].filter((date) => date >= today).sort();
 
-  /** Ticks or unticks a day. Unticked, it forgets the times given for it. */
   const toggle = (date: string, on: boolean): void => {
     setPicked((current) => {
       const next = new Set(current);

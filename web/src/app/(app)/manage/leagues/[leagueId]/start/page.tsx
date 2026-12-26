@@ -44,7 +44,6 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   }
   const back = <BackLink href={`/manage/leagues/${league.id}`}>Back to {league.name}</BackLink>;
 
-  /** The page when there's nothing to start: why, and the way back. */
   const cantStart = (reason: string): ReactNode => (
     <PageColumn>
       {back}

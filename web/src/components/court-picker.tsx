@@ -76,7 +76,6 @@ export function CourtPicker({
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
-  /** Moves a picked court one place up or down. Focus follows it, to the same button, or to the other one at an end of the list. */
   const move = (index: number, by: -1 | 1): void => {
     const to = index + by;
     const atEnd = to === 0 || to === pickedIds.length - 1;
@@ -84,17 +83,14 @@ export function CourtPicker({
     focusNext.current = `${id}-${pickedIds[index]}-${button}`;
     onChange(moveCourt(pickedIds, index, by));
   };
-  /** Picks a court, or drops it. */
   const toggle = (courtId: string, checked: boolean): void =>
     onChange(checked ? pickCourt(pickedIds, courtId, courts) : pickedIds.filter((other) => other !== courtId));
-  /** The closures to warn of: the one on the day being set, or every one when no day is. */
   const closuresOf = (court: ClubCourt): ClubCourt["closures"] => {
     if (date === undefined) return court.closures;
     const on = closureOn(court.closures, date);
     return on ? [on] : [];
   };
 
-  /** One court: its tick box, its warnings and, once picked (`index` is its place in the order), its move buttons. */
   const row = (court: ClubCourt, index: number | null): ReactNode => {
     const checked = index !== null;
     const name = courtName(court.number);

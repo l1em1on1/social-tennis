@@ -91,22 +91,18 @@ export function usePick<T>({
   const toggle = held === null ? null : toggleOf(held);
   const picked = toggle === null ? null : held;
 
-  /** Drops what's picked without a word, as when it has just been placed. */
   const letGo = (): void => setHeld(null);
 
-  /** Drops what's picked, and says so. */
   function unpick(): void {
     setHeld(null);
     say("Nothing picked.");
   }
 
-  /** The bar's Cancel: drops what's picked, and puts focus back on it, as the bar goes. */
   function cancel(): void {
     unpick();
     if (toggle) document.getElementById(toggle)?.focus();
   }
 
-  /** Escape, with focus anywhere in the component, drops what's picked. From the bar's Cancel, it does as Cancel does. */
   function escape(event: KeyboardEvent): void {
     if (event.key !== "Escape" || picked === null) return;
     if (event.target === cancelButton.current) cancel();

@@ -42,7 +42,7 @@ function ClubManagerForms({
   if (clubs.length === 0) {
     return <p className="text-sm text-fg-muted">Create a club first, then you can make someone its manager.</p>;
   }
-  /** Whether they manage this Club. A League manager doesn't. */
+  // A League manager isn't a manager of the Club.
   const manages = (club: { id: string }): boolean => user.clubs.some((held) => held.clubId === club.id && held.role === "Manager");
   const listed = clubs.filter((club) => !user.admin || manages(club));
   if (listed.length === 0) return null;
@@ -120,7 +120,6 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
   const users = userList?.users ?? [];
   const total = userList?.page.total ?? 0;
   const { previous, next } = pagesBeside({ start, total, size: USERS_PER_PAGE });
-  /** The address of the page of people starting here, with the same search and filters; none past either end. */
   const pageAt = (offset?: number): string | undefined =>
     offset === undefined ? undefined : adminHref({ search, club: clubId, all: showAll, offset });
   const inClub = chosenClub ? ` in ${chosenClub.name}` : "";

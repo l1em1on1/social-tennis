@@ -7,7 +7,6 @@ type ClubLeague = components["schemas"]["ClubLeague"];
 
 const CLUB = { id: "00000000-0000-4000-8000-0000000000a1", canManage: true, canCreateLeagues: true };
 
-/** A League of the Club's, usual but for these facts. */
 const league = (n: number, facts: Partial<ClubLeague>): ClubLeague => ({
   id: `00000000-0000-4000-8000-00000000006${n}`,
   name: "Winter Singles",

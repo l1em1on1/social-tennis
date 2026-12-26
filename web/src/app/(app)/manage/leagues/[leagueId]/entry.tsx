@@ -23,17 +23,11 @@ import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
 
 type JoinRequest = League["joinRequests"][number];
 
-/** Who a request to join is for: "Ann", or "Ann with Bob" when it names a partner. */
 const whoAsked = (request: JoinRequest): string => (request.partner ? `${request.name} with ${request.partner.name}` : request.name);
 
-/**
- * Whether a pair asking for a mixed doubles League are both men or both women, for the manager to notice. A Gender not
- * given says nothing.
- */
 const mixedOfOneGender = (league: League, request: JoinRequest): boolean =>
   league.type === "DoublesMix" && request.gender !== null && request.gender === request.partner?.gender;
 
-/** The requests to join this League that were turned down. */
 const rejectedIn = (league: League): League["joinRequests"] => league.joinRequests.filter((request) => request.status === "Rejected");
 
 /** Who's asked to join, to approve or decline, then those declined. */
@@ -152,7 +146,6 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
   );
 }
 
-/** Withdrawing a Team on the ladder, behind a sheet that says what happens to its Games. */
 function WithdrawSheet({
   league,
   stageNumber,
@@ -178,7 +171,6 @@ function WithdrawSheet({
   );
 }
 
-/** Adding a Club member straight into the League, or why there's nobody to add. */
 export function AddMemberCard({ league, addable }: { league: League; addable: components["schemas"]["AddablePlayer"][] }): ReactNode {
   return (
     <Card title="Add a club member">

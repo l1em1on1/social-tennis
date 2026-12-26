@@ -65,7 +65,6 @@ test("who runs a League is said by name, never by email", () => {
 });
 
 test("a Score format is said in words, the tiebreak one game short of the Set", () => {
-  /** A score format in words. */
   const format = (gamesPerSet: number, setsPerGame: number, matchTiebreakDecider: boolean): string =>
     describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider });
 
@@ -78,9 +77,7 @@ test("a Score format is said in words, the tiebreak one game short of the Set", 
 });
 
 test("a League's structure is said in a line", () => {
-  /** A Stage this many weeks long. */
   const weeks = (count: number): { count: number; unit: "Weeks" } => ({ count, unit: "Weeks" });
-  /** A Stage this many months long. */
   const months = (count: number): { count: number; unit: "Months" } => ({ count, unit: "Months" });
 
   expect(describeStructure({ structure: "Knockout", stageRoll: null, stageLength: weeks(2) })).toBe("Knockout · 2 weeks a round");
@@ -121,7 +118,6 @@ test("only Foursomes in a Knockout is a pair the setup form refuses", () => {
 });
 
 const NAMES: Record<string, string> = { a: "Ann", b: "Bob", c: "Cat", d: "Dan", t: "Tom Reid", o: "Omar Ali" };
-/** The Team's name; its id for one with none. */
 const name = (teamId: string): string => NAMES[teamId] ?? teamId;
 
 test.describe("a Game in words", () => {
@@ -157,9 +153,7 @@ test.describe("a Game in words", () => {
 
 test.describe("a Game's Teams, named as it was played", () => {
   const pairs: Record<string, string[]> = { t1: ["Ann", "Gus"], t2: ["Cat", "Dan"] };
-  /** The Team's name now, made of its Players'. */
   const teamName = (teamId: string): string => (pairs[teamId] ?? [teamId]).join(" & ");
-  /** The Team's Players now. */
   const players = (teamId: string): string[] => pairs[teamId] ?? [];
   const game = { firstTeamId: "t1", secondTeamId: "t2" };
 

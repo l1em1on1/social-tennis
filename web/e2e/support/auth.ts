@@ -144,10 +144,6 @@ export async function takeNewestSignInCode(email: string, requestKey: string): P
   return "1234 5678";
 }
 
-/**
- * Has the newest unused sign-in email to this address answer to a link or code the test knows: the database keeps only
- * their hashes, so the one sent can't be read back.
- */
 async function replaceInNewestMagicLink(email: string, column: "TokenHash" | "CodeHash", raw: string): Promise<void> {
   const hash = createHash("sha256").update(raw, "utf8").digest("hex");
   const rowCount = await inTheDatabase(

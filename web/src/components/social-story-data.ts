@@ -7,7 +7,6 @@ import type { components } from "@/lib/api/schema";
  */
 type Schemas = components["schemas"];
 
-/** A made-up id that's the same each time: `kind` keeps Players, courts and the rest apart. */
 const id = (kind: string, n: number): string => `00000000-0000-4000-8000-000000${kind}${String(n).padStart(4, "0")}`;
 
 export const CLUB_NIGHT_ID = id("51", 1);
@@ -59,7 +58,6 @@ export function named(n: number, player: { id: string; name: string } | { guest:
       };
 }
 
-/** One of the member's own Players, and what they've said to a week. */
 export function yours(
   player: { id: string; name: string },
   answer: Schemas["SocialAnswer"],
@@ -156,7 +154,6 @@ export function drawOf(
     courts,
   }: { startTime?: string; roundMinutes?: number; canScore?: boolean; courts?: number[] } = {},
 ): Schemas["SocialSessionDraw"] {
-  /** Who holds the draw's place with this number; empty when nobody does. */
   const placeOf = (n: number): Schemas["SocialGamePlace"] => {
     const holder = holders[n - 1];
     return holder
@@ -164,7 +161,6 @@ export function drawOf(
       : { place: n, entryId: null, playerId: null, name: null, guest: false, empty: true };
   };
   const [hours, minutes] = startTime.split(":").map(Number);
-  /** When a round starts, from the week's start and how long each round is. */
   const startOf = (round: number): string => {
     const at = hours * 60 + minutes + (round - 1) * roundMinutes;
     return `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}:00`;
@@ -413,7 +409,6 @@ export const KEPT_ROUND_LIST: Schemas["SocialSessionList"] = {
   singlesCourts: 0,
 };
 
-/** The Social a week is of, with a setting or more of its `own`. */
 const socialOf = (week: Schemas["GetSocialSessionResponse"], own: Partial<Schemas["ClubSocial"]>): Schemas["ClubSocial"] => ({
   id: week.socialId,
   name: week.socialName,

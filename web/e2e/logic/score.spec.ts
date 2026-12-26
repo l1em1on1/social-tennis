@@ -39,7 +39,6 @@ const sets = (score: string): ScoreSet[] =>
       return { first, second, firstTiebreak, secondTiebreak };
     });
 
-/** Checks a Score written as `sets` reads it, in one of the formats, or ended by a Retirement. */
 const check = (format: FormatName, score: string, retirementWinner: Side | null = null): ReturnType<typeof checkScore> =>
   checkScore(FORMATS[format], sets(score), retirementWinner);
 
@@ -180,7 +179,6 @@ const entry = (text: string): SetEntry => {
   const [{ first, second, firstTiebreak, secondTiebreak }] = sets(text);
   return { first, second, firstPoints: firstTiebreak ?? 0, secondPoints: secondTiebreak ?? 0 };
 };
-/** The Sets on the entry screen, each written as `entry` reads it. */
 const entries = (score: string): SetEntry[] => score.split(" ").map(entry);
 
 test("the entry screen asks for tiebreak points at 5–5 and at 6–5 either way, but never in a Match Tiebreak", () => {
@@ -294,7 +292,6 @@ test("a recorded Set goes back on the entry screen as it was recorded, and is re
 });
 
 test("a Set reads 6–4, 6–5(4) with the loser's tiebreak points, and [10–7] for a Match Tiebreak", () => {
-  /** One Set as the API gives it, written as `sets` reads it. */
   const set = (text: string, matchTiebreak = false): Parameters<typeof formatSet>[0] => ({ ...sets(text)[0], matchTiebreak });
 
   expect(formatSet(set("6-4"))).toBe("6–4");

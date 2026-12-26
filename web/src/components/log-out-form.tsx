@@ -10,7 +10,6 @@ const PATIENCE_MS = 2000;
 
 /** Logs out, and ends the browser's push subscription, so notifications don't come back by themselves at the next sign-in. */
 export function LogOutForm(): ReactNode {
-  /** Signs out, once this browser has dropped its notifications, or taken too long to. */
   async function leave(): Promise<void> {
     await Promise.race([unsubscribe().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, PATIENCE_MS))]);
     await logout();

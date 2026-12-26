@@ -12,7 +12,6 @@ type PlayersTie = components["schemas"]["LadderPlayersTie"];
  * the other, so the form leaves them out.
  */
 export function markedOtherWay(tie: PlayersTie, ties: PlayersTie[]): string | undefined {
-  /** Whether two ties are of the same Teams, in any order. */
   const same = (a: string[], b: string[]): boolean => [...a].sort().join() === [...b].sort().join();
   return ties.find((other) => other.place !== tie.place && same(other.teamIds, tie.teamIds))?.mark?.teamId;
 }

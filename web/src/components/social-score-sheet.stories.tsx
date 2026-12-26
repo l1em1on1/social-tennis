@@ -129,7 +129,6 @@ function Landed(): ReactNode {
   ) : null;
 }
 
-/** The sheet's button, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -137,7 +136,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Opens round 1's sheet, enters these games and saves. */
 async function score({ canvas, canvasElement, userEvent }: Play, games: [string, string]): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: /^(Put the score in|Change the score), round 1/ }));
   const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" }));

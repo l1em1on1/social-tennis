@@ -24,7 +24,6 @@ export async function fetchRetryingReads(request: Request): Promise<Response> {
     // failure back, so it passes a signal, which opts out (Next.js source, `dedupe-fetch.ts`).
     const init = attempt === 0 ? undefined : { signal: request.signal };
     const last = attempt === PAUSES_MS.length;
-    /** Whether it has been trying for as long as it may. */
     const outOfTime = (): boolean => performance.now() - startedAt > GIVE_UP_AFTER_MS;
 
     let failure: unknown;

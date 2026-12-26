@@ -238,7 +238,6 @@ export const SwapByKeyboard: Story = {
  */
 export const GiveAPlace: Story = {
   play: async ({ canvas, userEvent }) => {
-    /** Those waiting for a place, as buttons. */
     const waiting = (): HTMLElement[] => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
     await expect(waiting().map((button) => button.getAttribute("aria-label"))).toEqual([
       "Ella Grant, not in the draw",
@@ -570,7 +569,6 @@ function Landed(): ReactNode {
   ) : null;
 }
 
-/** The draw, with what's said where a write lands. */
 const landing: Story["render"] = (args) => (
   <div className="flex flex-col gap-4">
     <Landed />
@@ -578,7 +576,6 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-/** Opens a sheet and presses its button. */
 async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: string, title: string, button: string): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: opens }));
   const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: title });
@@ -586,11 +583,8 @@ async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: s
 }
 
 type Press = (context: Play) => Promise<void>;
-/** Makes the draw. */
 const makeIt: Press = ({ canvas, userEvent }) => userEvent.click(canvas.getByRole("button", { name: "Make the draw" }));
-/** Makes it again, past the sheet that asks. */
 const makeItAgain: Press = (context) => pressInSheet(context, "Make the draw again", "Make the draw again?", "Make it again");
-/** Takes it away, past the sheet that asks. */
 const takeItAway: Press = (context) => pressInSheet(context, "Take the draw away", "Take the draw away?", "Take it away");
 
 /** Done: the whole app refreshes, and the week's page says so. */
@@ -680,13 +674,11 @@ export const TakeAwayChanged = drawRefused(
   /^The draw wasn't taken awayThings moved while you were looking at the draw\. Have a look and try again\.$/,
 );
 
-/** Swaps two places in round 2, by tapping one and then the other. */
 const swapPatAndJo: Press = async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Pat Visitor Guest, round 2, Court 3" }));
   await userEvent.click(canvas.getByRole("button", { name: "Jo Bennett, round 2, Court 3" }));
 };
 
-/** Gives someone waiting another's place, by tapping one and then the other. */
 const giveEllaNiasPlace: Press = async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Ella Grant, not in the draw" }));
   await userEvent.click(canvas.getByRole("button", { name: "Nia Brooks, round 3, Court 3" }));
@@ -716,7 +708,6 @@ const changeRefused = (press: Press, script: ApiScript, notice: string, descript
   beforeEach: () => scriptApi(script),
   play: async (context) => {
     const { canvas } = context;
-    /** Who plays whom in each of the four rounds. */
     const names = (): string[] => [1, 2, 3, 4].map((round) => game(canvas, round));
     const before = names();
     await press(context);

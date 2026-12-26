@@ -47,7 +47,6 @@ export const partnerNotices = notices("partner", {
   },
 });
 
-/** What the last change of partners came to: done, or why not. */
 export function PartnerMessages({ query }: { query: Query }): ReactNode {
   const notice = partnerNotices.read(query);
   if (!notice) return null;
@@ -104,10 +103,8 @@ export function partnerSwapData(league: League, addable: Addable[]): PartnerSwap
     : league.stage && league.stage.endDate >= league.endDate
       ? "last-stage"
       : "allowed";
-  /** The Player in this League; none once they've left it. */
   const participant = (playerId: string): League["participants"][number] | undefined =>
     league.participants.find((candidate) => candidate.playerId === playerId);
-  /** A Team as the swap shows it: its Players' names and genders, and who's leaving at the close. */
   const team = (teamId: string): PartnerTeam => {
     const found = league.teams.find((candidate) => candidate.id === teamId);
     return {
@@ -120,7 +117,6 @@ export function partnerSwapData(league: League, addable: Addable[]): PartnerSwap
       leavingPlayerId: found?.leavingPlayerId ?? null,
     };
   };
-  /** Who leaves the Team at the close; null when nobody does. */
   const leaverName = (teamId: string): string | null => {
     const leaving = team(teamId).leavingPlayerId;
     return leaving ? (participant(leaving)?.name ?? "") : null;

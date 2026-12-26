@@ -116,7 +116,6 @@ export function notices<const S extends string, const W extends Words>(slot: S, 
   if (!/^[a-z]+(-[a-z]+)*$/.test(slot)) {
     throw new Error(`A notice slot is lower-case words joined by hyphens, not "${slot}"`);
   }
-  /** The codes this slot has words for, of one kind. */
   const declared = (kind: Kind): string[] => Object.keys(words[kind] ?? {});
   return {
     slot,

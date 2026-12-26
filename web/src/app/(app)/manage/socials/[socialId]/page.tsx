@@ -39,7 +39,6 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
   }
 
   const past = weeksOffset(query.past);
-  /** A page of the Social's weeks: those gone, or those to come. */
   const weeks = (
     pastWeeks: boolean,
     offset: number,

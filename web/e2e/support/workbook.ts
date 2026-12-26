@@ -9,12 +9,10 @@ export function singlesWorkbook(
   rows: readonly (readonly [day: Date, home: string, away: string, homeGames: number, awayGames: number])[],
 ): Buffer {
   const strings: string[] = [];
-  /** A cell of text: its place in the shared strings, where it's added the first time. */
   const text = (value: string): string => {
     if (!strings.includes(value)) strings.push(value);
     return `<c t="s"><v>${strings.indexOf(value)}</v></c>`;
   };
-  /** A cell with a number. */
   const number = (value: number): string => `<c><v>${value}</v></c>`;
   const sheetRows = [
     `<row>${["Date", "Home", "Away"].map(text).join("")}</row>`,
@@ -40,7 +38,6 @@ export function singlesWorkbook(
 
 /** A day as the Singles sheet writes it: "Friday, 11 December 2026". */
 function inWords(day: Date): string {
-  /** One part of the date, in English: a calendar day, so read in UTC. */
   const part = (options: Intl.DateTimeFormatOptions): string => day.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })}, ${part({ day: "numeric" })} ${part({ month: "long" })} ${part({ year: "numeric" })}`;
 }
@@ -79,7 +76,6 @@ function zip(files: Record<string, string>): Buffer {
   return Buffer.concat([...locals, directory, signature(0x06054b50), end]);
 }
 
-/** The four bytes that open each part of a zip. */
 function signature(value: number): Buffer {
   const bytes = Buffer.alloc(4);
   bytes.writeUInt32LE(value);

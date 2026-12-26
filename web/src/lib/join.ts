@@ -5,10 +5,8 @@
  */
 const JOIN_CODE = /^[A-Za-z0-9_-]{22}$/;
 
-/** Whether this looks like a Club's join code. Only the API knows whether it's one. */
 export const isJoinCode = (value: unknown): value is string => typeof value === "string" && JOIN_CODE.test(value);
 
-/** The address of a Club's join link, within the app. */
 export const joinPath = (code: string) => `/join/${code}` as const;
 
 /** Where a name form is, so a refused name is reported there: Home, Profiles, or a join link's page. */
@@ -20,7 +18,6 @@ export type NameFormPage = "/" | "/profiles" | `/join/${string}`;
  */
 export const JOIN_CODE_HEADER = "x-join-code";
 
-/** The join code in the address of a join link; none for any other page. */
 export function joinCodeIn(pathname: string): string | undefined {
   const code = /^\/join\/([^/]+)\/?$/.exec(pathname)?.[1];
   return isJoinCode(code) ? code : undefined;

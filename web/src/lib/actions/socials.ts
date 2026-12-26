@@ -33,7 +33,6 @@ type WeekSettings = Pick<SocialSettings, "startTime" | "endTime" | "courtIds" | 
 const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const RATING_WEIGHTS = SOCIAL_RATING_WEIGHTS.map((option) => option.value);
-/** Whether a field holds one of the choices its form offers. */
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
 const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
 
@@ -127,7 +126,7 @@ const badInForm = ({ status }: Reply): Record<string, string[]> | undefined => (
 const refusedInForm = (reply: Reply): Record<string, string[]> | undefined =>
   badInForm(reply) ?? (reply.status === 409 ? { form: [socialFormRefusal(reply.type)] } : undefined);
 
-/** The address of a Social's page for its managers. */
+/** A Social's page for its managers. */
 const socialPage = (socialId: string): string => `/manage/socials/${socialId}`;
 
 /** A week of a Social, as a form names it: a week is its date. */
@@ -136,14 +135,13 @@ interface SocialWeek {
   date: string;
 }
 
-/** The week of a Social a form is about; null when either is missing or isn't one. */
 function socialAndWeek(formData: FormData): SocialWeek | null {
   const path = ids(formData, "socialId");
   const date = formData.get("date");
   return path && isWeekDate(date) ? { ...path, date } : null;
 }
 
-/** The address of a week's page for its managers. */
+/** A week's page for its managers. */
 const weekPage = ({ socialId, date }: SocialWeek): string => `${socialPage(socialId)}/weeks/${date}`;
 
 /**
@@ -370,7 +368,7 @@ export async function addGuestToSocialList(formData: FormData): Promise<void> {
   });
 }
 
-/** The address of a week's page for members, where they reply. */
+/** A week's page for members, where they reply. */
 const memberWeekPage = ({ socialId, date }: SocialWeek): string => `/socials/${socialId}/weeks/${date}`;
 
 /**
@@ -451,7 +449,6 @@ function backInDraw(path: SocialWeek): Pick<Triage, "refused" | "refreshRefused"
   return { refused: [400, 404, 409].map((status) => change.on(status, "changed")), refreshRefused: true };
 }
 
-/** Whether this could be a place in a draw. The API says whether the draw has it. */
 const isPlace = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;
 
 /** Its manager swaps two places in one round of a week's draw, until the week ends: on any court, empty or not. */
@@ -539,7 +536,6 @@ export async function addSocialGame(formData: FormData): Promise<void> {
   const added = socialGameNotices.at(scorePage(formData, path));
   const round = wholeOrBlank(formData.get("round"));
   const court = wholeOrBlank(formData.get("court"));
-  /** The places picked for one side of a Game added by hand; one left blank is left out. */
   const side = (name: string): number[] =>
     formData
       .getAll(name)

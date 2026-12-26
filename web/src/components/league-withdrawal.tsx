@@ -20,7 +20,6 @@ export function hasWithdrawn(league: PlayerLeague): boolean {
 export function WithdrawalState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;
   const who = partnerName ? `You and ${partnerName}` : "You";
-  /** The day of an instant in the Club's time zone; empty for none. */
   const day = (instant: string | null | undefined): string => (instant ? formatDayOf(instant, league.timeZone) : "");
 
   if (withdrawal?.status === "Accepted") {
