@@ -36,4 +36,4 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 ## Catching up
 
-#372 holds the review of both projects against this doc. What's left is the longest functions, which it lists: they're split in PRs of their own, not beside another change.
+Older code doesn't match yet. #372 holds the review of both projects against this doc and the list of what's known: the comment sweep and the API's longest functions. Until each lands, its rule applies to the lines a PR adds or changes: Boy Scout leaves that work to its own PR, so a one-line fix doesn't strip a file's old comments. The review flags changed lines only.
