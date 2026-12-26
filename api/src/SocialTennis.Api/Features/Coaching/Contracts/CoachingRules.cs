@@ -27,7 +27,7 @@ internal static class CoachingRules
         validator.RuleFor(request => request.Places)
             .InclusiveBetween(1, CoachingSession.MaxPlaces)
             .OverridePropertyName("places");
-        validator.RuleFor(request => request.Note).Text(CoachingSession.NoteMaxLength, "note");
+        validator.RuleFor(request => request.Note).AtMostLines(CoachingSession.NoteMaxLength, "note");
     }
 
     public static void Coach<T>(AbstractValidator<T> validator)
@@ -35,7 +35,7 @@ internal static class CoachingRules
     {
         validator.RuleFor(request => request.Name).Line(Domain.Coach.NameMaxLength, "name");
         validator.RuleFor(request => request.Email).ValidEmailAddress();
-        validator.RuleFor(request => request.About).Text(Domain.Coach.AboutMaxLength, "about");
+        validator.RuleFor(request => request.About).AtMostLines(Domain.Coach.AboutMaxLength, "about");
     }
 
     private static void Line<T>(this IRuleBuilderInitial<T, string> rule, int maxLength, string field) =>
@@ -45,14 +45,6 @@ internal static class CoachingRules
             .Must(value => value.Trim().Length <= maxLength)
             .WithMessage($"The most is {maxLength} characters.")
             .Must(TextRules.HasNoControlCharacters)
-            .WithMessage(TextRules.ControlCharacterMessage)
-            .OverridePropertyName(field);
-
-    private static void Text<T>(this IRuleBuilderInitial<T, string?> rule, int maxLength, string field) =>
-        rule.Cascade(CascadeMode.Stop)
-            .Must(value => value is null || value.Trim().Length <= maxLength)
-            .WithMessage($"The most is {maxLength} characters.")
-            .Must(value => value is null || !value.Any(c => char.IsControl(c) && c is not ('\n' or '\r')))
             .WithMessage(TextRules.ControlCharacterMessage)
             .OverridePropertyName(field);
 }

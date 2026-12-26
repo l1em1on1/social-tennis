@@ -146,12 +146,4 @@ internal static class SocialRules
             .WithMessage("Its games count toward ratings in full, half, or not at all.")
             .OverridePropertyName("ratingWeight");
     }
-
-    public static void Note<T>(this IRuleBuilderInitial<T, string?> rule) =>
-        rule.Cascade(CascadeMode.Stop)
-            .Must(note => note is null || note.Trim().Length <= SocialSession.NoteMaxLength)
-            .WithMessage($"A note can be at most {SocialSession.NoteMaxLength} characters.")
-            .Must(note => note is null || !note.Any(c => char.IsControl(c) && c is not ('\n' or '\r')))
-            .WithMessage(TextRules.ControlCharacterMessage)
-            .OverridePropertyName("note");
 }

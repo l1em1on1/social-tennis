@@ -92,7 +92,7 @@ test("one group of updates can be turned off on Profiles, and the others stay on
   await socials.click();
   await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
   await expect(socials).toHaveAccessibleDescription(
-    "You won't hear about weeks opening, calls for players, invitations, places or changes to a week.",
+    "You won't hear about weeks opening, calls for players, invitations, places, changes to a week or coaching that's off.",
   );
   await expectNoSeriousA11yViolations(page);
   await page.reload();

@@ -4,6 +4,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Coaching.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Coaching;
 
@@ -34,10 +35,8 @@ internal static class CoachingTimetable
         session.StartTime = details.StartTime;
         session.EndTime = details.EndTime;
         session.Places = details.Places;
-        session.Note = TrimmedOrNull(details.Note);
+        session.Note = TextRules.Lines(details.Note);
     }
-
-    public static string? TrimmedOrNull(string? text) => text?.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 
     /// <summary>
     /// Moving to another day, or going, would leave them expecting it: called off first, its weeks tell them. One being

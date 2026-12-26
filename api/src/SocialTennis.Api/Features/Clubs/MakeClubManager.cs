@@ -7,8 +7,8 @@ using SocialTennis.Api.Roles;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// Any User: a manager needn't play. The role replaces a League or Social manager's there, so taking it later leaves
-/// none of them behind.
+/// Any User: a manager needn't play. The role replaces any other they hold there, so taking it later leaves none
+/// behind.
 /// </summary>
 public static class MakeClubManager
 {

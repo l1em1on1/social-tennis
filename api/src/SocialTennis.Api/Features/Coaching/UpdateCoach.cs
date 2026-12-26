@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Coaching.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Coaching;
 
@@ -17,7 +18,7 @@ public static class UpdateCoach
 
         coach.Name = request.Name.Trim();
         coach.Email = request.Email.Trim();
-        coach.About = CoachingTimetable.TrimmedOrNull(request.About);
+        coach.About = TextRules.Lines(request.About);
         await db.SaveChangesAsync(cancellationToken);
         return TypedResults.NoContent();
     }

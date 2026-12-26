@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Coaching.Contracts;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Coaching;
 
@@ -22,7 +23,7 @@ public static class AddCoach
             ClubId = clubId,
             Name = request.Name.Trim(),
             Email = request.Email.Trim(),
-            About = CoachingTimetable.TrimmedOrNull(request.About),
+            About = TextRules.Lines(request.About),
         };
         db.Coaches.Add(coach);
         await db.SaveChangesAsync(cancellationToken);
