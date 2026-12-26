@@ -2,7 +2,6 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>When a time on a date is where the Club is (ADR-0016): a Social's week starts and ends then.</summary>
 public class ClubCalendarTests
 {
     private static readonly TimeZoneInfo London = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");

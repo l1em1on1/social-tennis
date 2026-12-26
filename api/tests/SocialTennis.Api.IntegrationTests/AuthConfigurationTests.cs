@@ -1,10 +1,8 @@
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Options;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>The Auth section is checked when the host starts: a setting that can't work stops it, by name.</summary>
 public class AuthConfigurationTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

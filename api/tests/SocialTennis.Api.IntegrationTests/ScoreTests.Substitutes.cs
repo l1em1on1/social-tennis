@@ -10,11 +10,6 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Substitutes: a Player of the Club stands in for a Team's regular Player in one League Game.
-/// A League setting the Manager decides; who plays is one rule (<c>GameLineup</c>); and the Game
-/// records who played once it has a Score.
-/// </summary>
 public partial class ScoreTests
 {
     [Fact]
@@ -33,7 +28,6 @@ public partial class ScoreTests
                 substitutesAllowed: false));
         Assert.False((await LeagueAsync(game.Manager, noSubs)).SubstitutesAllowed);
 
-        // The League has started: the Manager unticks it, and ticks it again.
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = false })).StatusCode);
@@ -51,7 +45,7 @@ public partial class ScoreTests
             (await game.Una.Client.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = false })).StatusCode);
     }
 
-    /// <summary>Names a Substitute straight in the database, as nothing else would: to see what a rule does with one.</summary>
+    /// <summary>As nothing else would: to see what a rule does with one.</summary>
     private async Task NameInDatabaseAsync(Guid leagueId, Guid gameId, Guid replaced, Guid substitute, Guid? byUserId = null)
     {
         using var scope = factory.Services.CreateScope();
@@ -68,7 +62,6 @@ public partial class ScoreTests
         await db.SaveChangesAsync();
     }
 
-    /// <summary>Who the Game records as having played: Player, Side, Team and whom they stood in for.</summary>
     private async Task<List<(Guid PlayerId, int Side, Guid TeamId, Guid? ReplacedPlayerId)>> RecordOfAsync(Guid gameId)
     {
         using var scope = factory.Services.CreateScope();
@@ -159,15 +152,13 @@ public partial class ScoreTests
     private static Task<HttpResponseMessage> CandidatesAsync(HttpClient client, Guid gameId, Guid? playerId) =>
         client.GetAsync($"{AsActing(gameId, playerId)}/substitute-candidates");
 
-    /// <summary>The Game as the Acting Player, or as a manager of its League acting as no Player.</summary>
     private static string AsActing(Guid gameId, Guid? playerId) =>
         playerId is { } id ? $"/games/{gameId}/players/{id}" : $"/games/{gameId}";
 
-    /// <summary>The names on each Side of the Game, Side 1 first, as <paramref name="client"/> sees it.</summary>
     private static async Task<string[][]> PlayersOfAsync(HttpClient client, Guid gameId) =>
         [.. (await GameAsync(client, gameId)).Sides.Select(s => s.Players.Select(p => p.Name).ToArray())];
 
-    /// <summary>A started doubles League of two Teams, Ann and Bob over Cat and Dan: their Game.</summary>
+    /// <summary>Ann and Bob over Cat and Dan.</summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid GameId, List<(HttpClient Client, Guid PlayerId)> Players)> DoublesAsync()
     {
         var (clubId, manager) = await ClubAsync();
@@ -189,7 +180,7 @@ public partial class ScoreTests
         return (manager, clubId, leagueId, gameId, players);
     }
 
-    /// <summary>A started singles League of three, Una, Vic and Wes, all in one Division: its three Games, and Sam, in the Club, not the League.</summary>
+    /// <summary>Una, Vic and Wes in one Division, and Sam, in the Club, not the League.</summary>
     private async Task<Three> ThreeAsync()
     {
         var (clubId, manager) = await ClubAsync();
@@ -433,13 +424,11 @@ public partial class ScoreTests
         var tom = await MemberAsync(game.Manager, game.ClubId, "Tom");
 
         (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
-        // Naming the same one again changes nothing; naming another changes it.
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, tom.PlayerId)).StatusCode);
         Assert.Equal([["Tom"], ["Vic"]], await PlayersOfAsync(game.Vic.Client, game.GameId));
         Assert.Equal(HttpStatusCode.NoContent, (await RemoveAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId)).StatusCode);
         Assert.Equal([["Una"], ["Vic"]], await PlayersOfAsync(game.Vic.Client, game.GameId));
-        // Removing one that isn't there changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await RemoveAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId)).StatusCode);
 
         (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
@@ -616,7 +605,6 @@ public partial class ScoreTests
         Assert.Equal("not-on-side", await ProblemTypeAsync(await CandidatesAsync(game.Wes.Client, game.GameId, null), HttpStatusCode.Forbidden));
         Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(sam.Client, game.GameId, sam.PlayerId)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(game.Una.Client, Guid.NewGuid(), game.Una.PlayerId)).StatusCode);
-        // Nor once it has a Score.
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
         Assert.Equal("already-scored", await ProblemTypeAsync(await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId), HttpStatusCode.Conflict));
     }

@@ -8,16 +8,10 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Foursomes: Divisions of 4 Players, each with 3 Games of
-/// rotating pairs, ranked by the games each Player banked, and individual
-/// Relegation at the close.
-/// </summary>
 public partial class ScoreTests
 {
     private static readonly string[] Eight = ["Ann", "Bob", "Cat", "Dan", "Eve", "Fay", "Gus", "Hal"];
 
-    /// <summary>A Foursomes League of <paramref name="names"/>, each with their Team of one, in the order they joined.</summary>
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> FoursomesAsync(
         string[] names, string stageRoll = "Manual", string? endDate = null)
     {
@@ -32,10 +26,8 @@ public partial class ScoreTests
         return (manager, leagueId, players, [.. players.Select(p => TeamOf(league, p.PlayerId))]);
     }
 
-    /// <summary>A Game's Side as Team ids: one Team, or a Foursomes pair.</summary>
     private static Guid[] SideOf(Guid team, Guid? partner) => partner is { } other ? [team, other] : [team];
 
-    /// <summary>The Game whose Side 1 is these two places' Players, of the Division's four.</summary>
     private static LadderGame PairedGame(LadderDivision division, Guid[] teams, int first, int partner) =>
         division.Games.Single(g => SideOf(g.FirstTeamId, g.FirstPartnerTeamId).ToHashSet().SetEquals([teams[first], teams[partner]]));
 

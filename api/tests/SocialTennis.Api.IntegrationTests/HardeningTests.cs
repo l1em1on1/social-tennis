@@ -1,22 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
-using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// The API's edges: sign-in races, input refused rather than failing, and
-/// limits, each with a test that fails without its fix.
-/// </summary>
 public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -262,7 +255,6 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/auth/me")).StatusCode);
     }
 
-    /// <summary>A clock the test moves by hand (ADR-0016: time comes from the injected TimeProvider).</summary>
     private sealed class MovableClock(DateTimeOffset now) : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = now;

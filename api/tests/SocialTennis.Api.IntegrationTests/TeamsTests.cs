@@ -5,17 +5,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SocialTennis.Api.Data;
-using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Every singles participant is a Team of one, a Manager
-/// pairs a doubles League's Players into Teams and can break them up, and a
-/// Foursomes League has no Teams.
-/// </summary>
 public class TeamsTests(AuthTestFactory factory) : LeagueArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;

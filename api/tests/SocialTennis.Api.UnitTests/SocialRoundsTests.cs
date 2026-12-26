@@ -18,11 +18,9 @@ public class SocialRoundsTests
 
     private static List<string> Show(IReadOnlyList<DrawnRound> rounds) => [.. rounds.Select(Show)];
 
-    /// <summary>So many names, the strongest first by Rating, ticking singles where their letter is in <paramref name="ticks"/>.</summary>
     private static List<DrawEntrant> Ranked(int count, string ticks = "") =>
         [.. Enumerable.Range(0, count).Select(i => new DrawEntrant(count - i, null, ticks.Contains(Letter(i + 1), StringComparison.Ordinal)))];
 
-    /// <summary>So many names with the same Rating (1) and no Level: as strong as each other.</summary>
     private static List<DrawEntrant> AllEqual(int count, string ticks = "") =>
         [.. Enumerable.Range(0, count).Select(i => new DrawEntrant(1, null, ticks.Contains(Letter(i + 1), StringComparison.Ordinal)))];
 

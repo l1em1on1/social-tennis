@@ -10,10 +10,7 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A User's own Players and their Club membership, over HTTP against the real
-/// Postgres. Every test signs in as a fresh User, so they don't see each other.
-/// </summary>
+/// <summary>Every test signs in as a fresh User, so they don't see each other.</summary>
 public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -31,8 +28,8 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangemen
         (await manager.GetClubInvitesAsync(clubId)).Where(i => i.Email == email).ToList();
 
     /// <summary>
-    /// An invite left over in older data, which the API no longer keeps once the
-    /// User holds a Player, so it is written straight to the database.
+    /// The API no longer keeps an invite once the User holds a Player, so one left over in older data is written
+    /// straight to the database.
     /// </summary>
     private async Task PlantLeftOverInviteAsync(Guid clubId, string email)
     {
@@ -250,11 +247,7 @@ public class PlayersAndMembershipTests(AuthTestFactory factory) : ClubArrangemen
         Assert.Empty((await PlayersAsync(client)).Single(p => p.Id == later.Id).Clubs);
     }
 
-    /// <summary>
-    /// A Manager letting an email in, by pre-approving it or adding a Player for
-    /// it, lets in every Player that login holds: one who left or was removed
-    /// too. It's the Manager's decision, made again.
-    /// </summary>
+    /// <summary>It's the Manager's decision, made again: one who left or was removed comes back too.</summary>
     [Theory]
     [InlineData("left")]
     [InlineData("removed")]

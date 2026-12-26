@@ -4,9 +4,8 @@ using SocialTennis.Api.Jobs;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// A nightly job whose work on one account or Club throws: the rest are still done, the job ends as failed, and the
-/// next run does what was left. Here, since each job works on every row there is, and these tests have a database of
-/// their own. The auto-roll's is <c>ScoreTests</c>'.
+/// Here, since each job works on every row there is, and these tests have a database of their own. The auto-roll's is
+/// ScoreTests'.
 /// </summary>
 public partial class SocialsTests
 {

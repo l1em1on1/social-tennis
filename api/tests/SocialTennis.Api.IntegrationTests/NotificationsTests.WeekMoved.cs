@@ -7,13 +7,11 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A Social's week at a new time, by a change to it alone or to the Social: who hears, and what stays in the app.</summary>
 public partial class NotificationsTests
 {
     private static string MovedTitle(DateOnly date, string times) =>
         $"Secret Social has a new time: {When(date.Month, date.Day)}, {times}";
 
-    /// <summary>Changes one week alone, on the Social's own court.</summary>
     private static async Task MoveWeekAsync(
         Weekly weekly, string startTime, string endTime, DateOnly? date = null, string? note = null, HttpClient? by = null)
     {
@@ -24,11 +22,9 @@ public partial class NotificationsTests
         Assert.Equal(HttpStatusCode.NoContent, changed.StatusCode);
     }
 
-    /// <summary>Changes the Social's usual times, and leaves its other settings as they are.</summary>
     private static Task MoveSocialAsync(Weekly weekly, string startTime, string endTime) =>
         ChangeSocialAsync(weekly, settings => (settings["startTime"], settings["endTime"]) = (startTime, endTime));
 
-    /// <summary>Changes some of the Social's settings, and leaves the others as they are.</summary>
     private static async Task ChangeSocialAsync(Weekly weekly, Action<JsonObject> change)
     {
         var path = $"/socials/{weekly.Social.SocialId}";

@@ -1,10 +1,8 @@
 using System.Net.Http.Json;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A Club's Leagues on Manage: those still to end, and on a page of their own, those that have.</summary>
 public partial class ScoreTests
 {
     [Fact]

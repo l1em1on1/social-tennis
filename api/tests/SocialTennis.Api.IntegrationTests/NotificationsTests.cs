@@ -20,30 +20,23 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Notifications (ADR-0040), through a Game's Date agreed or cleared: who hears of it, the two switches, the email with its
-/// calendar file, and a failure that leaves the action as it was. A Social's invitation is
-/// <c>NotificationsTests.SocialInvited.cs</c>.
-/// </summary>
-/// <remarks>
 /// Each test has a host of its own and stops it before it looks at what was delivered: delivery happens after the
-/// request has answered, and stopping delivers whatever is still queued, so by then everything raised has gone.
-/// Most tests replace the channels with <see cref="RecordingChannel"/>, through DI alone: swapping the channel touches
-/// nothing but the dispatch layer's registrations. The clock is <see cref="ClockedTestFactory"/>'s, in July.
-/// </remarks>
+/// request has answered, and stopping delivers whatever is still queued. Most tests replace the channels with
+/// <see cref="RecordingChannel"/>. The clock is <see cref="ClockedTestFactory"/>'s, in July.
+/// </summary>
 public partial class NotificationsTests
 {
     private static readonly int Year = ClockedTestFactory.Start.Year;
 
     private static string Day(int month, int day) => $"{Year}-{month:D2}-{day:D2}";
 
-    /// <summary>A channel that records what it's given, in place of email.</summary>
     private sealed class RecordingChannel(DeliveryChannel channel = DeliveryChannel.InApp) : INotificationChannel
     {
         public DeliveryChannel Channel => channel;
 
         public ConcurrentQueue<(NotificationMessage Message, IReadOnlyList<NotificationRecipient> Recipients)> Deliveries { get; } = new();
 
-        /// <summary>Records this Social's news alone: a job takes every Social there is, the other tests' in this class among them.</summary>
+        /// <summary>A job takes every Social there is, the other tests' in this class among them.</summary>
         public Guid? OnlySocialId { get; set; }
 
         public Task DeliverAsync(NotificationMessage message, IReadOnlyList<NotificationRecipient> recipients, CancellationToken cancellationToken)
@@ -56,7 +49,6 @@ public partial class NotificationsTests
             return Task.CompletedTask;
         }
 
-        /// <summary>Waits until it has this many, for a test that changes what decides the next one.</summary>
         public async Task WaitForAsync(int count)
         {
             var until = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -68,7 +60,6 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>A channel whose provider is down: every delivery throws.</summary>
     private sealed class FailingChannel : INotificationChannel
     {
         public DeliveryChannel Channel => DeliveryChannel.Push;
@@ -78,8 +69,8 @@ public partial class NotificationsTests
     }
 
     /// <summary>
-    /// A channel whose first delivery stays under way until the test finishes it, or its token cuts it off, as a slow
-    /// provider's would. It records each it delivers with the token it came with.
+    /// Its first delivery stays under way until the test finishes it, or its token cuts it off, as a slow provider's
+    /// would.
     /// </summary>
     private sealed class SlowChannel : INotificationChannel
     {
@@ -91,7 +82,6 @@ public partial class NotificationsTests
 
         public ConcurrentQueue<(NotificationMessage Message, CancellationToken Token)> Deliveries { get; } = new();
 
-        /// <summary>The first delivery's token.</summary>
         public CancellationToken First { get; private set; }
 
         public Task FirstStarted => started.Task;
@@ -111,7 +101,6 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>Errors and the dispatcher’s delivery decisions.</summary>
     private sealed class DeliveryLog : ILoggerProvider
     {
         public ConcurrentQueue<string> Decisions { get; } = new();
@@ -145,28 +134,27 @@ public partial class NotificationsTests
         }
     }
 
-    /// <summary>The test app with notifications on (unless <paramref name="enabled"/> says not), and these channels in place of email, if any.</summary>
     private sealed class Factory(bool enabled = true, params INotificationChannel[] channels) : ClockedTestFactory
     {
         public bool GameEmail { get; init; }
 
-        /// <summary>Whether asking to join a Club tells its managers: off, or every member a test adds would.</summary>
+        /// <summary>Off, or every member a test adds would tell the Club's managers.</summary>
         public bool Approvals { get; init; }
 
-        /// <summary>Whether a week opening for replies tells members: off, or opening one early in any other test would.</summary>
+        /// <summary>Off, or opening a week early in any other test would tell its members.</summary>
         public bool Openings { get; init; }
 
-        /// <summary>Whether a Club or League answers those who ask, and says a Stage opened: off, or every test's own setting up would.</summary>
+        /// <summary>Off, or every test's own setting up would tell someone.</summary>
         public bool Leagues { get; init; }
 
-        /// <summary>In place of the browsers' push services, with a signing key: without one, push is off.</summary>
+        /// <summary>Without one, push is off.</summary>
         public PushService? Push { get; init; }
 
         public DeliveryLog Log { get; } = new();
 
         protected override string? OwnDatabase => "tennis_test_notifications";
 
-        /// <summary>How many Notifications are stored for the User, whatever they may see.</summary>
+        /// <summary>Whatever the User may see of them.</summary>
         public async Task<int> KeptNotificationsAsync(Guid userId)
         {
             await using var scope = Services.CreateAsyncScope();
@@ -223,7 +211,6 @@ public partial class NotificationsTests
 
     private sealed record Arranged(HttpClient Manager, Guid ClubId, Guid LeagueId, Guid GameId, IReadOnlyList<Member> Members);
 
-    /// <summary>A Player for this User (a fresh one unless given), in the Club.</summary>
     private static async Task<Member> MemberAsync(Factory factory, HttpClient manager, Guid clubId, string name, Member? holder = null)
     {
         var email = holder?.Email ?? $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}@example.test";
@@ -243,10 +230,8 @@ public partial class NotificationsTests
     }
 
     /// <summary>
-    /// A started League of one Game, its Players in Side order: Una v Vic in singles, or with <paramref name="doubles"/>
-    /// Ann &amp; Bob v Cat &amp; Dan, Cat and Dan held by one User (a parent and a child). With
-    /// <paramref name="foursomes"/>, Ann, Bob, Cat and Dan each have a Team of one, on the ladder in that order, and the
-    /// Game is the Division's first: Ann &amp; Bob v Cat &amp; Dan.
+    /// Its Players in Side order: Una v Vic; in doubles Ann and Bob v Cat and Dan, Cat and Dan held by one User (a
+    /// parent and a child); and in Foursomes those four, each a Team of one, on the ladder in that order.
     /// </summary>
     private static async Task<Arranged> GameAsync(Factory factory, bool doubles = false, bool foursomes = false)
     {
@@ -304,13 +289,12 @@ public partial class NotificationsTests
         return new Arranged(manager, clubId, leagueId, gameId, members);
     }
 
-    /// <summary>A queue of its own on the test app's services, which the test starts and stops itself.</summary>
     private static InProcessNotificationQueue QueueOf(Factory factory) =>
         new(factory.Services.GetRequiredService<IServiceScopeFactory>(), factory.Services.GetRequiredService<ILogger<InProcessNotificationQueue>>());
 
     /// <summary>
-    /// One Date agreed by Una, 20 July, told to Vic three times, with Courts 1 to 3 to tell them apart. The Date is
-    /// stored without the app raising it, so these three are all there is to deliver.
+    /// Told to Vic three times, with Courts 1 to 3 to tell them apart. The Date is stored without the app raising it,
+    /// so these three are all there is to deliver.
     /// </summary>
     private static async Task<QueuedNotification[]> ThreeForAsync(Factory factory, Arranged game)
     {
@@ -335,22 +319,18 @@ public partial class NotificationsTests
     private static async Task<GetGameResponse> GameOfAsync(Member player, Guid gameId) =>
         (await player.Client.GetFromJsonAsync<GetGameResponse>($"/games/{gameId}"))!;
 
-    /// <summary>A day in July or so as the Game says it once agreed: "Sat 20 Jul, 18:30".</summary>
     private static string When(int month, int day, string? time = null)
     {
         var date = new DateOnly(Year, month, day).ToString("ddd d MMM", CultureInfo.InvariantCulture);
         return time is null ? date : $"{date}, {time}";
     }
 
-    /// <summary>A Game's Date agreed, as its message's title says it.</summary>
     private static string Title(int month, int day, string? time = null) => $"Your game's on: {When(month, day, time)}";
 
-    /// <summary>A Game's Date cleared, as its message's title says it.</summary>
     private static string ClearedTitle(int month, int day, string? time = null) => $"Your game's not on {When(month, day, time)} any more";
 
     /// <summary>
-    /// The User's Notifications in the app, once they're as the test waits for: they're kept after the request that
-    /// raised them has answered, and a stopped host can't be asked.
+    /// Waited for: they're kept after the request that raised them has answered, and a stopped host can't be asked.
     /// </summary>
     private static async Task<GetNotificationsResponse> InboxAsync(HttpClient client, Func<GetNotificationsResponse, bool> until)
     {
@@ -619,7 +599,6 @@ public partial class NotificationsTests
         (await ArrangeAsync(ann, game.GameId, Day(7, 20))).EnsureSuccessStatusCode();
         // The switch is read as each is delivered: this one goes before he turns them on again.
         await channel.WaitForAsync(1);
-        // On again, he hears of the next change.
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
         Assert.True((await bob.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!.On);
         (await ArrangeAsync(ann, game.GameId, Day(7, 21))).EnsureSuccessStatusCode();
@@ -679,7 +658,6 @@ public partial class NotificationsTests
         Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
 
         await SwitchGroupAsync(bob, "Socials", on: false);
-        // Off again changes nothing, and so does on for one that is.
         await SwitchGroupAsync(bob, "Socials", on: false);
         await SwitchGroupAsync(bob, "Games", on: true);
         Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
@@ -750,7 +728,7 @@ public partial class NotificationsTests
             });
     }
 
-    /// <summary>A kind of notification no composer writes: only a test can raise one (see NotificationComposersTests).</summary>
+    /// <summary>A kind no composer writes, which only a test can raise.</summary>
     private sealed record Unwritten : Notification
     {
         public override NotificationGroups Group => NotificationGroups.Games;

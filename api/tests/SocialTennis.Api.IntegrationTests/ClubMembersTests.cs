@@ -2,23 +2,16 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Club as its managers read it: its numbers, who is asking to join
-/// and who has a role, then its members a page at a time, searched and
-/// filtered, and the emails it has pre-approved. Each test has a Club of its own.
-/// </summary>
 public class ClubMembersTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
 
     private static string AnEmail(string who) => $"{who}-{Guid.NewGuid():N}@example.test";
 
-    /// <summary>A member, added by the Club's manager by name and email.</summary>
     private static async Task<Guid> AddAsync(HttpClient manager, Guid clubId, string name, string? email = null)
     {
         var response = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name, email = email ?? AnEmail("member") });
@@ -26,7 +19,7 @@ public class ClubMembersTests(AuthTestFactory factory) : ClubArrangements, IClas
         return (await response.Content.ReadFromJsonAsync<AddClubPlayerResponse>())!.PlayerId;
     }
 
-    /// <summary>Someone who signed up by themselves, with a Gender: only a Player's holder gives one.</summary>
+    /// <summary>Only a Player's holder gives a Gender.</summary>
     private async Task<(HttpClient Client, Guid PlayerId)> PlayerAsync(string name, PlayerGender? gender = null)
     {
         var client = await factory.CreateSignedInClientAsync();

@@ -6,13 +6,9 @@ using SocialTennis.Api.Features.Players.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A request naming a Player the caller doesn't hold is refused before it takes a lock: it is answered while another
-/// transaction holds the lock it would take, instead of waiting for it.
-/// </summary>
+/// <summary>Answered while another transaction holds the lock it would take, instead of waiting for it.</summary>
 public class RefusedBeforeLockingTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
-    /// <summary>Someone else's Player, and the email its holder signed in with.</summary>
     private async Task<(Guid PlayerId, string Email)> SomeoneElsesPlayerAsync()
     {
         var email = $"holder-{Guid.NewGuid():N}@example.test";
@@ -21,7 +17,6 @@ public class RefusedBeforeLockingTests(AuthTestFactory factory) : IClassFixture<
         return ((await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id, email);
     }
 
-    /// <summary>The answer to <paramref name="request"/>, which must come while <paramref name="take"/>'s lock is held.</summary>
     private async Task<HttpResponseMessage> WhileLockedAsync(Func<TennisDbContext, Task> take, Func<Task<HttpResponseMessage>> request)
     {
         using var scope = factory.Services.CreateScope();

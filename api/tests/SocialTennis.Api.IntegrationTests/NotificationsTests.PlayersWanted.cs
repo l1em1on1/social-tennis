@@ -6,7 +6,6 @@ using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>A call for players: who hears, when it can go, and how soon again.</summary>
 public partial class NotificationsTests
 {
     private static string WantedTitle(DateOnly date) => $"Secret Social needs players: {When(date.Month, date.Day)}";

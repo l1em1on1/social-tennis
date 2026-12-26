@@ -1,6 +1,5 @@
 using System.Data.Common;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,8 +10,8 @@ using SocialTennis.Api.Features.Socials.Contracts;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// How many database commands the busiest reads send, in a Club big enough that one per Player, Division, Game or
-/// Social would show; and how many rows a Social's reads take, when it has run long enough that one per week would.
+/// In a Club big enough that a command per Player, Division, Game or Social would show, and a Social that has run long
+/// enough that a row per week would.
 /// </summary>
 public partial class ScoreTests
 {
@@ -26,7 +25,6 @@ public partial class ScoreTests
 
     private const int DoublesToJoin = 3;
 
-    /// <summary>Nearly three years of weeks, each with a row of its own.</summary>
     private const int WeeksRun = 150;
 
     private sealed class CommandCounter : DbCommandInterceptor
@@ -37,7 +35,6 @@ public partial class ScoreTests
 
         public int Commands => commands;
 
-        /// <summary>The rows every reader has read, counted as each closes.</summary>
         public long Rows => Interlocked.Read(ref rows);
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
@@ -197,8 +194,7 @@ public partial class ScoreTests
     }
 
     /// <summary>
-    /// A Club of 16 in one League, four to a Division, every Game of the top Division scored; and that Division's
-    /// Players, Ann first.
+    /// 16 in one League, four to a Division, every Game of the top Division scored; its Players, Ann first.
     /// </summary>
     private async Task<(HttpClient Manager, Guid ClubId, Guid LeagueId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> TopDivision)> BigClubAsync()
     {
@@ -219,7 +215,6 @@ public partial class ScoreTests
         return (manager, clubId, leagueId, players[..PlayersPerDivision]);
     }
 
-    /// <summary>Another League of the Club, started with <paramref name="players"/> in one Division.</summary>
     private static async Task AnotherLeagueAsync(HttpClient manager, Guid clubId, IReadOnlyList<(HttpClient Client, Guid PlayerId)> players)
     {
         var another = await NewLeagueAsync(manager, clubId, OneSetOf6);
@@ -232,8 +227,7 @@ public partial class ScoreTests
     }
 
     /// <summary>
-    /// A Social on the court, on today's weekday, its first week open and drawn: Ann and three guests on the court's
-    /// doubles.
+    /// On today's weekday, its first week open and drawn: Ann and three guests on the court's doubles.
     /// </summary>
     private static async Task<Guid> DrawnSocialAsync(HttpClient manager, Guid clubId, Guid courtId, (HttpClient Client, Guid PlayerId) ann)
     {

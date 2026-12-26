@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -12,11 +11,7 @@ using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// What happens to a week's replies when it, its Social or a member goes (ADR-0024): a cancelled week
-/// keeps them; the weeks an ended Social drops go with theirs; a guest's name is forgotten 24 months after their week;
-/// and a deleted member's replies go from the weeks to come and stay as "Former player" on those started.
-/// </summary>
+/// <summary>ADR-0024: what happens to a week's names when it, its Social or a member goes.</summary>
 public partial class SocialsTests
 {
     private async Task<T> InDatabaseAsync<T>(Func<TennisDbContext, Task<T>> read)
@@ -93,7 +88,6 @@ public partial class SocialsTests
         var old = Assert.Single(await InsAsync(manager, created.Id, created.FirstDate));
         Assert.Equal(("Guest", true, 1_000), (old.Name, old.Guest, old.Details!.Rating));
         Assert.Equal(["Later Guest"], await InNamesAsync(manager, created.Id, later.Date));
-        // Forgotten, not just hidden.
         Assert.Equal(
             [null, "Later Guest"],
             await InDatabaseAsync(db => db.SocialReplies.Where(r => r.SocialId == created.Id).OrderBy(r => r.Date).Select(r => r.GuestName).ToListAsync()));

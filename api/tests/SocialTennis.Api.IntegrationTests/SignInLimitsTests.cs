@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,16 +8,12 @@ using SocialTennis.Api.Features.Auth.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Requesting a sign-in link is limited per client, and asking for a link
-/// creates no User. The client is what the BFF reports in
-/// X-Client-Address.
-/// </summary>
+/// <summary>The client is what the BFF reports in X-Client-Address.</summary>
 public class SignInLimitsTests(AuthTestFactory factory) : IClassFixture<AuthTestFactory>
 {
     private static string UniqueEmail() => $"limits-{Guid.NewGuid():N}@example.test";
 
-    /// <summary>A client address of its own, so tests and clients don't share buckets.</summary>
+    /// <summary>So tests and clients don't share buckets.</summary>
     private static string UniqueClient()
     {
         var bytes = Guid.NewGuid().ToByteArray();

@@ -9,11 +9,6 @@ using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Withdrawal: a Player asks to leave a running League, the
-/// Manager decides or withdraws a Team directly, and a withdrawn Team's Games
-/// not played don't cost its opponents the bonus point.
-/// </summary>
 public partial class ScoreTests
 {
     private static Task<HttpResponseMessage> AskToWithdrawAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId) =>
@@ -41,7 +36,6 @@ public partial class ScoreTests
 
         // Taken back: it's gone, as if never asked.
         Assert.Equal(HttpStatusCode.NoContent, (await game.Una.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal")).StatusCode);
-        // Taking it back again changes nothing.
         Assert.Equal(HttpStatusCode.NoContent, (await game.Una.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal")).StatusCode);
         Assert.Empty((await LeagueAsync(game.Manager, game.LeagueId)).WithdrawalRequests);
         Assert.Null(await MyWithdrawalAsync(game.Una, game.LeagueId));

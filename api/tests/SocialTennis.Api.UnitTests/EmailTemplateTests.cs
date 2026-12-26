@@ -2,7 +2,6 @@ using SocialTennis.Api.Email;
 
 namespace SocialTennis.Api.UnitTests;
 
-/// <summary>The one email template: every email's plain text and HTML.</summary>
 public class EmailTemplateTests
 {
     private static readonly Uri Site = new("https://app.example.test/");
@@ -96,7 +95,6 @@ public class EmailTemplateTests
 
         Assert.Contains("Sign in:\nhttps://app.example.test/x\n", with.PlainText.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains(">Sign in</a>", with.Html, StringComparison.Ordinal);
-        // Once, as where the button goes: never as words to read.
         Assert.Equal(2, with.Html.Split("https://app.example.test/x").Length);
         Assert.DoesNotContain("background: #166534", without.Html, StringComparison.Ordinal);
         Assert.Equal("Heading\n\nA line.\n\nHow we use your data:\nhttps://app.example.test/privacy\n", without.PlainText.ReplaceLineEndings("\n"));

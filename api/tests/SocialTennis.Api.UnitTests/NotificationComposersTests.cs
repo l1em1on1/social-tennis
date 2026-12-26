@@ -6,7 +6,7 @@ namespace SocialTennis.Api.UnitTests;
 
 /// <summary>
 /// The dispatcher picks a notification's composer by its type (ADR-0040), so a kind with no composer would be raised
-/// and never sent. This keeps a new kind from being forgotten: every one has exactly one, registered.
+/// and never sent.
 /// </summary>
 public class NotificationComposersTests
 {
@@ -29,7 +29,6 @@ public class NotificationComposersTests
         Assert.Equal(kinds, composed);
     }
 
-    /// <summary>The <c>T</c> of the <see cref="NotificationComposer{T}"/> a composer derives from.</summary>
     private static Type KindOf(Type composer)
     {
         for (var type = composer; type is not null; type = type.BaseType)

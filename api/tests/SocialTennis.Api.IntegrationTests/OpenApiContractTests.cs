@@ -5,10 +5,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace SocialTennis.Api.IntegrationTests;
 
 /// <summary>
-/// Assertions about the published contract itself rather than any one endpoint.
-/// These test the generated OpenAPI document — the actual wire surface, and the
-/// input the TS client is built from — so a violation is caught however it was
-/// produced in C#.
+/// These test the generated OpenAPI document, the input the TypeScript client is built from, so a violation is caught
+/// however it was produced in C#.
 /// </summary>
 public class OpenApiContractTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
@@ -35,15 +33,9 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
     }
 
     /// <summary>
-    /// ADR-0010: list endpoints return an envelope, never a bare array, so that
-    /// list-level facts (counts, paging) can be added without a breaking change.
+    /// ADR-0010: a list endpoint returns an envelope, never a bare array. This is the only thing enforcing that rule:
+    /// nothing stops a new handler returning a list directly.
     /// </summary>
-    /// <remarks>
-    /// This is the only thing enforcing that rule. A base record or marker
-    /// interface can make envelopes uniform but cannot compel an endpoint to use
-    /// one — nothing stops a new handler returning List&lt;T&gt; directly. Asserting
-    /// against the document catches it whatever the C# looks like.
-    /// </remarks>
     [Fact]
     public async Task No_endpoint_returns_a_bare_array()
     {
@@ -83,18 +75,10 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
     }
 
     /// <summary>
-    /// ADR-0017: the API denies by default. Every operation the document
-    /// publishes, other than the short list below, must refuse an anonymous
-    /// call with 401 and must say so in the contract.
+    /// ADR-0017: the API denies by default, which the fallback policy (Access/AccessServiceCollectionExtensions.cs)
+    /// enforces. Making a new endpoint anonymous is a visible, reviewed edit to this list. Authorization runs before
+    /// model binding, so an empty request with a placeholder id is enough to reach it.
     /// </summary>
-    /// <remarks>
-    /// The fallback policy (Access/AccessServiceCollectionExtensions.cs) is what
-    /// enforces this; the test is here so that making a new endpoint anonymous
-    /// is a visible, reviewed edit to this list rather than one AllowAnonymous()
-    /// nobody noticed.
-    /// Authorization runs before model binding, so an empty request with a
-    /// placeholder id is enough to reach it.
-    /// </remarks>
     private static readonly string[] AnonymousOperations =
     [
         "POST /auth/magic-link",
@@ -162,7 +146,7 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
             $"{conflict.Name} declares a 409 that isn't a refusal: use ProducesRefusal."));
     }
 
-    /// <summary>The API reads a number only as a JSON number, so the client is typed <c>number</c>, never <c>number | string</c>.</summary>
+    /// <summary>So the client's type is a number, never a number or a string.</summary>
     [Fact]
     public async Task No_number_is_also_a_string()
     {

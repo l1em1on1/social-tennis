@@ -10,11 +10,6 @@ using SocialTennis.Api.Features.Users.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// A Player's Gender and Level, and Players a Manager adds for people who
-/// haven't signed in yet. Each Club gives its own Level, on the membership, and
-/// a Level saved fits the Rating worked out from results at once.
-/// </summary>
 public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, IClassFixture<AuthTestFactory>
 {
     protected override AuthTestFactory Host => factory;
@@ -32,7 +27,6 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
     private static async Task ApproveAsync(HttpClient manager, Guid clubId, Guid playerId) =>
         (await manager.PutAsync($"/clubs/{clubId}/members/{playerId}/approval", null)).EnsureSuccessStatusCode();
 
-    /// <summary>A Player asking to join the factory's Club, so its managers can see them.</summary>
     private async Task<(HttpClient Client, Guid PlayerId, Guid ClubId)> PlayerAskingToJoinAsync(object? player = null)
     {
         var client = await factory.CreateSignedInClientAsync();
@@ -42,7 +36,6 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         return (client, playerId, clubId);
     }
 
-    /// <summary>A Player the Club's manager has let in.</summary>
     private async Task<(HttpClient Client, Guid PlayerId, Guid ClubId)> MemberOfAClubAsync(HttpClient manager, object? player = null)
     {
         var asking = await PlayerAskingToJoinAsync(player);
@@ -297,7 +290,6 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         Assert.All(held, player => Assert.True(Assert.Single(player.Clubs).Approved));
         Assert.True((await MemberAsync(manager, clubId, added.PlayerId)).SignedIn);
 
-        // And from then on they are theirs to edit, like any other.
         var edit = await parent.PutAsJsonAsync($"/players/{added.PlayerId}", new { name = "Alex J", level = 2 });
         Assert.Equal(HttpStatusCode.NoContent, edit.StatusCode);
     }

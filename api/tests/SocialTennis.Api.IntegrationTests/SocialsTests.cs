@@ -2,17 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-/// <summary>
-/// Socials: a Club's weekly series, run by its Social managers and its managers, and seen by its
-/// members. This file is who does what, and a Social's settings; <c>SocialsTests.Weeks.cs</c> is its weeks. Who may
-/// call which route is <see cref="ManagerAccessTests"/>'; this is what each gets.
-/// </summary>
 public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangements, IClassFixture<SocialsTests.Factory>
 {
     protected override AuthTestFactory Host => factory;
@@ -31,7 +25,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
     /// <summary>How many courts each Club here has: 1 to 8, Astro and Acrylic by turns, the even ones with lights.</summary>
     private const int ClubCourts = 8;
 
-    /// <summary>A Club with its courts, and a manager of it.</summary>
     protected override async Task<(Guid ClubId, HttpClient Manager)> ClubAsync()
     {
         var (clubId, manager) = await base.ClubAsync();
@@ -44,14 +37,12 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         return (clubId, manager);
     }
 
-    /// <summary>The Club's courts by number, as the caller sees them: none if they can't.</summary>
     private static async Task<IReadOnlyList<ClubCourt>> CourtsOfAsync(HttpClient client, Guid clubId)
     {
         var response = await client.GetAsync($"/clubs/{clubId}/courts");
         return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<GetClubCourtsResponse>())!.Courts : [];
     }
 
-    /// <summary>The ids of the Club's courts with these numbers, in this order.</summary>
     private static async Task<List<Guid>> CourtIdsAsync(HttpClient client, Guid clubId, params int[] numbers)
     {
         var courts = await CourtsOfAsync(client, clubId);
@@ -59,8 +50,8 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
     }
 
     /// <summary>
-    /// Settings as these tests write them, with a number of courts (<c>courts</c>), as the API takes them: the ids
-    /// of the Club's first courts by number, as many as that. Settings with <c>courtIds</c> of their own go as they are.
+    /// As the API takes them: a number of courts (courts) becomes the ids of the Club's first courts, as many as that.
+    /// Settings with courtIds of their own go as they are.
     /// </summary>
     private static async Task<Dictionary<string, object?>> WithCourtIdsAsync(HttpClient client, Guid? clubId, Dictionary<string, object?> settings)
     {
@@ -74,7 +65,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         return body;
     }
 
-    /// <summary>The Social's Club, as the caller sees it: none if they can't see the Social.</summary>
     private static async Task<Guid?> ClubOfAsync(HttpClient client, Guid socialId)
     {
         var response = await client.GetAsync($"/socials/{socialId}");
@@ -88,7 +78,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         return person;
     }
 
-    /// <summary>A Social's settings: on the Club's today's weekday, 19:00 to 21:00, three courts, a full redraw.</summary>
     private static Dictionary<string, object?> Settings(string name = "Summer Social", Weekday? weekday = null) => new()
     {
         ["name"] = name,
@@ -102,7 +91,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         ["singles"] = "None",
     };
 
-    /// <summary>A week's settings as the Social above has them, to change one or two.</summary>
     private static Dictionary<string, object?> WeekSettings() => new()
     {
         ["startTime"] = "19:00",
@@ -265,7 +253,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(kim.Client, created.Id, Settings())).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(kim.Client, created.Id, Settings())).StatusCode);
-        // Again: nothing changes.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).StatusCode);
         Assert.Equal([kim.UserId], (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId));
 
@@ -335,7 +322,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         Assert.Equal([kim.UserId], (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId));
         Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(sam.Client, created.Id, Settings())).StatusCode);
 
-        // A Club manager takes it from anyone.
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/socials/{created.Id}/managers/{kim.UserId}")).StatusCode);
         Assert.Empty((await SocialAsync(manager, created.Id)).Managers);
     }
