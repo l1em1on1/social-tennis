@@ -281,9 +281,10 @@ public partial class NotificationsTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task A_partner_who_runs_the_League_stops_seeing_that_a_request_waits_once_its_answered_or_taken_back(bool answered)
+    [InlineData("answered")]
+    [InlineData("taken back")]
+    [InlineData("no longer theirs to answer")]
+    public async Task A_partner_who_runs_the_League_stops_seeing_that_a_request_waits_once_its(string how)
     {
         await using var factory = new Factory { Leagues = true };
         var game = await GameAsync(factory, doubles: true);
@@ -292,17 +293,24 @@ public partial class NotificationsTests
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/managers/{bob.UserId}", null)).EnsureSuccessStatusCode();
         await AddApprovedJoinRequestAsync(factory, game, ann, partner: bob);
         // An old no, which stands again once the next request is cancelled.
-        await AskToWithdrawAndAnswerAsync(game, ann, accept: false);
-        await SeesAsync(ann.Client, "Ann and Bob are still in Summer Ladder");
+        if (how == "taken back")
+        {
+            await AskToWithdrawAndAnswerAsync(game, ann, accept: false);
+            await SeesAsync(ann.Client, "Ann and Bob are still in Summer Ladder");
+        }
+
         const string Asking = "Ann is asking to withdraw from Summer Ladder";
 
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
         var requestId = await AskToWithdrawAsync(game, ann);
         await SeesAsync(bob.Client, Asking);
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
-        (await (answered
-            ? bob.Client.PutAsJsonAsync($"/leagues/{game.LeagueId}/withdrawals/{requestId}", new { accept = false })
-            : ann.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{ann.PlayerId}/withdrawal"))).EnsureSuccessStatusCode();
+        (await (how switch
+        {
+            "answered" => bob.Client.PutAsJsonAsync($"/leagues/{game.LeagueId}/withdrawals/{requestId}", new { accept = false }),
+            "taken back" => ann.Client.DeleteAsync($"/leagues/{game.LeagueId}/players/{ann.PlayerId}/withdrawal"),
+            _ => game.Manager.DeleteAsync($"/leagues/{game.LeagueId}/managers/{bob.UserId}"),
+        })).EnsureSuccessStatusCode();
 
         Assert.Equal(0, await CountAsync(bob.Client, Asking));
     }

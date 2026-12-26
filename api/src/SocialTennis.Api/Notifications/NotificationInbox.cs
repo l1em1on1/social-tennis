@@ -91,9 +91,9 @@ internal static class NotificationInbox
                         // A pair's yes is their partner's news too.
                         && members.Any(m => m.ClubId == n.League.ClubId
                             && (m.PlayerId == r.PlayerId || (r.Status == LeagueJoinRequestStatus.Approved && m.PlayerId == r.PartnerId)))
-                        // Told since of an answer to withdrawing, it's that one's news, below.
+                        // Told since of a request to withdraw, it's that one's news: waiting, above, or answered, below.
                         && !db.WithdrawalRequests.Any(w => w.LeagueId == n.LeagueId && w.PlayerId == n.PlayerId
-                            && w.DecidedAt >= r.DecidedAt && w.DecidedAt <= n.SentAt)
+                            && w.RequestedAt >= r.DecidedAt && w.RequestedAt <= n.SentAt)
                         && ((r.Status == LeagueJoinRequestStatus.Approved
                                 && playing.Any(p => p.LeagueId == n.LeagueId && p.PlayerId == n.PlayerId)
                                 // It names the partner they asked with, so both are still in it.
