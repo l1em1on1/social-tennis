@@ -8,6 +8,10 @@ namespace SocialTennis.Api.Features.Games;
 
 public static class GamesEndpoints
 {
+    /// <summary>
+    /// A route with no policy asks in its handler: a 404 to anyone who can't see the Game, and a refusal to someone who
+    /// can, but may not do this to it.
+    /// </summary>
     public static IEndpointRouteBuilder MapGamesEndpoints(this IEndpointRouteBuilder app)
     {
         var game = app.MapGroup("/games/{gameId:guid}");

@@ -7,6 +7,10 @@ namespace SocialTennis.Api.Features.Leagues;
 
 public static class LeaguesEndpoints
 {
+    /// <summary>
+    /// A route with no policy asks in its handler: the User must hold the Player or, for the ladder, have one in the
+    /// League or run it. Anyone else gets a 404.
+    /// </summary>
     public static IEndpointRouteBuilder MapLeaguesEndpoints(this IEndpointRouteBuilder app)
     {
         var club = app.MapGroup("/clubs/{clubId:guid}/leagues");
@@ -155,7 +159,6 @@ public static class LeaguesEndpoints
             .ProducesRefusal()
             .WithName(nameof(SetAvailability));
 
-        // Any signed-in User: the handler checks they hold the Player.
         league.MapPost("/join-requests/{playerId:guid}", AskToJoinLeague.HandleAsync)
             .ProducesRefusal()
             .WithName(nameof(AskToJoinLeague));
