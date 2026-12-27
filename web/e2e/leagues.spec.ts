@@ -615,7 +615,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await tap(una.name, 6);
   await tap(vic.name, 3);
   await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("6–3");
-  await expect(page.getByRole("status")).toHaveText(`${una.name} wins`);
+  await expect(page.getByRole("status")).toHaveText(scoreFormWords.verdict.wins(una.name));
   await expectNoSeriousA11yViolations(page);
   await save.click();
 
