@@ -42,7 +42,7 @@ public sealed class ManagerAccess(TennisDbContext db)
     {
         if (user.IsInRole(SessionRoles.Admin))
         {
-            return new ManagerRoles(RunsLeagues: true, RunsAClub: true, RunsSocials: true);
+            return new ManagerRoles(RunsLeagues: true, RunsAClub: true, RunsSocials: true, RunsCoaching: true);
         }
 
         var userId = user.UserId();
@@ -50,14 +50,16 @@ public sealed class ManagerAccess(TennisDbContext db)
         var leagueRoles = LeagueRoles;
         var managed = ClubManagers.ManagedBy(db, userId);
         var socialRoles = SocialRoles;
+        var coachingRoles = CoachingRoles;
         var roles = await db.Users
             .Where(u => u.Id == userId)
             .Select(_ => new ManagerRoles(
                 leagueRoles.Any(r => r.UserId == userId),
                 managed.Any(),
-                socialRoles.Any(r => r.UserId == userId)))
+                socialRoles.Any(r => r.UserId == userId),
+                coachingRoles.Any(r => r.UserId == userId)))
             .SingleOrDefaultAsync(cancellationToken);
-        return roles ?? new ManagerRoles(RunsLeagues: false, RunsAClub: false, RunsSocials: false);
+        return roles ?? new ManagerRoles(RunsLeagues: false, RunsAClub: false, RunsSocials: false, RunsCoaching: false);
     }
 
     public async Task<IReadOnlyList<ClubStanding>> ClubsAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
@@ -76,6 +78,7 @@ public sealed class ManagerAccess(TennisDbContext db)
                 admin || managed.Contains(c.Id),
                 admin || LeagueRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 admin || SocialRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
+                admin || CoachingRoles.Any(r => r.ClubId == c.Id && r.UserId == userId),
                 c.TimeZone))
             .ToListAsync(cancellationToken);
     }
@@ -210,6 +213,13 @@ public sealed class ManagerAccess(TennisDbContext db)
             || given.Any(m => m.SocialId == s.Id));
     }
 
+    public Task<ManagerAnswer> CoachingManagerAsync(ClaimsPrincipal user, Guid clubId, CancellationToken cancellationToken)
+    {
+        var clubs = ClubOf(clubId);
+        return AnswerAsync(
+            user, clubs, userId => CoachingRoles.AnyAsync(r => r.UserId == userId && clubs.Contains(r.ClubId), cancellationToken), null, cancellationToken);
+    }
+
     private IQueryable<SocialManager> GivenSocials(Guid userId) => SocialRunners.Given(db).Where(m => m.UserId == userId);
 
     private IQueryable<LeagueManager> GivenLeagues(Guid userId) => LeagueRunners.Given(db).Where(m => m.UserId == userId);
@@ -253,6 +263,9 @@ public sealed class ManagerAccess(TennisDbContext db)
 
     private IQueryable<ClubRole> SocialRoles =>
         db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.SocialManager);
+
+    private IQueryable<ClubRole> CoachingRoles =>
+        db.ClubRoles.Where(r => r.Kind == ClubRoleKind.Manager || r.Kind == ClubRoleKind.CoachingManager);
 
     private Task<bool> RunsClubAsync(Guid userId, IQueryable<Guid> clubs, CancellationToken cancellationToken) =>
         ClubManagers.ManagedBy(db, userId).AnyAsync(id => clubs.Contains(id), cancellationToken);

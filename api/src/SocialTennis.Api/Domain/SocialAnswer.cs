@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace SocialTennis.Api.Domain;
 
+/// <summary>To a Social's week, or a week of coaching.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<SocialAnswer>))]
 public enum SocialAnswer
 {

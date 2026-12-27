@@ -4,6 +4,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Notifications;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -70,7 +71,7 @@ public static class UpdateSocialSession
                 request.Format,
                 request.RiverStart,
                 request.Singles));
-        row.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        row.Note = TextRules.Lines(request.Note);
         await db.SaveChangesAsync(cancellationToken);
         await times.CommitAsync(transaction, notifier, user, cancellationToken);
         return TypedResults.NoContent();

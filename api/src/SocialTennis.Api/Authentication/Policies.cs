@@ -23,4 +23,6 @@ public static class Policies
     public const string SocialCreator = "SocialCreator";
 
     public const string SocialManager = "SocialManager";
+
+    public const string CoachingManager = "CoachingManager";
 }

@@ -104,6 +104,19 @@ export async function removeSocialManagerRole(formData: FormData): Promise<void>
   await write((api) => api.DELETE("/clubs/{clubId}/social-managers/{userId}", { params: { path } }));
 }
 
+export async function grantCoachingManagerRole(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId", "userId");
+  if (!path) return;
+  // 409: their last player left the Club meanwhile. The refreshed list shows that.
+  await write((api) => api.PUT("/clubs/{clubId}/coaching-managers/{userId}", { params: { path } }));
+}
+
+export async function removeCoachingManagerRole(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId", "userId");
+  if (!path) return;
+  await write((api) => api.DELETE("/clubs/{clubId}/coaching-managers/{userId}", { params: { path } }));
+}
+
 export async function setLevel(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;

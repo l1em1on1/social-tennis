@@ -8,10 +8,20 @@ export const ROLE_NAMES: Record<Schemas["ClubRoleKind"], string> = {
   Manager: "Manager",
   LeagueManager: "League manager",
   SocialManager: "Social manager",
+  CoachingManager: "Coaching manager",
 };
 
 /** The API's `Player.MinLevel` to `MaxLevel`, 5 the strongest. */
 export const LEVELS = [1, 2, 3, 4, 5];
+
+export interface LevelRange {
+  minLevel: number | null;
+  maxLevel: number | null;
+}
+
+/** "Levels 3–5" or "Level 2"; null for any level. */
+export const describeLevels = ({ minLevel: min, maxLevel: max }: LevelRange): string | null =>
+  min === null || max === null ? null : min === max ? `Level ${min}` : `Levels ${min}–${max}`;
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];
 

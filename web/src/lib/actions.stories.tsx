@@ -329,7 +329,15 @@ export const AskForAPlayerNotHeld: Story = {
     scriptApi({
       "GET /auth/me": {
         status: 200,
-        body: { userId: "u1", email: "alex@example.test", admin: false, manages: false, managesClub: false, managesSocials: false },
+        body: {
+          userId: "u1",
+          email: "alex@example.test",
+          admin: false,
+          manages: false,
+          managesClub: false,
+          managesSocials: false,
+          managesCoaching: false,
+        },
       },
       "GET /players": {
         status: 200,

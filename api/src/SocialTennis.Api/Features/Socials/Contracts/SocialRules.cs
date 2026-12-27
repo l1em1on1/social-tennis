@@ -19,15 +19,11 @@ public interface IWeekSettings
     SocialSingles Singles { get; }
 }
 
-public interface ISocialSettings : IWeekSettings
+public interface ISocialSettings : IWeekSettings, ILevelRange
 {
     string Name { get; }
 
     int RoundMinutes { get; }
-
-    int? MinLevel { get; }
-
-    int? MaxLevel { get; }
 
     PlayerGender? Gender { get; }
 
@@ -115,25 +111,7 @@ internal static class SocialRules
             .WithMessage("A round can't be longer than the social.")
             .OverridePropertyName("roundMinutes");
 
-        validator.RuleFor(request => request.MinLevel)
-            .Must((request, min) => (min is null) == (request.MaxLevel is null))
-            .WithMessage("Give a level range both ends, or neither for any level.")
-            .OverridePropertyName("minLevel");
-        validator.RuleFor(request => request.MinLevel)
-            .InclusiveBetween(Player.MinLevel, Player.MaxLevel)
-            .When(request => request.MinLevel is not null)
-            .WithMessage($"Levels go from {Player.MinLevel} to {Player.MaxLevel}.")
-            .OverridePropertyName("minLevel");
-        validator.RuleFor(request => request.MaxLevel)
-            .InclusiveBetween(Player.MinLevel, Player.MaxLevel)
-            .When(request => request.MaxLevel is not null)
-            .WithMessage($"Levels go from {Player.MinLevel} to {Player.MaxLevel}.")
-            .OverridePropertyName("maxLevel");
-        validator.RuleFor(request => request.MaxLevel)
-            .Must((request, max) => request.MinLevel <= max)
-            .When(request => request.MinLevel is not null && request.MaxLevel is not null)
-            .WithMessage("The top of the level range can't be below its bottom.")
-            .OverridePropertyName("maxLevel");
+        validator.LevelRange();
 
         validator.RuleFor(request => request.Gender)
             .IsInEnum()
@@ -146,12 +124,4 @@ internal static class SocialRules
             .WithMessage("Its games count toward ratings in full, half, or not at all.")
             .OverridePropertyName("ratingWeight");
     }
-
-    public static void Note<T>(this IRuleBuilderInitial<T, string?> rule) =>
-        rule.Cascade(CascadeMode.Stop)
-            .Must(note => note is null || note.Trim().Length <= SocialSession.NoteMaxLength)
-            .WithMessage($"A note can be at most {SocialSession.NoteMaxLength} characters.")
-            .Must(note => note is null || !note.Any(c => char.IsControl(c) && c is not ('\n' or '\r')))
-            .WithMessage(TextRules.ControlCharacterMessage)
-            .OverridePropertyName("note");
 }

@@ -1,0 +1,176 @@
+import { expect, test } from "./support/chromatic";
+import type { Locator, Page } from "@playwright/test";
+import { asAdmin } from "./support/api";
+import { logIn, personaEmail, uniqueName } from "./support/auth";
+import { expectNoSeriousA11yViolations } from "./support/axe";
+import { addClubPlayer } from "./support/league";
+import { openMember } from "./support/members";
+import { coachingWords as words } from "@/words/coaching";
+import { replyWords } from "@/words/replies";
+
+test.use({ disableAutoSnapshot: true });
+
+const COACHING = `/manage/clubs/${process.env.E2E_CLUB_ID}/coaching`;
+
+const said = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
+
+test("a coaching manager sets the timetable, a member replies, sees it on Home, and hears when the week is called off", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const coachEmail = personaEmail(testInfo, "coaching");
+  const coachName = uniqueName(testInfo, "Casey Coaching");
+  const memberEmail = personaEmail(testInfo, "coached");
+  const memberName = uniqueName(testInfo, "Mo Coached");
+  const session = uniqueName(testInfo, "Improvers");
+
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, coachName, coachEmail);
+  await addClubPlayer(manager, memberName, memberEmail);
+  await openMember(manager, coachName);
+  await manager.getByRole("button", { name: `Role for ${coachEmail}` }).click();
+  await manager
+    .getByRole("dialog", { name: `Role for ${coachName}` })
+    .getByRole("button", { name: /^Make coaching manager/ })
+    .click();
+  await expect(manager.getByText("Coaching manager", { exact: true })).toBeVisible();
+
+  const coach = await (await browser.newContext()).newPage();
+  await logIn(coach, testInfo, coachEmail);
+  await coach.goto("/manage");
+  await expect(coach.getByRole("link", { name: /^New (league|social)$/ })).toHaveCount(0);
+  await coach.getByRole("link", { name: "Manage coaching" }).click();
+  await coach.getByRole("link", { name: "Add a session" }).click();
+  await expectNoSeriousA11yViolations(coach);
+  await coach.getByLabel("Name").fill(session);
+  await coach.getByLabel("Places (optional)").fill("1");
+  await coach.getByRole("button", { name: "Save" }).click();
+  await expect(said(coach, "Members can see it now.")).toBeVisible();
+  await coach.getByRole("link", { name: "Add a coach" }).click();
+  await coach.getByLabel("Name").fill(coachName);
+  await coach.getByLabel("Contact email").fill(coachEmail);
+  await coach.getByRole("button", { name: "Save" }).click();
+  await expect(coach.getByRole("link", { name: coachName })).toBeVisible();
+
+  await logIn(page, testInfo, memberEmail);
+  await page.goto("/socials");
+  await page.getByRole("main").getByRole("link", { name: "Coaching" }).click();
+  const card = page.getByRole("region", { name: session });
+  await expect(page.getByRole("link", { name: `Email ${coachName}: ${coachEmail}` })).toBeVisible();
+  await expectNoSeriousA11yViolations(page);
+  const reply = card.getByRole("group", { name: words.you.coming }).first();
+  await reply.getByRole("button", { name: "Maybe" }).click();
+  await expect(reply.getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
+  await expect(card.getByText(words.howMany(0, 1)).first()).toBeVisible();
+  await reply.getByRole("button", { name: "In" }).click();
+  await expect(card.getByText(words.howMany(1, 0))).toBeVisible();
+  await page.goto("/");
+  const next = page.getByRole("region", { name: words.next.title });
+  await expect(next).toContainText(session);
+  await expect(next).toContainText(words.you.said.In);
+  await next.getByRole("link", { name: words.next.see }).click();
+  await expect(card).toBeVisible();
+
+  await coach.getByRole("link", { name: session }).click();
+  await expect(coach.getByText(memberName)).toBeVisible();
+  await coach
+    .getByRole("button", { name: /^Call it off/ })
+    .first()
+    .click();
+  await expect(said(coach, "anyone who was in or a maybe will hear")).toBeVisible();
+
+  await page.reload();
+  await expect(card.getByText("Off", { exact: true })).toBeVisible();
+  await expect(async () => {
+    await page.goto("/notifications");
+    await expect(page.getByRole("main").getByText(`${session} is off on `).first()).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+});
+
+test("coaching works without script, and only for those who manage it", async ({ page, browser }, testInfo) => {
+  test.slow();
+  const session = uniqueName(testInfo, "Mini Tennis");
+  const email = personaEmail(testInfo, "scriptless");
+  const name = uniqueName(testInfo, "Nell Noscript");
+  await logIn(page, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(page, name, email);
+
+  const plainManager = await (
+    await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() })
+  ).newPage();
+  await plainManager.goto(`${COACHING}/sessions/new`);
+  await plainManager.getByLabel("Name").fill(session);
+  await plainManager.getByLabel("For").selectOption("Juniors");
+  await plainManager.getByLabel("Ends").fill("17:00");
+  await plainManager.getByRole("button", { name: "Save" }).click();
+  await expect(plainManager.getByText("It has to end after it starts, on the same day.")).toBeVisible();
+  await plainManager.goto(`${COACHING}/sessions/new`);
+  await plainManager.getByLabel("Name").fill(session);
+  await plainManager.getByLabel("For").selectOption("Juniors");
+  await plainManager.getByRole("button", { name: "Save" }).click();
+  await expect(plainManager.getByRole("link", { name: session })).toBeVisible();
+
+  const scripted = await browser.newContext();
+  const member = await scripted.newPage();
+  await logIn(member, testInfo, email);
+  const plain = await (await browser.newContext({ javaScriptEnabled: false, storageState: await scripted.storageState() })).newPage();
+  await plain.goto("/coaching");
+  const card = plain.getByRole("region", { name: session });
+  const reply = card.getByRole("group", { name: words.you.coming }).first();
+  await reply.getByRole("button", { name: "In" }).click();
+  await expect(reply.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
+  await reply.getByRole("button", { name: "Out" }).click();
+  await expect(reply.getByRole("button", { name: `Out${replyWords.now}` })).toBeVisible();
+
+  expect((await plain.goto(COACHING))?.status()).toBe(404);
+  const { data } = await asAdmin().GET("/clubs/{clubId}/coaching", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } });
+  expect(data!.sessions.find((found) => found.name === session)?.weeks.flatMap((week) => week.players)).toEqual([]);
+});
+
+test("a session for some levels is there only for players at them, and one without replies is just to read", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const session = uniqueName(testInfo, "Match Play");
+  const email = personaEmail(testInfo, "leveled");
+  const name = uniqueName(testInfo, "Lee Leveled");
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, name, email);
+  await manager.goto(`${COACHING}/sessions/new`);
+  await manager.getByLabel("Name").fill(session);
+  await manager.getByLabel("From level").selectOption("4");
+  await manager.getByLabel("To level").selectOption("5");
+  await manager.getByRole("checkbox", { name: /^Members can reply/ }).uncheck();
+  await manager.getByRole("button", { name: "Save" }).click();
+  await expect(said(manager, "Members can see it now.")).toBeVisible();
+
+  await logIn(page, testInfo, email);
+  await page.goto("/coaching");
+  const card = page.getByRole("region", { name: session });
+  await expect(page.getByRole("heading", { name: words.title, level: 1 })).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  await openMember(manager, name);
+  await manager.getByRole("button", { name: `Level for ${name}` }).click();
+  const level = manager.getByRole("dialog", { name: `${name}'s level` });
+  await level.getByLabel("Level").selectOption("4");
+  await level.getByRole("button", { name: `Save ${name}'s level` }).click();
+  await expect(said(manager, `${name}'s level is saved`)).toBeVisible();
+  await page.reload();
+  await expect(card.getByText("Levels 4–5")).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page);
+
+  await manager.goto(COACHING);
+  await manager.getByRole("link", { name: session }).click();
+  await manager.getByRole("checkbox", { name: /^Members can reply/ }).check();
+  await manager.getByRole("button", { name: "Save" }).click();
+  await expect(said(manager, "Members can see it now.")).toBeVisible();
+  await page.reload();
+  await card.getByRole("button", { name: "In" }).first().click();
+  await expect(card.getByText(words.howMany(1, null))).toBeVisible();
+});

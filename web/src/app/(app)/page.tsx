@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { NextCoachingCard } from "@/components/next-coaching-card";
 import { NextSocialCard } from "@/components/next-social-card";
 import { PlayerForm } from "@/components/player-form";
 import { HeldUpNotice, owedGames, owedStandingIn, PlayerGames, PlayerLeagueCard, StandingInGames } from "@/components/player-league-games";
@@ -7,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
+import { nextCoaching } from "@/lib/coaching";
 import { nextAnswered, readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
 import { welcomeNotices } from "./notices";
@@ -25,14 +27,15 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
   const clubs = actingPlayer?.clubs.filter((club) => club.approved) ?? [];
   const inAClub = clubs.length > 0;
   const waitingOn = actingPlayer?.clubs.filter((club) => !club.approved).map((club) => club.name) ?? [];
-  // Switching the Acting Player switches all of it: their Games, and their next social.
-  const [{ data: games }, socials] =
+  // Switching the Acting Player switches all of it: their Games, and their next social and coaching.
+  const [{ data: games }, socials, { data: coaching }] =
     actingPlayer && inAClub
       ? await Promise.all([
           api.GET("/players/{playerId}/games", { params: { path: { playerId: actingPlayer.id } } }),
           readMemberSocials(api),
+          api.GET("/coaching"),
         ])
-      : ([{ data: undefined }, null] as const);
+      : ([{ data: undefined }, null, { data: undefined }] as const);
   if (actingPlayer && inAClub && !games) {
     throw new Error(`GET /players/${actingPlayer.id}/games failed`);
   }
@@ -42,8 +45,9 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
     ? await Promise.all([api.GET("/notifications/preference"), api.GET("/notifications/device")])
     : [{ data: undefined }, { data: undefined }];
   const publicKey = notifications?.on ? device?.publicKey : null;
-  // Socials that didn't load leave the card out: Home is still about the Games.
+  // Socials or coaching that didn't load leave their card out: Home is still about the Games.
   const nextSocial = actingPlayer && socials ? nextAnswered(socials, actingPlayer.id) : null;
+  const nextSession = actingPlayer && coaching ? nextCoaching(coaching.clubs, actingPlayer.id) : null;
   const owed =
     (actingPlayer
       ? owedGames(
@@ -111,10 +115,11 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
         <PushOfferCard on={device.on} publicKey={publicKey} userId={viewer.userId} groups={notifications} />
       )}
 
-      {/* Their next social, the night they're coming to: above the Games, and from md half the width, as a League's card is. */}
-      {actingPlayer && nextSocial && (
-        <div className="flex flex-col md:grid md:grid-cols-2 md:items-start">
-          <NextSocialCard week={nextSocial.week} playerId={actingPlayer.id} />
+      {/* What they're coming to next: above the Games, and from md half the width each, as a League's card is. */}
+      {actingPlayer && (nextSocial || nextSession) && (
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+          {nextSocial && <NextSocialCard week={nextSocial.week} playerId={actingPlayer.id} />}
+          {nextSession && <NextCoachingCard {...nextSession} />}
         </div>
       )}
 

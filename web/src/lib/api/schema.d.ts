@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMemberCoaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -127,6 +143,22 @@ export interface paths {
         put: operations["GrantSocialManagerRole"];
         post?: never;
         delete: operations["RemoveSocialManagerRole"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching-managers/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["GrantCoachingManagerRole"];
+        post?: never;
+        delete: operations["RemoveCoachingManagerRole"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1716,6 +1748,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClubCoaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CreateCoachingSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateCoachingSession"];
+        post?: never;
+        delete: operations["RemoveCoachingSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["CancelCoachingWeek"];
+        post?: never;
+        delete: operations["UncancelCoachingWeek"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ReplyToCoachingWeek"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching/coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AddCoach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/coaching/coaches/{coachId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["UpdateCoach"];
+        post?: never;
+        delete: operations["RemoveCoach"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1749,6 +1893,15 @@ export interface components {
             /** Format: uuid */
             playerId: string;
             name: string;
+        };
+        AddCoachRequest: {
+            name: string;
+            email: string;
+            about?: null | string;
+        };
+        AddCoachResponse: {
+            /** Format: uuid */
+            id: string;
         };
         AddCourtClosureRequest: {
             /** Format: date */
@@ -1911,7 +2064,7 @@ export interface components {
             roles: components["schemas"]["ClubRoleKind"][];
         };
         /** @enum {unknown} */
-        ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager";
+        ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager" | "CoachingManager";
         ClubRoleSummary: {
             /** Format: uuid */
             userId: string;
@@ -1950,8 +2103,23 @@ export interface components {
             canManage: boolean;
             canCreateLeagues: boolean;
             canCreateSocials: boolean;
+            canManageCoaching: boolean;
             /** Format: date */
             today: string;
+        };
+        /** @enum {unknown} */
+        CoachingAudience: "Adults" | "Juniors";
+        CoachingPlayer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CoachSummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            about: null | string;
         };
         ConfirmScoreRequest: {
             /** Format: uint32 */
@@ -1975,6 +2143,28 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+        };
+        CreateCoachingSessionRequest: {
+            name: string;
+            audience: components["schemas"]["CoachingAudience"];
+            weekday: components["schemas"]["Weekday"];
+            /** Format: time */
+            startTime: string;
+            /** Format: time */
+            endTime: string;
+            /** Format: int32 */
+            places?: null | number;
+            note?: null | string;
+            /** Format: int32 */
+            minLevel?: null | number;
+            /** Format: int32 */
+            maxLevel?: null | number;
+            /** @default true */
+            takesReplies: boolean;
+        };
+        CreateCoachingSessionResponse: {
+            /** Format: uuid */
+            id: string;
         };
         CreateLeagueRequest: {
             name: string;
@@ -2143,6 +2333,10 @@ export interface components {
             /** Format: date */
             today: string;
         };
+        GetClubCoachingResponse: {
+            sessions: components["schemas"]["ManagedCoachingSession"][];
+            coaches: components["schemas"]["CoachSummary"][];
+        };
         GetClubCourtsResponse: {
             courts: components["schemas"]["ClubCourt"][];
             page: components["schemas"]["PageInfo"];
@@ -2190,6 +2384,7 @@ export interface components {
             manages: boolean;
             managesClub: boolean;
             managesSocials: boolean;
+            managesCoaching: boolean;
         };
         GetGameResponse: {
             /** Format: uuid */
@@ -2293,6 +2488,10 @@ export interface components {
             /** Format: int32 */
             waitingRequestCount: number;
             firstStage: components["schemas"]["LeagueStageSummary"];
+        };
+        GetMemberCoachingResponse: {
+            clubs: components["schemas"]["MemberClubCoaching"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetMemberSocialsResponse: {
             clubs: components["schemas"]["MemberClubSocials"][];
@@ -2700,6 +2899,34 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
+        ManagedCoachingSession: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            audience: components["schemas"]["CoachingAudience"];
+            weekday: components["schemas"]["Weekday"];
+            /** Format: time */
+            startTime: string;
+            /** Format: time */
+            endTime: string;
+            /** Format: int32 */
+            places: null | number;
+            note: null | string;
+            /** Format: int32 */
+            minLevel: null | number;
+            /** Format: int32 */
+            maxLevel: null | number;
+            takesReplies: boolean;
+            weeks: components["schemas"]["ManagedCoachingWeek"][];
+        };
+        ManagedCoachingWeek: {
+            /** Format: date */
+            date: string;
+            cancelled: boolean;
+            started: boolean;
+            players: components["schemas"]["CoachingPlayer"][];
+            maybes: components["schemas"]["CoachingPlayer"][];
+        };
         MarkNotificationsReadRequest: {
             /** Format: date-time */
             through: null | string;
@@ -2711,11 +2938,48 @@ export interface components {
             /** Format: uuid */
             teamId: string;
         };
+        MemberClubCoaching: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            sessions: components["schemas"]["MemberCoachingSession"][];
+            coaches: components["schemas"]["CoachSummary"][];
+        };
         MemberClubSocials: {
             /** Format: uuid */
             id: string;
             name: string;
             socials: components["schemas"]["MemberSocial"][];
+        };
+        MemberCoachingSession: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            audience: components["schemas"]["CoachingAudience"];
+            weekday: components["schemas"]["Weekday"];
+            /** Format: time */
+            startTime: string;
+            /** Format: time */
+            endTime: string;
+            /** Format: int32 */
+            places: null | number;
+            note: null | string;
+            /** Format: int32 */
+            minLevel: null | number;
+            /** Format: int32 */
+            maxLevel: null | number;
+            takesReplies: boolean;
+            yourPlayerIds: string[];
+            weeks: components["schemas"]["MemberCoachingWeek"][];
+        };
+        MemberCoachingWeek: {
+            /** Format: date */
+            date: string;
+            cancelled: boolean;
+            started: boolean;
+            /** Format: int32 */
+            playersIn: number;
+            yourReplies: components["schemas"]["YourCoachingReply"][];
         };
         MemberSocial: {
             social: components["schemas"]["ClubSocial"];
@@ -3018,7 +3282,7 @@ export interface components {
             code: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "week-full";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "week-full";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -3034,6 +3298,9 @@ export interface components {
         };
         ReorderSocialListRequest: {
             order: string[];
+        };
+        ReplyToCoachingWeekRequest: {
+            answer: components["schemas"]["SocialAnswer"];
         };
         ReplyToSocialSessionRequest: {
             answer: components["schemas"]["SocialAnswer"];
@@ -3435,6 +3702,29 @@ export interface components {
             surface: components["schemas"]["CourtSurface"];
             lights: boolean;
         };
+        UpdateCoachingSessionRequest: {
+            name: string;
+            audience: components["schemas"]["CoachingAudience"];
+            weekday: components["schemas"]["Weekday"];
+            /** Format: time */
+            startTime: string;
+            /** Format: time */
+            endTime: string;
+            /** Format: int32 */
+            places?: null | number;
+            note?: null | string;
+            /** Format: int32 */
+            minLevel?: null | number;
+            /** Format: int32 */
+            maxLevel?: null | number;
+            /** @default true */
+            takesReplies: boolean;
+        };
+        UpdateCoachRequest: {
+            name: string;
+            email: string;
+            about?: null | string;
+        };
         UpdateCourtClosureRequest: {
             /** Format: date */
             firstDay: string;
@@ -3518,6 +3808,11 @@ export interface components {
         };
         /** @enum {unknown} */
         WithdrawalStatus: "Pending" | "Accepted" | "Declined" | "PartnerLeaving" | "PartnerSwapped";
+        YourCoachingReply: {
+            /** Format: uuid */
+            playerId: string;
+            answer: components["schemas"]["SocialAnswer"];
+        };
         YourSocialRating: {
             /** Format: uuid */
             playerId: string;
@@ -3628,6 +3923,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetMemberSocialsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMemberCoaching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetMemberCoachingResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -4084,6 +4408,107 @@ export interface operations {
         };
     };
     RemoveSocialManagerRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GrantCoachingManagerRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    RemoveCoachingManagerRole: {
         parameters: {
             query?: never;
             header?: never;
@@ -11259,6 +11684,578 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    GetClubCoaching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubCoachingResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    CreateCoachingSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCoachingSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateCoachingSessionResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateCoachingSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCoachingSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    RemoveCoachingSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    CancelCoachingWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                sessionId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    UncancelCoachingWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                sessionId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    ReplyToCoachingWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                sessionId: string;
+                date: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyToCoachingWeekRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    AddCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddCoachRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddCoachResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UpdateCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                coachId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCoachRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RemoveCoach: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                coachId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

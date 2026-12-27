@@ -56,6 +56,7 @@ export const OneSheetOfEachKind: Story = {
     const bennetts = page.getByRole("dialog", { name: "Role for Jo Bennett, Max Bennett" });
     await expect(within(bennetts).getByRole("button", { name: /^Make league manager/ })).toBeVisible();
     await expect(within(bennetts).getByRole("button", { name: /^Make social manager/ })).toBeVisible();
+    await expect(within(bennetts).getByRole("button", { name: /^Make coaching manager/ })).toBeVisible();
     await userEvent.click(within(bennetts).getByRole("button", { name: "Close" }));
 
     await userEvent.click(canvas.getByRole("button", { name: "Role for sam@example.com" }));

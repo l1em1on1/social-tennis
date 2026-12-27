@@ -14,7 +14,7 @@ export interface ConfirmSheetProps extends Confirm {
   title: string;
   fields: FormFields;
   /** For a sheet that asks which: a red button each. */
-  or?: Confirm;
+  or?: Confirm[];
   children: ReactNode;
 }
 
@@ -28,7 +28,7 @@ export function ConfirmSheet({
   action,
   fields,
   confirm,
-  or,
+  or = [],
   children,
   trigger,
 }: ConfirmSheetProps & { trigger: (open: () => void, pending: boolean) => ReactNode }): ReactNode {
@@ -40,7 +40,7 @@ export function ConfirmSheet({
       {opened && (
         <SheetDialog dialogRef={dialogRef} title={title}>
           <p className="text-fg-muted">{children}</p>
-          {[{ action, confirm }, ...(or ? [or] : [])].map((choice) => (
+          {[{ action, confirm }, ...or].map((choice) => (
             <form
               key={choice.confirm}
               action={(formData) =>

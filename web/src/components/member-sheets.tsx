@@ -4,13 +4,20 @@ import { createContext, useContext, type ReactNode } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
+import { grantCoachingManagerRole, grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
+import { ROLE_NAMES } from "@/lib/club";
 
 type Schemas = components["schemas"];
 type Club = Pick<Schemas["ClubSummary"], "id" | "name">;
 type Member = Pick<Schemas["ClubMember"], "playerId" | "name">;
 type Login = Pick<Schemas["ClubMember"], "email" | "userId" | "roles"> & { names: string[] };
+
+const GRANTS = [
+  { role: "LeagueManager", grant: grantLeagueManagerRole },
+  { role: "SocialManager", grant: grantSocialManagerRole },
+  { role: "CoachingManager", grant: grantCoachingManagerRole },
+] as const;
 
 const Open = createContext<{ role: (login: Login) => void; remove: (member: Member) => void } | null>(null);
 
@@ -33,12 +40,12 @@ export function MemberSheets({ club, children }: { club: Club; children: ReactNo
 }
 
 /**
- * None for a Club manager, whose role covers both, or for someone who has both.
+ * None for a Club manager, whose role covers them all, or for someone who has them all.
  */
 export function RoleButton({ login }: { login: Login }): ReactNode {
   const open = useContext(Open);
   const { roles } = login;
-  if (roles.includes("Manager") || (roles.includes("LeagueManager") && roles.includes("SocialManager"))) return null;
+  if (roles.includes("Manager") || GRANTS.every(({ role }) => roles.includes(role))) return null;
   return <IconButton icon="more" word="Role" label={`Role for ${login.email}`} aria-haspopup="dialog" onClick={() => open?.role(login)} />;
 }
 
@@ -68,26 +75,18 @@ function RoleForms({ club, login: { email, userId, roles } }: { club: Club; logi
     <>
       <p className="text-fg-muted">
         A league manager creates leagues at {club.name}, and runs those they create or are given. A social manager does the same for its
-        socials. Neither manages the club or its members.
+        socials. A coaching manager looks after its coaching. None of them manages the club or its members.
       </p>
-      {!roles.includes("LeagueManager") && (
-        <form action={grantLeagueManagerRole}>
+      {GRANTS.filter(({ role }) => !roles.includes(role)).map(({ role, grant }, index) => (
+        <form key={role} action={grant}>
           <input type="hidden" name="clubId" value={club.id} />
           <input type="hidden" name="userId" value={userId} />
-          <SubmitButton fullWidth pendingLabel="Saving…">
-            Make league manager{ofWhom}
+          <SubmitButton variant={index === 0 ? "primary" : "secondary"} fullWidth pendingLabel="Saving…">
+            Make {ROLE_NAMES[role].toLowerCase()}
+            {ofWhom}
           </SubmitButton>
         </form>
-      )}
-      {!roles.includes("SocialManager") && (
-        <form action={grantSocialManagerRole}>
-          <input type="hidden" name="clubId" value={club.id} />
-          <input type="hidden" name="userId" value={userId} />
-          <SubmitButton variant="secondary" fullWidth pendingLabel="Saving…">
-            Make social manager{ofWhom}
-          </SubmitButton>
-        </form>
-      )}
+      ))}
     </>
   );
 }

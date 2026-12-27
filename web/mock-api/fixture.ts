@@ -1544,3 +1544,83 @@ export const fixtureNotifications: Record<string, Schemas["NotificationSummary"]
     },
   ],
 };
+
+export const FIXTURE_COACHES: Schemas["CoachSummary"][] = [
+  { id: id("1", 1), name: "Casey Lane", email: "casey.lane@example.com", about: "Runs the adult groups. Email any time." },
+];
+
+const coachingPlayers = (members: FixtureMember[]): Schemas["CoachingPlayer"][] =>
+  members.map(({ playerId, name }) => ({ id: playerId, name }));
+
+const coachingWeek = (
+  date: string,
+  { players = [], maybes = [], cancelled = false }: { players?: FixtureMember[]; maybes?: FixtureMember[]; cancelled?: boolean } = {},
+): Schemas["ManagedCoachingWeek"] => ({
+  date,
+  cancelled,
+  started: false,
+  players: coachingPlayers(players),
+  maybes: coachingPlayers(maybes),
+});
+
+const FOR_ANYONE = { minLevel: null, maxLevel: null, takesReplies: true };
+
+/**
+ * Riverside's: a small group with a full week to come, a juniors' one with a week called off, and one for some levels that
+ * takes no replies.
+ */
+export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
+  {
+    id: id("2", 1),
+    name: "Mini Tennis",
+    audience: "Juniors",
+    weekday: "Saturday",
+    startTime: "09:30:00",
+    endTime: "10:30:00",
+    places: null,
+    note: "Ages 5 to 8. We have rackets to borrow.",
+    ...FOR_ANYONE,
+    weeks: [
+      coachingWeek("2026-11-21", { players: [ella] }),
+      coachingWeek("2026-11-28", { cancelled: true }),
+      coachingWeek("2026-12-05"),
+      coachingWeek("2026-12-12"),
+    ],
+  },
+  {
+    id: id("2", 2),
+    name: "Improvers",
+    audience: "Adults",
+    weekday: "Tuesday",
+    startTime: "19:00:00",
+    endTime: "20:30:00",
+    places: 3,
+    note: null,
+    ...FOR_ANYONE,
+    weeks: [
+      coachingWeek("2026-11-24", { players: [alex, sam], maybes: [nia] }),
+      coachingWeek("2026-12-01", { players: [sam, chris, jo], maybes: [alex] }),
+      coachingWeek("2026-12-08"),
+      coachingWeek("2026-12-15"),
+    ],
+  },
+  {
+    id: id("2", 3),
+    name: "Cardio Tennis",
+    audience: "Adults",
+    weekday: "Thursday",
+    startTime: "18:00:00",
+    endTime: "19:00:00",
+    places: null,
+    note: "No need to book: turn up and pay the coach.",
+    minLevel: 3,
+    maxLevel: 5,
+    takesReplies: false,
+    weeks: [
+      coachingWeek("2026-11-19"),
+      coachingWeek("2026-11-26", { cancelled: true }),
+      coachingWeek("2026-12-03"),
+      coachingWeek("2026-12-10"),
+    ],
+  },
+];

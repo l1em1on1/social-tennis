@@ -22,11 +22,10 @@ export interface Viewer {
   email: string;
   admin: boolean;
   /**
-   * Manages a Club, a League or Socials, so Manage has something for them. What
+   * Manages a Club, a League, Socials or coaching, so Manage has something for them. What
    * they may do with one, that Club, League, Social or Game says.
    */
   manages: boolean;
-  managesSocials: boolean;
   /** A League manager can't let people into a Club. */
   managesClub: boolean;
   players: PlayerSummary[];

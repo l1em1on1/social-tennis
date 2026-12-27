@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
+import { LevelRangeFields } from "@/components/level-range-fields";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, controlClasses } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { LEVELS } from "@/lib/club";
 import { cx } from "@/lib/cx";
 import {
   RIVER_STARTS,
@@ -97,14 +97,12 @@ export function AudienceFields({
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1.5 text-sm font-medium">Who it&apos;s for</legend>
-      <div className="flex gap-4">
-        <LevelField id="social-min-level" name="minLevel" label="From level" start={start.minLevel} error={error} />
-        <LevelField id="social-max-level" name="maxLevel" label="To level" start={start.maxLevel} error={error} />
-      </div>
-      <p className="text-sm text-fg-muted">
-        Levels go from 1 to 5, and 5 is the strongest. Pick both ends, or leave both at Any. A player with no level can&apos;t reply to a
-        social for some levels only.
-      </p>
+      <LevelRangeFields
+        prefix="social"
+        start={start}
+        noLevel="A player with no level can't reply to a social for some levels only."
+        error={error}
+      />
       <ChoiceGroup
         name="gender"
         legend="For"
@@ -134,36 +132,6 @@ export function AudienceFields({
         </span>
       </label>
     </fieldset>
-  );
-}
-
-function LevelField({
-  id,
-  name,
-  label,
-  start,
-  error,
-}: {
-  id: string;
-  name: "minLevel" | "maxLevel";
-  label: string;
-  start: number | null;
-  error: FieldError;
-}): ReactNode {
-  const [level, setLevel] = useState(start === null ? "" : String(start));
-  return (
-    <Field id={id} label={label} error={error(name)}>
-      {(control) => (
-        <Select {...control} name={name} value={level} onChange={(event) => setLevel(event.target.value)}>
-          <option value="">Any</option>
-          {LEVELS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </Select>
-      )}
-    </Field>
   );
 }
 

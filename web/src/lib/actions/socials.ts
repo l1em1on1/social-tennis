@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { optionalForApi, wholeOrBlank } from "@/lib/form-numbers";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import type { components } from "@/lib/api/schema";
@@ -35,10 +36,6 @@ const RATING_WEIGHTS = SOCIAL_RATING_WEIGHTS.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
 const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
 
-/** NaN when it isn't a whole number. */
-const wholeOrBlank = (value: FormDataEntryValue | null): number | null =>
-  typeof value !== "string" || value.trim() === "" ? null : /^\d{1,5}$/.test(value.trim()) ? Number(value) : Number.NaN;
-
 /**
  * A number that's blank or isn't whole goes as 0, which the API refuses with
  * its own words beside the field. JSON has no NaN, and a null it can't bind
@@ -47,14 +44,6 @@ const wholeOrBlank = (value: FormDataEntryValue | null): number | null =>
 const wholeForApi = (value: FormDataEntryValue | null): number => {
   const number = wholeOrBlank(value);
   return number === null || Number.isNaN(number) ? 0 : number;
-};
-
-/**
- * Blank is any level; one that isn't whole goes as 0, which the API refuses.
- */
-const levelForApi = (value: FormDataEntryValue | null): number | null => {
-  const level = wholeOrBlank(value);
-  return level === null ? null : Number.isNaN(level) ? 0 : level;
 };
 
 function weekSettingsFromForm(formData: FormData): WeekSettings | null {
@@ -100,8 +89,8 @@ function socialSettingsFromForm(formData: FormData): SocialSettings | null {
     ...week,
     name,
     roundMinutes: wholeForApi(formData.get("roundMinutes")),
-    minLevel: levelForApi(formData.get("minLevel")),
-    maxLevel: levelForApi(formData.get("maxLevel")),
+    minLevel: optionalForApi(formData.get("minLevel")),
+    maxLevel: optionalForApi(formData.get("maxLevel")),
     gender: gender === "" ? null : (gender as "Female" | "Male"),
     // An unticked box sends nothing, which means off.
     invitationOnly: formData.get("invitationOnly") === "on",

@@ -15,6 +15,7 @@ public static class AccessServiceCollectionExtensions
         [Policies.SocialViewer] = ManagerStanding.SocialViewer,
         [Policies.SocialCreator] = ManagerStanding.SocialCreator,
         [Policies.SocialManager] = ManagerStanding.SocialManager,
+        [Policies.CoachingManager] = ManagerStanding.CoachingManager,
     };
 
     /// <summary>Whether this policy can answer 404.</summary>

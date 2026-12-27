@@ -14,6 +14,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Email;
 using SocialTennis.Api.Features.Auth;
 using SocialTennis.Api.Features.Clubs;
+using SocialTennis.Api.Features.Coaching;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Notifications;
@@ -241,6 +242,7 @@ app.MapGamesEndpoints();
 app.MapSocialsEndpoints();
 app.MapNotificationsEndpoints();
 app.MapPastResultsEndpoints();
+app.MapCoachingEndpoints();
 
 await app.RunAsync();
 return 0;

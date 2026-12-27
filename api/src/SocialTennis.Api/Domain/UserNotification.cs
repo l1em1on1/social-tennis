@@ -74,6 +74,11 @@ public class UserNotification
 
     public League? League { get; set; }
 
+    /// <summary>With <see cref="WeekDate"/>, the coaching week.</summary>
+    public Guid? CoachingSessionId { get; set; }
+
+    public CoachingWeek? CoachingWeek { get; set; }
+
     public required string Title { get; set; }
 
     public required string[] Lines { get; set; }

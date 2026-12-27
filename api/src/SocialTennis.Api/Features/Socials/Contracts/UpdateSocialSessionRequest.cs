@@ -1,5 +1,6 @@
 using FluentValidation;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Socials.Contracts;
 
@@ -18,7 +19,7 @@ public record UpdateSocialSessionRequest(
         public Validator()
         {
             SocialRules.WeekSettings(this);
-            RuleFor(request => request.Note).Note();
+            RuleFor(request => request.Note).AtMostLines(SocialSession.NoteMaxLength, "note");
         }
     }
 }
