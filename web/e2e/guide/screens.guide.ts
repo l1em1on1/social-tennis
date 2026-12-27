@@ -522,7 +522,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByRole("heading", { name: resultWords.score.title, level: 2 })).toBeVisible();
   await jo.goto(`/games/${gameOf(maya, ben).id}`);
   await jo.getByRole("button", { name: resultWords.none.markNotPlayed }).click();
-  await expect(jo.getByRole("button", { name: /^Undo/ })).toBeVisible();
+  await expect(jo.getByRole("button", { name: resultWords.notPlayed.undo })).toBeVisible();
   await jo.goto(`/games/${gameOf(people.alex.name, chris).id}`);
   const override = jo.getByRole("link", { name: resultWords.score.override });
   await shot(jo, "league-17-override", { ring: override });

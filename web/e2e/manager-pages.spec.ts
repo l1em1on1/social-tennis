@@ -551,7 +551,7 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   // Marked not played before October closed: it doesn't count, and can't be undone now.
   await page.goto(`/games/${FIXTURE_GAME_IDS.notPlayed}`);
   await expect(page.getByRole("region", { name: resultWords.notPlayed.title })).toContainText(resultWords.notPlayed.hint);
-  await expect(page.getByRole("button", { name: /Undo/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: resultWords.notPlayed.undo })).toHaveCount(0);
 
   // Entered, then corrected; the Manager can override it after the close.
   await page.goto(`/games/${FIXTURE_GAME_IDS.played}`);
