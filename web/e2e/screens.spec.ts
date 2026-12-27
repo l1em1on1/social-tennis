@@ -168,9 +168,9 @@ test.describe("a member, with a child on the same login", () => {
     ]);
     await expect(page.getByRole("region", { name: "To arrange" }).getByRole("link", { name: "Arrange game" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
-      /^v Sam MorganPlayedSummer LadderLost/,
-      /^With Ella Grant v Jo Bennett & Nia BrooksPlayedThursday FoursomesLost/,
-      /^With Nia Brooks v Jo Bennett & Ella GrantPlayedThursday FoursomesWon/,
+      new RegExp(`^v Sam Morgan${gameStatusWords.played}Summer LadderLost`),
+      new RegExp(`^With Ella Grant v Jo Bennett & Nia Brooks${gameStatusWords.played}Thursday FoursomesLost`),
+      new RegExp(`^With Nia Brooks v Jo Bennett & Ella Grant${gameStatusWords.played}Thursday FoursomesWon`),
     ]);
     await expect(page.getByRole("list", { name: "Games to arrange" }).getByRole("listitem")).toHaveText([
       new RegExp(`^With Jo Bennett v Nia Brooks & Ella Grant${gameStatusWords.pending}Thursday Foursomes$`),

@@ -337,7 +337,7 @@ export const StandingIn: Story = {
     const games = within(card).getAllByRole("listitem");
     await expect(games[0]).toHaveTextContent("With Anna Price v Cara Diaz & Ed Fox");
     await expect(games[0]).toHaveTextContent("For Alex HartSummer Doubles · play by 4 Dec 2026");
-    await expect(games[1]).toHaveTextContent("v Dev ShahPlayedFor Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2");
+    await expect(games[1]).toHaveTextContent(`v Dev Shah${gameStatusWords.played}For Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2`);
     await expect(within(games[0]).getByRole("link")).toHaveAttribute("href", "/games/g8");
     await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g8/score");
   },
