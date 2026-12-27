@@ -9,7 +9,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 - **KISS: a function does one job a reader can name,** and so does a class or a module. There's no line limit. A step earns its own function when it would otherwise need a heading comment.
 - **Comments say why.** Keep a reason the code can't show, a warning, or a cited doc (an ADR, a library's docs). A comment that restates the code goes, and one a name can replace becomes the name. Code explains itself: a function's name and types say what it does, so an unclear name is corrected, not explained. History lives in the commit or the PR: issue numbers and "owner, date" notes stay out of the code. Code that's no longer used is deleted, never commented out.
 - **Dead code is deleted:** an unused variable, function, parameter, export or file.
-- **Boy Scout:** leave each file your PR touches cleaner by these rules, where the tidy-up is small and beside your change. Other files get an issue, and so does the work under "Catching up", which has PRs of its own.
+- **Boy Scout:** leave each file your PR touches cleaner by these rules, where the tidy-up is small and beside your change. Other files get an issue.
 - **Consistent within a project:** write it the way the API, or the web, already does. A better way replaces the old one everywhere, in a PR of its own.
 
 ## The API (C#)
@@ -35,7 +35,3 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 - **What members read lives in `web/src/words/`,** a typed file for each area, and the code reads it by key (`profileWords.players.title`). A sentence that needs a value is a function of it, taking an object once it needs two, so a missing key or value doesn't compile. A key says where the words show or what they answer, not what they say. An area's notices are declared in its file too. Areas are moving there one at a time (#710): lint keeps words out of the code of those listed in `WORDS_MOVED` (`web/eslint.config.mjs`), so a new area's files go on that list from the start. Stories and tests, the end-to-end ones too, read a moved area's words from the same files, so there is one copy to keep. A change to a sentence is reviewed where it's made, in `src/words/`: Chromatic shows it only where a story or screen is pictured. A test writes out what it made up itself (a name, a score, a date), and what a function works out (`pushNews`), so its logic is still tested.
 - **The API sends codes and data, the web has the words** (owner, 2026-12-26). A new refusal's title and detail are plain and technical, for a developer, and the web has words for its code. Emails are the one exception: the API sends them itself, so it has their words. The older refusals, fields' errors and notifications still carry words from the API, and change with #710.
 - **Types are structural,** so the interface rule above has no TypeScript counterpart: declare a type where it's used.
-
-## Catching up
-
-#372 reviewed both projects against this doc. The comments are swept, and the longest pages, forms and handlers are split. What's still to split, whatever its length, is listed in #714, each in a PR of its own. The review flags changed lines only.
