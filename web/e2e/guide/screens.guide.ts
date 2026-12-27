@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import type { components } from "../../src/lib/api/schema";
+import { coachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 
@@ -187,7 +188,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Club manager: the club, and its join link.
   await openManage(morgan);
   await expect(morgan.getByRole("heading", { name: CLUB, level: 2 })).toBeVisible();
-  await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage" }) });
+  await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage", exact: true }) });
   const turnOn = morgan.getByRole("switch", { name: "People can ask to join with a link" });
   await turnOn.click();
   const link = morgan.getByLabel(`Link to ask to join ${CLUB}`);
@@ -409,6 +410,12 @@ test("the guides' screenshots", async ({ browser }) => {
   await agree.click();
   await expect(alex.getByRole("status").filter({ hasText: "Everyone in the game can see when it's on" })).toBeVisible();
 
+  // Jo asks for confirmation for Alex and Chris's game.
+  await jo.goto(leaguePath);
+  const confirmScores = jo.getByRole("switch", { name: "The other side confirms each score" });
+  await confirmScores.click();
+  await expect(jo.getByRole("status").filter({ hasText: "the other side is asked to confirm each score" })).toBeVisible();
+
   // ---- Member: a game played, and its score.
   await alex.goto(`/games/${gameOf(people.alex.name, chris).id}`);
   const enter = alex.getByRole("link", { name: "Enter score" });
@@ -428,6 +435,18 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-21-score", { top: alex.getByLabel("Date played"), ring: save });
   await save.click();
   await expect(alex.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
+
+  const opponent = await newPage(browser);
+  await signIn(opponent, emailOf(chris));
+  await opponent.getByRole("list", { name: "Scores to confirm" }).getByRole("link").click();
+  const confirm = opponent.getByRole("button", { name: "Yes, confirm it" });
+  await expect(confirm).toBeVisible();
+  await shot(opponent, "member-22-confirm", { top: opponent.getByRole("heading", { name: "Score", level: 2 }), ring: confirm });
+  await confirm.click();
+  await expect(opponent.getByRole("status").filter({ hasText: "The score's confirmed" })).toBeVisible();
+  await opponent.context().close();
+  await confirmScores.click();
+  await expect(jo.getByRole("status").filter({ hasText: "New scores stand" })).toBeVisible();
 
   // The rest of the Stage, entered by the winners, or a winner's sub, but for two games the League manager settles.
   const submit = async (
@@ -819,6 +838,21 @@ test("the guides' screenshots", async ({ browser }) => {
   await admin.PUT("/socials/{socialId}/managers/{userId}", {
     params: { path: { socialId: river.id, userId: await userId(emailOf(nia)) } },
   });
+
+  // ---- Morgan lists a coaching session and Alex finds it through Socials.
+  await openManage(morgan);
+  await morgan.getByRole("link", { name: "Manage coaching" }).click();
+  await morgan.getByRole("link", { name: "Add a session" }).click();
+  const session = "Improvers";
+  await morgan.getByLabel("Name").fill(session);
+  await morgan.getByLabel("Places (optional)").fill("8");
+  await morgan.getByRole("button", { name: "Save" }).click();
+  await expect(morgan.getByRole("link", { name: session })).toBeVisible();
+  await alex.goto("/socials");
+  await alex.getByRole("main").getByRole("link", { name: "Coaching" }).click();
+  const coaching = alex.getByRole("region", { name: session });
+  const coming = coaching.getByRole("group", { name: coachingWords.you.coming }).first();
+  await shot(alex, "member-39-coaching", { top: coaching, ring: coming.getByRole("button", { name: "In", exact: true }) });
 
   // ---- Member: Club Night's replies. Three are in already; Alex is fourth, which makes a court, and happy to play singles.
   for (const name of [priya, tom, ella]) await reply(clubNightId, night, name, "In");
