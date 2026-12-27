@@ -1,6 +1,6 @@
 namespace SocialTennis.Api.Domain;
 
-/// <summary>Kept for good, and shown to the League's Players.</summary>
+/// <summary>Shown to the League's Players and kept until the League is deleted.</summary>
 public class ScoreChange
 {
     public Guid Id { get; set; }

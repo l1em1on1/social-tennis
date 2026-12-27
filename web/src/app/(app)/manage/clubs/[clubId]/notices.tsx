@@ -1,5 +1,7 @@
+import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
+import { TextLink } from "@/components/ui/text-link";
 import { notices, type Query } from "@/lib/writes/core";
 
 export const addNotices = notices("add", {
@@ -79,4 +81,17 @@ export function ClubNotice({ query }: { query: Query }): ReactNode {
   if (courts && number !== null) return <DoneState>{courts.words(number)}</DoneState>;
   if (closures && number !== null) return <DoneState>{closures.words(number)}</DoneState>;
   return null;
+}
+
+export function CompetitionNotice({ query, clubId }: { query: Query; clubId: string }): ReactNode {
+  const notice = competitionNotices.read(query);
+  if (!notice) return null;
+  if (notice.kind === "refused") return <ErrorState {...notice.words} />;
+  return (
+    <DoneState>
+      {notice.words} {deletionWords.ratings}
+      <br />
+      <TextLink href={`/admin#ratings-${clubId}`}>{deletionWords.recalculate}</TextLink>
+    </DoneState>
+  );
 }

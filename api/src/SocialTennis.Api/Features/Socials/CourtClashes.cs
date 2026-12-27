@@ -50,7 +50,7 @@ internal static class CourtClashes
 
         IEnumerable<SocialCourtClash> OnTheDate(Other other)
         {
-            var theirs = schedules[other.Social.Id].Weeks.Week(week.Date, now);
+            var theirs = schedules.GetValueOrDefault(other.Social.Id)?.Weeks.Week(week.Date, now);
             return theirs is { Status: not SocialSessionStatus.Cancelled } && Overlap(TimesOf(week), TimesOf(theirs))
                 ? Of(other, theirs.Courts)
                 : [];

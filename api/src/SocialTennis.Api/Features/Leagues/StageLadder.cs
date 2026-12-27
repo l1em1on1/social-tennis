@@ -42,8 +42,8 @@ public static class StageLadder
 
     private sealed record Marked(Guid StageId, int Division, TieMarkPlace Place, Guid[] Group, Guid TeamId, string? MarkedBy, DateTimeOffset MarkedAt);
 
-    public static async Task<Ladder> BuildAsync(TennisDbContext db, Guid stageId, DateTimeOffset now, CancellationToken cancellationToken) =>
-        (await BuildAsync(db, [stageId], now, cancellationToken))[stageId];
+    public static async Task<Ladder?> BuildAsync(TennisDbContext db, Guid stageId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        (await BuildAsync(db, [stageId], now, cancellationToken)).GetValueOrDefault(stageId);
 
     /// <summary>As many queries for several as for one.</summary>
     public static async Task<IReadOnlyDictionary<Guid, Ladder>> BuildAsync(

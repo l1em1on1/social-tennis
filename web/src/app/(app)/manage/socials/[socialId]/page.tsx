@@ -1,3 +1,4 @@
+import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -108,6 +109,12 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
           {...pastWeeksPager(`/manage/socials/${social.id}`, past, played.page.total)}
         />
       </div>
+      {viewer.admin && (
+        <DeleteCompetition
+          kind="social"
+          competition={{ id: social.id, name: social.name, clubId: social.clubId, clubName: social.clubName }}
+        />
+      )}
     </>
   );
 }

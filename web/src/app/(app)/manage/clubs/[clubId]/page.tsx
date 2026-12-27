@@ -36,7 +36,7 @@ import { joinPath } from "@/lib/join";
 import { managedClubs } from "@/lib/managed-clubs";
 import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
-import { ClubNotice } from "./notices";
+import { ClubNotice, CompetitionNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { TextLink } from "@/components/ui/text-link";
 import { Section } from "@/components/ui/section";
@@ -72,6 +72,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
       )}
 
       <ClubNotice query={query} />
+      {viewer.admin && <CompetitionNotice query={query} clubId={clubId} />}
 
       <Card title={club.name}>{club.canManage ? <ClubForItsManagers club={club} /> : <ClubForItsHelpers club={club} />}</Card>
     </>

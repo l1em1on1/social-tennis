@@ -67,6 +67,7 @@ public static class GetPlayerGames
         var standingIn = await StandingInAsync(db, playerId, now, cancellationToken);
         var ladders = await StageLadder.BuildAsync(db, [.. leagues.Select(l => l.Stage!.Id)], now, cancellationToken);
         var listed = leagues
+            .Where(league => ladders.ContainsKey(league.Stage!.Id))
             .Select(league =>
             {
                 var ladder = ladders[league.Stage!.Id];

@@ -24,6 +24,10 @@ public static class LeaguesEndpoints
             .ValidatesBody<CreateLeagueRequest, CreateLeagueRequest.Validator>()
             .WithName(nameof(CreateLeague));
 
+        club.MapDelete("/{leagueId:guid}", DeleteLeague.HandleAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName(nameof(DeleteLeague));
+
         var league = app.MapGroup("/leagues/{leagueId:guid}");
 
         league.MapGet("", GetLeague.HandleAsync)

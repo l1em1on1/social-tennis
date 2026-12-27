@@ -44,6 +44,7 @@ const WORDS_MOVED = [
   "src/components/club-coaching.tsx",
   "src/components/coach*.tsx",
   "src/components/default-times-form.tsx",
+  "src/components/delete-competition.tsx",
   "src/components/game-*.tsx",
   "src/components/log-out-form.tsx",
   "src/components/manage-coaching-notice.tsx",

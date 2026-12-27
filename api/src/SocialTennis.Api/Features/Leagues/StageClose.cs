@@ -97,7 +97,12 @@ public static class StageClose
             return new CloseResult(CloseRefusal.AlreadyClosed);
         }
 
-        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken);
+        if (await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken) is not { } standings)
+        {
+            return new CloseResult(CloseRefusal.NotFound);
+        }
+
+        var (divisions, awaiting, _) = standings;
         if (HeldUpBy(awaiting, ordersTies) is { } heldUp)
         {
             return new CloseResult(heldUp);

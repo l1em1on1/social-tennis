@@ -57,7 +57,12 @@ public static class GetLeagueLadder
                 leagueId, league.Name, league.ClubName, league.Type, null, [], false, LadderAwaiting.Nothing, false, league.Yours, managers, manages, league.Setup));
         }
 
-        var (divisions, awaiting, _) = await StageLadder.BuildAsync(db, league.Stage.Id, clock.GetUtcNow(), cancellationToken);
+        if (await StageLadder.BuildAsync(db, league.Stage.Id, clock.GetUtcNow(), cancellationToken) is not { } standings)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var (divisions, awaiting, _) = standings;
         if (league.Stage.Closed)
         {
             awaiting = LadderAwaiting.Nothing;

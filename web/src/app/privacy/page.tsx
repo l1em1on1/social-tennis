@@ -204,15 +204,19 @@ export default async function PrivacyPage(): Promise<ReactNode> {
 
       <Section title="How long we keep it">
         <p>
-          While you use the app. Updates in the app go after 30 days, and still say the names they were sent with until then. A phone or
-          browser you turned notifications on for is forgotten when you turn them off or sign out there, or when its notification service
-          tells us it&apos;s gone. An account with no sign-in for 24 months is deleted, in the way described below: we record when you last
-          signed in for that. An account you have never signed in to is kept, as when a manager adds you and records your scores. A
-          guest&apos;s name is kept with their social&apos;s week for 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results
-          from before it used the app are kept until an Admin removes them, and none goes back more than two years from when they were
-          loaded. Who&apos;s invited to a social is kept as long as the social is, and an invitation counts only while that player is a
-          member of the club. Replies to a week of coaching go after 30 days, and a coach&apos;s details when the club takes them off.
-          Backups of the database are kept for up to three weeks.
+          We keep your account while you use the app. An Admin can permanently delete a league or social, including its games, results and
+          related updates in the app. Club memberships stay in place. Deleted games no longer count when ratings are next worked out.
+        </p>
+        <p>
+          Updates in the app stay for up to 30 days and show the names they were sent with. A phone or browser you turned notifications on
+          for is forgotten when you turn them off or sign out there, or when its notification service tells us it&apos;s gone. An account
+          with no sign-in for 24 months is deleted, in the way described below: we record when you last signed in for that. An account you
+          have never signed in to is kept, as when a manager adds you and records your scores. A guest&apos;s name is kept with their
+          social&apos;s week for up to 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results from before it used the app are
+          kept until an Admin removes them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a
+          social is kept as long as the social is, and an invitation counts only while that player is a member of the club. Replies to a
+          week of coaching go after 30 days, and a coach&apos;s details when the club takes them off. Backups of the database are kept for
+          up to three weeks.
         </p>
       </Section>
 

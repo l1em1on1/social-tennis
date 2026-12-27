@@ -217,7 +217,8 @@ public static class AccountDeletion
 
         // Untracked: the retention job deletes one account after another in one context, and a Social may change between.
         var schedules = await SocialSchedule.ReadAsync(db, socials, WeekRows.Around(now), cancellationToken);
-        var toCome = socials.ToDictionary(id => id, id => schedules[id].Weeks.ToStart(now).Select(w => w.Date).ToList());
+        // A Social may have gone while account deletion waited for its lock.
+        var toCome = schedules.ToDictionary(pair => pair.Key, pair => pair.Value.Weeks.ToStart(now).Select(w => w.Date).ToList());
         // A draw hangs off its week, not its replies, so the weeks drawn are the same before the replies go.
         var dates = toCome.Values.SelectMany(weeks => weeks).Distinct().ToList();
         var drawn = (await db.SocialDraws
@@ -227,10 +228,10 @@ public static class AccountDeletion
             .Where(d => toCome[d.SocialId].Contains(d.Date))
             .ToLookup(d => d.SocialId, d => d.Date);
         List<(Guid, IReadOnlyList<SocialGap>)> gaps = [];
-        foreach (var socialId in socials)
+        foreach (var (socialId, schedule) in schedules)
         {
             var weeks = toCome[socialId];
-            var before = await SocialGaps.BeforeAsync(db, schedules[socialId], now, cancellationToken);
+            var before = await SocialGaps.BeforeAsync(db, schedule, now, cancellationToken);
             await db.SocialReplies
                 .Where(r => r.SocialId == socialId && weeks.Contains(r.Date) && r.PlayerId != null && players.Contains(r.PlayerId.Value))
                 .ExecuteDeleteAsync(cancellationToken);
@@ -240,7 +241,7 @@ public static class AccountDeletion
                 await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
             }
 
-            gaps.Add((schedules[socialId].Social.ClubId, await before.MadeAsync(cancellationToken)));
+            gaps.Add((schedule.Social.ClubId, await before.MadeAsync(cancellationToken)));
         }
 
         return gaps;

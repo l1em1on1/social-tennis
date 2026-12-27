@@ -1,10 +1,11 @@
+import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
 import { uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
-import { admin, club, clubManager, clubPlayer, user } from "./support/scenarios";
+import { admin, club, clubManager, clubPlayer, unstartedLeague, user } from "./support/scenarios";
 import { singlesWorkbook } from "./support/workbook";
 
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
@@ -52,6 +53,34 @@ async function addUsers(emails: string[]): Promise<void> {
 }
 
 test.use({ disableAutoSnapshot: true });
+
+test("only an Admin can delete a league and closing the confirmation keeps it", async ({ page, browser }) => {
+  const home = await club("Zz Removal Club");
+  const league = await unstartedLeague({ club: home.id, players: ["Pat", "Lee"] });
+  const route = `/manage/leagues/${league.id}`;
+  await league.manager.signIn(page);
+  await page.goto(route);
+  await expect(page.getByRole("heading", { name: league.name, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: deletionWords.league.open })).toHaveCount(0);
+
+  const adminPage = await browser.newPage();
+  await (await admin()).signIn(adminPage);
+  await adminPage.goto(route);
+  const open = adminPage.getByRole("button", { name: deletionWords.league.open, exact: true });
+  await open.click();
+  const dialog = adminPage.getByRole("dialog", { name: deletionWords.title(league.name) });
+  await expect(dialog).toContainText(home.name);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await adminPage.reload();
+  await open.click();
+  await dialog.getByRole("button", { name: deletionWords.league.confirm }).click();
+  await expect(adminPage.getByText(competitionNotices.words.done.league)).toBeVisible();
+  await expect(adminPage.getByRole("link", { name: league.name, exact: true })).toHaveCount(0);
+  await adminPage.getByRole("link", { name: deletionWords.recalculate }).click();
+  await expect(adminPage).toHaveURL(new RegExp(`/admin#ratings-${home.id}$`));
+  await expect(adminPage.getByRole("button", { name: `Recalculate ratings for ${home.name}` })).toBeVisible();
+  await adminPage.close();
+});
 
 test("an Admin creates a Club and renames it; on Manage its join link is turned on, reset and turned off", async ({
   page,

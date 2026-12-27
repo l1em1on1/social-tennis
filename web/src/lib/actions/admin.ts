@@ -1,8 +1,10 @@
 "use server";
 
+import { competitionNotices } from "@/words/delete-competition";
+import { clubHref } from "@/lib/club";
 import { adminHref } from "@/lib/admin-href";
 import { isId } from "@/lib/ids";
-import { ids, refuse, write } from "@/lib/writes";
+import { ids, refuse, write, type Triage } from "@/lib/writes";
 import { clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
 
 const clubNameRefused = clubNotices.at("/admin").on(400, "name");
@@ -82,4 +84,21 @@ export async function deleteUser(formData: FormData): Promise<void> {
     // The API's type, or the same words for any other 409.
     refused: removalNotices.at(adminPage(formData)).on(409, "user-kept"),
   });
+}
+
+function afterDeletion(clubId: string, kind: "league" | "social"): Triage {
+  const club = competitionNotices.at(clubHref(clubId));
+  return { refused: club.on(404, "gone"), refreshRefused: true, land: club.done(kind) };
+}
+
+export async function deleteLeague(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId", "leagueId");
+  if (!path) return;
+  await write((api) => api.DELETE("/clubs/{clubId}/leagues/{leagueId}", { params: { path } }), afterDeletion(path.clubId, "league"));
+}
+
+export async function deleteSocial(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId", "socialId");
+  if (!path) return;
+  await write((api) => api.DELETE("/clubs/{clubId}/socials/{socialId}", { params: { path } }), afterDeletion(path.clubId, "social"));
 }

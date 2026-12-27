@@ -33,7 +33,7 @@ export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }):
                 >
                   <ClubNameForm id={`club-name-${club.id}`} submitLabel="Save name" club={club} />
                 </Sheet>
-                <form action={recalculateRatings}>
+                <form id={`ratings-${club.id}`} className="scroll-mt-24" action={recalculateRatings}>
                   <input type="hidden" name="clubId" value={club.id} />
                   <SubmitButton variant="secondary" pendingLabel="Recalculating…">
                     Recalculate ratings<span className="sr-only"> for {club.name}</span>
