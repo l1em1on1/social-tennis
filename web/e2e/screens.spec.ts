@@ -504,6 +504,12 @@ test.describe("a member, with a child on the same login", () => {
     await expect(board.getByRole("rowheader", { name: "Pat Visitor" })).toBeVisible();
     await expect(board.getByRole("cell", { name: "Court 3" }).first()).toBeVisible();
     await expect(page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
+    const draw = page.getByRole("region", { name: "Full draw" });
+    await expect(draw.getByRole("list")).toHaveCount(4);
+    const firstRound = draw.getByRole("list", { name: "Round 1 · 19:00" });
+    await expect(firstRound.getByText("Court 3")).toBeVisible();
+    await expect(firstRound.getByText("Pat Visitor")).toBeVisible();
+    await expect(firstRound.getByText("Nia Brooks")).toBeVisible();
     // The week's settings say its court, its surface and its lights.
     await expect(page.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sam Morgan's night" })).toHaveCount(0);

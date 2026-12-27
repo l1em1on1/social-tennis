@@ -35,12 +35,13 @@ export function SocialScores({
   date: string;
   draw: SocialDraw;
 }): ReactNode {
-  if (!draw.rounds.some((round) => round.games.some((game) => game.score))) return null;
+  if (!draw.rounds.some((round) => round.games.length > 0)) return null;
+  const hasScores = draw.rounds.some((round) => round.games.some((game) => game.score));
   const heading = `scores-${date}`;
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-3">
       <h3 id={heading} className="text-xl font-black">
-        Scores
+        {hasScores ? "Scores" : "Full draw"}
       </h3>
       {draw.rounds.map((round) => {
         const n = round.round;
@@ -51,14 +52,33 @@ export function SocialScores({
             </h4>
             <ul aria-labelledby={`${heading}-${n}`} className="flex flex-col gap-2">
               {round.games.map((game) => {
+                const court = courtLabel(game) + (game.singles ? " · singles" : "");
+                if (!hasScores) {
+                  return (
+                    <li key={game.court} className="rounded-md border border-border px-3 py-2">
+                      <p className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{court}</p>
+                      <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 wrap-anywhere">
+                        <div>
+                          <SideNames side={game.side1} />
+                        </div>
+                        <span className="text-sm font-bold text-fg-muted">
+                          <span aria-hidden="true">v</span>
+                          <span className="sr-only">against</span>
+                        </span>
+                        <div>
+                          <SideNames side={game.side2} />
+                        </div>
+                      </div>
+                    </li>
+                  );
+                }
                 const winner = winnerOf(game.score);
                 return (
                   <li key={game.court} className="rounded-md border border-border px-3 pt-1.5">
                     <table className="w-full border-collapse text-left">
                       <caption className="text-left text-xs font-semibold tracking-wide text-fg-muted uppercase">
                         <span className="sr-only">Round {n}, </span>
-                        {courtLabel(game)}
-                        {game.singles && " · singles"}
+                        {court}
                       </caption>
                       <thead className="sr-only">
                         <tr>

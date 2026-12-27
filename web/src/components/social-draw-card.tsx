@@ -153,7 +153,7 @@ export function SocialDrawCard({
         {manage ? (
           <SocialDraw socialId={socialId} date={date} draw={draw} waiting={swappable ? waiting : []} swappable={swappable} />
         ) : (
-          // Members: their own night first, then everyone's court each round, then every game's score.
+          // Members: their own night first, then everyone's court each round, then the pairings or scores.
           <>
             <SocialNight players={week.yourPlayers} scoring={scoring} />
             <SocialBoard date={date} draw={draw} yours={yours} />

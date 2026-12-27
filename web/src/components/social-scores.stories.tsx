@@ -92,7 +92,12 @@ export const ClubCourts: Story = {
 
 export const NoScoresYet: Story = {
   args: { draw: CLUB_NIGHT_DRAW },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("section")).toBeNull();
+  play: async ({ canvas }) => {
+    const draw = within(canvas.getByRole("region", { name: "Full draw" }));
+    await expect(draw.getAllByRole("listitem")).toHaveLength(4);
+    const first = within(draw.getByRole("list", { name: "Round 1 · 19:00" }));
+    await expect(first.getByText("Court 3")).toBeVisible();
+    await expect(first.getByRole("listitem")).toHaveTextContent(/Pat Visitor and Alex Morgan.*against.*Jo Bennett and Nia Brooks/);
+    await expect(draw.queryByText("no score yet")).toBeNull();
   },
 };

@@ -98,7 +98,7 @@ export const ForMembers: Story = {
         .getAllByRole("rowheader")
         .map((name) => name.textContent),
     ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
-    await expect(canvas.queryByRole("heading", { name: /^Round 1/ })).toBeNull();
+    await expect(within(canvas.getByRole("region", { name: "Full draw" })).getAllByRole("list")).toHaveLength(4);
     await expect(canvas.queryAllByRole("button")).toEqual([]);
     await expect(canvas.queryByText(/Tap two names/)).toBeNull();
   },
@@ -129,6 +129,7 @@ export const RiverForMembers: Story = {
     await expect(canvas.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(1);
     await expect(within(canvas.getByRole("table", { name: /^The board/ })).getAllByRole("columnheader")).toHaveLength(2);
+    await expect(within(canvas.getByRole("region", { name: "Full draw" })).getByRole("list")).toHaveAccessibleName("Round 1 · 10:00");
   },
 };
 
