@@ -1,3 +1,4 @@
+import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { replyWords } from "@/words/replies";
 import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo, Locator } from "@playwright/test";
@@ -9,7 +10,7 @@ import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
 import { mainNav } from "./support/nav";
-import { suiteClub } from "./support/scenarios";
+import { admin, suiteClub } from "./support/scenarios";
 import { inTheClub, memberSignedIn, weekdayAhead, type Weekday } from "./support/socials";
 
 test.use({ disableAutoSnapshot: true });
@@ -116,6 +117,26 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
   ).data!;
   return { socialId: id, date: firstDate };
 }
+
+test("an Admin can delete a social, and sees a message if another Admin got there first", async ({ page }, testInfo) => {
+  await (await admin()).signIn(page);
+  for (const stale of [false, true]) {
+    const name = uniqueName(testInfo, stale ? "Already removed" : "Remove me");
+    const { socialId } = await socialOf(name, 1);
+    await page.goto(`/manage/socials/${socialId}`);
+    await page.getByRole("button", { name: deletionWords.social.open, exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: deletionWords.title(name) });
+    await expect(dialog).toContainText(deletionWords.social.losses);
+    if (stale) {
+      const answer = await asAdmin().DELETE("/clubs/{clubId}/socials/{socialId}", { params: { path: { clubId: suiteClub(), socialId } } });
+      expect(answer.response.status).toBe(204);
+    }
+    await dialog.getByRole("button", { name: deletionWords.social.confirm }).click();
+    if (stale) await expect(page.getByText(competitionNotices.words.refused.gone.title, { exact: true })).toBeVisible();
+    else await expect(page.getByText(competitionNotices.words.done.social)).toBeVisible();
+    await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+});
 
 const replyOf = (member: { page: Page; name: string }): Locator => member.page.getByRole("region", { name: member.name });
 

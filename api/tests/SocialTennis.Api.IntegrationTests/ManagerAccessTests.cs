@@ -89,6 +89,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["DELETE /users/{userId}"] = Policies.Admin,
 
         ["GET /clubs/{clubId}/leagues"] = Policies.ClubStaff,
+        ["DELETE /clubs/{clubId}/leagues/{leagueId}"] = Policies.Admin,
         ["POST /clubs/{clubId}/leagues"] = Policies.LeagueCreator,
         ["GET /leagues/{leagueId}"] = Policies.LeagueManager,
         ["PUT /leagues/{leagueId}"] = Policies.LeagueManager,
@@ -148,6 +149,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
 
         // Socials: seen by the Club's members, run by its Social managers and managers.
         ["GET /clubs/{clubId}/socials"] = Policies.SocialViewer,
+        ["DELETE /clubs/{clubId}/socials/{socialId}"] = Policies.Admin,
         ["POST /clubs/{clubId}/socials"] = Policies.SocialCreator,
         // The signed-in User's own Clubs' Socials, with no Club in the path to be anyone else's.
         ["GET /socials"] = SignedIn,
@@ -297,7 +299,9 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
             foreach (var (who, client) in world.Callers)
             {
                 // Only those who run it see it, so its managers' routes, like the rest, are as for a Social that isn't there.
-                var expected = who is "nobody" or "an Admin" or "the Club's manager" or TheSocialsManager ? Expected(policy, who) : HttpStatusCode.NotFound;
+                var expected = policy == Policies.Admin || who is "nobody" or "an Admin" or "the Club's manager" or TheSocialsManager
+                    ? Expected(policy, who)
+                    : HttpStatusCode.NotFound;
                 var answer = await AskAsync(client, operation, world.Ids);
                 if (answer != expected)
                 {

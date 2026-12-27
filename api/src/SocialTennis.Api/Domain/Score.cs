@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// Never deleted: a correction or an override changes it in place, so who played it and its history stay with the Game.
+/// A correction or override changes the Score in place. Its history stays with the Game until the League is deleted.
 /// </summary>
 public class Score
 {

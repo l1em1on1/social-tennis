@@ -1,3 +1,4 @@
+import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -73,6 +74,12 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
         <AddMemberCard league={league} addable={addable} />
         <LeagueManagers league={league} couldManage={couldManage} viewerId={viewer.userId} />
       </div>
+      {viewer.admin && (
+        <DeleteCompetition
+          kind="league"
+          competition={{ id: league.id, name: league.name, clubId: league.clubId, clubName: league.clubName }}
+        />
+      )}
     </>
   );
 }

@@ -4,7 +4,8 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Jobs;
 
 /// <summary>
-/// Both manual and nightly runs take this before reading results, so an older replay cannot finish last.
+/// Manual and nightly runs take this before reading results, so an older replay cannot finish last.
+/// Deletion takes it first too, so a run cannot mix results from before and after a competition disappears.
 /// </summary>
 public static class ClubRatingsLock
 {

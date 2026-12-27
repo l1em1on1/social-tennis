@@ -23,6 +23,10 @@ public static class SocialsEndpoints
             .ValidatesBody<CreateSocialRequest, CreateSocialRequest.Validator>()
             .WithName(nameof(CreateSocial));
 
+        club.MapDelete("/{socialId:guid}", DeleteSocial.HandleAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName(nameof(DeleteSocial));
+
         // The signed-in User's own Clubs' Socials, so no policy.
         app.MapGet("/socials", GetMemberSocials.HandleAsync)
             .WithName(nameof(GetMemberSocials));
