@@ -1340,7 +1340,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   expect(calendar).toContain("LOCATION:6\\; astro\\, back\r\n");
   // Every line within 75 octets; the description, folded, reads whole once unfolded.
   expect(calendar.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
-  expect(calendar.replaceAll("\r\n ", "")).toContain(`DESCRIPTION:${league}\\, Riverside Tennis Club. Division 1\\, Stage 1.\r\n`);
+  const description = gameWords.calendar.description({ league, club: "Riverside Tennis Club", division: 1, stage: 1 });
+  expect(calendar.replaceAll("\r\n ", "")).toContain(`DESCRIPTION:${description.replaceAll(",", "\\,")}\r\n`);
 
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
