@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { ScoreConfirmation } from "./score-confirmation";
+import { confirmScoreWords, scoreHistoryWords } from "@/words/game";
 
 const waiting = {
   status: "Waiting" as const,
@@ -45,11 +46,11 @@ export const YoursToConfirm: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { turn: "Answer" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Confirm the score" })).toHaveTextContent(
-      "If you don't answer by 25 Nov, 18:30, it stands.",
+    await expect(canvas.getByRole("region", { name: confirmScoreWords.asked.label })).toHaveTextContent(
+      confirmScoreWords.asked.deadline("25 Nov, 18:30"),
     );
-    await expect(canvas.getByRole("button", { name: "Yes, confirm it" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "No, I have a different score" })).toHaveAttribute(
+    await expect(canvas.getByRole("button", { name: confirmScoreWords.asked.confirm })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: confirmScoreWords.asked.query })).toHaveAttribute(
       "href",
       "/games/00000000-0000-4000-8000-000000000009/score",
     );
@@ -58,7 +59,7 @@ export const YoursToConfirm: Story = {
 
 export const WaitingForTheOtherSide: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Waiting for Dev Shah to confirm it. With no answer by 25 Nov, 18:30, it stands.")).toBeVisible();
+    await expect(canvas.getByText(confirmScoreWords.waiting({ side: "Dev Shah", until: "25 Nov, 18:30" }))).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -67,26 +68,26 @@ export const QueriedYoursToDecide: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   args: { confirmation: queried, turn: "Decide" },
   play: async ({ canvas }) => {
-    const region = canvas.getByRole("region", { name: "Score queried" });
-    await expect(region).toHaveTextContent("Dev Shah has a different score");
-    await expect(region).toHaveTextContent("6–4 · Ben Carter won · played 20 Nov 2026");
+    const region = canvas.getByRole("region", { name: confirmScoreWords.queried.label });
+    await expect(region).toHaveTextContent(confirmScoreWords.queried.title("Dev Shah"));
+    await expect(region).toHaveTextContent(`6–4 · ${scoreHistoryWords.won("Ben Carter")} · ${scoreHistoryWords.playedOn("20 Nov 2026")}`);
     await expect(region).toHaveTextContent("“I got the last two games”");
-    await expect(canvas.getByRole("button", { name: "Accept their score" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: confirmScoreWords.queried.accept })).toBeVisible();
   },
 };
 
 export const QueriedByYou: Story = {
   args: { confirmation: queried, turn: "Reconsider" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Confirm the score above after all" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Change what you said" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: confirmScoreWords.queried.confirmAfterAll })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: confirmScoreWords.queried.change })).toBeVisible();
   },
 };
 
 export const QueriedReadByOthers: Story = {
   args: { confirmation: queried },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Score queried" })).toHaveTextContent("a manager decides");
+    await expect(canvas.getByRole("region", { name: confirmScoreWords.queried.label })).toHaveTextContent(confirmScoreWords.queried.hint);
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -94,13 +95,13 @@ export const QueriedReadByOthers: Story = {
 export const SettledByAManager: Story = {
   args: { confirmation: { ...waiting, status: "Confirmed" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("✓ Settled by a manager.")).toBeVisible();
+    await expect(canvas.getByText(confirmScoreWords.settled)).toBeVisible();
   },
 };
 
 export const Confirmed: Story = {
   args: { confirmation: { ...waiting, status: "Confirmed", answeredBy: "Dev Shah" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("✓ Confirmed by Dev Shah.")).toBeVisible();
+    await expect(canvas.getByText(confirmScoreWords.confirmedBy("Dev Shah"))).toBeVisible();
   },
 };

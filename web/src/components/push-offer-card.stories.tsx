@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { browser, subscribes } from "@/lib/__mocks__/push-browser";
 import { scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
+import { pushWords as words } from "@/words/notifications";
 import { PushOfferCard } from "./push-offer-card";
 
 const USER = "00000000-0000-4000-8000-000000000001";
@@ -31,19 +32,17 @@ export const Offered: Story = {};
 export const OfferedForSocials: Story = {
   args: { groups: { games: false, socials: true, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Know if your social's off" })).toBeVisible();
-    await expect(canvas.getByText(/^We can tell you on this device when there's news of your socials, even/)).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: words.offer.title.socials })).toBeVisible();
+    await expect(canvas.getByText(words.offer.description("there's news of your socials"))).toBeVisible();
   },
 };
 
 export const OfferedForManaging: Story = {
   args: { groups: { games: false, socials: false, managing: true, managingPushed: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Know when you're needed" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: words.offer.title.managing })).toBeVisible();
     await expect(
-      canvas.getByText(
-        /^We can tell you on this device when someone asks to join a club you look after, or a social you run is short of players, even/,
-      ),
+      canvas.getByText(words.offer.description("someone asks to join a club you look after, or a social you run is short of players")),
     ).toBeVisible();
   },
 };
@@ -51,33 +50,31 @@ export const OfferedForManaging: Story = {
 export const TurnedOn: Story = {
   beforeEach: ready("granted", { api: { "PUT /notifications/device": { status: 204 } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
-    await expect(
-      await canvas.findByText("All set! We'll tell you here when there's news of your games, or of your socials."),
-    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: words.offer.turnOn }));
+    await expect(await canvas.findByText(words.said.on("there's news of your games, or of your socials"))).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
 
 export const NotAllowed: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
-    await expect(await canvas.findByText(/They're still off/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Turn on notifications" })).toBeEnabled();
+    await userEvent.click(canvas.getByRole("button", { name: words.offer.turnOn }));
+    await expect(await canvas.findByText(words.said.notAllowed)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: words.offer.turnOn })).toBeEnabled();
   },
 };
 
 export const SaveFails: Story = {
   beforeEach: ready("granted", { api: { "PUT /notifications/device": { status: 500 } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Turn on notifications" }));
-    await expect(await canvas.findByText("That didn't save. Try again.")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: words.offer.turnOn }));
+    await expect(await canvas.findByText(words.said.failed)).toBeVisible();
   },
 };
 
 export const TurnedDown: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "No thanks" }));
+    await userEvent.click(canvas.getByRole("button", { name: words.offer.dismiss }));
     await expect(canvas.queryByRole("heading")).toBeNull();
     await expect(localStorage.getItem("push-turned-down")).toBe("1");
   },
@@ -86,8 +83,8 @@ export const TurnedDown: Story = {
 export const OnAnIPhoneInSafari: Story = {
   beforeEach: () => browser("default", { push: false, userAgent: "iPhone" }),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/add the app to your Home Screen first/)).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "Turn on notifications" })).toBeNull();
+    await expect(canvas.getByText(words.cant["home-screen"])).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: words.offer.turnOn })).toBeNull();
   },
 };
 

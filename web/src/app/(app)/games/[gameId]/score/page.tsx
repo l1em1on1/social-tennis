@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDate } from "@/lib/dates";
-import { ScoreEntryForm, type ScoreEntryMode, type StartingScore } from "@/components/score-entry-form";
+import { ScoreEntryForm, type StartingScore } from "@/components/score-entry-form";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode, turnOf } from "@/lib/game";
@@ -12,22 +12,14 @@ import { entryOf } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { refuse } from "@/lib/writes";
 import { PageColumn } from "@/components/shell/page-column";
-import { scoreFormClosedNotices } from "../notices";
-import { scoreFormNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { Note } from "@/components/ui/note";
 import { Versus } from "@/components/ui/versus";
+import { scoreFormNotices, scorePageWords } from "@/words/score-entry";
+import { scoreFormClosedNotices } from "@/words/game";
 
-export const metadata: Metadata = { title: "Score" };
-
-const HEADINGS: Record<ScoreEntryMode, string> = {
-  enter: "Enter score",
-  correct: "Correct the score",
-  override: "Override the score",
-  record: "Record the score",
-  query: "What score do you have?",
-};
+export const metadata: Metadata = { title: scorePageWords.title };
 
 const startingFrom = ({ sets, playedOn, retired, winner }: components["schemas"]["ScoreSnapshot"]): StartingScore => ({
   sets: sets.map(entryOf),
@@ -77,24 +69,21 @@ export default async function ScorePage({ params, searchParams }: PageProps<"/ga
       : undefined;
   return (
     <PageColumn>
-      <BackLink href={`/games/${game.id}`}>Back to the game</BackLink>
+      <BackLink href={`/games/${game.id}`}>{scorePageWords.back}</BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>{HEADINGS[mode]}</PageTitle>
+        <PageTitle>{scorePageWords.heading[mode]}</PageTitle>
         <p className="break-words text-fg-muted">
           <Versus sides={[sides[0], sides[1]]} />
         </p>
         <p className="text-sm text-fg-muted">{describeScoreFormat(game.scoreFormat)}</p>
         {score && (
           <p className="text-sm text-fg-muted">
-            {score.recordedByManager ? "Recorded by a manager" : `Entered by ${score.submittedBy ?? "a player"}`}, played{" "}
-            {formatDate(score.playedOn)}.
+            {score.recordedByManager
+              ? scorePageWords.standing.byManager(formatDate(score.playedOn))
+              : scorePageWords.standing.byPlayer({ player: score.submittedBy, playedOn: formatDate(score.playedOn) })}
           </p>
         )}
-        {asPlayer && viewer.players.length > 1 && (
-          <p className="text-sm text-fg-muted">
-            You&apos;re {mode === "enter" ? "entering" : mode === "query" ? "answering" : "correcting"} it as {acting!.name}.
-          </p>
-        )}
+        {asPlayer && viewer.players.length > 1 && <p className="text-sm text-fg-muted">{scorePageWords.actingAs[mode](acting!.name)}</p>}
       </div>
       {changed && (
         <Note tone="warning">

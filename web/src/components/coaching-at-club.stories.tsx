@@ -35,7 +35,7 @@ export const YourReply: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const reply = within(nextReply(canvasElement));
     await expect(canvas.getByText(words.when(IMPROVERS.weekday, IMPROVERS.startTime, IMPROVERS.endTime))).toBeVisible();
-    await expect(canvas.getByText(words.howMany(2, 1))).toBeVisible();
+    await expect(canvas.getByText("2 coming · 1 place left")).toBeVisible();
     await expect(reply.getAllByRole("button").map((button) => button.textContent)).toEqual([saidNow("In"), "Maybe", "Out"]);
     await expect(canvas.getByRole("link", { name: new RegExp(`^${words.coaches.email(COACH.name)}`) })).toHaveAttribute(
       "href",
@@ -147,7 +147,7 @@ export const LastPlaceGone: Story = {
   beforeEach: () => scriptApi({ [`PUT ${WEEK}`]: { status: 409, body: { type: "week-full" } } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(within(nextReply(canvasElement)).getByRole("button", { name: "In" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(/Someone took the last place/);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(coachingNotices.words.refused["week-full"].description);
     await expect(redirect).toHaveBeenCalledWith("/coaching?notice=coaching.week-full");
   },
 };

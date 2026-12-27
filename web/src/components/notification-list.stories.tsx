@@ -3,6 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { useState, type ReactNode } from "react";
 import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
+import { notificationWords } from "@/words/notifications";
 import { NotificationList } from "./notification-list";
 import { Card } from "./ui/card";
 
@@ -50,7 +51,7 @@ export const OneNew: Story = {
   play: async ({ canvas }) => {
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/notifications/read", { params: {}, body: { through: invited.sentAt } });
-    await expect(canvas.getAllByText("New")).toHaveLength(1);
+    await expect(canvas.getAllByText(notificationWords.new)).toHaveLength(1);
   },
 };
 
@@ -71,19 +72,19 @@ function Refreshed(): ReactNode {
 export const StillNewOnceRead: Story = {
   render: () => <Refreshed />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.queryByText("New")).not.toBeInTheDocument();
+    await expect(canvas.queryByText(notificationWords.new)).not.toBeInTheDocument();
     const refresh = canvas.getByRole("button", { name: "Refresh" });
     await userEvent.click(refresh);
-    await expect(canvas.getAllByText("New")).toHaveLength(1);
+    await expect(canvas.getAllByText(notificationWords.new)).toHaveLength(1);
     await userEvent.click(refresh);
-    await expect(canvas.getAllByText("New")).toHaveLength(1);
+    await expect(canvas.getAllByText(notificationWords.new)).toHaveLength(1);
   },
 };
 
 export const AllRead: Story = {
   args: { notifications: [{ ...invited, read: true }, dated] },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByText("New")).not.toBeInTheDocument();
+    await expect(canvas.queryByText(notificationWords.new)).not.toBeInTheDocument();
     await expect(apiCall).not.toHaveBeenCalled();
   },
 };

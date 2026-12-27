@@ -4,6 +4,9 @@ import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
 import { datesFor } from "./support/scenarios";
+import { gamesOf } from "./support/score";
+import { scoreFormWords } from "@/words/score-entry";
+import { resultWords } from "@/words/game";
 
 async function fitsAPhone(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -124,11 +127,11 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
     .getByRole("list", { name: "Division 1 Games" })
     .getByRole("link", { name: new RegExp(`^${annBob} v ${catDan}`) })
     .click();
-  await manager.getByRole("link", { name: "Record the score (manager)" }).click();
-  const more = manager.getByRole("group", { name: `Set, ${annBob}` }).getByRole("button", { name: "One more" });
+  await manager.getByRole("link", { name: resultWords.none.record }).click();
+  const more = gamesOf(manager, annBob).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
-  await manager.getByRole("button", { name: "Save score" }).click();
-  await expect(manager.getByRole("region", { name: "Score" })).toContainText("recorded by");
+  await manager.getByRole("button", { name: scoreFormWords.save.record }).click();
+  await expect(manager.getByRole("region", { name: resultWords.score.title })).toContainText("recorded by a manager");
 
   // Bob asks to leave; the Manager keeps the Team with Gus instead.
   await logIn(page, testInfo, bob.email);

@@ -4,6 +4,8 @@ import { api } from "./support/api";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
+import { notificationWords } from "@/words/notifications";
+import { profileWords } from "@/words/profiles";
 
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
@@ -26,7 +28,7 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
   await addFirstPlayer(page, "Bartholomew-Alexander Smith");
   const widened = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(widened, "horizontal scroll at 360px, with a Player").toBeLessThanOrEqual(0);
-  const bell = (await page.getByRole("banner").getByRole("link", { name: "Notifications" }).boundingBox())!;
+  const bell = (await page.getByRole("banner").getByRole("link", { name: notificationWords.title }).boundingBox())!;
   const acting = (await page.getByTestId("acting-player").boundingBox())!;
   expect(bell.width).toBeGreaterThanOrEqual(44);
   expect(bell.height).toBeGreaterThanOrEqual(44);
@@ -159,7 +161,7 @@ test("switching the acting Player survives navigation", async ({ page }, testInf
   await expect(acting).toHaveText("Alex");
 
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Alex Junior" })).toContainText("Playing as");
+  await expect(page.getByRole("listitem").filter({ hasText: "Alex Junior" })).toContainText(profileWords.players.acting);
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -177,7 +179,7 @@ test("the pages are British English, and so is the browser the tests run: its ti
 
 test("saving from a page left open past the session's end goes to sign in", async ({ page }, testInfo) => {
   const email = personaEmail(testInfo, "player");
-  const updates = page.getByRole("switch", { name: "All notifications" });
+  const updates = page.getByRole("switch", { name: notificationWords.switches.all.label });
   const openProfiles = async (): Promise<void> => {
     await logIn(page, testInfo, email);
     await page.goto("/profiles");
@@ -192,10 +194,10 @@ test("saving from a page left open past the session's end goes to sign in", asyn
   await expect(page, "a tap that saves by itself").toHaveURL(/\/login$/);
 
   await openProfiles();
-  await page.getByRole("button", { name: "Add yourself" }).click();
-  await page.getByLabel("Name", { exact: true }).fill("Pat");
+  await page.getByRole("button", { name: profileWords.players.add.yourself }).click();
+  await page.getByLabel(profileWords.players.add.nameLabel, { exact: true }).fill("Pat");
   await expire();
-  await page.getByRole("button", { name: "Add player" }).click();
+  await page.getByRole("button", { name: profileWords.players.add.submit }).click();
   await expect(page, "a form").toHaveURL(/\/login$/);
 
   // The cookie still there, and the API no longer taking it, as after signing out elsewhere with a copy of it.

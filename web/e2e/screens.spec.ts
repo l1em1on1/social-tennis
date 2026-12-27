@@ -36,6 +36,13 @@ import {
 } from "../mock-api/fixture";
 import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { coachingWords, manageCoachingWords } from "@/words/coaching";
+import { replyWords } from "@/words/replies";
+import { notificationWords } from "@/words/notifications";
+import { profileWords, usualWeekWords } from "@/words/profiles";
+import { gamesOf } from "./support/score";
+import { scoreFormWords } from "@/words/score-entry";
+import { arrangeWords, arrangementNotices, gameStatusWords, gameWords, resultWords, scoreFormClosedNotices, subWords } from "@/words/game";
 
 /**
  * The app's screens, from the mock API's fixed world: one test per
@@ -105,7 +112,7 @@ test.describe("someone new", () => {
 
   test("Profiles before there is a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_NEWCOMER, "/profiles");
-    await expect(h1(page, "Profiles")).toBeVisible();
+    await expect(h1(page, profileWords.title)).toBeVisible();
   });
 
   test("Home for a Player in no Club", async ({ page }, testInfo) => {
@@ -159,16 +166,16 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     // Alex's Games in both Leagues: one to play, one still to arrange, and those played.
     await expect(page.getByRole("list", { name: "Games to play" }).getByRole("listitem")).toHaveText([
-      /^v Chris LeeScore neededSummer LadderAgreed for Thu 19 Nov, 18:30 · 6 - astro$/,
+      new RegExp(`^v Chris Lee${gameStatusWords.pending}Summer Ladder${arrangeWords.agreedFor("Thu 19 Nov, 18:30 · 6 - astro")}$`),
     ]);
     await expect(page.getByRole("region", { name: "To arrange" }).getByRole("link", { name: "Arrange game" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
-      /^v Sam MorganPlayedSummer LadderLost/,
-      /^With Ella Grant v Jo Bennett & Nia BrooksPlayedThursday FoursomesLost/,
-      /^With Nia Brooks v Jo Bennett & Ella GrantPlayedThursday FoursomesWon/,
+      new RegExp(`^v Sam Morgan${gameStatusWords.played}Summer LadderLost`),
+      new RegExp(`^With Ella Grant v Jo Bennett & Nia Brooks${gameStatusWords.played}Thursday FoursomesLost`),
+      new RegExp(`^With Nia Brooks v Jo Bennett & Ella Grant${gameStatusWords.played}Thursday FoursomesWon`),
     ]);
     await expect(page.getByRole("list", { name: "Games to arrange" }).getByRole("listitem")).toHaveText([
-      /^With Jo Bennett v Nia Brooks & Ella GrantScore neededThursday Foursomes$/,
+      new RegExp(`^With Jo Bennett v Nia Brooks & Ella Grant${gameStatusWords.pending}Thursday Foursomes$`),
     ]);
     // Each League's Division, with Alex's standing in it, as its ladder ranks it.
     await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
@@ -184,10 +191,10 @@ test.describe("a member, with a child on the same login", () => {
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
     );
     // Alex's next coaching: Improvers, on Tuesday.
-    const coaching = page.getByRole("region", { name: "Your next coaching" });
+    const coaching = page.getByRole("region", { name: coachingWords.next.title });
     await expect(coaching).toContainText("Improvers");
     await expect(coaching).toContainText("Tuesday 24 November 2026, 19:00–20:30");
-    await expect(coaching).toContainText("You're in");
+    await expect(coaching).toContainText(coachingWords.you.said.In);
     // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to arrange, with no day agreed yet.
     const standingIn = page.getByRole("region", { name: "Standing in" });
     await expect(standingIn.getByRole("listitem")).toContainText(/v Ella Grant.*For Nia Brooks/);
@@ -237,7 +244,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a Foursomes Game, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_FOURSOMES_GAME_IDS.joAlex}`);
     await expect(h1(page, "Jo Bennett & Alex Morgan v Nia Brooks & Ella Grant")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
+    await expect(page.getByRole("link", { name: resultWords.none.enter })).toBeVisible();
   });
 
   test("a ladder whose League has ended, as a Player in it", async ({ page }, testInfo) => {
@@ -250,18 +257,20 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Game with no score, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
-    await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
+    await expect(page.getByRole("link", { name: resultWords.none.enter })).toBeVisible();
     // Arranged: the agreed Date and Court, and the days that suit both.
-    const when = page.getByRole("region", { name: "When to play" });
-    await expect(when.getByRole("note")).toHaveText("Agreed for Thu 19 Nov, 18:30 · 6 - astro, set by Chris Lee");
-    await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveText([
+    const when = page.getByRole("region", { name: arrangeWords.title });
+    await expect(when.getByRole("note")).toHaveText(
+      `${arrangeWords.agreedFor("Thu 19 Nov, 18:30 · 6 - astro")}, ${arrangeWords.setBy("Chris Lee")}`,
+    );
+    await expect(when.getByRole("list", { name: arrangeWords.shared.title }).getByRole("listitem")).toHaveText([
       "Tue 24 Nov, 18:30–22:00",
       "Fri 27 Nov, any time",
     ]);
     // Can't make it: a club member can play it for Alex.
     await expectNoSeriousA11yViolations(page);
-    await page.getByRole("button", { name: "Pick a sub" }).click();
-    await expect(page.getByRole("dialog", { name: "Pick a sub" }).getByRole("combobox", { name: "Who's playing for you?" })).toBeVisible();
+    await page.getByRole("button", { name: subWords.pick }).click();
+    await expect(page.getByRole("dialog", { name: subWords.pick }).getByRole("combobox", { name: subWords.who.forYou })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -274,9 +283,9 @@ test.describe("a member, with a child on the same login", () => {
       await route.continue();
     });
     await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`, { waitUntil: "commit" });
-    const when = page.getByRole("region", { name: "When to play" });
-    const date = when.getByLabel("Agreed date");
-    const start = when.getByLabel("Start time");
+    const when = page.getByRole("region", { name: arrangeWords.title });
+    const date = when.getByLabel(arrangeWords.date.label);
+    const start = when.getByLabel(arrangeWords.start.label);
     const friday = when.getByRole("button", { name: "Fri 27 Nov, any time" });
     await date.fill("2026-11-27");
     await start.fill("20:15");
@@ -299,24 +308,26 @@ test.describe("a member, with a child on the same login", () => {
     // Alex plays for Nia: shown as a sub, Alex enters its score, and the way back is Home, not the ladder.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
     await expect(h1(page, "Alex Morgan v Ella Grant")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveText("Sub Alex Morgan, sub for Nia Brooks");
-    await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
+    await expect(page.getByRole("list", { name: subWords.label, exact: true })).toHaveText(
+      `${subWords.badge} Alex Morgan, ${subWords.subFor("Nia Brooks")}`,
+    );
+    await expect(page.getByRole("link", { name: resultWords.none.enter })).toBeVisible();
     // Not Alex's own Team's Game: nobody to name a sub for.
-    await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Back to Home" })).toBeVisible();
+    await expect(page.getByRole("region", { name: subWords.label })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: gameWords.back.toHome })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("a Game whose new Date was refused, as a Player in it", async ({ page }, testInfo) => {
     // Where arranging sends a Date that isn't a day, or one the API refuses.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}?notice=arrange.invalid`);
-    await expect(page.getByRole("alert").filter({ hasText: "Pick a day from the Stage's start to the league's end" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: arrangementNotices.words.refused.invalid })).toBeVisible();
   });
 
   test("entering the score of an arranged Game, as a Player in it", async ({ page }, testInfo) => {
     // Agreed for 19 Nov, which has come (today is 20 Nov): "Date played" starts there.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-    await expect(page.getByLabel("Date played")).toHaveValue("2026-11-19");
+    await expect(page.getByLabel(scoreFormWords.playedOn.label)).toHaveValue("2026-11-19");
   });
 
   test("Your availability, as a Player in the League", async ({ page }, testInfo) => {
@@ -338,12 +349,15 @@ test.describe("a member, with a child on the same login", () => {
 
   test("Your usual week, as a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
-    await expect(h1(page, "Your usual week")).toBeVisible();
+    await expect(h1(page, usualWeekWords.title)).toBeVisible();
     await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
     await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
     // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).
     const monday = page.getByRole("group", { name: "Monday" });
-    const [anyTime, window] = await Promise.all([monday.getByText("Any time").boundingBox(), monday.getByText("From – to").boundingBox()]);
+    const [anyTime, window] = await Promise.all([
+      monday.getByText(usualWeekWords.anyTime).boundingBox(),
+      monday.getByText(usualWeekWords.window).boundingBox(),
+    ]);
     expect(window!.y).toBe(anyTime!.y);
     expect(window!.x).toBeGreaterThan(anyTime!.x);
     await expectNoSeriousA11yViolations(page);
@@ -352,44 +366,46 @@ test.describe("a member, with a child on the same login", () => {
   test("a Game two others play, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.joElla}`);
     await expect(h1(page, "Jo Bennett v Ella Grant")).toBeVisible();
-    await expect(page.getByText("Score needed")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Enter score" })).toHaveCount(0);
+    await expect(page.getByText(gameStatusWords.pending)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: resultWords.none.enter })).toHaveCount(0);
   });
 
   test("entering a score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-    const more = page.getByRole("group", { name: "Set, Alex Morgan" }).getByRole("button", { name: "One more" });
+    const more = gamesOf(page, "Alex Morgan").getByRole("button", { name: "One more" });
     for (let games = 0; games < 6; games++) await more.click();
-    await expect(page.getByLabel("Score so far")).toHaveText("0–6");
+    await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("0–6");
     await expectNoSeriousA11yViolations(page);
   });
 
   test("a Game whose Stage has closed, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_GAME_IDS.played}`);
-    await expect(page.getByRole("note")).toContainText("can't be changed any more");
+    await expect(page.getByRole("note")).toContainText(resultWords.score.closedHint);
   });
 
   test("Profiles with two Players on one login", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
-    await expect(page.getByRole("button", { name: "Edit Sam Morgan" })).toBeVisible();
+    await expect(page.getByRole("button", { name: profileWords.players.edit.title("Sam Morgan") })).toBeVisible();
     // One switch for the login, under its Players.
-    await expect(page.getByRole("switch", { name: "All notifications" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: notificationWords.switches.all.label })).toBeChecked();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("Notifications, one of them new", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/notifications");
-    await expect(page.getByRole("link", { name: "Notifications, 1 unread" })).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: "You're invited to Thursday Club Night" })).toContainText("New");
+    await expect(page.getByRole("link", { name: notificationWords.unread("1") })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "You're invited to Thursday Club Night" })).toContainText(
+      notificationWords.new,
+    );
     await expect(page.getByRole("link", { name: /^See the game/ })).toBeVisible();
-    await expectPhoneWidth(page, "Notifications");
+    await expectPhoneWidth(page, notificationWords.title);
     await expectNoSeriousA11yViolations(page);
   });
 
   test("Notifications, with none", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_WAITING, "/notifications");
-    await expect(page.getByText("Nothing new")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
+    await expect(page.getByText(notificationWords.none.title)).toBeVisible();
+    await expect(page.getByRole("link", { name: notificationWords.title, exact: true })).toBeVisible();
   });
 
   test("the Play as sheet", async ({ page }, testInfo) => {
@@ -423,20 +439,20 @@ test.describe("a member, with a child on the same login", () => {
     test("offers no score to enter, and no day to arrange (#289)", async ({ page }, testInfo) => {
       // The API's answer is about the User, who holds Alex too.
       await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
-      await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
-      await expect(page.getByRole("region", { name: "When to play" })).toBeVisible();
+      await expect(page.getByRole("link", { name: resultWords.none.enter })).toBeVisible();
+      await expect(page.getByRole("region", { name: arrangeWords.title })).toBeVisible();
 
       await page.goto("/profiles");
       await playAsTheChild(page);
       await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`);
-      await expect(page.getByText("Sam Morgan doesn't play in this game, so can't enter its score.")).toBeVisible();
-      await expect(page.getByRole("link", { name: "Enter score" })).toHaveCount(0);
-      await expect(page.getByRole("region", { name: "When to play" })).toHaveCount(0);
+      await expect(page.getByText(resultWords.none.notTheirs("Sam Morgan"))).toBeVisible();
+      await expect(page.getByRole("link", { name: resultWords.none.enter })).toHaveCount(0);
+      await expect(page.getByRole("region", { name: arrangeWords.title })).toHaveCount(0);
 
       // Nor by the score form's address.
       await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-      await expect(page.getByRole("alert").filter({ hasText: "Only the players in this game can enter its score." })).toContainText(
-        "You can't enter this score",
+      await expect(page.getByRole("alert").filter({ hasText: scoreFormClosedNotices.words.refused["not-in-game"] })).toContainText(
+        gameWords.cantScore,
       );
     });
   });
@@ -463,9 +479,9 @@ test.describe("a member, with a child on the same login", () => {
     await expect(h1(page, "Thursday 26 November 2026")).toBeVisible();
     const alex = page.getByRole("region", { name: "Alex Morgan" });
     await expect(alex.getByText("You're playing")).toBeVisible();
-    await expect(alex.getByRole("button", { name: "In (your reply now)" })).toBeVisible();
+    await expect(alex.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
     await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
-    await expect(page.getByRole("region", { name: "Sam Morgan" }).getByRole("button", { name: "Maybe (your reply now)" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sam Morgan" }).getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
     // The list by name, the guest's too, and no Level, gender or Rating.
     await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveText([
       /Jo Bennett/,
@@ -737,19 +753,21 @@ test.describe("a League manager who plays too", () => {
 
   test("Coaching: when it is, who's in and whom to ask", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/socials");
-    await page.getByRole("main").getByRole("link", { name: "Coaching" }).click();
-    await expect(h1(page, "Coaching")).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: coachingWords.link.title }).click();
+    await expect(h1(page, coachingWords.title)).toBeVisible();
     const improvers = page.getByRole("region", { name: "Improvers" });
     await expect(improvers.getByText("Tuesdays, 19:00–20:30")).toBeVisible();
     await expect(
-      improvers.getByRole("group", { name: /^Is Alex Morgan coming\?/ }).getByRole("button", { name: "In (your reply now)" }),
+      improvers
+        .getByRole("group", { name: coachingWords.player("Alex Morgan").coming })
+        .getByRole("button", { name: `In${replyWords.now}` }),
     ).toBeVisible();
-    await improvers.getByText("Later weeks").click();
+    await improvers.getByText(coachingWords.laterWeeks).click();
     await expect(improvers.getByText("3 coming · Full")).toBeVisible();
     const cardio = page.getByRole("region", { name: "Cardio Tennis" });
     await expect(cardio.getByText("Levels 3–5")).toBeVisible();
     await expect(cardio.getByRole("button")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /^Email Casey Lane/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: coachingWords.coaches.email("Casey Lane") })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -760,11 +778,11 @@ test.describe("a League manager who plays too", () => {
     await expectNoSeriousA11yViolations(page);
     await page.getByRole("link", { name: "Improvers" }).click();
     await expect(page.getByText("Sam Morgan, Chris Lee, Jo Bennett")).toBeVisible();
-    await expect(page.getByLabel("Places (optional)")).toHaveValue("3");
+    await expect(page.getByLabel(manageCoachingWords.form.session.places.label)).toHaveValue("3");
     await expectNoSeriousA11yViolations(page);
     await page.goto(coaching);
     await page.getByRole("link", { name: "Casey Lane" }).click();
-    await expect(page.getByLabel("Contact email")).toHaveValue("casey.lane@example.com");
+    await expect(page.getByLabel(manageCoachingWords.form.coach.email.label)).toHaveValue("casey.lane@example.com");
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -799,12 +817,14 @@ test.describe("a League manager who plays too", () => {
 
   test("a Game with no score, as the League manager", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`);
-    await expect(page.getByRole("button", { name: "Mark not played (manager)" })).toBeVisible();
+    await expect(page.getByRole("button", { name: resultWords.none.markNotPlayed })).toBeVisible();
     // Alex stands in for Nia: the manager can take Alex out, or name a sub for either side.
-    const subs = page.getByRole("region", { name: "Subs" });
-    await expect(subs.getByRole("button", { name: "Take out Alex Morgan, sub for Nia Brooks" })).toBeVisible();
-    await subs.getByRole("button", { name: "Pick a sub" }).click();
-    await expect(subs.getByRole("group", { name: "Who can't play?" }).getByRole("radio")).toHaveCount(2);
+    const subs = page.getByRole("region", { name: subWords.label });
+    await expect(
+      subs.getByRole("button", { name: subWords.takeOut.label({ substitute: "Alex Morgan", replaced: "Nia Brooks" }) }),
+    ).toBeVisible();
+    await subs.getByRole("button", { name: subWords.pick }).click();
+    await expect(subs.getByRole("group", { name: subWords.whoCant }).getByRole("radio")).toHaveCount(2);
     await expectNoSeriousA11yViolations(page);
   });
 

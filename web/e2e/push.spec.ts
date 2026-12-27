@@ -4,6 +4,12 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { expect, test } from "./support/chromatic";
+import { notificationWords, pushWords } from "@/words/notifications";
+import { profileWords } from "@/words/profiles";
+
+const { switches } = notificationWords;
+/** Games and socials are on for a new User. */
+const TURNED_ON = pushWords.said.on("there's news of your games, or of your socials");
 
 // A browser has service workers only on https or localhost: this lets the e2e network's plain http pass. It takes the
 // whole Chromium, as the headless shell the other specs run in ignores the flag.
@@ -51,13 +57,13 @@ async function withPushService(page: Page): Promise<void> {
 }
 
 const kept = (page: Page): Promise<string | null> => page.evaluate(() => localStorage.getItem("test-subscription"));
-const theSwitch = (page: Page): Locator => page.getByRole("switch", { name: "Notifications on this device" });
+const theSwitch = (page: Page): Locator => page.getByRole("switch", { name: pushWords.label });
 
 async function turnOn(page: Page): Promise<void> {
   await page.goto("/profiles");
   await expect(theSwitch(page)).not.toBeChecked();
   await theSwitch(page).click();
-  await expect(page.getByText("All set! We'll tell you here when there's news of your games, or of your socials.")).toBeVisible();
+  await expect(page.getByText(TURNED_ON)).toBeVisible();
   await expect(theSwitch(page)).toBeChecked();
 }
 
@@ -79,12 +85,13 @@ test.describe("a browser that allows notifications", () => {
     await expect(theSwitch(page)).toBeChecked();
 
     await theSwitch(page).click();
-    await expect(page.getByText("Got it! No more notifications on this device.")).toBeVisible();
+    await expect(page.getByText(pushWords.said.off)).toBeVisible();
     await expect(theSwitch(page)).not.toBeChecked();
     expect(await kept(page)).toBeNull();
   });
 
-  const offer = (page: Page): Locator => page.getByRole("heading", { name: /^Know (when your game's on|if your social's off)$/ });
+  const offer = (page: Page): Locator =>
+    page.getByRole("heading", { name: pushWords.offer.title.games }).or(page.getByRole("heading", { name: pushWords.offer.title.socials }));
 
   /** Scripts and all: only then would the offer show. */
   async function openHome(page: Page): Promise<void> {
@@ -94,7 +101,7 @@ test.describe("a browser that allows notifications", () => {
 
   async function logInAgain(page: Page, testInfo: TestInfo, email: string): Promise<void> {
     await page.goto("/profiles");
-    await page.getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("button", { name: profileWords.account.logOut }).click();
     await expect(page).toHaveURL(/\/login/);
     await logIn(page, testInfo, email);
   }
@@ -109,8 +116,8 @@ test.describe("a browser that allows notifications", () => {
     await expect(offer(page)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
 
-    await page.getByRole("button", { name: "Turn on notifications" }).click();
-    await expect(page.getByText("All set! We'll tell you here when there's news of your games, or of your socials.")).toBeVisible();
+    await page.getByRole("button", { name: pushWords.offer.turnOn }).click();
+    await expect(page.getByText(TURNED_ON)).toBeVisible();
     await openHome(page);
     await expect(offer(page)).toHaveCount(0);
     await page.goto("/profiles");
@@ -125,7 +132,7 @@ test.describe("a browser that allows notifications", () => {
     const email = personaEmail(testInfo, "player");
     await logIn(page, testInfo, email);
     await addFirstPlayer(page, "Pat");
-    await page.getByRole("button", { name: "No thanks" }).click();
+    await page.getByRole("button", { name: pushWords.offer.dismiss }).click();
     await expect(offer(page)).toHaveCount(0);
     await openHome(page);
     await expect(offer(page)).toHaveCount(0);
@@ -137,7 +144,7 @@ test.describe("a browser that allows notifications", () => {
 
     await turnOn(page);
     await theSwitch(page).click();
-    await expect(page.getByText("Got it! No more notifications on this device.")).toBeVisible();
+    await expect(page.getByText(pushWords.said.off)).toBeVisible();
     await openHome(page);
     await expect(offer(page)).toHaveCount(0);
   });
@@ -149,17 +156,17 @@ test.describe("a browser that allows notifications", () => {
     async function flip(name: string): Promise<void> {
       await page.goto("/profiles");
       await page.getByRole("switch", { name, exact: true }).click();
-      await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+      await expect(page.getByText(switches.saved)).toBeVisible();
       await openHome(page);
     }
 
-    await flip("Games");
-    await expect(offer(page)).toHaveText("Know if your social's off");
-    await flip("Socials");
+    await flip(switches.groups.Games.label);
+    await expect(offer(page)).toHaveText(pushWords.offer.title.socials);
+    await flip(switches.groups.Socials.label);
     await expect(offer(page)).toHaveCount(0);
-    await flip("Games");
-    await expect(offer(page)).toHaveText("Know when your game's on");
-    await flip("All notifications");
+    await flip(switches.groups.Games.label);
+    await expect(offer(page)).toHaveText(pushWords.offer.title.games);
+    await flip(switches.all.label);
     await expect(offer(page)).toHaveCount(0);
   });
 
@@ -167,7 +174,7 @@ test.describe("a browser that allows notifications", () => {
     const email = personaEmail(testInfo, "player");
     await logIn(page, testInfo, email);
     await turnOn(page);
-    await page.getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("button", { name: profileWords.account.logOut }).click();
     await expect(page).toHaveURL(/\/login/);
     expect(await kept(page)).toBeNull();
 
@@ -238,7 +245,7 @@ test.describe("a browser that allows notifications", () => {
     // The save goes nowhere, as with no signal, and the app is opened again.
     await page.route("**/profiles", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
     await theSwitch(page).click();
-    await expect(page.getByText("That didn't save. Try again.")).toBeVisible();
+    await expect(page.getByText(pushWords.said.failed)).toBeVisible();
     await page.unroute("**/profiles");
 
     await page.goto("/profiles");
@@ -324,6 +331,6 @@ test("a browser that blocks notifications says how to allow them", async ({ page
   await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "denied" }));
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.goto("/profiles");
-  await expect(page.getByText(/You've blocked notifications for this app/)).toBeVisible();
+  await expect(page.getByText(pushWords.cant.blocked)).toBeVisible();
   await expect(theSwitch(page)).toHaveCount(0);
 });

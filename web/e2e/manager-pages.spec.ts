@@ -24,6 +24,8 @@ import {
 import { logIn } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart, expectWordsWhole } from "./support/spacing";
+import { scoreFormWords, scorePageWords } from "@/words/score-entry";
+import { gameStatusWords, resultWords, scoreHistoryWords } from "@/words/game";
 
 async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -534,40 +536,44 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
   await page.goto(`/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
   await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
     /Jo Bennett v Alex Morgan.*6–5\(4\)$/,
-    /Jo Bennett v Chris LeeRetirement2–4$/,
-    /Alex Morgan v Chris Lee.*Void/,
+    new RegExp(`Jo Bennett v Chris Lee${gameStatusWords.retirement}2–4$`),
+    new RegExp(`Alex Morgan v Chris Lee.*${gameStatusWords.void}`),
   ]);
 
   await page.goto(`/games/${FIXTURE_GAME_IDS.retirement}`);
   await expect(page.getByRole("heading", { name: "Jo Bennett v Chris Lee", level: 1 })).toBeVisible();
-  const score = page.getByRole("region", { name: "Score" });
-  await expect(score).toContainText("Retirement");
-  await expect(score).toContainText("Chris Lee won when the game stopped early · played 12 Oct 2026 · entered by Jo Bennett");
+  const score = page.getByRole("region", { name: resultWords.score.title });
+  await expect(score).toContainText(gameStatusWords.retirement);
+  await expect(score).toContainText(
+    `Chris Lee ${resultWords.score.wonEarly} · ${resultWords.score.playedOn("12 Oct 2026")} · ${resultWords.score.enteredBy("Jo Bennett")}`,
+  );
 
   // Marked not played before October closed: it doesn't count, and can't be undone now.
   await page.goto(`/games/${FIXTURE_GAME_IDS.notPlayed}`);
-  await expect(page.getByRole("region", { name: "Not played" })).toContainText("so it doesn't count for either side");
-  await expect(page.getByRole("button", { name: /Undo/ })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: resultWords.notPlayed.title })).toContainText(resultWords.notPlayed.hint);
+  await expect(page.getByRole("button", { name: resultWords.notPlayed.undo })).toHaveCount(0);
 
   // Entered, then corrected; the Manager can override it after the close.
   await page.goto(`/games/${FIXTURE_GAME_IDS.played}`);
   const rows = page
-    .getByRole("region", { name: "Score" })
+    .getByRole("region", { name: resultWords.score.title })
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader") });
   await expect(rows).toHaveText([/Jo Bennett.*6/, /Alex Morgan.*5\(4\)/]);
-  await expect(page.getByRole("list", { name: "Changes to the score" }).getByRole("listitem")).toHaveText([
-    /Jo Bennett corrected it · 9 Oct, 08:15.*5–6\(4\) · Alex Morgan won.*6–5\(4\) · Jo Bennett won/,
-    /Alex Morgan entered it · 8 Oct, 20:40/,
+  await expect(page.getByRole("list", { name: scoreHistoryWords.label }).getByRole("listitem")).toHaveText([
+    new RegExp(
+      `Jo Bennett ${scoreHistoryWords.did.Corrected} · 9 Oct, 08:15.*5–6\\(4\\) · ${scoreHistoryWords.won("Alex Morgan")}.*6–5\\(4\\) · ${scoreHistoryWords.won("Jo Bennett")}`,
+    ),
+    new RegExp(`Alex Morgan ${scoreHistoryWords.did.Entered} · 8 Oct, 20:40`),
   ]);
-  await expect(page.getByRole("region", { name: "Score" })).toContainText("Stage 1 is closed. An override is kept in the score's history.");
+  await expect(page.getByRole("region", { name: resultWords.score.title })).toContainText(resultWords.score.overrideAfterClose("Stage 1"));
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("link", { name: "Override score (manager)" }).click();
-  await expect(page.getByRole("heading", { name: "Override the score", level: 1 })).toBeVisible();
-  await expect(page.getByLabel("Score so far")).toHaveText("6–5(4)");
+  await page.getByRole("link", { name: resultWords.score.override }).click();
+  await expect(page.getByRole("heading", { name: scorePageWords.heading.override, level: 1 })).toBeVisible();
+  await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("6–5(4)");
   // Nothing to save until something changes.
-  await expect(page.getByRole("status")).toHaveText("Change something to save an override.");
-  await expect(page.getByRole("button", { name: "Save override" })).toBeDisabled();
+  await expect(page.getByRole("status")).toHaveText(scoreFormWords.verdict.unchanged.override);
+  await expect(page.getByRole("button", { name: scoreFormWords.save.override })).toBeDisabled();
 });
 
 test("Admin, from fixed data", PICTURED, async ({ page }, testInfo) => {
