@@ -774,7 +774,7 @@ test.describe("a League manager who plays too", () => {
   test("Manage's coaching: the timetable, a session and a coach", async ({ page }, testInfo) => {
     const coaching = `/manage/clubs/${RIVERSIDE.id}/coaching`;
     await as(page, testInfo, FIXTURE_MANAGER, coaching);
-    await expect(page.getByText(manageCoachingWords.next("2026-11-24", "2 coming · 1 place left"))).toBeVisible();
+    await expect(page.getByText("Next: Tue 24 Nov · 2 coming · 1 place left")).toBeVisible();
     await expectNoSeriousA11yViolations(page);
     await page.getByRole("link", { name: "Improvers" }).click();
     await expect(page.getByText("Sam Morgan, Chris Lee, Jo Bennett")).toBeVisible();
