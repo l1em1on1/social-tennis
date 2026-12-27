@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { ClubNameForm } from "@/components/club-name-form";
 import { ButtonLink } from "@/components/ui/button";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { recalculateRatings } from "@/lib/actions/admin";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState } from "@/components/ui/states";
@@ -15,10 +17,9 @@ export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }):
         <ul className="-my-2 divide-y divide-border">
           {clubs.map((club) => (
             // Keyed by the name too: a rename remounts the row, so its sheet starts closed with the new name.
-            // On a phone the name has its own line, so two buttons beside it don't squeeze it.
-            <li key={`${club.id}:${club.name}`} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3 sm:py-2">
+            <li key={`${club.id}:${club.name}`} className="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:gap-3 lg:py-2">
               <span className="min-w-0 flex-1 font-medium break-words">{club.name}</span>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex flex-wrap gap-2">
                 <ButtonLink href={pastResultsHref(club.id)} variant="secondary">
                   Past results<span className="sr-only"> of {club.name}</span>
                 </ButtonLink>
@@ -32,6 +33,12 @@ export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }):
                 >
                   <ClubNameForm id={`club-name-${club.id}`} submitLabel="Save name" club={club} />
                 </Sheet>
+                <form action={recalculateRatings}>
+                  <input type="hidden" name="clubId" value={club.id} />
+                  <SubmitButton variant="secondary" pendingLabel="Recalculating…">
+                    Recalculate ratings<span className="sr-only"> for {club.name}</span>
+                  </SubmitButton>
+                </form>
               </div>
             </li>
           ))}

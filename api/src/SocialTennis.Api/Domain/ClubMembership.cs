@@ -20,6 +20,6 @@ public class ClubMembership
     /// </summary>
     public int? Level { get; set; }
 
-    /// <summary>Null until the first nightly run after they joined. It goes with the membership.</summary>
+    /// <summary>Null until the first ratings calculation after they joined. It goes with the membership.</summary>
     public int? WorkedOutRating { get; set; }
 }

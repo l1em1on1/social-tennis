@@ -83,6 +83,9 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(clubRow(page, renamed)).toBeVisible();
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
+  await page.getByRole("button", { name: `Recalculate ratings for ${renamed}` }).click();
+  await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
+
   // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
   await mainNav(page).getByRole("link", { name: "Manage" }).click();
   await page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link", { name: renamed, exact: true }).click();
@@ -195,7 +198,7 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await expect(page.getByText(/2 names are new/)).toBeVisible();
   await page.getByRole("combobox", { name: "Nell Oak" }).selectOption("3");
   await page.getByRole("button", { name: "Save these results" }).click();
-  await expect(page.getByText(/These results count from tonight's ratings/)).toBeVisible();
+  await expect(page.getByText(/Results saved.*Recalculate ratings on Admin/)).toBeVisible();
 
   // The manager sees them on Members, and gives Nell to her address with a plain form (ADR-0042).
   const managerContext = await browser.newContext();

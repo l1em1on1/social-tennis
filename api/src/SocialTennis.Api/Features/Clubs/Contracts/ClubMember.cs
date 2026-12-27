@@ -4,7 +4,7 @@ namespace SocialTennis.Api.Features.Clubs.Contracts;
 
 /// <summary>
 /// SignedIn is false for a Player a Manager added for someone who hasn't arrived yet. WorkedOutRating is null until the
-/// nightly run first works it out. Roles are the User's, the same for every Player they hold.
+/// first ratings calculation for that Player. Roles are the User's, the same for every Player they hold.
 /// </summary>
 public record ClubMember(
     Guid PlayerId,

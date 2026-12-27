@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// Worked out from that Social's own scored games alone, and replaced each night. It never moves the Club's Rating. It
-/// goes with the membership.
+/// Each ratings calculation replaces this from the Social's own scored games alone. It goes with the membership
+/// and never moves the Club's Rating.
 /// </summary>
 public class SocialRating
 {

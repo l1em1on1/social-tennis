@@ -19,6 +19,7 @@ public class AdvisoryLockTests
             [AdvisoryLock.Social] = 1_160_007,
             [AdvisoryLock.PastResults] = 1_160_009,
             [AdvisoryLock.Coaching] = 1_160_010,
+            [AdvisoryLock.ClubRatings] = 1_160_011,
         };
 
         Assert.Equal(numbers, Enum.GetValues<AdvisoryLock>().ToDictionary(on => on, on => (int)on));

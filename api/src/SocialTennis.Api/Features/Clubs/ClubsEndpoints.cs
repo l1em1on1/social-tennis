@@ -27,6 +27,10 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(GetClub));
 
+        group.MapPost("/{clubId:guid}/recalculate-ratings", RecalculateClubRatings.HandleAsync)
+            .RequireAuthorization(Policies.Admin)
+            .WithName(nameof(RecalculateClubRatings));
+
         group.MapPut("/{clubId:guid}", RenameClub.HandleAsync)
             .RequireAuthorization(Policies.Admin)
             .ValidatesBody<RenameClubRequest, RenameClubRequest.Validator>()

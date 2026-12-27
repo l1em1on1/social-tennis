@@ -46,6 +46,60 @@ public partial class SocialsTests
         [.. sets.Select(set => new { first = set.First, second = set.Second, firstTiebreak = (int?)null, secondTiebreak = (int?)null })];
 
     [Fact]
+    public async Task An_Admins_run_waits_for_the_Clubs_replay_before_reading_scores()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (clubId, manager, socialId, _) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var gameId = await DrawnWithLouAsync(manager, socialId);
+        factory.Clock.Now = London(Today, 19, 15);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using var replay = await ClubRatingsLock.BeginAsync(db, clubId, CancellationToken.None);
+        var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+        var run = admin.PostAsync($"/clubs/{clubId}/recalculate-ratings", null);
+        await factory.WaitingOnAsync(holder);
+        await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
+        await replay.CommitAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await run).StatusCode);
+        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+    }
+
+    [Fact]
+    public async Task Only_an_Admin_can_recalculate_one_Clubs_ratings_with_the_same_result_as_the_nightly_run()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (otherId, otherManager) = await ClubAsync();
+        var other = await MemberAsync(otherManager, otherId, "Pat");
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var gameId = await DrawnWithLouAsync(manager, socialId);
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
+
+        var path = $"/clubs/{clubId}/recalculate-ratings";
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.PostAsync(path, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"/clubs/{Guid.NewGuid()}/recalculate-ratings", null)).StatusCode);
+
+        async Task CheckRatingsAsync()
+        {
+            Assert.Equal(1_006, (await WorkedOutAsync(manager, clubId))[people['A'].PlayerId]);
+            Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        }
+
+        for (var run = 0; run < 2; run++)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync(path, null)).StatusCode);
+            await CheckRatingsAsync();
+            Assert.Null((await WorkedOutAsync(otherManager, otherId))[other.PlayerId]);
+        }
+
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        await CheckRatingsAsync();
+        Assert.Equal(1_000, (await WorkedOutAsync(otherManager, otherId))[other.PlayerId]);
+    }
+
+    [Fact]
     public async Task Each_night_every_member_gets_a_Rating_worked_out_from_the_Clubs_League_and_Social_games_and_a_corrected_Score_changes_it()
     {
         // A, B, C and a guest, Lou, at a Social that keeps scores: one court, A and Lou against B and C in round 1.

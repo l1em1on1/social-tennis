@@ -33,6 +33,8 @@ public enum AdvisoryLock
     PastResults = 1_160_009,
 
     Coaching = 1_160_010,
+
+    ClubRatings = 1_160_011,
 }
 
 /// <summary>

@@ -32,10 +32,10 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         items.ThrowIfAnyFailed();
     }
 
-    private async Task<int> RateAsync(Guid clubId, string timeZone, CancellationToken cancellationToken)
+    internal async Task<int> RateAsync(Guid clubId, string timeZone, CancellationToken cancellationToken)
     {
-        // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
-        // the Rating that save fitted.
+        await using var transaction = await ClubRatingsLock.BeginAsync(db, clubId, cancellationToken);
+
         var members = await ClubMembers.Rated(db)
             .Where(m => m.ClubId == clubId)
             .Select(m => new { m.PlayerId, m.Level, m.Player.Name })
@@ -50,14 +50,8 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past).ToList();
         var ratings = RatingReplay.Replay(RatingFormula.Main, levels.Keys, games, given);
 
-        // In one transaction, opened once the reads are done: a run that fails part-way leaves the Club with last
-        // night's Ratings, not a mix of the two.
-        //
-        // One at a time: a member who leaves meanwhile is simply not there to update. One whose Level was saved
-        // meanwhile keeps the Rating that save fitted, until the next run. The condition is on the row itself, so an
-        // update that waits for a save's lock checks the Level the save wrote (PostgreSQL docs, "Read Committed
-        // Isolation Level").
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
+        // after the save commits, preserving the Rating fitted to the new Level (PostgreSQL docs, "Read Committed").
         var rated = 0;
         foreach (var (playerId, rating) in ratings)
         {
@@ -102,7 +96,6 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     {
         // Held until the commit, so nobody leaves between this read and their rating's insert, which would fail the
         // Club's run, and no Level is saved (MembershipLock takes the same lock; PostgreSQL docs, "Row-Level Locks").
-        // By Player, so two runs at once take them in one order.
         var members = (await db.ClubMemberships
                 .FromSql($"""SELECT * FROM "ClubMemberships" WHERE "ClubId" = {clubId} ORDER BY "PlayerId" FOR NO KEY UPDATE""")
                 .AsNoTracking()
