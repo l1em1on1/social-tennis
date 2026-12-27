@@ -1,14 +1,15 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import type { components } from "../../src/lib/api/schema";
+import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
- * empty database, ten days left in the month (the days picked are in this
- * month's Stage), and to start by 21:00 in London: River Night starts a few
- * minutes after the story reaches it, and runs an hour.
+ * empty database, and to start by 21:00 in London: River Night starts a few
+ * minutes after the story reaches it, and runs an hour. Start at about 19:00,
+ * so it's shown in the evening.
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
@@ -67,11 +68,11 @@ const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).
 
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
 const today = new Date();
-/** The first of the month, so Stage 1 is this month. */
-const starts = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
-const ends = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 3, 0)));
-const stageOneEnds = iso(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0)));
 const ahead = (n: number): string => iso(new Date(today.getTime() + n * 86_400_000));
+/** Started two weeks ago, so on any day Stage 1, its first month, has days behind it to score and days ahead to pick. */
+const startDay = new Date(today.getTime() - 14 * 86_400_000);
+const starts = iso(startDay);
+const ends = iso(new Date(Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMonth() + 3, startDay.getUTCDate() - 1)));
 /** As the availability calendar labels its box: "Thursday 3 December". */
 const longDay = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -164,8 +165,6 @@ const card = (page: Page, title: string | RegExp): Locator =>
 test("the guides' screenshots", async ({ browser }) => {
   // Over the config's timeout: River Night's scores wait for it to start, which can be ten minutes off.
   test.setTimeout(1_800_000);
-  // Before any picture is written over: Maya's last day, ahead(9), is the furthest anyone picks.
-  if (ahead(9) > stageOneEnds) throw new Error(`Take the pictures with ten days left in the month: Stage 1 ends ${stageOneEnds}`);
   // River Night is played this evening, and ends before midnight.
   if (londonNow().minutes > 21 * 60) throw new Error("Take the pictures before 21:00 in London: River Night is played the same evening");
   mkdirSync(OUT, { recursive: true });
@@ -189,7 +188,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Club manager: the club, and its join link.
   await openManage(morgan);
   await expect(morgan.getByRole("heading", { name: CLUB, level: 2 })).toBeVisible();
-  await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage" }) });
+  await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage", exact: true }) });
   const turnOn = morgan.getByRole("switch", { name: "People can ask to join with a link" });
   await turnOn.click();
   const link = morgan.getByLabel(`Link to ask to join ${CLUB}`);
@@ -334,7 +333,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await start.click();
   await expect(jo.getByText("has started.")).toBeVisible();
 
-  // ---- Member: this month's games.
+  // ---- Member: this Stage's games.
   await alex.goto("/");
   await expect(alex.getByRole("heading", { name: LEAGUE, level: 2 })).toBeVisible();
   await shot(alex, "member-10-home-games");
@@ -406,9 +405,16 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveCount(2);
   await when.getByLabel("Court (optional)").fill("Court 3");
   const agree = when.getByRole("button", { name: "Save", exact: true });
-  await shot(alex, "member-15-when-to-play", { top: when, ring: agree });
+  // From under the heading, so Save fits.
+  await shot(alex, "member-15-when-to-play", { top: when.getByText("Days that suit everyone"), ring: agree });
   await agree.click();
   await expect(alex.getByRole("status").filter({ hasText: "Everyone in the game can see when it's on" })).toBeVisible();
+
+  // Jo asks for confirmation for Alex and Chris's game.
+  await jo.goto(leaguePath);
+  const confirmScores = jo.getByRole("switch", { name: "The other side confirms each score" });
+  await confirmScores.click();
+  await expect(jo.getByRole("status").filter({ hasText: "the other side is asked to confirm each score" })).toBeVisible();
 
   // ---- Member: a game played, and its score.
   await alex.goto(`/games/${gameOf(people.alex.name, chris).id}`);
@@ -429,6 +435,18 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-21-score", { top: alex.getByLabel("Date played"), ring: save });
   await save.click();
   await expect(alex.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
+
+  const opponent = await newPage(browser);
+  await signIn(opponent, emailOf(chris));
+  await opponent.getByRole("list", { name: "Scores to confirm" }).getByRole("link").click();
+  const confirm = opponent.getByRole("button", { name: "Yes, confirm it" });
+  await expect(confirm).toBeVisible();
+  await shot(opponent, "member-22-confirm", { top: opponent.getByRole("heading", { name: "Score", level: 2 }), ring: confirm });
+  await confirm.click();
+  await expect(opponent.getByRole("status").filter({ hasText: "The score's confirmed" })).toBeVisible();
+  await opponent.context().close();
+  await confirmScores.click();
+  await expect(jo.getByRole("status").filter({ hasText: "New scores stand" })).toBeVisible();
 
   // The rest of the Stage, entered by the winners, or a winner's sub, but for two games the League manager settles.
   const submit = async (
@@ -820,6 +838,21 @@ test("the guides' screenshots", async ({ browser }) => {
   await admin.PUT("/socials/{socialId}/managers/{userId}", {
     params: { path: { socialId: river.id, userId: await userId(emailOf(nia)) } },
   });
+
+  // ---- Morgan lists a coaching session and Alex finds it through Socials.
+  await openManage(morgan);
+  await morgan.getByRole("link", { name: manageCoachingWords.section.manage }).click();
+  await morgan.getByRole("link", { name: manageCoachingWords.timetable.add }).click();
+  const session = "Improvers";
+  await morgan.getByLabel(manageCoachingWords.form.session.name.label).fill(session);
+  await morgan.getByLabel(manageCoachingWords.form.session.places.label).fill("8");
+  await morgan.getByRole("button", { name: manageCoachingWords.form.save }).click();
+  await expect(morgan.getByRole("link", { name: session })).toBeVisible();
+  await alex.goto("/socials");
+  await alex.getByRole("main").getByRole("link", { name: coachingWords.link.title }).click();
+  const coaching = alex.getByRole("region", { name: session });
+  const coming = coaching.getByRole("group", { name: coachingWords.you.coming }).first();
+  await shot(alex, "member-39-coaching", { top: coaching, ring: coming.getByRole("button", { name: "In", exact: true }) });
 
   // ---- Member: Club Night's replies. Three are in already; Alex is fourth, which makes a court, and happy to play singles.
   for (const name of [priya, tom, ella]) await reply(clubNightId, night, name, "In");

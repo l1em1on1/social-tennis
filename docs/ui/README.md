@@ -21,4 +21,4 @@ For the people who use the app (#251). [`index.html`](index.html) lists them in 
     npx playwright test --config playwright.guide.config.ts
   ```
 
-  The story is `web/e2e/guide/screens.guide.ts`. It isn't a test and CI doesn't run it. It follows today's date, and needs ten days left in the month: the days its players pick are in this month's Stage. Start it by 21:00, London time: River Night is played this evening, a few minutes after the story makes it, so its scores can go in, and the story waits for it to start. A run takes about a quarter of an hour. Update the date at the foot of the guides and any they mention, and drop pictures no guide uses.
+  The story is `web/e2e/guide/screens.guide.ts`. It isn't a test and CI doesn't run it. It follows today's date. Start it at about 19:00, London time, and by 21:00: River Night is played this evening, a few minutes after the story makes it, so its scores can go in, and the story waits for it to start. A run takes about a quarter of an hour. Update the date at the foot of the guides and any they mention, and drop pictures no guide uses.
