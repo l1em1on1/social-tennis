@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import type { components } from "../../src/lib/api/schema";
-import { coachingWords } from "@/words/coaching";
+import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 
@@ -841,15 +841,15 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Morgan lists a coaching session and Alex finds it through Socials.
   await openManage(morgan);
-  await morgan.getByRole("link", { name: "Manage coaching" }).click();
-  await morgan.getByRole("link", { name: "Add a session" }).click();
+  await morgan.getByRole("link", { name: manageCoachingWords.section.manage }).click();
+  await morgan.getByRole("link", { name: manageCoachingWords.timetable.add }).click();
   const session = "Improvers";
-  await morgan.getByLabel("Name").fill(session);
-  await morgan.getByLabel("Places (optional)").fill("8");
-  await morgan.getByRole("button", { name: "Save" }).click();
+  await morgan.getByLabel(manageCoachingWords.form.session.name.label).fill(session);
+  await morgan.getByLabel(manageCoachingWords.form.session.places.label).fill("8");
+  await morgan.getByRole("button", { name: manageCoachingWords.form.save }).click();
   await expect(morgan.getByRole("link", { name: session })).toBeVisible();
   await alex.goto("/socials");
-  await alex.getByRole("main").getByRole("link", { name: "Coaching" }).click();
+  await alex.getByRole("main").getByRole("link", { name: coachingWords.link.title }).click();
   const coaching = alex.getByRole("region", { name: session });
   const coming = coaching.getByRole("group", { name: coachingWords.you.coming }).first();
   await shot(alex, "member-39-coaching", { top: coaching, ring: coming.getByRole("button", { name: "In", exact: true }) });
