@@ -9,6 +9,8 @@ import { addClubPlayer, createLeague } from "./support/league";
 import { inTheDatabase } from "./support/database";
 import { club, datesFor, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
 import { profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
+import { gamesOf } from "./support/score";
+import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -603,17 +605,17 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await page.getByRole("link", { name: "Enter score" }).click();
 
   // One set of 6: 6–3, tapped in, on today's date.
-  await expect(page.getByRole("heading", { name: "Enter score", level: 1 })).toBeVisible();
-  const save = page.getByRole("button", { name: "Save score" });
+  await expect(page.getByRole("heading", { name: scorePageWords.heading.enter, level: 1 })).toBeVisible();
+  const save = page.getByRole("button", { name: scoreFormWords.save.enter });
   await expect(save).toBeDisabled();
   const tap = async (side: string, times: number): Promise<void> => {
-    const more = page.getByRole("group", { name: `Set, ${side}` }).getByRole("button", { name: "One more" });
+    const more = gamesOf(page, side).getByRole("button", { name: "One more" });
     for (let i = 0; i < times; i++) await more.click();
   };
   await tap(una.name, 6);
   await tap(vic.name, 3);
-  await expect(page.getByLabel("Score so far")).toHaveText("6–3");
-  await expect(page.getByRole("status")).toHaveText(`${una.name} wins`);
+  await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("6–3");
+  await expect(page.getByRole("status")).toHaveText(scoreFormWords.verdict.wins(una.name));
   await expectNoSeriousA11yViolations(page);
   await save.click();
 
@@ -659,16 +661,13 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   // Una opens the correction form too, before Vic saves his (ADR-0018).
   await page.goto(matchUrl);
   await page.getByRole("link", { name: "Correct the score" }).click();
-  await expect(page.getByRole("heading", { name: "Correct the score", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: scorePageWords.heading.correct, level: 1 })).toBeVisible();
   await vicPage.getByRole("link", { name: "Correct the score" }).click();
-  await expect(vicPage.getByRole("heading", { name: "Correct the score", level: 1 })).toBeVisible();
-  await expect(vicPage.getByLabel("Score so far")).toHaveText("6–3");
-  await vicPage
-    .getByRole("group", { name: `Set, ${vic.name}` })
-    .getByRole("button", { name: "One more" })
-    .click();
-  await expect(vicPage.getByLabel("Score so far")).toHaveText("6–4");
-  await vicPage.getByRole("button", { name: "Save correction" }).click();
+  await expect(vicPage.getByRole("heading", { name: scorePageWords.heading.correct, level: 1 })).toBeVisible();
+  await expect(vicPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–3");
+  await gamesOf(vicPage, vic.name).getByRole("button", { name: "One more" }).click();
+  await expect(vicPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–4");
+  await vicPage.getByRole("button", { name: scoreFormWords.save.correct }).click();
   await expect(vicPage.getByRole("status").filter({ hasText: "The score's corrected" })).toBeVisible();
   await expect(vicPage.getByRole("list", { name: "Changes to the score" }).getByRole("listitem")).toHaveText([
     new RegExp(`${vic.name} corrected it .*6–3 · ${una.name} won.*6–4 · ${una.name} won`),
@@ -677,15 +676,12 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expectNoSeriousA11yViolations(vicPage);
 
   // Una's form was opened before Vic's correction: saving it is refused, and the form reopens with Vic's score.
-  await page
-    .getByRole("group", { name: `Set, ${vic.name}` })
-    .getByRole("button", { name: "One less" })
-    .click();
-  await expect(page.getByLabel("Score so far")).toHaveText("6–2");
-  await page.getByRole("button", { name: "Save correction" }).click();
-  await expect(page.getByRole("note")).toContainText("Someone changed this score while you had it open.");
-  await expect(page.getByLabel("Score so far")).toHaveText("6–4");
-  await expect(page.getByRole("button", { name: "Save correction" })).toBeDisabled();
+  await gamesOf(page, vic.name).getByRole("button", { name: "One less" }).click();
+  await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("6–2");
+  await page.getByRole("button", { name: scoreFormWords.save.correct }).click();
+  await expect(page.getByRole("note")).toContainText(scoreFormWords.changed.what);
+  await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("6–4");
+  await expect(page.getByRole("button", { name: scoreFormWords.save.correct })).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
   await page.goto(ladderUrl);
   await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–4$`)]);
@@ -706,20 +702,14 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
 
   await managerPage.goto(matchUrl);
   await managerPage.getByRole("link", { name: "Override score (manager)" }).click();
-  await expect(managerPage.getByRole("heading", { name: "Override the score", level: 1 })).toBeVisible();
+  await expect(managerPage.getByRole("heading", { name: scorePageWords.heading.override, level: 1 })).toBeVisible();
   // 6–4 becomes 4–6: Vic's win.
   for (let i = 0; i < 2; i++) {
-    await managerPage
-      .getByRole("group", { name: `Set, ${una.name}` })
-      .getByRole("button", { name: "One less" })
-      .click();
-    await managerPage
-      .getByRole("group", { name: `Set, ${vic.name}` })
-      .getByRole("button", { name: "One more" })
-      .click();
+    await gamesOf(managerPage, una.name).getByRole("button", { name: "One less" }).click();
+    await gamesOf(managerPage, vic.name).getByRole("button", { name: "One more" }).click();
   }
-  await expect(managerPage.getByLabel("Score so far")).toHaveText("4–6");
-  await managerPage.getByRole("button", { name: "Save override" }).click();
+  await expect(managerPage.getByLabel(scoreFormWords.soFar)).toHaveText("4–6");
+  await managerPage.getByRole("button", { name: scoreFormWords.save.override }).click();
   await expect(managerPage.getByRole("status").filter({ hasText: "Your override's in" })).toBeVisible();
   await expect(managerPage.getByRole("list", { name: "Changes to the score" }).getByRole("listitem").first()).toContainText("overrode it");
   await expect(managerPage.getByRole("region", { name: "Score" })).toContainText(`${vic.name} won`);
@@ -799,20 +789,20 @@ test.describe("with a Player whose name is one long word", () => {
     await expectNoSidewaysScroll(longPage, "the Match screen without a score");
     const matchUrl = longPage.url();
     await longPage.goto(`${matchUrl}/score`);
-    const save = longPage.getByRole("button", { name: "Save score" });
+    const save = longPage.getByRole("button", { name: scoreFormWords.save.enter });
     for (const [side, games] of [
       [una.name, 3],
       [long.name, 6],
     ] as const) {
-      const more = longPage.getByRole("group", { name: `Set, ${side}` }).getByRole("button", { name: "One more" });
+      const more = gamesOf(longPage, side).getByRole("button", { name: "One more" });
       for (let i = 0; i < games; i++) await more.click();
     }
-    await expect(longPage.getByLabel("Score so far")).toHaveText(/^(3–6|6–3)$/);
+    await expect(longPage.getByLabel(scoreFormWords.soFar)).toHaveText(/^(3–6|6–3)$/);
     await expectNoSidewaysScroll(longPage, "score entry");
     // Stopped early: the two names side by side, to say who won.
-    const stopped = longPage.getByRole("switch", { name: /Stopped early/ });
+    const stopped = longPage.getByRole("switch", { name: scoreFormWords.retirement.switch });
     await stopped.check();
-    await expect(longPage.getByRole("group", { name: "Who won?" })).toContainText(long.name);
+    await expect(longPage.getByRole("group", { name: scoreFormWords.retirement.whoWon })).toContainText(long.name);
     await expectNoSidewaysScroll(longPage, "score entry for a retirement");
     await stopped.uncheck();
     await save.click();
@@ -874,11 +864,11 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   await expect(page.getByRole("button", { name: "Mark not played (manager)" })).toBeVisible();
   await expectButtonsApart(page, "the Match screen, for its manager");
   await page.getByRole("link", { name: "Record the score (manager)" }).click();
-  await expect(page.getByRole("heading", { name: "Record the score", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: scorePageWords.heading.record, level: 1 })).toBeVisible();
   await expectButtonsApart(page, "score entry");
-  const more = page.getByRole("group", { name: `Set, ${ada.name}` }).getByRole("button", { name: "One more" });
+  const more = gamesOf(page, ada.name).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
-  await page.getByRole("button", { name: "Save score" }).click();
+  await page.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Score" })).toContainText("recorded by a manager");
 
@@ -951,12 +941,12 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   await otherTab.getByRole("link", { name: "See the ladder" }).click();
   await otherTab.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
   await otherTab.getByRole("link", { name: "Override score (manager)" }).click();
-  const abeLess = otherTab.getByRole("group", { name: `Set, ${abe.name}` }).getByRole("button", { name: "One less" });
-  const boMore = otherTab.getByRole("group", { name: `Set, ${bo.name}` }).getByRole("button", { name: "One more" });
+  const abeLess = gamesOf(otherTab, abe.name).getByRole("button", { name: "One less" });
+  const boMore = gamesOf(otherTab, bo.name).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await abeLess.click();
   for (let i = 0; i < 6; i++) await boMore.click();
-  await expect(otherTab.getByLabel("Score so far")).toHaveText("0–6");
-  await otherTab.getByRole("button", { name: "Save override" }).click();
+  await expect(otherTab.getByLabel(scoreFormWords.soFar)).toHaveText("0–6");
+  await otherTab.getByRole("button", { name: scoreFormWords.save.override }).click();
   await expect(otherTab.getByRole("status").filter({ hasText: "Your override's in" })).toBeVisible();
   await otherTab.close();
 
@@ -1115,12 +1105,12 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await expect(page.getByRole("heading", { name: `${ann.name} & ${dan.name} v ${bob.name} & ${cat.name}`, level: 1 })).toBeVisible();
   await page.getByRole("link", { name: "Record the score (manager)" }).click();
   const tap = async (side: string, times: number): Promise<void> => {
-    const more = page.getByRole("group", { name: `Set, ${side}` }).getByRole("button", { name: "One more" });
+    const more = gamesOf(page, side).getByRole("button", { name: "One more" });
     for (let i = 0; i < times; i++) await more.click();
   };
   await tap(`${ann.name} & ${dan.name}`, 6);
   await tap(`${bob.name} & ${cat.name}`, 3);
-  await page.getByRole("button", { name: "Save score" }).click();
+  await page.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
   await page.getByRole("link", { name: "Back to the ladder" }).click();
   const standings = page
@@ -1150,7 +1140,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
       .click();
     await page.getByRole("link", { name: "Record the score (manager)" }).click();
     await tap(winners, 6);
-    await page.getByRole("button", { name: "Save score" }).click();
+    await page.getByRole("button", { name: scoreFormWords.save.record }).click();
     await expect(page.getByRole("status").filter({ hasText: "The score's in. The players" })).toBeVisible();
     await page.goto(leaguePage);
   }

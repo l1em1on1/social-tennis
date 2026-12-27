@@ -6,7 +6,7 @@ import { getViewer } from "@/lib/viewer";
 import { hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm } from "@/lib/writes";
 import { arrangementNotices, scoreNotices, subNotices } from "@/app/(app)/games/[gameId]/notices";
-import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
+import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 
 /** The score form's last refusal, by the API's field names ("playedOn", "sets", "sets[1]"…); "form" is the form's own. */
 export interface SubmitScoreState {
@@ -34,7 +34,7 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
   const secondTiebreaks = formData.getAll("secondTiebreak");
   const winner = formData.get("retirementWinner");
   const note = formData.get("note");
-  const invalid = { errors: { form: ["Some of the values weren't ones this form offers. Reload and try again."] } };
+  const invalid = { errors: { form: [scoreFormWords.invalid] } };
   if (!isId(gameId) || typeof playedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) {
     return invalid;
   }

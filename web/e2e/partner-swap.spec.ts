@@ -4,6 +4,8 @@ import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
 import { datesFor } from "./support/scenarios";
+import { gamesOf } from "./support/score";
+import { scoreFormWords } from "@/words/score-entry";
 
 async function fitsAPhone(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -125,9 +127,9 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
     .getByRole("link", { name: new RegExp(`^${annBob} v ${catDan}`) })
     .click();
   await manager.getByRole("link", { name: "Record the score (manager)" }).click();
-  const more = manager.getByRole("group", { name: `Set, ${annBob}` }).getByRole("button", { name: "One more" });
+  const more = gamesOf(manager, annBob).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
-  await manager.getByRole("button", { name: "Save score" }).click();
+  await manager.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(manager.getByRole("region", { name: "Score" })).toContainText("recorded by");
 
   // Bob asks to leave; the Manager keeps the Team with Gus instead.

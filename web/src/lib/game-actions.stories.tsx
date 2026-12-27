@@ -4,7 +4,7 @@ import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/notices";
-import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
+import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
 import { usualWeekWords, weekNotices } from "@/words/profiles";
 import { AvailabilityForm } from "@/components/availability-form";
@@ -156,7 +156,7 @@ const score = (
 
 export const ScoreEntered = sends(
   wentThrough({
-    ...score("enter", "Save score"),
+    ...score("enter", scoreFormWords.save.enter),
     landed: `/games/${GAME}?notice=score.enter`,
     says: "Got it! The score's in, and everyone in the league can see it.",
   }),
@@ -167,7 +167,7 @@ export const ScoreEntered = sends(
 
 export const ScoreCorrected = sends(
   wentThrough({
-    ...score("correct", "Save correction"),
+    ...score("correct", scoreFormWords.save.correct),
     landed: `/games/${GAME}?notice=score.correct`,
     says: "Got it! The score's corrected, and its history keeps every change.",
   }),
@@ -178,7 +178,7 @@ export const ScoreCorrected = sends(
 
 export const ScoreOverridden = sends(
   wentThrough({
-    ...score("override", "Save override"),
+    ...score("override", scoreFormWords.save.override),
     landed: `/games/${GAME}?notice=score.override`,
     says: "Got it! Your override's in, and the score's history keeps every change.",
   }),
@@ -189,7 +189,7 @@ export const ScoreOverridden = sends(
 
 export const ScoreRecorded = sends(
   wentThrough({
-    ...score("record", "Save score"),
+    ...score("record", scoreFormWords.save.record),
     landed: `/games/${GAME}?notice=score.record`,
     says: "Got it! The score's in. The players in the game can still correct it while the Stage is open.",
   }),
@@ -200,7 +200,7 @@ export const ScoreRecorded = sends(
 
 export const ScoreQueried = sends(
   wentThrough({
-    ...score("query", "Send your score"),
+    ...score("query", scoreFormWords.save.query),
     landed: `/games/${GAME}?notice=score.query`,
     says: "Got it! The other side can see your score now, and accept it.",
   }),
@@ -274,9 +274,9 @@ export const ScoreNotTaken: Story = {
   play: async (play) => {
     const { canvas, userEvent } = play;
     await sixFour(play);
-    await userEvent.click(canvas.getByRole("button", { name: "Save score" }));
+    await userEvent.click(canvas.getByRole("button", { name: scoreFormWords.save.enter }));
     await expect(await canvas.findByText("The API says no to this set.")).toBeVisible();
-    await expect(canvas.getByLabelText("Score so far")).toHaveTextContent("6–4");
+    await expect(canvas.getByLabelText(scoreFormWords.soFar)).toHaveTextContent("6–4");
     await expect(redirect).not.toHaveBeenCalled();
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -295,36 +295,36 @@ export const QueryNotTaken: Story = {
   play: async (play) => {
     const { canvas, userEvent } = play;
     await sixFour(play);
-    await userEvent.type(canvas.getByLabelText("Anything to add? (optional)"), "We counted it twice");
-    await userEvent.click(canvas.getByRole("button", { name: "Send your score" }));
+    await userEvent.type(canvas.getByLabelText(scoreFormWords.note), "We counted it twice");
+    await userEvent.click(canvas.getByRole("button", { name: scoreFormWords.save.query }));
     await expect(await canvas.findByText("The API says no to this set.")).toBeVisible();
-    await expect(canvas.getByLabelText("Anything to add? (optional)")).toHaveValue("We counted it twice");
+    await expect(canvas.getByLabelText(scoreFormWords.note)).toHaveValue("We counted it twice");
   },
 };
 
 export const ScoreChangedMeanwhile = refused({
-  ...score("correct", "Save correction", { status: 409, body: { type: "score-changed" } }),
+  ...score("correct", scoreFormWords.save.correct, { status: 409, body: { type: "score-changed" } }),
   shows: (query) => scoreFormNotices.read(query)?.words,
   landed: `/games/${GAME}/score?notice=score-form.score-changed`,
-  says: "Someone changed this score while you had it open. Here it is now: make your change again.",
+  says: `${scoreFormWords.changed.what} ${scoreFormWords.changed.next}`,
 });
 
 /** Someone entered it first: the Match screen shows theirs. */
 export const ScoredMeanwhile = refused({
-  ...score("enter", "Save score", { status: 409, body: { type: "already-scored" } }),
+  ...score("enter", scoreFormWords.save.enter, { status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=score.already-scored`,
   says: "That didn't saveSomeone got there first: here's the score they entered.",
 });
 
 export const StageClosedMeanwhile = refused({
-  ...score("correct", "Save correction", { status: 409, body: { type: "stage-closed" } }),
+  ...score("correct", scoreFormWords.save.correct, { status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
   says: "That didn't saveStage 1 has closed, so its players can't change this game's score any more.",
 });
 
 /** A sub was named for Ann since the form opened, so they enter the Score. */
 export const NotTheirsToScore = refused({
-  ...score("enter", "Save score", { status: 403, body: { type: "not-in-game" } }),
+  ...score("enter", scoreFormWords.save.enter, { status: 403, body: { type: "not-in-game" } }),
   landed: `/games/${GAME}?notice=score.not-in-game`,
   says: "That didn't saveOnly the players in this game can enter its score.",
 });
@@ -335,7 +335,7 @@ export const GameGone: Story = {
   play: async (play) => {
     const { canvas, userEvent } = play;
     await sixFour(play);
-    await userEvent.click(canvas.getByRole("button", { name: "Save score" }));
+    await userEvent.click(canvas.getByRole("button", { name: scoreFormWords.save.enter }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/games/${GAME}`));
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   },

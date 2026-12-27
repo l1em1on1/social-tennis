@@ -5,6 +5,7 @@ import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 import { playerFormWords, profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
+import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
@@ -421,7 +422,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto(`/games/${gameOf(people.alex.name, chris).id}`);
   const enter = alex.getByRole("link", { name: "Enter score" });
   await enter.click();
-  await expect(alex.getByRole("heading", { name: "Enter score" })).toBeVisible();
+  await expect(alex.getByRole("heading", { name: scorePageWords.heading.enter })).toBeVisible();
   const games6 = async (page: Page, name: string, count: number): Promise<void> => {
     const more = page
       .getByRole("group", { name: new RegExp(`, ${name}$`) })
@@ -431,9 +432,9 @@ test("the guides' screenshots", async ({ browser }) => {
   };
   await games6(alex, people.alex.name, 6);
   await games6(alex, chris, 3);
-  const save = alex.getByRole("button", { name: "Save score" });
+  const save = alex.getByRole("button", { name: scoreFormWords.save.enter });
   await expect(save).toBeEnabled();
-  await shot(alex, "member-21-score", { top: alex.getByLabel("Date played"), ring: save });
+  await shot(alex, "member-21-score", { top: alex.getByLabel(scoreFormWords.playedOn.label), ring: save });
   await save.click();
   await expect(alex.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
 
@@ -531,10 +532,10 @@ test("the guides' screenshots", async ({ browser }) => {
   const notPlayed = jo.getByRole("button", { name: "Mark not played (manager)" });
   await shot(jo, "league-15-settle", { ring: [record, notPlayed] });
   await record.click();
-  await expect(jo.getByRole("heading", { name: "Record the score" })).toBeVisible();
+  await expect(jo.getByRole("heading", { name: scorePageWords.heading.record })).toBeVisible();
   await games6(jo, nia, 6);
   await games6(jo, ella, 4);
-  await jo.getByRole("button", { name: "Save score" }).click();
+  await jo.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(jo.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
   await jo.goto(`/games/${gameOf(maya, ben).id}`);
   await jo.getByRole("button", { name: "Mark not played (manager)" }).click();

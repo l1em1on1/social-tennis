@@ -17,6 +17,8 @@ import {
   type SetEntry,
   type Side,
 } from "@/lib/score";
+import { didntSave } from "@/lib/writes/core";
+import { scoreFormWords } from "@/words/score-entry";
 
 export type ScoreEntryMode = "enter" | "correct" | "override" | "record" | "query";
 
@@ -50,23 +52,6 @@ export interface ScoreEntryFormProps {
 /** `ScoreConfirmation.NoteMaxLength`, which the API holds to. */
 const NOTE_MAX_LENGTH = 200;
 
-const SAVE: Record<ScoreEntryMode, string> = {
-  enter: "Save score",
-  correct: "Save correction",
-  override: "Save override",
-  record: "Save score",
-  query: "Send your score",
-};
-
-const UNDER_YOUR_NAME = "It's saved under your name, with the score it replaces, and everyone in the league can see it.";
-
-const ABOUT: Partial<Record<ScoreEntryMode, string>> = {
-  correct: UNDER_YOUR_NAME,
-  override: UNDER_YOUR_NAME,
-  record: "It's recorded as a manager's, and the players in the game can still correct it while the Stage is open.",
-  query: "The side that entered the score can accept yours. If you can't agree, a manager decides. Everyone in the league can see it.",
-};
-
 const threeSets = (score?: StartingScore): SetEntry[] => [0, 1, 2].map((index) => score?.sets?.[index] ?? emptySet());
 
 /** To tell a change from none. */
@@ -88,11 +73,12 @@ function describeVerdict({
   unchanged: boolean;
   check: ReturnType<typeof checkScore>;
 }): string {
-  if (needsWinner) return "Pick who won the game that stopped early.";
-  if (unchanged && mode === "query") return "That's the score they entered. Change it to what you have.";
-  if (unchanged) return `Change something to save ${mode === "override" ? "an override" : "a correction"}.`;
+  const words = scoreFormWords.verdict;
+  if (needsWinner) return words.needsWinner;
+  if (unchanged) return words.unchanged[mode === "query" || mode === "override" ? mode : "correct"];
   if (!check.ok) return check.message;
-  return `${sides[check.winner - 1]} wins${retired ? " (retirement)" : ""}`;
+  const winner = sides[check.winner - 1];
+  return retired ? words.winsByRetirement(winner) : words.wins(winner);
 }
 
 /**
@@ -131,7 +117,7 @@ export function ScoreEntryForm({
   const same = standing === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
   const keeping = same && mayKeep;
   const unchanged = same && !mayKeep;
-  const about = keeping ? "The score stays as it is, and the game says a manager settled it." : ABOUT[mode];
+  const saving = keeping ? "keep" : mode;
   const dateOk = playedOn >= stageStart && playedOn <= today;
   const summary = sets
     .map((set, index) => ({ set, index }))
@@ -156,13 +142,13 @@ export function ScoreEntryForm({
       {version !== undefined && <input type="hidden" name="version" value={version} />}
       <SetFields sets={sets} />
 
-      {formError && <ErrorState title="That didn't save" description={formError} />}
+      {formError && <ErrorState {...didntSave(formError)} />}
 
       <DatePlayed
         stageStart={stageStart}
         today={today}
         playedOn={playedOn}
-        error={errorOf("playedOn") ?? (dateOk ? undefined : "Pick a day from the Stage's start to today.")}
+        error={errorOf("playedOn") ?? (dateOk ? undefined : scoreFormWords.playedOn.outside)}
         onChange={setPlayedOn}
       />
 
@@ -182,7 +168,7 @@ export function ScoreEntryForm({
       <Retirement sides={sides} retired={retired} winner={retirementWinner} onRetired={setRetired} onWinner={setRetirementWinner} />
 
       {mode === "query" && (
-        <Field id="note" label="Anything to add? (optional)" error={errorOf("note")}>
+        <Field id="note" label={scoreFormWords.note} error={errorOf("note")}>
           {(control) => (
             <Input
               {...control}
@@ -201,8 +187,8 @@ export function ScoreEntryForm({
         verdict={describeVerdict({ mode, sides, retired, needsWinner, unchanged, check })}
         complete={complete}
         error={errorOf("sets") ?? errorOf("retirementWinner")}
-        about={about}
-        saveLabel={keeping ? "Keep this score" : SAVE[mode]}
+        about={scoreFormWords.about[saving]}
+        saveLabel={scoreFormWords.save[saving]}
         disabled={!complete || !dateOk}
       />
     </form>

@@ -38,6 +38,7 @@ const NO_WORDS_IN_CODE = [
 const WORDS_MOVED = [
   "src/app/(app)/coaching/**",
   "src/app/(app)/manage/clubs/[[]clubId[]]/coaching/**",
+  "src/app/(app)/games/*/score/**",
   "src/app/(app)/notifications/**",
   "src/app/(app)/profiles/**",
   "src/components/club-coaching.tsx",
@@ -50,6 +51,8 @@ const WORDS_MOVED = [
   "src/components/player-form.tsx",
   "src/components/profile-*.tsx",
   "src/components/push-*.tsx",
+  "src/components/score-entry-*.tsx",
+  "src/components/score-set.tsx",
   "src/components/shell/notification-bell.tsx",
   "src/components/use-push-device.ts",
 ];

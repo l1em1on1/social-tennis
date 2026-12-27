@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
 import type { ScoreSet, Side } from "@/lib/score";
+import { scoreFormWords } from "@/words/score-entry";
 
 export function SetFields({ sets }: { sets: ScoreSet[] }): ReactNode {
   return sets.map((set, index) => (
@@ -31,7 +32,12 @@ export function DatePlayed({
   onChange: (day: string) => void;
 }): ReactNode {
   return (
-    <Field id="playedOn" label="Date played" hint={`From ${formatDate(stageStart)} to today, ${formatDate(today)}.`} error={error}>
+    <Field
+      id="playedOn"
+      label={scoreFormWords.playedOn.label}
+      hint={scoreFormWords.playedOn.hint({ from: formatDate(stageStart), today: formatDate(today) })}
+      error={error}
+    >
       {(control) => (
         <Input
           {...control}
@@ -62,11 +68,11 @@ export function Retirement({
   onWinner: (winner: Side) => void;
 }): ReactNode {
   return (
-    <section aria-label="Retirement" className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
+    <section aria-label={scoreFormWords.retirement.label} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
       <label className="flex cursor-pointer items-start justify-between gap-3">
         <span>
-          <span className="block font-semibold">Stopped early (retirement)</span>
-          <span className="block text-sm text-fg-muted">Injury, rain, court time up. Enter the sets as they stood.</span>
+          <span className="block font-semibold">{scoreFormWords.retirement.switch}</span>
+          <span className="block text-sm text-fg-muted">{scoreFormWords.retirement.hint}</span>
         </span>
         <input
           type="checkbox"
@@ -78,7 +84,7 @@ export function Retirement({
       </label>
       {retired && (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Who won?</legend>
+          <legend className="mb-1 text-sm font-medium">{scoreFormWords.retirement.whoWon}</legend>
           <div className="grid grid-cols-2 gap-2">
             {sides.map((name, side) => (
               <label
@@ -129,7 +135,7 @@ export function SaveScore({
 }): ReactNode {
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-      <p className="font-mono text-lg font-semibold" aria-label="Score so far">
+      <p className="font-mono text-lg font-semibold" aria-label={scoreFormWords.soFar}>
         {summary || "—"}
       </p>
       <p role="status" className={cx("text-sm", complete ? "font-semibold text-success" : "text-fg-muted")}>
@@ -137,7 +143,7 @@ export function SaveScore({
       </p>
       {error && <p className="text-sm font-medium text-danger">{error}</p>}
       {about && <p className="text-sm text-fg-muted">{about}</p>}
-      <SubmitButton fullWidth pendingLabel="Saving…" disabled={disabled}>
+      <SubmitButton fullWidth pendingLabel={scoreFormWords.pending} disabled={disabled}>
         {saveLabel}
       </SubmitButton>
     </div>

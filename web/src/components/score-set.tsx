@@ -4,11 +4,16 @@ import { Badge } from "@/components/ui/badge";
 import { Stepper } from "@/components/ui/stepper";
 import { cx } from "@/lib/cx";
 import { atTiebreak, checkSet, formatSet, isMatchTiebreak, recordedSet, type ScoreFormat, type SetEntry } from "@/lib/score";
+import { scoreFormWords } from "@/words/score-entry";
 
 const MAX_POINTS = 30;
 
 const setTitle = (format: ScoreFormat, index: number): string =>
-  isMatchTiebreak(format, index) ? "Match tiebreak" : format.setsPerGame === 1 ? "Set" : `Set ${index + 1}`;
+  isMatchTiebreak(format, index)
+    ? scoreFormWords.set.matchTiebreak
+    : format.setsPerGame === 1
+      ? scoreFormWords.set.only
+      : scoreFormWords.set.numbered(index + 1);
 
 function TiebreakPoints({
   title,
@@ -26,13 +31,13 @@ function TiebreakPoints({
   return (
     <div className="flex flex-col gap-4 rounded-md bg-surface-muted p-3">
       <p className="flex items-center gap-2 text-sm font-medium">
-        Tiebreak points <Badge tone="accent">{`at ${format.gamesPerSet - 1}–${format.gamesPerSet - 1}`}</Badge>
+        {scoreFormWords.tiebreak.title} <Badge tone="accent">{scoreFormWords.tiebreak.at(format.gamesPerSet - 1)}</Badge>
       </p>
       {sides.map((name, side) => (
         <div key={side} className="flex items-center justify-between gap-3">
           <span className="min-w-0 text-sm break-words">{name}</span>
           <Stepper
-            label={`${title} tiebreak, ${name}`}
+            label={scoreFormWords.tiebreak.points({ set: title, side: name })}
             value={side === 0 ? entry.firstPoints : entry.secondPoints}
             max={MAX_POINTS}
             onChange={(value) => onChange(side === 0 ? { firstPoints: value } : { secondPoints: value })}
@@ -79,14 +84,14 @@ export function SetCard({
     >
       <header className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold">{title}</h2>
-        {matchTiebreak && result.state !== "won" && <Badge tone="info">First to 10</Badge>}
+        {matchTiebreak && result.state !== "won" && <Badge tone="info">{scoreFormWords.set.firstToTen}</Badge>}
         {result.state === "won" && <Badge tone="success">{formatSet({ ...recorded, matchTiebreak })}</Badge>}
       </header>
       {sides.map((name, side) => (
         <div key={side} className="flex items-center justify-between gap-3">
           <span className="min-w-0 font-medium break-words">{name}</span>
           <Stepper
-            label={`${title}, ${name}`}
+            label={scoreFormWords.set.games({ set: title, side: name })}
             value={side === 0 ? entry.first : entry.second}
             max={max}
             onChange={(value) => onChange(side === 0 ? { first: value } : { second: value })}
@@ -111,7 +116,7 @@ export function DecidingSetToCome({ format }: { format: ScoreFormat }): ReactNod
       className="flex items-center justify-between gap-3 rounded-md border border-dashed border-border p-4 text-fg-muted"
     >
       <h2 className="text-base font-semibold">{setTitle(format, 2)}</h2>
-      <Badge>Only at one set all</Badge>
+      <Badge>{scoreFormWords.set.decidingToCome}</Badge>
     </section>
   );
 }

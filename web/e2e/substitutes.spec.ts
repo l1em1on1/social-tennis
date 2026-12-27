@@ -4,6 +4,8 @@ import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer, createLeague } from "./support/league";
 import { datesFor } from "./support/scenarios";
+import { gamesOf } from "./support/score";
+import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 
 async function nameSub(page: Page, label: string, name: string): Promise<void> {
   const subs = page.getByRole("region", { name: "Subs" });
@@ -124,15 +126,12 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   // No day agreed yet, so Home offers to arrange it; its score can go in from there all the same.
   await standingIn.getByRole("link", { name: "Arrange game" }).click();
   await samPage.getByRole("link", { name: "Enter score" }).click();
-  await expect(samPage.getByRole("heading", { name: "Enter score", level: 1 })).toBeVisible();
-  const more = samPage.getByRole("group", { name: `Set, ${sam.name}` }).getByRole("button", { name: "One more" });
+  await expect(samPage.getByRole("heading", { name: scorePageWords.heading.enter, level: 1 })).toBeVisible();
+  const more = gamesOf(samPage, sam.name).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
-  await samPage
-    .getByRole("group", { name: `Set, ${vic.name}` })
-    .getByRole("button", { name: "One more" })
-    .click();
-  await expect(samPage.getByLabel("Score so far")).toHaveText("6–1");
-  await samPage.getByRole("button", { name: "Save score" }).click();
+  await gamesOf(samPage, vic.name).getByRole("button", { name: "One more" }).click();
+  await expect(samPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–1");
+  await samPage.getByRole("button", { name: scoreFormWords.save.enter }).click();
   await expect(samPage.getByRole("status").filter({ hasText: "The score's in, and everyone" })).toBeVisible();
   await expect(samPage.getByRole("region", { name: "Score" })).toContainText(`entered by ${sam.name}`);
   // Scored: who played is settled, so no sub can be named or taken out; the way back is Home, not the ladder.
