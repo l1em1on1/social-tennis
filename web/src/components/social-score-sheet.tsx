@@ -1,10 +1,24 @@
 import type { ReactNode } from "react";
-import { SideNames } from "@/components/social-scores";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { scoreSocialGame } from "@/lib/actions/socials";
 import type { DrawPlace, GameScore } from "@/lib/social";
+
+/**
+ * A partner to a line (a name broken across two lines reads as unfinished),
+ * heard as one: "Alex Morgan and Sam Morgan".
+ */
+function SideNames({ side }: { side: readonly DrawPlace[] }): ReactNode {
+  return side.map((place, index) => (
+    // A name that wraps hangs its later lines, so where one partner ends and the next begins still shows.
+    <span key={index} className="block pl-3 -indent-3">
+      {/* Spaced both sides, so its text reads as heard too: "Alex Morgan and Sam Morgan". */}
+      {index > 0 && <span className="sr-only">{" and "}</span>}
+      {place.empty || !place.name ? "Empty place" : place.name}
+    </span>
+  ));
+}
 
 type Scored = { id: string; side1: readonly DrawPlace[]; side2: readonly DrawPlace[]; score: GameScore | null };
 

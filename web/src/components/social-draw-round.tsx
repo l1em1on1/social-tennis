@@ -1,4 +1,3 @@
-// For `SocialDraw` alone, so not an entry of its own ("use client").
 import { Fragment, type ReactNode } from "react";
 import type { Round } from "@/components/social-draw-change";
 import { Name, spoken } from "@/components/social-draw-name";
@@ -10,10 +9,9 @@ import { hhmm } from "@/lib/times";
 
 type Game = Round["games"][number];
 
-/** What every court of the draw is the same in. */
-interface Drawn {
+/** Members enter scores from their own games. Only the manager view passes controls here. */
+interface ManagerControls {
   socialId: string;
-  date: string;
   draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">;
   /** Null once it can't be changed. */
   taps: PlaceTaps | null;
@@ -71,7 +69,19 @@ function Place({ round, court, spot, taps }: { round: number; court: string; spo
  * Each place keeps its spot, so a swap changes the name in it, not the
  * button.
  */
-function Side({ round, court, places, taps }: { round: number; court: string; places: DrawPlace[]; taps: PlaceTaps | null }): ReactNode {
+function Side({
+  round,
+  court,
+  places,
+  taps,
+  won,
+}: {
+  round: number;
+  court: string;
+  places: DrawPlace[];
+  taps: PlaceTaps | null;
+  won: boolean;
+}): ReactNode {
   return (
     <div className={cx(MATCH_SIDE, "flex flex-col gap-4")}>
       {places.map((spot, index) => (
@@ -80,6 +90,11 @@ function Side({ round, court, places, taps }: { round: number; court: string; pl
           <Place round={round} court={court} spot={spot} taps={taps} />
         </Fragment>
       ))}
+      {won && (
+        <span role="img" aria-label="won" className="text-center font-bold">
+          ✓
+        </span>
+      )}
     </div>
   );
 }
@@ -103,7 +118,14 @@ function Against({ score }: { score: Game["score"] }): ReactNode {
   );
 }
 
-function Court({ round, game, socialId, date, draw, taps }: { round: number; game: Game } & Drawn): ReactNode {
+interface Drawn {
+  date: string;
+  manager?: ManagerControls;
+}
+
+function Court({ round, game, date, manager }: { round: number; game: Game } & Drawn): ReactNode {
+  const taps = manager?.taps ?? null;
+  const score = manager ? null : game.score;
   // By its number at the Club, "Court 6".
   const label = courtLabel(game);
   return (
@@ -112,20 +134,20 @@ function Court({ round, game, socialId, date, draw, taps }: { round: number; gam
         {label}
         {game.singles && " · singles"}
       </p>
-      <Side round={round} court={label} places={game.side1} taps={taps} />
+      <Side round={round} court={label} places={game.side1} taps={taps} won={!!score && score.side1 > score.side2} />
       <Against score={game.score} />
-      <Side round={round} court={label} places={game.side2} taps={taps} />
-      {game.canScore && (
+      <Side round={round} court={label} places={game.side2} taps={taps} won={!!score && score.side2 > score.side1} />
+      {manager && game.canScore && (
         // Apart from the names to tap: 16px above it, as buttons one above another are.
         <div className={cx(WHOLE_ROW, "mt-2")}>
           <SocialScoreSheet
-            socialId={socialId}
+            socialId={manager.socialId}
             date={date}
             manage
             round={round}
             court={label}
             game={game}
-            river={inTheRiver(draw, game.court)}
+            river={inTheRiver(manager.draw, game.court)}
             short
             triggerClassName="w-full px-2"
           />
@@ -137,17 +159,18 @@ function Court({ round, game, socialId, date, draw, taps }: { round: number; gam
 
 export function SocialDrawRound({ round, ...drawn }: { round: Round } & Drawn): ReactNode {
   const n = round.round;
+  const Heading = drawn.manager ? "h3" : "h4";
   const heading = `round-${drawn.date}-${n}`;
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-2">
-      <h3 id={heading} className="flex items-center justify-between gap-2">
+      <Heading id={heading} className="flex items-center justify-between gap-2">
         <span className="text-xl font-black">Round {n}</span>{" "}
         <span className="rounded-full bg-ball px-3 py-0.5 text-sm font-bold text-ball-fg">
           <span className="sr-only">· </span>
           {hhmm(round.startTime)}
         </span>
-      </h3>
-      {round.scored && drawn.taps && (
+      </Heading>
+      {round.scored && drawn.manager?.taps && (
         <p className="text-sm text-fg-muted">It has a score, so changes to the list leave it as it was played.</p>
       )}
       {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill the row

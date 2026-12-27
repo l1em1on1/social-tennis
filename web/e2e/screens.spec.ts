@@ -506,7 +506,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
     const draw = page.getByRole("region", { name: "Full draw" });
     await expect(draw.getByRole("list")).toHaveCount(4);
-    const firstRound = draw.getByRole("list", { name: "Round 1 · 19:00" });
+    const firstRound = draw.getByRole("list", { name: "Round 1's courts" });
     await expect(firstRound.getByText("Court 3")).toBeVisible();
     await expect(firstRound.getByText("Pat Visitor")).toBeVisible();
     await expect(firstRound.getByText("Nia Brooks")).toBeVisible();
@@ -593,10 +593,11 @@ test.describe("a member, with a child on the same login", () => {
     await expect(night).toHaveCount(2);
     await expect(night.first()).toContainText("Won 6–4");
     await expect(night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
-    // Each game a scoreboard: a row a side, its games large on the right, the winner's "won".
-    const firstGame = page.getByRole("region", { name: "Scores", exact: true }).getByRole("table", { name: "Round 1, Court 1" });
-    await expect(firstGame.getByRole("row", { name: "Alex Morgan and Sam Morgan won 6" })).toBeVisible();
-    await expect(firstGame.getByRole("row", { name: "Nia Brooks and Ella Grant 4" })).toBeVisible();
+    const scores = page.getByRole("region", { name: "Scores", exact: true });
+    await expect(scores.getByRole("button")).toHaveCount(0);
+    const firstGame = scores.getByRole("list", { name: "Round 1's courts" });
+    await expect(firstGame).toContainText(/Alex Morgan.*Sam Morgan.*6–4.*Nia Brooks.*Ella Grant/);
+    await expect(firstGame.getByRole("img", { name: "won" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add a game you played" })).toBeVisible();
     await expectPhoneWidth(page, "a week's page keeping scores, as a member");
     await expectNoSeriousA11yViolations(page);
@@ -641,9 +642,9 @@ test.describe("a member, with a child on the same login", () => {
     await expect(night.nth(1)).toContainText("Lost 3–6");
     const scores = page.getByRole("region", { name: "Scores", exact: true });
     await expect(scores.getByRole("heading", { level: 4 })).toHaveCount(6);
-    const lastGame = scores.getByRole("list", { name: "Round 6 · 11:40" }).getByRole("table", { name: "Round 6, Court 1" });
-    await expect(lastGame.getByRole("row", { name: "Alex Morgan and Nia Brooks won 6" })).toBeVisible();
-    await expect(lastGame.getByRole("row", { name: "Ella Grant and Sam Morgan 4" })).toBeVisible();
+    await expect(scores.getByRole("heading", { name: "Round 6 · 11:40" })).toBeVisible();
+    const lastGame = scores.getByRole("list", { name: "Round 6's courts" });
+    await expect(lastGame).toContainText(/Alex Morgan.*Nia Brooks.*6–4.*Ella Grant.*Sam Morgan/);
     await expectPhoneWidth(page, "a week's page played, with its scores, as a member");
     await expectNoSeriousA11yViolations(page);
   });

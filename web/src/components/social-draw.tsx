@@ -77,14 +77,7 @@ export function SocialDraw({
       )}
       <div className="flex flex-col gap-6" aria-busy={taps.saving || undefined}>
         {shown.rounds.map((round) => (
-          <SocialDrawRound
-            key={round.round}
-            round={round}
-            socialId={socialId}
-            date={date}
-            draw={draw}
-            taps={swappable ? taps.places : null}
-          />
+          <SocialDrawRound key={round.round} round={round} date={date} manager={{ socialId, draw, taps: swappable ? taps.places : null }} />
         ))}
         {swappable && shown.waiting.length > 0 && <NotInTheDraw date={date} waiting={shown.waiting} taps={taps.waiting} />}
       </div>

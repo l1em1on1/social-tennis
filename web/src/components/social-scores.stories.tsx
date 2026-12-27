@@ -20,55 +20,23 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-async function expectBoard(table: HTMLElement, name: string, sides: [string, string][]): Promise<void> {
-  await expect(table).toHaveAccessibleName(name);
-  const heard = within(table).getAllByRole("rowheader");
-  const games = within(table).getAllByRole("cell");
-  await expect(heard).toHaveLength(sides.length);
-  for (const [index, [side, won]] of sides.entries()) {
-    await expect(heard[index]).toHaveAccessibleName(side);
-    await expect(games[index]).toHaveTextContent(won);
-  }
-}
-
 export const EveryScore: Story = {
   play: async ({ canvas }) => {
-    const section = canvas.getByRole("region", { name: "Scores" });
-    await expect(
-      within(section)
-        .getAllByRole("heading", { level: 4 })
-        .map((heading) => heading.textContent),
-    ).toEqual(["Round 1 · 10:00", "Round 2 · 10:20", "Round 3 · 10:40", "Round 4 · 11:00", "Round 5 · 11:20", "Round 6 · 11:40"]);
-    await expectBoard(within(section).getByRole("table", { name: "Round 2, Court 1" }), "Round 2, Court 1", [
-      ["Alex Morgan and Ella Grant", "3"],
-      ["Nia Brooks and Sam Morgan won", "6"],
-    ]);
-    const [lost, won] = within(canvas.getByRole("table", { name: "Round 2, Court 1" }))
-      .getAllByRole("row")
-      .slice(1);
-    await expect(won).toHaveClass("font-bold");
-    await expect(lost).toHaveClass("text-fg-muted");
-    // Partners one above the other: no name shares a line with another.
-    await expect(within(won).getByText("Sam Morgan").getBoundingClientRect().top).toBeGreaterThan(
-      within(won).getByText("Nia Brooks").getBoundingClientRect().top,
-    );
+    const scores = within(canvas.getByRole("region", { name: "Scores" }));
+    await expect(scores.getAllByRole("heading", { level: 4 })).toHaveLength(6);
+    const second = within(scores.getByRole("list", { name: "Round 2's courts" }));
+    await expect(second.getByText("3–6")).toBeVisible();
+    await expect(second.getByRole("img", { name: "won" }).parentElement).toHaveTextContent(/Nia Brooks.*Sam Morgan/);
+    await expect(scores.queryAllByRole("button")).toEqual([]);
   },
 };
 
 export const SomeStillToCome: Story = {
   args: { date: "2026-11-20", draw: RIVER_SCORED_DRAW },
   play: async ({ canvas }) => {
-    const table = canvas.getByRole("table", { name: "Round 2, Court 1" });
-    await expect(
-      within(table)
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toEqual(["–no score yet", "–no score yet"]);
-    await expect(
-      within(table)
-        .getAllByRole("row")
-        .filter((row) => row.matches(".font-bold, .text-fg-muted")),
-    ).toEqual([]);
+    const second = within(canvas.getByRole("list", { name: "Round 2's courts" }));
+    await expect(second.getByText("v")).toBeVisible();
+    await expect(second.queryByRole("img", { name: "won" })).toBeNull();
   },
 };
 
@@ -83,10 +51,10 @@ export const ClubCourts: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expectBoard(canvas.getByRole("table", { name: "Round 1, Court 4 · singles" }), "Round 1, Court 4 · singles", [
-      ["Ella Grant won", "6"],
-      ["Chris Lee", "3"],
-    ]);
+    const first = within(canvas.getByRole("list", { name: "Round 1's courts" }));
+    const singles = first.getAllByRole("listitem")[1];
+    await expect(singles).toHaveTextContent(/Court 4 · singles.*Ella Grant.*6–3.*Chris Lee/);
+    await expect(within(singles).getByRole("img", { name: "won" }).parentElement).toHaveTextContent("Ella Grant");
   },
 };
 
@@ -95,9 +63,12 @@ export const NoScoresYet: Story = {
   play: async ({ canvas }) => {
     const draw = within(canvas.getByRole("region", { name: "Full draw" }));
     await expect(draw.getAllByRole("listitem")).toHaveLength(4);
-    const first = within(draw.getByRole("list", { name: "Round 1 · 19:00" }));
+    await expect(draw.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
+    const first = within(draw.getByRole("list", { name: "Round 1's courts" }));
     await expect(first.getByText("Court 3")).toBeVisible();
-    await expect(first.getByRole("listitem")).toHaveTextContent(/Pat Visitor and Alex Morgan.*against.*Jo Bennett and Nia Brooks/);
+    await expect(first.getByRole("listitem")).toHaveTextContent(
+      /Pat Visitor.*Guest.*and.*Alex Morgan.*against.*Jo Bennett.*and.*Nia Brooks/,
+    );
     await expect(draw.queryByText("no score yet")).toBeNull();
   },
 };
