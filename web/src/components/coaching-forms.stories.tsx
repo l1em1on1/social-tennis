@@ -56,7 +56,7 @@ export const JustToRead: Story = {
   beforeEach: () => scriptApi({ [`PUT ${SESSION}`]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(`^${session.takesReplies.label}`) }));
-    await expect(canvas.getByLabelText(session.places.label)).not.toBeVisible();
+    await expect(canvas.queryByLabelText(session.places.label)).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: words.save }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(SAVED));
     await expect(apiCall).toHaveBeenCalledWith(
@@ -64,6 +64,21 @@ export const JustToRead: Story = {
       SESSION,
       expect.objectContaining({ body: expect.objectContaining({ takesReplies: false, places: MANAGED_IMPROVERS.places }) }),
     );
+  },
+};
+
+/** The browser would refuse the number, but it can't point at a field that isn't there: the API's refusal brings it back. */
+export const WrongPlacesWithRepliesOff: Story = {
+  args: { session: MANAGED_IMPROVERS },
+  beforeEach: () => scriptApi({ [`PUT ${SESSION}`]: { status: 400, body: { errors: { places: ["The API's own words."] } } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.clear(canvas.getByLabelText(session.places.label));
+    await userEvent.type(canvas.getByLabelText(session.places.label), "150");
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(`^${session.takesReplies.label}`) }));
+    await userEvent.click(canvas.getByRole("button", { name: words.save }));
+    const places = await canvas.findByLabelText(session.places.label);
+    await expect(places).toHaveValue(150);
+    await expect(places).toHaveAccessibleDescription(expect.stringContaining(session.errors.places));
   },
 };
 

@@ -111,8 +111,7 @@ export function CoachingSessionForm({ clubId, session }: { clubId: string; sessi
         onChange={(event) => setTakesReplies(event.target.checked)}
         {...fields.takesReplies}
       />
-      {/* Hidden, not gone, so the places are there still when replies come back. */}
-      <div hidden={!takesReplies && !error("places")}>
+      {takesReplies || error("places") ? (
         <Field id="session-places" {...fields.places} error={error("places")}>
           {(control) => (
             <Input
@@ -128,7 +127,10 @@ export function CoachingSessionForm({ clubId, session }: { clubId: string; sessi
             />
           )}
         </Field>
-      </div>
+      ) : (
+        // Sent still, for when replies come back. The browser won't submit a form whose undisplayed field is wrong, and can't say why.
+        <input type="hidden" name="places" value={places} />
+      )}
       <TextAreaField
         id="session-note"
         {...fields.note}
