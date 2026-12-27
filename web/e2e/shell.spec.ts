@@ -4,6 +4,7 @@ import { api } from "./support/api";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
+import { notificationWords } from "@/words/notifications";
 
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
@@ -177,7 +178,7 @@ test("the pages are British English, and so is the browser the tests run: its ti
 
 test("saving from a page left open past the session's end goes to sign in", async ({ page }, testInfo) => {
   const email = personaEmail(testInfo, "player");
-  const updates = page.getByRole("switch", { name: "All notifications" });
+  const updates = page.getByRole("switch", { name: notificationWords.switches.all.label });
   const openProfiles = async (): Promise<void> => {
     await logIn(page, testInfo, email);
     await page.goto("/profiles");

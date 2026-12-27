@@ -6,7 +6,7 @@ import { expect, mocked, waitFor } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/notices";
 import { scoreFormNotices } from "@/app/(app)/games/[gameId]/score/notices";
 import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
-import { weekNotices } from "@/words/profiles";
+import { usualWeekWords, weekNotices } from "@/words/profiles";
 import { AvailabilityForm } from "@/components/availability-form";
 import { DefaultTimesForm } from "@/components/default-times-form";
 import { GameArrangement } from "@/components/game-arrangement";
@@ -610,7 +610,7 @@ export const DaysMoved = refused({
 
 const week = (reply: Reply, to = "22:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
   form: <DefaultTimesForm playerId={ANN} leagueId={LEAGUE} defaults={[{ ...usualWeek[0], to }]} />,
-  press: "Save my week",
+  press: usualWeekWords.submit,
   script: { "PUT /players/{playerId}/default-times": reply },
   shows: (query) => {
     const notice = weekNotices.read(query);
@@ -622,7 +622,7 @@ export const WeekSaved = sends(
   wentThrough({
     ...week({ status: 204 }),
     landed: `/profiles/${ANN}/default-times?league=${LEAGUE}&notice=week.saved`,
-    says: "All set! Days you've picked will use these times, except any you changed.",
+    says: weekNotices.words.done.saved,
   }),
   "PUT",
   "/players/{playerId}/default-times",
@@ -632,5 +632,5 @@ export const WeekSaved = sends(
 export const WeekEndsBeforeItStarts = refused({
   ...week({ status: 204 }, "17:00:00"),
   landed: `/profiles/${ANN}/default-times?league=${LEAGUE}&notice=week.invalid`,
-  says: "That didn't saveOne of your times is missing or ends before it starts. Fix it and try again.",
+  says: `${weekNotices.words.refused.invalid.title}${weekNotices.words.refused.invalid.description}`,
 });

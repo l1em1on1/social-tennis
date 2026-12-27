@@ -36,6 +36,8 @@ import {
 } from "../mock-api/fixture";
 import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { notificationWords } from "@/words/notifications";
+import { profileWords, usualWeekWords } from "@/words/profiles";
 
 /**
  * The app's screens, from the mock API's fixed world: one test per
@@ -105,7 +107,7 @@ test.describe("someone new", () => {
 
   test("Profiles before there is a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_NEWCOMER, "/profiles");
-    await expect(h1(page, "Profiles")).toBeVisible();
+    await expect(h1(page, profileWords.title)).toBeVisible();
   });
 
   test("Home for a Player in no Club", async ({ page }, testInfo) => {
@@ -338,12 +340,15 @@ test.describe("a member, with a child on the same login", () => {
 
   test("Your usual week, as a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
-    await expect(h1(page, "Your usual week")).toBeVisible();
+    await expect(h1(page, usualWeekWords.title)).toBeVisible();
     await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
     await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
     // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).
     const monday = page.getByRole("group", { name: "Monday" });
-    const [anyTime, window] = await Promise.all([monday.getByText("Any time").boundingBox(), monday.getByText("From – to").boundingBox()]);
+    const [anyTime, window] = await Promise.all([
+      monday.getByText(usualWeekWords.anyTime).boundingBox(),
+      monday.getByText(usualWeekWords.window).boundingBox(),
+    ]);
     expect(window!.y).toBe(anyTime!.y);
     expect(window!.x).toBeGreaterThan(anyTime!.x);
     await expectNoSeriousA11yViolations(page);
@@ -371,16 +376,18 @@ test.describe("a member, with a child on the same login", () => {
 
   test("Profiles with two Players on one login", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
-    await expect(page.getByRole("button", { name: "Edit Sam Morgan" })).toBeVisible();
+    await expect(page.getByRole("button", { name: profileWords.players.edit.title("Sam Morgan") })).toBeVisible();
     // One switch for the login, under its Players.
-    await expect(page.getByRole("switch", { name: "All notifications" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: notificationWords.switches.all.label })).toBeChecked();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("Notifications, one of them new", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/notifications");
-    await expect(page.getByRole("link", { name: "Notifications, 1 unread" })).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: "You're invited to Thursday Club Night" })).toContainText("New");
+    await expect(page.getByRole("link", { name: notificationWords.unread("1") })).toBeVisible();
+    await expect(page.getByRole("listitem").filter({ hasText: "You're invited to Thursday Club Night" })).toContainText(
+      notificationWords.new,
+    );
     await expect(page.getByRole("link", { name: /^See the game/ })).toBeVisible();
     await expectPhoneWidth(page, "Notifications");
     await expectNoSeriousA11yViolations(page);
@@ -388,8 +395,8 @@ test.describe("a member, with a child on the same login", () => {
 
   test("Notifications, with none", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_WAITING, "/notifications");
-    await expect(page.getByText("Nothing new")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
+    await expect(page.getByText(notificationWords.none.title)).toBeVisible();
+    await expect(page.getByRole("link", { name: notificationWords.title, exact: true })).toBeVisible();
   });
 
   test("the Play as sheet", async ({ page }, testInfo) => {

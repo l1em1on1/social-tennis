@@ -4,12 +4,14 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { welcomeNotices } from "@/app/(app)/notices";
-import { playerNotices } from "@/words/profiles";
+import { playerFormWords as words, playerNotices, profileWords } from "@/words/profiles";
 import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { createPlayer } from "@/lib/actions/players";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PlayerForm } from "./player-form";
+
+const { add, edit } = profileWords.players;
 
 const meta = {
   title: "Forms/PlayerForm",
@@ -20,26 +22,26 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FirstSignIn: Story = {
-  args: { hint: "It's the name other players see on ladders and scores.", submitLabel: "Save" },
+  args: { hint: add.yourselfHint, submitLabel: "Save" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Plays as")).toHaveValue("");
-    await expect(canvas.getByLabelText("Plays as")).not.toBeRequired();
+    await expect(canvas.getByLabelText(words.gender.label)).toHaveValue("");
+    await expect(canvas.getByLabelText(words.gender.label)).not.toBeRequired();
   },
 };
 
 export const AddWithDetails: Story = {
-  args: { id: "new-player", label: "Player's name", submitLabel: "Add player", from: "/profiles" },
+  args: { id: "new-player", label: add.nameLabel, submitLabel: add.submit, from: "/profiles" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Plays as")).toBeVisible();
-    await expect(canvas.queryByText("Level")).toBeNull();
+    await expect(canvas.getByLabelText(words.gender.label)).toBeVisible();
+    await expect(canvas.queryByText(words.level.label)).toBeNull();
   },
 };
 
 export const Edit: Story = {
   args: {
     id: "edit-player",
-    label: "Name",
-    submitLabel: "Save",
+    label: edit.nameLabel,
+    submitLabel: edit.submit,
     from: "/profiles",
     player: {
       id: "p1",
@@ -52,11 +54,11 @@ export const Edit: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Level")).toBeVisible();
-    await expect(canvas.getByText("Riverside Tennis Club: 2")).toBeVisible();
-    await expect(canvas.getByText("Hillside Social Tennis: Not set yet")).toBeVisible();
-    await expect(canvas.getByText(/Each club sets its own/)).toBeVisible();
-    await expect(canvas.queryByRole("combobox", { name: "Level" })).toBeNull();
+    await expect(canvas.getByText(words.level.label)).toBeVisible();
+    await expect(canvas.getByText(words.level.atClub({ club: "Riverside Tennis Club", level: 2 }))).toBeVisible();
+    await expect(canvas.getByText(words.level.atClub({ club: "Hillside Social Tennis", level: null }))).toBeVisible();
+    await expect(canvas.getByText(words.level.hint)).toBeVisible();
+    await expect(canvas.queryByRole("combobox", { name: words.level.label })).toBeNull();
   },
 };
 
@@ -66,7 +68,7 @@ export const EditWithNoLevel: Story = {
     player: { id: "p2", name: "Sam Lee", gender: null, clubs: [] },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Not set yet")).toBeVisible();
+    await expect(canvas.getByText(words.level.none)).toBeVisible();
   },
 };
 
@@ -77,6 +79,8 @@ const NAME_REFUSED = {
   status: 400,
   body: { type: "https://tools.ietf.org/html/rfc9110#section-15.5.1", errors: { Name: ["The name can't be blank."] } },
 };
+
+const said = ({ title, description }: { title: string; description: string }): string => `${title}${description}`;
 
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -96,9 +100,9 @@ export const Added: Story = {
   args: AddWithDetails.args,
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: PLAYER, name: "Sam Morgan" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Player's name"), "Sam Morgan");
-    await userEvent.selectOptions(canvas.getByLabelText("Plays as"), "Female");
-    await userEvent.click(canvas.getByRole("button", { name: "Add player" }));
+    await userEvent.type(canvas.getByLabelText(add.nameLabel), "Sam Morgan");
+    await userEvent.selectOptions(canvas.getByLabelText(words.gender.label), "Female");
+    await userEvent.click(canvas.getByRole("button", { name: add.submit }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith("/profiles"));
     await expect(apiCall).toHaveBeenCalledWith(
       "POST",
@@ -115,10 +119,10 @@ export const NameRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Player's name"), "Sam Morgan");
-    await userEvent.click(canvas.getByRole("button", { name: "Add player" }));
+    await userEvent.type(canvas.getByLabelText(add.nameLabel), "Sam Morgan");
+    await userEvent.click(canvas.getByRole("button", { name: add.submit }));
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent(/^That didn't saveA name can't be blank, over 100 characters, or have a tab in it\./);
+    await expect(alert).toHaveTextContent(said(playerNotices.words.refused.name));
     await expect(redirect).toHaveBeenCalledWith("/profiles?notice=players.name");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -129,10 +133,10 @@ export const AsManyAsYouMayAdd: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: { status: 409, body: { type: "player-limit" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Player's name"), "Sam Morgan");
-    await userEvent.click(canvas.getByRole("button", { name: "Add player" }));
+    await userEvent.type(canvas.getByLabelText(add.nameLabel), "Sam Morgan");
+    await userEvent.click(canvas.getByRole("button", { name: add.submit }));
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent(/^That's as many players as you can add yourselfAsk your club's manager to add anyone else\.$/);
+    await expect(alert).toHaveTextContent(said(playerNotices.words.refused["player-limit"]));
     await expect(redirect).toHaveBeenCalledWith("/profiles?notice=players.player-limit");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -145,7 +149,7 @@ export const WelcomeNameRefused: Story = {
     await userEvent.type(canvas.getByLabelText("Your name"), "Sam Morgan");
     await userEvent.click(canvas.getByRole("button", { name: "Save name" }));
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent(/^That name didn't workType a name of up to 100 characters, without tabs, then try again\.$/);
+    await expect(alert).toHaveTextContent(said(welcomeNotices.words.refused.name));
     await expect(redirect).toHaveBeenCalledWith("/?notice=welcome.name");
   },
 };
@@ -168,8 +172,8 @@ export const Saved: Story = {
   args: { ...Edit.args, player: { id: PLAYER, name: "Alex Junior", gender: "Male", clubs: [] } },
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("Plays as"), "");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.selectOptions(canvas.getByLabelText(words.gender.label), "");
+    await userEvent.click(canvas.getByRole("button", { name: edit.submit }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith("/profiles"));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/players/{playerId}", {
       params: { path: { playerId: PLAYER } },
@@ -184,8 +188,8 @@ export const SaveRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(/^That didn't save/);
+    await userEvent.click(canvas.getByRole("button", { name: edit.submit }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(said(playerNotices.words.refused.name));
     await expect(redirect).toHaveBeenCalledWith("/profiles?notice=players.name");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

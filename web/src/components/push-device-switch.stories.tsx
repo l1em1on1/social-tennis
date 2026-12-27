@@ -4,9 +4,16 @@ import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 
 import { expect, mocked } from "storybook/test";
 import { browser, subscribes } from "@/lib/__mocks__/push-browser";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
+import { notificationWords, pushNews, pushWords as words } from "@/words/notifications";
 import { PushDeviceSwitch } from "./push-device-switch";
 import { Card } from "./ui/card";
 import { Switch } from "./ui/switch";
+
+const { groups: groupWords } = notificationWords.switches;
+
+/** What the groups that are on add up to, as the switch says it. */
+const newsOf = (on: { games?: boolean; socials?: boolean }): string =>
+  pushNews({ games: false, socials: false, clubs: false, ...on }) ?? "";
 
 const meta = {
   title: "Profiles/PushDeviceSwitch",
@@ -21,7 +28,7 @@ const meta = {
   // As Profiles shows it, on its card.
   decorators: [
     (Story) => (
-      <Card title="Notifications">
+      <Card title={notificationWords.title}>
         <Story />
       </Card>
     ),
@@ -38,16 +45,14 @@ export const GamesOff: Story = {
   args: { on: true, groups: { games: false, socials: true, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "We'll tell you here when there's news of your socials. It won't say who's playing.",
-    );
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.on(newsOf({ socials: true })));
   },
 };
 
 export const SocialsOff: Story = {
   args: { groups: { games: true, socials: false, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription("Hear when there's news of your games, even with the app closed.");
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.off(newsOf({ games: true })));
   },
 };
 
@@ -55,9 +60,7 @@ export const BothOff: Story = {
   args: { on: true, groups: { games: false, socials: false, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(
-      "Nothing comes here until you pick something to hear about above.",
-    );
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.noGroups);
   },
 };
 
@@ -69,8 +72,12 @@ function UnderGroups({ on: startsOn, groups: startsWith, ...args }: ComponentPro
   }, []);
   return (
     <div className="flex flex-col gap-4">
-      <GroupSwitch label="Games" on={groups.games} onToggle={() => setGroups({ ...groups, games: !groups.games })} />
-      <GroupSwitch label="Socials" on={groups.socials} onToggle={() => setGroups({ ...groups, socials: !groups.socials })} />
+      <GroupSwitch label={groupWords.Games.label} on={groups.games} onToggle={() => setGroups({ ...groups, games: !groups.games })} />
+      <GroupSwitch
+        label={groupWords.Socials.label}
+        on={groups.socials}
+        onToggle={() => setGroups({ ...groups, socials: !groups.socials })}
+      />
       <PushDeviceSwitch {...args} on={on} groups={groups} />
     </div>
   );
@@ -95,30 +102,28 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = "All set! We'll tell you here when there's news of your games, or of your socials.";
-    const device = canvas.getByRole("switch", { name: "Notifications on this device" });
+    const promised = words.said.on(newsOf({ games: true, socials: true }));
+    const device = canvas.getByRole("switch", { name: words.label });
     await userEvent.click(device);
     await expect(await canvas.findByText(promised)).toBeVisible();
     await expect(device).toBeChecked();
 
-    await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent("All set! We'll tell you here when there's news of your socials.");
+    await userEvent.click(canvas.getByRole("switch", { name: groupWords.Games.label }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(words.said.on(newsOf({ socials: true })));
 
-    await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
-    await expect(canvas.getByRole("status")).toHaveTextContent(
-      "This device is on. Pick something to hear about above, and we'll tell you here.",
-    );
+    await userEvent.click(canvas.getByRole("switch", { name: groupWords.Socials.label }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(words.said.onWithNoGroups);
 
-    await userEvent.click(canvas.getByRole("switch", { name: "Games" }));
-    await userEvent.click(canvas.getByRole("switch", { name: "Socials" }));
+    await userEvent.click(canvas.getByRole("switch", { name: groupWords.Games.label }));
+    await userEvent.click(canvas.getByRole("switch", { name: groupWords.Socials.label }));
     await expect(canvas.getByRole("status")).toHaveTextContent(promised);
   },
 };
 
 export const NotAllowed: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: "Notifications on this device" }));
-    await expect(await canvas.findByText(/They're still off/)).toBeVisible();
+    await userEvent.click(canvas.getByRole("switch", { name: words.label }));
+    await expect(await canvas.findByText(words.said.notAllowed)).toBeVisible();
     await expect(canvas.getByRole("switch")).not.toBeChecked();
   },
 };
@@ -129,7 +134,7 @@ export const OnAnIPhoneInSafari: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   beforeEach: () => browser("default", { push: false, userAgent: "iPhone" }),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/add the app to your Home Screen first/)).toBeVisible();
+    await expect(canvas.getByText(words.cant["home-screen"])).toBeVisible();
     await expect(canvas.queryByRole("switch")).toBeNull();
   },
 };

@@ -5,6 +5,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf } from "./support/courts";
 import { mainNav } from "./support/nav";
 import { inTheClub, memberSignedIn, weekdayAhead } from "./support/socials";
+import { notificationWords } from "@/words/notifications";
 
 test.use({ disableAutoSnapshot: true });
 
@@ -55,7 +56,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   const bell = ivy.page.getByRole("banner").getByRole("link", { name: /^Notifications/ });
   await expect(async () => {
     await ivy.page.reload();
-    await expect(bell).toHaveAccessibleName("Notifications, 1 unread", { timeout: 1_000 });
+    await expect(bell).toHaveAccessibleName(notificationWords.unread("1"), { timeout: 1_000 });
   }).toPass();
   await bell.click();
   const told = ivy.page.getByRole("listitem").filter({ hasText: `You're invited to ${social}` });

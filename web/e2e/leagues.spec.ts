@@ -8,6 +8,7 @@ import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
 import { inTheDatabase } from "./support/database";
 import { club, datesFor, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
+import { profileWords, usualWeekWords } from "@/words/profiles";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -821,16 +822,16 @@ test.describe("with a Player whose name is one long word", () => {
     await expectNoSidewaysScroll(longPage, "the Match screen with a score");
 
     await longPage.goto("/profiles");
-    const editButton = longPage.getByRole("button", { name: `Edit ${long.name}` });
+    const editButton = longPage.getByRole("button", { name: profileWords.players.edit.title(long.name) });
     const edit = (await editButton.boundingBox())!;
     const card = (await longPage.locator("section").filter({ has: editButton }).boundingBox())!;
     expect(edit.x + edit.width).toBeLessThanOrEqual(card.x + card.width);
     await expectNoSidewaysScroll(longPage, "Profiles");
     // Your usual week, with a window's two time boxes showing.
-    await longPage.getByRole("link", { name: "Your usual week" }).click();
-    await longPage.getByRole("group", { name: "Monday" }).getByText("From – to").click();
+    await longPage.getByRole("link", { name: usualWeekWords.title }).click();
+    await longPage.getByRole("group", { name: "Monday" }).getByText(usualWeekWords.window).click();
     await expect(longPage.getByLabel("Monday, from")).toBeVisible();
-    await expectNoSidewaysScroll(longPage, "Your usual week");
+    await expectNoSidewaysScroll(longPage, usualWeekWords.title);
     // Your availability in the League, with a picked day open at a time of its own.
     await longPage.goto(`${ladderUrl}/availability`);
     await longPage.locator('input[name="dates"]:not([disabled])').first().locator("xpath=..").click();
@@ -838,7 +839,7 @@ test.describe("with a Player whose name is one long word", () => {
       .getByRole("button", { name: /^Change / })
       .first()
       .click();
-    await longPage.getByRole("list", { name: "Your days" }).getByText("From – to").first().click();
+    await longPage.getByRole("list", { name: "Your days" }).getByText(usualWeekWords.window).first().click();
     await expectNoSidewaysScroll(longPage, "your availability in the League");
     await longContext.close();
 
@@ -1233,7 +1234,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   // A listed day's own window, behind its "Change".
   const ownTime = async (who: Page, day: string, from: string, to: string): Promise<void> => {
     await who.getByRole("button", { name: `Change ${day}` }).click();
-    await who.getByRole("group", { name: day }).getByText("From – to").click();
+    await who.getByRole("group", { name: day }).getByText(usualWeekWords.window).click();
     await who.getByLabel(`${day}, from`).fill(from);
     await who.getByLabel(`${day}, to`).fill(to);
   };
@@ -1254,12 +1255,12 @@ test("two Players say when they're free, see the time that suits both, and agree
   const unaPage = await unaContext.newPage();
   await una.signIn(unaPage);
   await unaPage.goto("/profiles");
-  await unaPage.getByRole("link", { name: "Your usual week" }).click();
-  await expect(unaPage.getByRole("heading", { name: "Your usual week", level: 1 })).toBeVisible();
-  await unaPage.getByRole("group", { name: "Thursday" }).getByText("From – to").click();
+  await unaPage.getByRole("link", { name: usualWeekWords.title }).click();
+  await expect(unaPage.getByRole("heading", { name: usualWeekWords.title, level: 1 })).toBeVisible();
+  await unaPage.getByRole("group", { name: "Thursday" }).getByText(usualWeekWords.window).click();
   await unaPage.getByLabel("Thursday, from").fill("18:00");
   await unaPage.getByLabel("Thursday, to").fill("22:00");
-  await unaPage.getByRole("button", { name: "Save my week" }).click();
+  await unaPage.getByRole("button", { name: usualWeekWords.submit }).click();
   await expect(unaPage.getByRole("status").filter({ hasText: "All set!" })).toBeVisible();
   await expectNoSeriousA11yViolations(unaPage);
 

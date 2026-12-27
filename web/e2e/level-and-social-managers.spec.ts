@@ -5,6 +5,7 @@ import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
+import { playerFormWords, profileWords } from "@/words/profiles";
 
 test.use({ disableAutoSnapshot: true });
 
@@ -42,11 +43,11 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   await logIn(page, testInfo, email);
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByText(/^Member of .+ · Level 4$/)).toBeVisible();
-  await page.getByRole("button", { name: `Edit ${name}` }).click();
-  const edit = page.getByRole("dialog", { name: `Edit ${name}` });
+  await page.getByRole("button", { name: profileWords.players.edit.title(name) }).click();
+  const edit = page.getByRole("dialog", { name: profileWords.players.edit.title(name) });
   await expect(edit.getByText(/^.+: 4$/)).toBeVisible();
-  await expect(edit.getByText(/Each club sets its own/)).toBeVisible();
-  await expect(edit.getByRole("combobox", { name: "Level" })).toHaveCount(0);
+  await expect(edit.getByText(playerFormWords.level.hint)).toBeVisible();
+  await expect(edit.getByRole("combobox", { name: playerFormWords.level.label })).toHaveCount(0);
   await expect(edit.getByText("Rating")).toHaveCount(0);
 });
 
