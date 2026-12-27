@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -39,7 +40,8 @@ public partial class SocialsTests
         var gameId = await LeagueGameAsync(manager, clubId, first, second);
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        var leagueId = await db.Games.Where(g => g.Id == gameId).Select(g => g.LeagueId).SingleAsync();
+        var game = await db.Games.Where(g => g.Id == gameId).Select(g => new { g.LeagueId, g.StageId }).SingleAsync();
+        var leagueId = game.LeagueId;
         (await manager.PutAsJsonAsync($"/leagues/{leagueId}/confirm-scores", new { confirm = true })).EnsureSuccessStatusCode();
         (await manager.PutAsJsonAsync($"/games/{gameId}/substitutes/{second.PlayerId}", new { substituteId = sub.PlayerId }))
             .EnsureSuccessStatusCode();
@@ -70,6 +72,7 @@ public partial class SocialsTests
         Assert.False(await db.LeagueParticipants.AnyAsync(p => p.LeagueId == leagueId));
         Assert.False(await db.Teams.AnyAsync(t => t.LeagueId == leagueId));
         Assert.False(await db.Stages.AnyAsync(s => s.LeagueId == leagueId));
+        Assert.Null(await StageLadder.BuildAsync(db, game.StageId, DateTimeOffset.UtcNow, CancellationToken.None));
         Assert.False(await db.Games.AnyAsync(g => g.Id == gameId));
         Assert.False(await db.GameSubstitutes.AnyAsync(g => g.GameId == gameId));
         Assert.False(await db.Scores.AnyAsync(s => s.GameId == gameId));
