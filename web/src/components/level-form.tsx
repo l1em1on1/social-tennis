@@ -26,7 +26,11 @@ export function LevelForm({
       <input type="hidden" name="playerId" value={member.playerId} />
       <input type="hidden" name="name" value={member.name} />
       <input type="hidden" name="view" value={view} />
-      <Field id={`${id}-level`} label="Level" hint="Who this club's socials are for: 1 to 5, and 5 is the strongest.">
+      <Field
+        id={`${id}-level`}
+        label="Level"
+        hint="Which of this club's socials and coaching they can join: 1 to 5, and 5 is the strongest."
+      >
         {(control) => (
           <Select {...control} name="level" defaultValue={member.level === null ? "" : member.level}>
             <option value="">Not set</option>

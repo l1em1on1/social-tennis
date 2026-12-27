@@ -12,4 +12,7 @@ public record ManagedCoachingSession(
     TimeOnly EndTime,
     int? Places,
     string? Note,
+    int? MinLevel,
+    int? MaxLevel,
+    bool TakesReplies,
     IReadOnlyList<ManagedCoachingWeek> Weeks);

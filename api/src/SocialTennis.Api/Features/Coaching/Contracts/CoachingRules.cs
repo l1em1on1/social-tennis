@@ -28,6 +28,7 @@ internal static class CoachingRules
             .InclusiveBetween(1, CoachingSession.MaxPlaces)
             .OverridePropertyName("places");
         validator.RuleFor(request => request.Note).AtMostLines(CoachingSession.NoteMaxLength, "note");
+        validator.LevelRange();
     }
 
     public static void Coach<T>(AbstractValidator<T> validator)

@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema";
+import { describeLevels } from "@/lib/club";
 import { asDate, formatDayAndMonth } from "@/lib/dates";
 import { ordinal } from "@/lib/ordinal";
 import { hhmm, type Weekday } from "@/lib/times";
@@ -133,10 +134,8 @@ export function describeWhoFor(
 ): string {
   // Its invitations override its limits.
   if (social.invitationOnly) return reader === "manager" ? "Invited members" : "Private";
-  const { minLevel: min, maxLevel: max } = social;
-  const levels = min === null || max === null ? null : min === max ? `Level ${min}` : `Levels ${min}–${max}`;
   const gender = social.gender === "Female" ? "Women" : social.gender === "Male" ? "Men" : null;
-  return [levels, gender].filter(Boolean).join(" · ") || "Anyone";
+  return [describeLevels(social), gender].filter(Boolean).join(" · ") || "Anyone";
 }
 
 export const describeWhen = (weekday: Weekday, startTime: string, endTime: string): string =>

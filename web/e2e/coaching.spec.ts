@@ -79,7 +79,7 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
     .getByRole("button", { name: /^Call it off/ })
     .first()
     .click();
-  await expect(said(coach, "everyone who was in or a maybe will hear")).toBeVisible();
+  await expect(said(coach, "anyone who was in or a maybe will hear")).toBeVisible();
 
   await page.reload();
   await expect(card.getByText("Off", { exact: true })).toBeVisible();
@@ -127,4 +127,50 @@ test("coaching works without script, and only for those who manage it", async ({
   expect((await plain.goto(COACHING))?.status()).toBe(404);
   const { data } = await asAdmin().GET("/clubs/{clubId}/coaching", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } });
   expect(data!.sessions.find((found) => found.name === session)?.weeks.flatMap((week) => week.players)).toEqual([]);
+});
+
+test("a session for some levels is there only for players at them, and one without replies is just to read", async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.slow();
+  const session = uniqueName(testInfo, "Match Play");
+  const email = personaEmail(testInfo, "leveled");
+  const name = uniqueName(testInfo, "Lee Leveled");
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await addClubPlayer(manager, name, email);
+  await manager.goto(`${COACHING}/sessions/new`);
+  await manager.getByLabel("Name").fill(session);
+  await manager.getByLabel("From level").selectOption("4");
+  await manager.getByLabel("To level").selectOption("5");
+  await manager.getByRole("checkbox", { name: /^Members can reply/ }).uncheck();
+  await manager.getByRole("button", { name: "Save" }).click();
+  await expect(said(manager, "Members can see it now.")).toBeVisible();
+
+  await logIn(page, testInfo, email);
+  await page.goto("/coaching");
+  const card = page.getByRole("region", { name: session });
+  await expect(page.getByRole("heading", { name: words.title, level: 1 })).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  await openMember(manager, name);
+  await manager.getByRole("button", { name: `Level for ${name}` }).click();
+  const level = manager.getByRole("dialog", { name: `${name}'s level` });
+  await level.getByLabel("Level").selectOption("4");
+  await level.getByRole("button", { name: `Save ${name}'s level` }).click();
+  await expect(said(manager, `${name}'s level is saved`)).toBeVisible();
+  await page.reload();
+  await expect(card.getByText("Levels 4–5")).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expectNoSeriousA11yViolations(page);
+
+  await manager.goto(COACHING);
+  await manager.getByRole("link", { name: session }).click();
+  await manager.getByRole("checkbox", { name: /^Members can reply/ }).check();
+  await manager.getByRole("button", { name: "Save" }).click();
+  await expect(said(manager, "Members can see it now.")).toBeVisible();
+  await page.reload();
+  await card.getByRole("button", { name: "In" }).first().click();
+  await expect(card.getByText(words.howMany(1, null))).toBeVisible();
 });

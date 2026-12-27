@@ -29,12 +29,52 @@ export const SessionAdded: Story = {
     await userEvent.type(canvas.getByLabelText(session.name.label), "Mini Tennis");
     await userEvent.selectOptions(canvas.getByLabelText(session.audience.label), "Juniors");
     await userEvent.selectOptions(canvas.getByLabelText(session.weekday.label), "Saturday");
+    await userEvent.selectOptions(canvas.getByLabelText("From level"), "1");
+    await userEvent.selectOptions(canvas.getByLabelText("To level"), "2");
     await userEvent.click(canvas.getByRole("button", { name: words.save }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(SAVED));
     await expect(apiCall).toHaveBeenCalledWith("POST", SESSIONS, {
       params: { path: { clubId: RIVERSIDE_ID } },
-      body: { name: "Mini Tennis", audience: "Juniors", weekday: "Saturday", startTime: "18:00", endTime: "19:00", places: null, note: "" },
+      body: {
+        name: "Mini Tennis",
+        audience: "Juniors",
+        weekday: "Saturday",
+        startTime: "18:00",
+        endTime: "19:00",
+        places: null,
+        note: "",
+        minLevel: 1,
+        maxLevel: 2,
+        takesReplies: true,
+      },
     });
+  },
+};
+
+export const JustToRead: Story = {
+  args: { session: MANAGED_IMPROVERS },
+  beforeEach: () => scriptApi({ [`PUT ${SESSION}`]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(`^${session.takesReplies.label}`) }));
+    await expect(canvas.getByLabelText(session.places.label)).not.toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: words.save }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(SAVED));
+    await expect(apiCall).toHaveBeenCalledWith(
+      "PUT",
+      SESSION,
+      expect.objectContaining({ body: expect.objectContaining({ takesReplies: false, places: MANAGED_IMPROVERS.places }) }),
+    );
+  },
+};
+
+export const OneEndOfTheLevels: Story = {
+  beforeEach: () => scriptApi({ [`POST ${SESSIONS}`]: { status: 400, body: { errors: { minLevel: ["The API's own words."] } } } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText(session.name.label), "Improvers");
+    await userEvent.selectOptions(canvas.getByLabelText("To level"), "3");
+    await userEvent.click(canvas.getByRole("button", { name: words.save }));
+    await waitFor(() => expect(canvas.getByLabelText("From level")).toHaveAccessibleDescription(session.errors.minLevel));
+    await expect(canvas.getByLabelText("To level")).toHaveValue("3");
   },
 };
 

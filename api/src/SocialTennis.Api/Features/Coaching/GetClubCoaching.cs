@@ -52,7 +52,7 @@ public static class GetClubCoaching
         return TypedResults.Ok(new GetClubCoachingResponse(
             [
                 .. sessions.Select(s => new ManagedCoachingSession(
-                    s.Id, s.Name, s.Audience, s.Weekday, s.StartTime, s.EndTime, s.Places, s.Note,
+                    s.Id, s.Name, s.Audience, s.Weekday, s.StartTime, s.EndTime, s.Places, s.Note, s.MinLevel, s.MaxLevel, s.TakesReplies,
                     [.. CoachingWeeks.Upcoming(s, timeZone, now).Select(date => Week(s, date))])),
             ],
             [.. coaches.Select(CoachingTimetable.Summary)]));

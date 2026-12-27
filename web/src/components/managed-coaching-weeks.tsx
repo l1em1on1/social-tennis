@@ -21,12 +21,16 @@ function Week({ clubId, session, week }: { clubId: string; session: ManagedSessi
         {week.cancelled ? (
           <Badge tone="warning">{coachingWords.off}</Badge>
         ) : (
-          <span className="text-sm text-fg-muted">{coachingWords.howMany(coming, placesLeft(session.places, coming))}</span>
+          session.takesReplies && (
+            <span className="text-sm text-fg-muted">{coachingWords.howMany(coming, placesLeft(session.places, coming))}</span>
+          )
         )}
         {week.started && !week.cancelled && <Badge>{coachingWords.started}</Badge>}
       </div>
-      <p className="text-sm break-words">{coming === 0 ? words.nobody : namesOf(week.players)}</p>
-      {week.maybes.length > 0 && <p className="text-sm break-words text-fg-muted">{words.maybes(namesOf(week.maybes))}</p>}
+      {session.takesReplies && <p className="text-sm break-words">{coming === 0 ? words.nobody : namesOf(week.players)}</p>}
+      {session.takesReplies && week.maybes.length > 0 && (
+        <p className="text-sm break-words text-fg-muted">{words.maybes(namesOf(week.maybes))}</p>
+      )}
       {!week.started && (
         <form action={week.cancelled ? bringBackCoachingWeek : callOffCoachingWeek}>
           <HiddenFields fields={{ clubId, sessionId: session.id, date: week.date }} />
@@ -42,9 +46,9 @@ function Week({ clubId, session, week }: { clubId: string; session: ManagedSessi
 
 export function ManagedCoachingWeeks({ clubId, session }: { clubId: string; session: ManagedSession }): ReactNode {
   return (
-    <Card title={words.weeksTitle}>
+    <Card title={session.takesReplies ? words.weeksTitle : words.noReplies.weeksTitle}>
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-fg-muted">{words.callOffHint}</p>
+        <p className="text-sm text-fg-muted">{session.takesReplies ? words.callOffHint : words.noReplies.hint}</p>
         <ul className="divide-y divide-border">
           {session.weeks.map((week) => (
             <Week key={week.date} clubId={clubId} session={session} week={week} />

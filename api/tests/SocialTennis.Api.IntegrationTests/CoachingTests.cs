@@ -8,6 +8,7 @@ using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Coaching.Contracts;
 using SocialTennis.Api.Features.Notifications.Contracts;
+using SocialTennis.Api.Features.Players.Contracts;
 using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -24,8 +25,19 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     private static readonly DateOnly Today = new(ClockedTestFactory.Start.Year, 7, 11);
 
     private static object ASession(
-        string name = "Junior Aces", DateOnly? on = null, string startTime = "17:00", string endTime = "18:00", int? places = null, string? note = null) =>
-        new { name, audience = "Juniors", weekday = Weekdays.Of(on ?? Today).ToString(), startTime, endTime, places, note };
+        string name = "Junior Aces",
+        DateOnly? on = null,
+        string startTime = "17:00",
+        string endTime = "18:00",
+        int? places = null,
+        string? note = null,
+        int? minLevel = null,
+        int? maxLevel = null,
+        bool takesReplies = true) =>
+        new { name, audience = "Juniors", weekday = Weekdays.Of(on ?? Today).ToString(), startTime, endTime, places, note, minLevel, maxLevel, takesReplies };
+
+    private static async Task<IReadOnlyList<MemberClubCoaching>> ClubsSeenAsync(Person person) =>
+        (await person.Client.GetFromJsonAsync<GetMemberCoachingResponse>("/coaching"))!.Clubs;
 
     private static async Task<Guid> SessionAsync(HttpClient manager, Guid clubId, object? session = null)
     {
@@ -301,6 +313,97 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
+    public async Task A_session_for_some_levels_is_there_only_for_players_at_them()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann", level: 3);
+        var bob = await MemberAsync(manager, clubId, "Bob", level: 4);
+        var cat = await MemberAsync(manager, clubId, "Cat");
+        var sessionId = await SessionAsync(manager, clubId, ASession(minLevel: 2, maxLevel: 3));
+
+        var seen = await SeenAsync(ann.Client);
+        Assert.Equal((2, 3), (seen.MinLevel, seen.MaxLevel));
+        Assert.Equal([ann.PlayerId], seen.YourPlayerIds);
+        Assert.Empty(await ClubsSeenAsync(bob));
+        Assert.Empty(await ClubsSeenAsync(cat));
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        await RefusedAsync("outside-levels", MaybeAsync(bob, clubId, sessionId, Today));
+        await RefusedAsync("outside-levels", OutAsync(bob, clubId, sessionId, Today));
+        await RefusedAsync("no-level", InAsync(cat, clubId, sessionId, Today));
+
+        // The coaches are for everyone.
+        (await manager.PostAsJsonAsync($"/clubs/{clubId}/coaching/coaches", new { name = "Coach Kim", email = "kim@example.test" }))
+            .EnsureSuccessStatusCode();
+        var bobs = Assert.Single(await ClubsSeenAsync(bob));
+        Assert.Equal((0, "Coach Kim"), (bobs.Sessions.Count, Assert.Single(bobs.Coaches).Name));
+    }
+
+    [Fact]
+    public async Task A_family_sees_a_session_that_any_of_them_is_the_level_for_and_which()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann", level: 5);
+        var created = await ann.Client.PostAsJsonAsync("/players", new { name = "Ella" });
+        var ella = ann with { PlayerId = (await created.Content.ReadFromJsonAsync<CreatePlayerResponse>())!.Id };
+        (await factory.AskToJoinAsync(ann.Client, clubId, ella.PlayerId)).EnsureSuccessStatusCode();
+        await LevelAsync(manager, clubId, ella.PlayerId, 1);
+        var sessionId = await SessionAsync(manager, clubId, ASession(minLevel: 1, maxLevel: 1));
+
+        Assert.Equal([ella.PlayerId], (await SeenAsync(ann.Client)).YourPlayerIds);
+        (await InAsync(ella, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        await RefusedAsync("outside-levels", InAsync(ann, clubId, sessionId, Today));
+    }
+
+    [Fact]
+    public async Task Someone_in_whose_level_it_isnt_for_any_more_still_sees_it_until_they_say_out()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann", level: 3);
+        var sessionId = await SessionAsync(manager, clubId);
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/coaching/sessions/{sessionId}", ASession(minLevel: 4, maxLevel: 5))).EnsureSuccessStatusCode();
+
+        var seen = await SeenAsync(ann.Client);
+        Assert.Empty(seen.YourPlayerIds);
+        Assert.Equal(SocialAnswer.In, Assert.Single(seen.Weeks[0].YourReplies).Answer);
+        await RefusedAsync("outside-levels", MaybeAsync(ann, clubId, sessionId, Today));
+        await RefusedAsync("outside-levels", InAsync(ann, clubId, sessionId, Today.AddDays(7)));
+
+        (await OutAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.Empty(await ClubsSeenAsync(ann));
+        await RefusedAsync("outside-levels", InAsync(ann, clubId, sessionId, Today));
+    }
+
+    [Fact]
+    public async Task With_replies_off_a_session_is_there_to_read_and_what_was_said_comes_back_with_them()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var sessionId = await SessionAsync(manager, clubId);
+        var path = $"/clubs/{clubId}/coaching/sessions/{sessionId}";
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        // Turned off in the same go as the day changes, whoever's in still counts.
+        await RefusedAsync("coaching-players-in", manager.PutAsJsonAsync(path, ASession(on: Today.AddDays(1), takesReplies: false)));
+
+        (await manager.PutAsJsonAsync(path, ASession(takesReplies: false))).EnsureSuccessStatusCode();
+        var seen = await SeenAsync(ann.Client);
+        Assert.False(seen.TakesReplies);
+        Assert.Equal(0, seen.Weeks[0].PlayersIn);
+        Assert.Empty(seen.Weeks[0].YourReplies);
+        await RefusedAsync("replies-off", OutAsync(ann, clubId, sessionId, Today));
+        (await manager.PutAsync($"{PathOf(clubId, sessionId, Today.AddDays(7))}/cancelled", null)).EnsureSuccessStatusCode();
+        Assert.True((await SeenAsync(ann.Client)).Weeks[1].Cancelled);
+
+        (await manager.PutAsJsonAsync(path, ASession())).EnsureSuccessStatusCode();
+        var back = (await SeenAsync(ann.Client)).Weeks[0];
+        Assert.Equal((1, SocialAnswer.In), (back.PlayersIn, Assert.Single(back.YourReplies).Answer));
+
+        (await manager.PutAsJsonAsync(path, ASession(takesReplies: false))).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync(path, ASession(on: Today.AddDays(1), takesReplies: false))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync(path)).StatusCode);
+    }
+
+    [Fact]
     public async Task What_isnt_right_is_refused_by_field()
     {
         var (clubId, manager) = await ClubAsync();
@@ -313,6 +416,9 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         }
 
         Assert.Equal(["endTime", "name", "places"], await WrongAsync("sessions", ASession(name: " ", startTime: "18:00", endTime: "17:00", places: 0)));
+        Assert.Equal(["minLevel"], await WrongAsync("sessions", ASession(maxLevel: 3)));
+        Assert.Equal(["maxLevel"], await WrongAsync("sessions", ASession(minLevel: 4, maxLevel: 3)));
+        Assert.Equal(["maxLevel", "minLevel"], await WrongAsync("sessions", ASession(minLevel: 0, maxLevel: 6)));
         Assert.Equal(["email", "name"], await WrongAsync("coaches", new { name = "", email = "kim" }));
         Assert.Equal(["about"], await WrongAsync("coaches", new { name = "Kim", email = "kim@example.com", about = new string('a', Coach.AboutMaxLength + 1) }));
         Assert.Equal(["about"], await WrongAsync("coaches", new { name = "Kim", email = "kim@example.com", about = "Hi\u0007" }));

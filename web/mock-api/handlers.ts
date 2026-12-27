@@ -562,17 +562,26 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
 }
 
 const memberCoaching = (yours: string[]): Schemas["MemberCoachingSession"][] =>
-  fixtureCoaching.map((session) => ({
-    ...session,
-    weeks: session.weeks.map(({ players, maybes, ...week }) => ({
-      ...week,
-      playersIn: players.length,
-      yourReplies: [
-        ...players.map(({ id }) => ({ playerId: id, answer: "In" as const })),
-        ...maybes.map(({ id }) => ({ playerId: id, answer: "Maybe" as const })),
-      ].filter(({ playerId }) => yours.includes(playerId)),
-    })),
-  }));
+  fixtureCoaching
+    .map((session) => ({
+      ...session,
+      yourPlayerIds: fixtureMembers[RIVERSIDE.id].members
+        .filter(
+          ({ playerId, level }) =>
+            yours.includes(playerId) &&
+            (session.minLevel === null || (level !== null && level >= session.minLevel && level <= (session.maxLevel ?? level))),
+        )
+        .map(({ playerId }) => playerId),
+      weeks: session.weeks.map(({ players, maybes, ...week }) => ({
+        ...week,
+        playersIn: players.length,
+        yourReplies: [
+          ...players.map(({ id }) => ({ playerId: id, answer: "In" as const })),
+          ...maybes.map(({ id }) => ({ playerId: id, answer: "Maybe" as const })),
+        ].filter(({ playerId }) => yours.includes(playerId)),
+      })),
+    }))
+    .filter((session) => session.yourPlayerIds.length > 0);
 
 /** For every address: the mock sends no email to read one from. */
 const MOCK_SIGN_IN_CODE = "12345678";

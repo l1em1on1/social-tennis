@@ -746,6 +746,9 @@ test.describe("a League manager who plays too", () => {
     ).toBeVisible();
     await improvers.getByText("Later weeks").click();
     await expect(improvers.getByText("3 coming · Full")).toBeVisible();
+    const cardio = page.getByRole("region", { name: "Cardio Tennis" });
+    await expect(cardio.getByText("Levels 3–5")).toBeVisible();
+    await expect(cardio.getByRole("button")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^Email Casey Lane/ })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });

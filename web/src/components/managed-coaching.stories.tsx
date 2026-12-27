@@ -29,6 +29,23 @@ export const WhosComing: Story = {
   },
 };
 
+export const JustToRead: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <CoachingTimetable clubId={RIVERSIDE_ID} sessions={[{ ...MANAGED_IMPROVERS, takesReplies: false }]} />
+      <ManagedCoachingWeeks clubId={RIVERSIDE_ID} session={{ ...MANAGED_IMPROVERS, takesReplies: false }} />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(words.nextDay(NEXT.date))).toBeVisible();
+    await expect(canvas.getByText("Levels 2–4")).toBeVisible();
+    await expect(canvas.getByText(words.session.noReplies.hint)).toBeVisible();
+    await expect(canvas.queryByText(ALEX.name)).toBeNull();
+    await expect(canvas.queryByText(words.session.nobody)).toBeNull();
+    await expect(canvas.getByRole("button", { name: `${words.session.callOff}${words.session.onDay(NEXT.date)}` })).toBeVisible();
+  },
+};
+
 export const CalledOff: Story = {
   beforeEach: () => scriptApi({ [`PUT ${CANCELLED}`]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {

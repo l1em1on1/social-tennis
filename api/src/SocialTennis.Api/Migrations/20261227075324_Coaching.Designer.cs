@@ -13,7 +13,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20261226231424_Coaching")]
+    [Migration("20261227075324_Coaching")]
     partial class Coaching
     {
         /// <inheritdoc />
@@ -239,6 +239,12 @@ namespace SocialTennis.Api.Migrations
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time without time zone");
 
+                    b.Property<int?>("MaxLevel")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinLevel")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -257,6 +263,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time without time zone");
 
+                    b.Property<bool>("TakesReplies")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Weekday")
                         .HasColumnType("integer");
 
@@ -266,6 +275,8 @@ namespace SocialTennis.Api.Migrations
 
                     b.ToTable("CoachingSessions", t =>
                         {
+                            t.HasCheckConstraint("CK_CoachingSessions_Levels", "(\"MinLevel\" IS NULL) = (\"MaxLevel\" IS NULL) AND (\"MinLevel\" IS NULL OR \"MinLevel\" <= \"MaxLevel\")");
+
                             t.HasCheckConstraint("CK_CoachingSessions_Places", "\"Places\" > 0");
 
                             t.HasCheckConstraint("CK_CoachingSessions_Times", "\"StartTime\" < \"EndTime\"");

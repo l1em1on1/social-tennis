@@ -22,11 +22,11 @@ export const coachingWords = {
   started: "On now",
   none: {
     title: "No coaching yet",
-    description: "When your club adds its coaching, the days, times and coaches show up here.",
+    description: "When your club adds coaching for you, the days, times and coaches show up here.",
   },
   link: { title: "Coaching", description: "Days and times for adults and juniors, and how to reach the coaches" },
   backToSocials: "Back to Socials",
-  noSessions: "No days or times yet. Ask the coach what's on.",
+  noSessions: "No days or times for you just now. Ask the coach what's on.",
   weeks: (session: string) => `Weeks of ${session}`,
   laterWeeks: "Later weeks",
   full: "This one's full.",
@@ -43,6 +43,8 @@ const sessionFields: Record<string, string> = {
   name: "Give it a name of up to 100 characters.",
   startTime: "Set the time it starts.",
   endTime: "It has to end after it starts, on the same day.",
+  minLevel: "Pick both ends, or leave both at Any.",
+  maxLevel: "This can't be below the first one.",
   places: "Set from 1 to 100 places, or leave it empty for no limit.",
   note: "Keep the note to 500 characters.",
 };
@@ -61,17 +63,19 @@ export const manageCoachingWords = {
   timetable: { title: "Timetable", none: "No sessions yet.", add: "Add a session" },
   coaches: { title: "Coaches", none: "No coaches yet. Members see who to contact here.", add: "Add a coach" },
   next: (date: string, coming: string) => `Next: ${formatShortDay(date)} · ${coming}`,
+  nextDay: (date: string) => `Next: ${formatShortDay(date)}`,
   nextOff: (date: string) => `Next: ${formatShortDay(date)} · Off`,
   session: {
     newTitle: "New session",
-    intro: "It runs every week on its day. Members say each week whether they're coming.",
+    intro: "It runs every week on its day. Members can say each week whether they're coming.",
     weeksTitle: "Who's coming",
+    noReplies: { weeksTitle: "Weeks", hint: "Members can't reply to this one, but they'll see it if you call a week off." },
     nobody: "Nobody yet",
     maybes: (names: string) => `Maybe: ${names}`,
     callOff: "Call it off",
     bringBack: "Bring it back",
     onDay: (date: string) => ` on ${formatShortDay(date)}`,
-    callOffHint: "Calling a week off tells everyone who's in or a maybe. You can bring it back later.",
+    callOffHint: "Calling a week off tells anyone who's in or a maybe. You can bring it back later.",
     detailsTitle: "Details",
     remove: {
       word: "Remove",
@@ -102,6 +106,8 @@ export const manageCoachingWords = {
       weekday: { label: "Day" },
       startTime: { label: "Starts" },
       endTime: { label: "Ends" },
+      levels: { noLevel: "Only players at those levels see it, so nobody without a level does." },
+      takesReplies: { label: "Members can reply", hint: "They say In, Maybe or Out each week. Turn it off to just show the details." },
       places: { label: "Places (optional)", hint: "Leave it empty for no limit." },
       note: { label: "Note (optional)", hint: "Anything to know before they come: what it costs, or what to bring." },
       errors: sessionFields,
@@ -122,6 +128,9 @@ export const coachingNotices = notices("coaching", {
     "week-full": notIn("Someone took the last place just before you."),
     "session-cancelled": notIn("That week's coaching is off."),
     "session-started": notIn("That one has started already."),
+    "outside-levels": notIn("That one's for other levels now."),
+    "no-level": notIn("That one's for some levels only, and this player hasn't got one yet. A club manager sets levels."),
+    "replies-off": notIn("That one doesn't take replies any more."),
   },
 });
 
@@ -135,7 +144,7 @@ export const manageCoachingNotices = notices("coaching", {
   done: {
     saved: "All set! Members can see it now.",
     removed: "Done! It's gone.",
-    "called-off": "Got it. That week is off, and everyone who was in or a maybe will hear.",
-    "back-on": "It's back on, and everyone who's in or a maybe will hear.",
+    "called-off": "Got it. That week is off, and anyone who was in or a maybe will hear.",
+    "back-on": "It's back on, and anyone who's in or a maybe will hear.",
   },
 });

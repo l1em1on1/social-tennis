@@ -4,6 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LinkRow } from "@/components/ui/link-row";
 import { coachHref, coachingSessionHref, manageCoachingHref, placesLeft, type Coach, type ManagedSession } from "@/lib/coaching";
+import { describeLevels } from "@/lib/club";
 import { audienceWords, coachingWords, manageCoachingWords as words } from "@/words/coaching";
 
 export function CoachingTimetable({ clubId, sessions }: { clubId: string; sessions: ManagedSession[] }): ReactNode {
@@ -16,6 +17,7 @@ export function CoachingTimetable({ clubId, sessions }: { clubId: string; sessio
           <ul className="divide-y divide-border">
             {sessions.map((session) => {
               const [next] = session.weeks;
+              const levels = describeLevels(session);
               return (
                 <LinkRow
                   key={session.id}
@@ -24,14 +26,17 @@ export function CoachingTimetable({ clubId, sessions }: { clubId: string; sessio
                   aside={<Badge>{audienceWords[session.audience]}</Badge>}
                 >
                   <p>{coachingWords.when(session.weekday, session.startTime, session.endTime)}</p>
+                  {levels && <p>{levels}</p>}
                   {next && (
                     <p>
                       {next.cancelled
                         ? words.nextOff(next.date)
-                        : words.next(
-                            next.date,
-                            coachingWords.howMany(next.players.length, placesLeft(session.places, next.players.length)),
-                          )}
+                        : !session.takesReplies
+                          ? words.nextDay(next.date)
+                          : words.next(
+                              next.date,
+                              coachingWords.howMany(next.players.length, placesLeft(session.places, next.players.length)),
+                            )}
                     </p>
                   )}
                 </LinkRow>

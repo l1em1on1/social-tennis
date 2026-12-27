@@ -68,6 +68,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
     /// <summary>A time window: any time (no ends), or both ends, the second after the first. Quoted: both names are SQL keywords.</summary>
     private const string WindowCheck = """("From" IS NULL AND "To" IS NULL) OR ("From" IS NOT NULL AND "To" IS NOT NULL AND "From" < "To")""";
 
+    private const string LevelRangeCheck = """("MinLevel" IS NULL) = ("MaxLevel" IS NULL) AND ("MinLevel" IS NULL OR "MinLevel" <= "MaxLevel")""";
+
     private static string LevelCheck(string column) =>
         $"""
         "{column}" IS NULL OR "{column}" BETWEEN {Player.MinLevel} AND {Player.MaxLevel}
@@ -170,7 +172,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             social.ToTable(table =>
             {
                 table.HasCheckConstraint("CK_Socials_Times", "\"StartTime\" < \"EndTime\"");
-                table.HasCheckConstraint("CK_Socials_Levels", """("MinLevel" IS NULL) = ("MaxLevel" IS NULL) AND ("MinLevel" IS NULL OR "MinLevel" <= "MaxLevel")""");
+                table.HasCheckConstraint("CK_Socials_Levels", LevelRangeCheck);
             });
         });
         // One row per Social and date, made when it's needed.
@@ -307,6 +309,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             {
                 table.HasCheckConstraint("CK_CoachingSessions_Times", "\"StartTime\" < \"EndTime\"");
                 table.HasCheckConstraint("CK_CoachingSessions_Places", "\"Places\" > 0");
+                table.HasCheckConstraint("CK_CoachingSessions_Levels", LevelRangeCheck);
             });
         });
         modelBuilder.Entity<CoachingWeek>(week =>

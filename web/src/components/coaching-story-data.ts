@@ -20,6 +20,9 @@ const IMPROVERS = {
   endTime: "20:30:00",
   places: 3,
   note: "£8 a week, pay the coach.",
+  minLevel: 2,
+  maxLevel: 4,
+  takesReplies: true,
 };
 
 export const MANAGED_IMPROVERS: ManagedSession = {
@@ -37,6 +40,7 @@ export const RIVERSIDE_COACHING: MemberClubCoaching = {
   sessions: [
     {
       ...IMPROVERS,
+      yourPlayerIds: [ALEX.id, SAM.id],
       weeks: [
         { date: "2026-11-24", cancelled: false, started: false, playersIn: 2, yourReplies: [{ playerId: ALEX.id, answer: "In" }] },
         { date: "2026-12-01", cancelled: true, started: false, playersIn: 1, yourReplies: [{ playerId: ALEX.id, answer: "Maybe" }] },

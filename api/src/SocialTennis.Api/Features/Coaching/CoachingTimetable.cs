@@ -36,15 +36,24 @@ internal static class CoachingTimetable
         session.EndTime = details.EndTime;
         session.Places = details.Places;
         session.Note = TextRules.Lines(details.Note);
+        session.MinLevel = details.MinLevel;
+        session.MaxLevel = details.MaxLevel;
+        session.TakesReplies = details.TakesReplies;
     }
 
     /// <summary>
     /// Moving to another day, or going, would leave those in, and the Maybes, expecting it: called off first, its weeks tell
-    /// them. One being held can't be called off any more, so it doesn't count.
+    /// them. One being held can't be called off any more, so it doesn't count, and nor does what was said to a session that
+    /// takes no replies now: nobody can see it to act on it.
     /// </summary>
     public static async Task<ProblemHttpResult?> PlayersInAsync(
         TennisDbContext db, CoachingSession session, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        if (!session.TakesReplies)
+        {
+            return null;
+        }
+
         var zone = session.Club.TimeZone;
         var dates = CoachingWeeks.Upcoming(session, zone, now).Where(date => !CoachingWeeks.HasStarted(session, date, zone, now)).ToList();
         return await db.CoachingWeeks.AnyAsync(

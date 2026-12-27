@@ -1563,7 +1563,12 @@ const coachingWeek = (
   maybes: coachingPlayers(maybes),
 });
 
-/** Riverside's: a small group with a full week to come, and a juniors' one with a week called off. */
+const FOR_ANYONE = { minLevel: null, maxLevel: null, takesReplies: true };
+
+/**
+ * Riverside's: a small group with a full week to come, a juniors' one with a week called off, and one for some levels that
+ * takes no replies.
+ */
 export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
   {
     id: id("2", 1),
@@ -1574,6 +1579,7 @@ export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
     endTime: "10:30:00",
     places: null,
     note: "Ages 5 to 8. We have rackets to borrow.",
+    ...FOR_ANYONE,
     weeks: [
       coachingWeek("2026-11-21", { players: [ella] }),
       coachingWeek("2026-11-28", { cancelled: true }),
@@ -1590,11 +1596,31 @@ export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
     endTime: "20:30:00",
     places: 3,
     note: null,
+    ...FOR_ANYONE,
     weeks: [
       coachingWeek("2026-11-24", { players: [alex, sam], maybes: [nia] }),
       coachingWeek("2026-12-01", { players: [sam, chris, jo], maybes: [alex] }),
       coachingWeek("2026-12-08"),
       coachingWeek("2026-12-15"),
+    ],
+  },
+  {
+    id: id("2", 3),
+    name: "Cardio Tennis",
+    audience: "Adults",
+    weekday: "Thursday",
+    startTime: "18:00:00",
+    endTime: "19:00:00",
+    places: null,
+    note: "No need to book: turn up and pay the coach.",
+    minLevel: 3,
+    maxLevel: 5,
+    takesReplies: false,
+    weeks: [
+      coachingWeek("2026-11-19"),
+      coachingWeek("2026-11-26", { cancelled: true }),
+      coachingWeek("2026-12-03"),
+      coachingWeek("2026-12-10"),
     ],
   },
 ];

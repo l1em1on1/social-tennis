@@ -30,6 +30,17 @@ public class CoachingSession
 
     public string? Note { get; set; }
 
+    /// <summary>For Players from this Level to <see cref="MaxLevel"/>, both included; both or neither.</summary>
+    public int? MinLevel { get; set; }
+
+    public int? MaxLevel { get; set; }
+
+    /// <summary>Turned off, it's there to read, and what was said stays, unused, for when it's turned on again.</summary>
+    public bool TakesReplies { get; set; } = true;
+
     /// <summary>Kept a while after, for the news of its weeks called off (<see cref="CoachingWeek.DaysKept"/>).</summary>
     public DateTimeOffset? RemovedAt { get; set; }
+
+    /// <summary>A range keeps out a Player with no Level.</summary>
+    public bool IsFor(int? level) => MinLevel is null || (level >= MinLevel && level <= MaxLevel);
 }

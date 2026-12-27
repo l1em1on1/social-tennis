@@ -55,11 +55,15 @@ namespace SocialTennis.Api.Migrations
                     EndTime = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
                     Places = table.Column<int>(type: "integer", nullable: true),
                     Note = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    MinLevel = table.Column<int>(type: "integer", nullable: true),
+                    MaxLevel = table.Column<int>(type: "integer", nullable: true),
+                    TakesReplies = table.Column<bool>(type: "boolean", nullable: false),
                     RemovedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_CoachingSessions", x => x.Id);
+                    table.CheckConstraint("CK_CoachingSessions_Levels", "(\"MinLevel\" IS NULL) = (\"MaxLevel\" IS NULL) AND (\"MinLevel\" IS NULL OR \"MinLevel\" <= \"MaxLevel\")");
                     table.CheckConstraint("CK_CoachingSessions_Places", "\"Places\" > 0");
                     table.CheckConstraint("CK_CoachingSessions_Times", "\"StartTime\" < \"EndTime\"");
                     table.ForeignKey(

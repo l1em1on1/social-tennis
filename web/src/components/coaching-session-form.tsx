@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
-import { Field, Input } from "@/components/ui/field";
+import { LevelRangeFields } from "@/components/level-range-fields";
+import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -14,7 +15,7 @@ import { audienceWords, manageCoachingWords } from "@/words/coaching";
 const { form: words } = manageCoachingWords;
 const { session: fields } = words;
 
-type Details = Pick<ManagedSession, "name" | "audience" | "weekday" | "startTime" | "endTime" | "places" | "note">;
+type Details = Omit<ManagedSession, "id" | "weeks">;
 
 const NEW_SESSION: Details = {
   name: "",
@@ -24,6 +25,9 @@ const NEW_SESSION: Details = {
   endTime: "19:00",
   places: null,
   note: null,
+  minLevel: null,
+  maxLevel: null,
+  takesReplies: true,
 };
 
 export function CoachingSessionForm({ clubId, session }: { clubId: string; session?: ManagedSession }): ReactNode {
@@ -36,6 +40,7 @@ export function CoachingSessionForm({ clubId, session }: { clubId: string; sessi
   const [startTime, setStartTime] = useState(hhmm(start.startTime));
   const [endTime, setEndTime] = useState(hhmm(start.endTime));
   const [places, setPlaces] = useState(start.places?.toString() ?? "");
+  const [takesReplies, setTakesReplies] = useState(start.takesReplies);
   const [note, setNote] = useState(start.note ?? "");
   const error = (field: string): string | undefined => state.errors[field]?.join(" ");
   const refused = Object.keys(state.errors).length > 0;
@@ -99,21 +104,31 @@ export function CoachingSessionForm({ clubId, session }: { clubId: string; sessi
           )}
         </Field>
       </div>
-      <Field id="session-places" {...fields.places} error={error("places")}>
-        {(control) => (
-          <Input
-            {...control}
-            name="places"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={COACHING_LIMITS.places}
-            value={places}
-            onChange={(event) => setPlaces(event.target.value)}
-            className="w-24"
-          />
-        )}
-      </Field>
+      <LevelRangeFields prefix="session" start={start} noLevel={fields.levels.noLevel} error={error} />
+      <Checkbox
+        name="takesReplies"
+        checked={takesReplies}
+        onChange={(event) => setTakesReplies(event.target.checked)}
+        {...fields.takesReplies}
+      />
+      {/* Hidden, not gone, so the places are there still when replies come back. */}
+      <div hidden={!takesReplies && !error("places")}>
+        <Field id="session-places" {...fields.places} error={error("places")}>
+          {(control) => (
+            <Input
+              {...control}
+              name="places"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={COACHING_LIMITS.places}
+              value={places}
+              onChange={(event) => setPlaces(event.target.value)}
+              className="w-24"
+            />
+          )}
+        </Field>
+      </div>
       <TextAreaField
         id="session-note"
         {...fields.note}

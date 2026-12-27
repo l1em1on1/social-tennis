@@ -173,7 +173,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             Coaching managers, the club&apos;s managers and Admins: who&apos;s in, and who&apos;s a maybe, for each week of coaching, by
-            name.
+            name. A session can be for some levels only, which gives a rough idea of theirs.
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A

@@ -1,8 +1,9 @@
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Coaching.Contracts;
 
-public interface ICoachingSessionDetails
+public interface ICoachingSessionDetails : ILevelRange
 {
     string Name { get; }
 
@@ -17,4 +18,6 @@ public interface ICoachingSessionDetails
     int? Places { get; }
 
     string? Note { get; }
+
+    bool TakesReplies { get; }
 }

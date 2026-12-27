@@ -10,7 +10,10 @@ using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Coaching;
 
-/// <summary>Only an In takes a place, and only one that's new is refused for want of one.</summary>
+/// <summary>
+/// Only an In takes a place, and only one that's new is refused for want of one. A Player whose Level it's not for any more
+/// can still say they're Out.
+/// </summary>
 public static class ReplyToCoachingWeek
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
@@ -28,11 +31,19 @@ public static class ReplyToCoachingWeek
         await using var transaction = await CoachingLock.BeginForOwnPlayerAsync(db, sessionId, playerId, userId, cancellationToken);
         var now = clock.GetUtcNow();
         if (transaction is null
-            || !await ClubMembers.Active(db).AnyAsync(m => m.ClubId == clubId && m.PlayerId == playerId && m.Player.UserId == userId, cancellationToken)
+            || await ClubMembers.Active(db)
+                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && m.Player.UserId == userId)
+                .Select(m => new { m.Level })
+                .SingleOrDefaultAsync(cancellationToken) is not { } membership
             || await CoachingTimetable.SessionAsync(db, clubId, sessionId, cancellationToken) is not { } session
             || !CoachingWeeks.Upcoming(session, session.Club.TimeZone, now).Contains(date))
         {
             return TypedResults.NotFound();
+        }
+
+        if (!session.TakesReplies)
+        {
+            return Refusals.Conflict(RefusalCode.RepliesOff, title: "The session takes no replies.");
         }
 
         var week = await db.CoachingWeeks.Include(w => w.Replies)
@@ -52,6 +63,14 @@ public static class ReplyToCoachingWeek
         if (week?.CancelledAt is not null)
         {
             return Refusals.Conflict(RefusalCode.SessionCancelled, title: "The week is cancelled.");
+        }
+
+        if (!session.IsFor(membership.Level) && (reply is null || answer != SocialAnswer.Out))
+        {
+            return Refusals.Conflict(
+                membership.Level is null ? RefusalCode.NoLevel : RefusalCode.OutsideLevels,
+                title: "The session is for other levels.",
+                detail: $"It's for levels {session.MinLevel} to {session.MaxLevel}.");
         }
 
         if (answer == SocialAnswer.In && week?.Replies.Count(r => r.Answer == SocialAnswer.In) >= session.Places)

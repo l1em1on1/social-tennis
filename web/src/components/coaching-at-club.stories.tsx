@@ -65,6 +65,43 @@ export const TwoPlayers: Story = {
   },
 };
 
+/** Sam's level isn't one it's for any more: only what they said, or Out, and nothing on the other weeks. */
+export const ForOtherLevelsNow: Story = {
+  args: {
+    club: {
+      ...RIVERSIDE_COACHING,
+      sessions: [
+        {
+          ...IMPROVERS,
+          yourPlayerIds: [ALEX.id],
+          weeks: [{ ...NEXT, yourReplies: [{ playerId: SAM.id, answer: "In" }] }, OFF, FULL],
+        },
+      ],
+    },
+    players: [ALEX, SAM],
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(canvas.getByText("Levels 2–4")).toBeVisible();
+    const sams = within(nextReply(canvasElement, words.player(SAM.name).coming));
+    await expect(sams.getAllByRole("button").map((button) => button.textContent)).toEqual([saidNow("In"), "Out"]);
+    await userEvent.click(canvas.getByText(words.laterWeeks));
+    await expect(canvas.getByRole("group", { name: question(words.player(ALEX.name).coming, FULL.date) })).toBeVisible();
+    await expect(canvas.queryByRole("group", { name: question(words.player(SAM.name).coming, FULL.date) })).toBeNull();
+  },
+};
+
+export const JustToRead: Story = {
+  args: { club: { ...RIVERSIDE_COACHING, sessions: [{ ...IMPROVERS, takesReplies: false }] } },
+  parameters: { chromatic: { disableSnapshot: false } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(words.when(IMPROVERS.weekday, IMPROVERS.startTime, IMPROVERS.endTime))).toBeVisible();
+    // The week that's off is the only one worth naming.
+    await expect(canvas.getByRole("list", { name: words.weeks(IMPROVERS.name) })).toHaveTextContent(`${day(OFF.date)}${words.off}`);
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.queryByText(/coming/)).toBeNull();
+  },
+};
+
 export const CoachesAlone: Story = {
   args: { club: { ...RIVERSIDE_COACHING, sessions: [] } },
   play: async ({ canvas }) => {

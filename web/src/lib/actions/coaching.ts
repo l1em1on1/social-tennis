@@ -3,6 +3,7 @@
 import { COACHING, COACHING_AUDIENCES, coachingSessionHref, manageCoachingHref } from "@/lib/coaching";
 import type { components } from "@/lib/api/schema";
 import { isDay } from "@/lib/dates";
+import { optionalForApi } from "@/lib/form-numbers";
 import { SOCIAL_ANSWERS } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, write, writeForm, type FormState, type Reply, type Triage } from "@/lib/writes";
@@ -48,17 +49,8 @@ function sessionFrom(formData: FormData): Schemas["CreateCoachingSessionRequest"
   const weekday = WEEKDAYS.find((offered) => offered === formData.get("weekday"));
   const startTime = formData.get("startTime");
   const endTime = formData.get("endTime");
-  const places = formData.get("places");
   const note = formData.get("note");
-  if (
-    typeof name !== "string" ||
-    !audience ||
-    !weekday ||
-    !isTime(startTime) ||
-    !isTime(endTime) ||
-    typeof places !== "string" ||
-    typeof note !== "string"
-  ) {
+  if (typeof name !== "string" || !audience || !weekday || !isTime(startTime) || !isTime(endTime) || typeof note !== "string") {
     return null;
   }
   return {
@@ -67,9 +59,11 @@ function sessionFrom(formData: FormData): Schemas["CreateCoachingSessionRequest"
     weekday,
     startTime: hhmm(startTime),
     endTime: hhmm(endTime),
-    // One that isn't a whole number goes as 0, which the API refuses.
-    places: places.trim() === "" ? null : /^\d{1,4}$/.test(places.trim()) ? Number(places) : 0,
+    places: optionalForApi(formData.get("places")),
     note,
+    minLevel: optionalForApi(formData.get("minLevel")),
+    maxLevel: optionalForApi(formData.get("maxLevel")),
+    takesReplies: formData.get("takesReplies") === "on",
   };
 }
 
