@@ -22,11 +22,87 @@ export function SideNames({ side }: { side: readonly DrawPlace[] }): ReactNode {
 const winnerOf = (score: { side1: number; side2: number } | null): 0 | 1 | 2 =>
   !score ? 0 : score.side1 > score.side2 ? 1 : score.side2 > score.side1 ? 2 : 0;
 
+type Game = SocialDraw["rounds"][number]["games"][number];
+
+function Pairing({ game, court }: { game: Game; court: string }): ReactNode {
+  return (
+    <li className="rounded-md border border-border px-3 py-2">
+      <p className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{court}</p>
+      <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 wrap-anywhere">
+        <div>
+          <SideNames side={game.side1} />
+        </div>
+        <span className="text-sm font-bold text-fg-muted">
+          <span aria-hidden="true">v</span>
+          <span className="sr-only">against</span>
+        </span>
+        <div>
+          <SideNames side={game.side2} />
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /**
  * The winner's side is bold, with a tick heard as "won", so colour is never the
  * only sign. Each is a table named by its round and court, so a screen reader
  * can find one among many.
  */
+function Scoreboard({ game, court, round }: { game: Game; court: string; round: number }): ReactNode {
+  const winner = winnerOf(game.score);
+  return (
+    <li className="rounded-md border border-border px-3 pt-1.5">
+      <table className="w-full border-collapse text-left">
+        <caption className="text-left text-xs font-semibold tracking-wide text-fg-muted uppercase">
+          <span className="sr-only">Round {round}, </span>
+          {court}
+        </caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Side</th>
+            <th scope="col">Games</th>
+          </tr>
+        </thead>
+        <tbody>
+          {([1, 2] as const).map((side) => {
+            const games = game.score ? (side === 1 ? game.score.side1 : game.score.side2) : null;
+            return (
+              <tr
+                key={side}
+                className={cx("border-b border-border last:border-0", winner === side ? "font-bold" : winner !== 0 && "text-fg-muted")}
+              >
+                <th scope="row" className="py-2 pr-3 font-[weight:inherit] wrap-anywhere">
+                  <span className="flex items-center gap-2">
+                    <span>
+                      <SideNames side={side === 1 ? game.side1 : game.side2} />
+                    </span>
+                    {winner === side && (
+                      <span role="img" aria-label="won">
+                        ✓
+                      </span>
+                    )}
+                  </span>
+                </th>
+                <td className="w-14 py-2 text-center font-display text-3xl leading-none font-black tabular-nums">
+                  {games ?? (
+                    <>
+                      <span aria-hidden="true" className="text-fg-muted">
+                        –
+                      </span>
+                      <span className="sr-only">no score yet</span>
+                    </>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </li>
+  );
+}
+
 export function SocialScores({
   date,
   draw,
@@ -53,78 +129,10 @@ export function SocialScores({
             <ul aria-labelledby={`${heading}-${n}`} className="flex flex-col gap-2">
               {round.games.map((game) => {
                 const court = courtLabel(game) + (game.singles ? " · singles" : "");
-                if (!hasScores) {
-                  return (
-                    <li key={game.court} className="rounded-md border border-border px-3 py-2">
-                      <p className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{court}</p>
-                      <div className="mt-1 grid grid-cols-[1fr_auto_1fr] items-center gap-2 wrap-anywhere">
-                        <div>
-                          <SideNames side={game.side1} />
-                        </div>
-                        <span className="text-sm font-bold text-fg-muted">
-                          <span aria-hidden="true">v</span>
-                          <span className="sr-only">against</span>
-                        </span>
-                        <div>
-                          <SideNames side={game.side2} />
-                        </div>
-                      </div>
-                    </li>
-                  );
-                }
-                const winner = winnerOf(game.score);
-                return (
-                  <li key={game.court} className="rounded-md border border-border px-3 pt-1.5">
-                    <table className="w-full border-collapse text-left">
-                      <caption className="text-left text-xs font-semibold tracking-wide text-fg-muted uppercase">
-                        <span className="sr-only">Round {n}, </span>
-                        {court}
-                      </caption>
-                      <thead className="sr-only">
-                        <tr>
-                          <th scope="col">Side</th>
-                          <th scope="col">Games</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {([1, 2] as const).map((side) => {
-                          const games = game.score ? (side === 1 ? game.score.side1 : game.score.side2) : null;
-                          return (
-                            <tr
-                              key={side}
-                              className={cx(
-                                "border-b border-border last:border-0",
-                                winner === side ? "font-bold" : winner !== 0 && "text-fg-muted",
-                              )}
-                            >
-                              <th scope="row" className="py-2 pr-3 font-[weight:inherit] wrap-anywhere">
-                                <span className="flex items-center gap-2">
-                                  <span>
-                                    <SideNames side={side === 1 ? game.side1 : game.side2} />
-                                  </span>
-                                  {winner === side && (
-                                    <span role="img" aria-label="won">
-                                      ✓
-                                    </span>
-                                  )}
-                                </span>
-                              </th>
-                              <td className="w-14 py-2 text-center font-display text-3xl leading-none font-black tabular-nums">
-                                {games ?? (
-                                  <>
-                                    <span aria-hidden="true" className="text-fg-muted">
-                                      –
-                                    </span>
-                                    <span className="sr-only">no score yet</span>
-                                  </>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </li>
+                return hasScores ? (
+                  <Scoreboard key={game.court} game={game} court={court} round={n} />
+                ) : (
+                  <Pairing key={game.court} game={game} court={court} />
                 );
               })}
             </ul>
