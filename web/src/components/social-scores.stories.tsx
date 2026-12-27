@@ -25,8 +25,16 @@ export const EveryScore: Story = {
     const scores = within(canvas.getByRole("region", { name: "Scores" }));
     await expect(scores.getAllByRole("heading", { level: 4 })).toHaveLength(6);
     const second = within(scores.getByRole("list", { name: "Round 2's courts" }));
-    await expect(second.getByText("3–6")).toBeVisible();
-    await expect(second.getByRole("img", { name: "won" }).parentElement).toHaveTextContent(/Nia Brooks.*Sam Morgan/);
+    const score = second.getByText("3–6");
+    await expect(score).toBeVisible();
+    const winners = second.getByText("won").parentElement!;
+    await expect(winners).toHaveTextContent(/Nia Brooks.*Sam Morgan/);
+    await expect(second.getByText("Nia Brooks").parentElement).toHaveClass("bg-ball");
+    await expect(second.getByText("Alex Morgan").parentElement).not.toHaveClass("bg-ball");
+    await expect(score.getBoundingClientRect().top).toBeGreaterThanOrEqual(winners.getBoundingClientRect().bottom);
+    await expect(parseFloat(getComputedStyle(score).fontSize)).toBeGreaterThan(
+      parseFloat(getComputedStyle(second.getByText("Nia Brooks")).fontSize),
+    );
     await expect(scores.queryAllByRole("button")).toEqual([]);
   },
 };
@@ -36,7 +44,7 @@ export const SomeStillToCome: Story = {
   play: async ({ canvas }) => {
     const second = within(canvas.getByRole("list", { name: "Round 2's courts" }));
     await expect(second.getByText("v")).toBeVisible();
-    await expect(second.queryByRole("img", { name: "won" })).toBeNull();
+    await expect(second.queryByText("won")).toBeNull();
   },
 };
 
@@ -46,15 +54,17 @@ export const ClubCourts: Story = {
       ...CLUB_NIGHT_COURTS_DRAW,
       rounds: CLUB_NIGHT_COURTS_DRAW.rounds.map((round) => ({
         ...round,
-        games: round.games.map((game, index) => ({ ...game, score: { side1: 6, side2: index + 2, version: 1 } })),
+        games: round.games.map((game, index) => ({ ...game, score: { side1: 6, side2: index === 0 ? 6 : 3, version: 1 } })),
       })),
     },
   },
   play: async ({ canvas }) => {
     const first = within(canvas.getByRole("list", { name: "Round 1's courts" }));
-    const singles = first.getAllByRole("listitem")[1];
-    await expect(singles).toHaveTextContent(/Court 4 · singles.*Ella Grant.*6–3.*Chris Lee/);
-    await expect(within(singles).getByRole("img", { name: "won" }).parentElement).toHaveTextContent("Ella Grant");
+    const [doubles, singles] = first.getAllByRole("listitem");
+    await expect(within(doubles).getByText("6–6")).toBeVisible();
+    await expect(within(doubles).queryByText("won")).toBeNull();
+    await expect(singles).toHaveTextContent(/Court 4 · singles.*Ella Grant.*Chris Lee.*6–3/);
+    await expect(within(singles).getByText("won").parentElement).toHaveTextContent("Ella Grant");
   },
 };
 

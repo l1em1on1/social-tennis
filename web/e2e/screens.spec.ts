@@ -596,8 +596,8 @@ test.describe("a member, with a child on the same login", () => {
     const scores = page.getByRole("region", { name: "Scores", exact: true });
     await expect(scores.getByRole("button")).toHaveCount(0);
     const firstGame = scores.getByRole("list", { name: "Round 1's courts" });
-    await expect(firstGame).toContainText(/Alex Morgan.*Sam Morgan.*6–4.*Nia Brooks.*Ella Grant/);
-    await expect(firstGame.getByRole("img", { name: "won" })).toBeVisible();
+    await expect(firstGame).toContainText(/Alex Morgan.*Sam Morgan.*Nia Brooks.*Ella Grant.*6–4/);
+    await expect(firstGame.getByText("6–4")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add a game you played" })).toBeVisible();
     await expectPhoneWidth(page, "a week's page keeping scores, as a member");
     await expectNoSeriousA11yViolations(page);
@@ -644,7 +644,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(scores.getByRole("heading", { level: 4 })).toHaveCount(6);
     await expect(scores.getByRole("heading", { name: "Round 6 · 11:40" })).toBeVisible();
     const lastGame = scores.getByRole("list", { name: "Round 6's courts" });
-    await expect(lastGame).toContainText(/Alex Morgan.*Nia Brooks.*6–4.*Ella Grant.*Sam Morgan/);
+    await expect(lastGame).toContainText(/Alex Morgan.*Nia Brooks.*Ella Grant.*Sam Morgan.*6–4/);
     await expectPhoneWidth(page, "a week's page played, with its scores, as a member");
     await expectNoSeriousA11yViolations(page);
   });

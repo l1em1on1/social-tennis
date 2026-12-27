@@ -21,10 +21,11 @@ interface ManagerControls {
  * An empty place has its words and a dashed edge, so colour isn't the only
  * sign.
  */
-const chipClasses = (empty: boolean): string =>
+const chipClasses = (empty: boolean, won = false): string =>
   cx(
-    "flex min-h-11 w-full min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-sm font-semibold",
-    empty ? "border-2 border-dashed border-ball text-ball" : "bg-[#fff] text-[#0b1f3a]",
+    "flex min-h-11 w-full min-w-0 items-center justify-center rounded-md px-2 py-1 text-center text-sm",
+    won ? "font-black" : "font-semibold",
+    empty ? "border-2 border-dashed border-ball text-ball" : won ? "bg-ball text-ball-fg" : "bg-[#fff] text-[#0b1f3a]",
   );
 
 const courtToggleClasses = (empty: boolean): string =>
@@ -43,10 +44,22 @@ const courtToggleClasses = (empty: boolean): string =>
 const WHOLE_ROW = "col-span-3";
 const MATCH_SIDE = "col-span-3 @min-[16.5rem]:col-span-1";
 
-function Place({ round, court, spot, taps }: { round: number; court: string; spot: DrawPlace; taps: PlaceTaps | null }): ReactNode {
+function Place({
+  round,
+  court,
+  spot,
+  taps,
+  won,
+}: {
+  round: number;
+  court: string;
+  spot: DrawPlace;
+  taps: PlaceTaps | null;
+  won: boolean;
+}): ReactNode {
   if (!taps) {
     return (
-      <span className={chipClasses(spot.empty)}>
+      <span className={chipClasses(spot.empty, won)}>
         <Name place={spot} />
       </span>
     );
@@ -87,34 +100,11 @@ function Side({
       {places.map((spot, index) => (
         <Fragment key={index}>
           {index > 0 && <span className="sr-only">and</span>}
-          <Place round={round} court={court} spot={spot} taps={taps} />
+          <Place round={round} court={court} spot={spot} taps={taps} won={won} />
         </Fragment>
       ))}
-      {won && (
-        <span role="img" aria-label="won" className="text-center font-bold">
-          ✓
-        </span>
-      )}
+      {won && <span className="sr-only"> won</span>}
     </div>
-  );
-}
-
-/** Its score, side 1's games first: "against, 6–4" to a screen reader. */
-function Against({ score }: { score: Game["score"] }): ReactNode {
-  return (
-    <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
-      {score ? (
-        <>
-          <span className="sr-only">against, </span>
-          <span className="font-mono text-base leading-4 text-court-fg">{scoreText(score)}</span>
-        </>
-      ) : (
-        <>
-          <span aria-hidden="true">v</span>
-          <span className="sr-only">against</span>
-        </>
-      )}
-    </p>
   );
 }
 
@@ -126,7 +116,7 @@ interface Drawn {
 function Court({ round, game, date, manager }: { round: number; game: Game } & Drawn): ReactNode {
   const taps = manager?.taps ?? null;
   const { score } = game;
-  // Keep the winner's tick on the member view. On the manager's court it could look like a selected place.
+  // Managers use the same highlight to select places for a swap.
   const showWinner = !manager && !!score;
   // By its number at the Club, "Court 6".
   const label = courtLabel(game);
@@ -137,8 +127,12 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
         {game.singles && " · singles"}
       </p>
       <Side round={round} court={label} places={game.side1} taps={taps} won={showWinner && score.side1 > score.side2} />
-      <Against score={score} />
+      <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
+        <span aria-hidden="true">v</span>
+        <span className="sr-only">against</span>
+      </p>
       <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />
+      {score && <p className={cx(WHOLE_ROW, "text-center text-4xl leading-none font-black tabular-nums")}>{scoreText(score)}</p>}
       {manager && game.canScore && (
         // Apart from the names to tap: 16px above it, as buttons one above another are.
         <div className={cx(WHOLE_ROW, "mt-2")}>
