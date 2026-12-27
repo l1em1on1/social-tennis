@@ -627,7 +627,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
     new RegExp(`${una.name}.*6`),
     new RegExp(`${vic.name}.*3`),
   ]);
-  await expect(score).toContainText(`${una.name} won`);
+  await expect(score).toContainText(`${una.name} ${resultWords.score.won}`);
   await expect(score).toContainText(resultWords.score.enteredBy(una.name));
   await expect(score).toContainText(gameStatusWords.played);
   await expectNoSeriousA11yViolations(page);
@@ -649,7 +649,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await vicPage.goto("/");
   // On Vic's Home it's from his side: a loss, his games first. And his standing, as the ladder ranks him.
   await expect(vicPage.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
-    new RegExp(`v ${una.name}Played${league}Lost 3–6`),
+    new RegExp(`v ${una.name}${gameStatusWords.played}${league}Lost 3–6`),
   ]);
   await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText("Division 1 · 2nd of 2");
   await expect(vicPage.getByText("no scores owed")).toBeVisible();
@@ -717,7 +717,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(managerPage.getByRole("list", { name: scoreHistoryWords.label }).getByRole("listitem").first()).toContainText(
     scoreHistoryWords.did.Overridden,
   );
-  await expect(managerPage.getByRole("region", { name: resultWords.score.title })).toContainText(`${vic.name} won`);
+  await expect(managerPage.getByRole("region", { name: resultWords.score.title })).toContainText(`${vic.name} ${resultWords.score.won}`);
   await managerAgain.close();
   await vicContext.close();
 });
@@ -812,7 +812,7 @@ test.describe("with a Player whose name is one long word", () => {
     await stopped.uncheck();
     await save.click();
     await expect(longPage.getByRole("status").filter({ hasText: scoreNotices.words.done.enter })).toBeVisible();
-    await expect(longPage.getByRole("region", { name: resultWords.score.title })).toContainText(`${long.name} won`);
+    await expect(longPage.getByRole("region", { name: resultWords.score.title })).toContainText(`${long.name} ${resultWords.score.won}`);
     await expect(longPage.getByRole("list", { name: scoreHistoryWords.label })).toContainText(
       `${long.name} ${scoreHistoryWords.did.Entered}`,
     );
@@ -893,7 +893,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   await page.getByRole("link", { name: gameWords.back.toLadder }).click();
   await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
     new RegExp(`${ada.name} v ${ben.name}.*6–0$`),
-    new RegExp(`${ada.name} v ${cy.name}.*Void`),
+    new RegExp(`${ada.name} v ${cy.name}.*${gameStatusWords.void}`),
     new RegExp(`${ben.name} v ${cy.name}.*Not played yet`),
   ]);
   await page.goto(leaguePage);
@@ -1336,7 +1336,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   expect(download.suggestedFilename()).toBe(`game-${isoThu}.ics`);
   const thuInUtc = isoThu.replaceAll("-", "");
   expect(calendar).toContain(`DTSTART:${thuInUtc}T190000Z\r\nDTEND:${thuInUtc}T200000Z\r\n`);
-  expect(calendar).toContain(`SUMMARY:Tennis: ${una.name} v ${vic.name}\r\n`);
+  expect(calendar).toContain(`SUMMARY:${gameWords.calendar.title([una.name, vic.name])}\r\n`);
   expect(calendar).toContain("LOCATION:6\\; astro\\, back\r\n");
   // Every line within 75 octets; the description, folded, reads whole once unfolded.
   expect(calendar.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);

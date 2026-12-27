@@ -100,7 +100,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   const subs = page.getByRole("region", { name: subWords.label });
   await expect(subs.getByRole("list", { name: subWords.named })).toHaveText(new RegExp(`${sam.name}, ${subWords.subFor(una.name)}`));
   await expect(subs.getByRole("button", { name: subWords.pick })).toHaveCount(0);
-  await subs.getByRole("button", { name: `Take out ${sam.name}, sub for ${una.name}` }).click();
+  await subs.getByRole("button", { name: subWords.takeOut.label({ substitute: sam.name, replaced: una.name }) }).click();
   await expect(page.getByRole("status").filter({ hasText: subNotices.words.done.removed })).toBeVisible();
   await expect(page.getByRole("heading", { name: `${una.name} v ${vic.name}`, level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: resultWords.none.enter })).toBeVisible();

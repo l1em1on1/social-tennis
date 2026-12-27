@@ -93,7 +93,7 @@ test("a Manager settles a queried score by keeping it", async ({ page }) => {
   await expect(page.getByText(scoreFormWords.about.keep)).toBeVisible();
   await page.getByRole("button", { name: scoreFormWords.save.keep }).click();
 
-  await expect(page.getByRole("region", { name: "Score", exact: true })).toContainText("Una Settle");
+  await expect(page.getByRole("region", { name: resultWords.score.title, exact: true })).toContainText("Una Settle");
   await expect(status(page, scoreNotices.words.done.keep)).toBeVisible();
   await expect(page.getByText(confirmScoreWords.settled)).toBeVisible();
   await expect(page.getByRole("region", { name: confirmScoreWords.queried.label })).toHaveCount(0);

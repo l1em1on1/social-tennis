@@ -64,13 +64,13 @@ export const EachState: Story = {
     await expect(within(rows[0]).getByRole("link", { name: "Alex Hart v Dev Shah" })).toHaveAttribute("href", "/games/g1");
     await expect(rows[0]).toHaveTextContent(/^Alex Hart v Dev Shah6–4$/);
     // Too long to sit beside the names on a phone, so under them.
-    await expect(rows[1]).toHaveTextContent(/^Priya Featherstone v Dev ShahRetirement6–5\(4\) 5–6\(3\) 2–1$/);
+    await expect(rows[1]).toHaveTextContent(`Priya Featherstone v Dev Shah${gameStatusWords.retirement}6–5(4) 5–6(3) 2–1`);
     await expect(rows[2]).toHaveTextContent(`${gameStatusWords.pending}${arrangeWords.agreedFor("Sat 21 Nov, 19:00 · Court 2")}`);
     await expect(rows[3]).toHaveTextContent(/^Dev Shah v Bea MossNot played yet$/);
     await expect(rows[4]).toHaveTextContent(new RegExp(`^Dev Shah v Cara Diaz${arrangeWords.agreedFor("Sun 22 Nov")}$`));
     await expect(rows[5]).toHaveTextContent(new RegExp(`^Alex Hart v Cara Diaz${gameStatusWords.pending}$`));
     // Someone left: it won't be played, whatever was agreed.
-    await expect(rows[6]).toHaveTextContent(/^Alex Hart v Tom HillWithdrawn$/);
-    await expect(rows[7]).toHaveTextContent("Void");
+    await expect(rows[6]).toHaveTextContent(new RegExp(`^Alex Hart v Tom Hill${gameStatusWords.withdrawn}$`));
+    await expect(rows[7]).toHaveTextContent(gameStatusWords.void);
   },
 };

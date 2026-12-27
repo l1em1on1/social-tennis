@@ -352,7 +352,7 @@ const notPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> =
     <form action={voidGame}>
       <input type="hidden" name="gameId" value={GAME} />
       <SubmitButton variant="secondary" pendingLabel={resultWords.none.marking}>
-        Mark not played (manager)
+        {resultWords.none.markNotPlayed}
       </SubmitButton>
     </form>
   ),
@@ -365,7 +365,7 @@ const undoNotPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script
     <form action={unvoidGame}>
       <input type="hidden" name="gameId" value={GAME} />
       <SubmitButton variant="secondary" pendingLabel={resultWords.notPlayed.undoing}>
-        Undo: it can still be played
+        {resultWords.notPlayed.undo}
       </SubmitButton>
     </form>
   ),

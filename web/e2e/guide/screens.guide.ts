@@ -431,7 +431,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(save).toBeEnabled();
   await shot(alex, "member-21-score", { top: alex.getByLabel(scoreFormWords.playedOn.label), ring: save });
   await save.click();
-  await expect(alex.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
+  await expect(alex.getByRole("heading", { name: resultWords.score.title, level: 2 })).toBeVisible();
 
   // The rest of the Stage, entered by the winners, or a winner's sub, but for two games the League manager settles.
   const submit = async (
@@ -486,7 +486,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByRole("heading", { name: new RegExp(people.dana.name), level: 1 })).toBeVisible();
   await expect(alex.getByRole("status").filter({ hasText: subNotices.words.done.named })).toBeVisible();
   await shot(alex, "member-18-sub-named", {
-    ring: alex.getByRole("button", { name: `Take out ${people.dana.name}, sub for ${people.alex.name}` }),
+    ring: alex.getByRole("button", { name: subWords.takeOut.label({ substitute: people.dana.name, replaced: people.alex.name }) }),
   });
   // Dana has it on her Home, to arrange and score.
   await dana.goto("/");
@@ -519,7 +519,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await games6(jo, nia, 6);
   await games6(jo, ella, 4);
   await jo.getByRole("button", { name: scoreFormWords.save.record }).click();
-  await expect(jo.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
+  await expect(jo.getByRole("heading", { name: resultWords.score.title, level: 2 })).toBeVisible();
   await jo.goto(`/games/${gameOf(maya, ben).id}`);
   await jo.getByRole("button", { name: resultWords.none.markNotPlayed }).click();
   await expect(jo.getByRole("button", { name: /^Undo/ })).toBeVisible();

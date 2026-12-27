@@ -116,8 +116,8 @@ export const TwoLeagues: Story = {
     const results = canvas.getByRole("region", { name: "Results" });
     const over = within(results).getAllByRole("listitem");
     await expect(over).toHaveLength(2);
-    await expect(over[0]).toHaveTextContent("v Ravi RaoPlayedWinter SinglesWon 6–4 6–3");
-    await expect(over[1]).toHaveTextContent("With Anna Price v Gus Ray & Ivy RayVoidMixed Doubles");
+    await expect(over[0]).toHaveTextContent(`v Ravi Rao${gameStatusWords.played}Winter SinglesWon 6–4 6–3`);
+    await expect(over[1]).toHaveTextContent(`With Anna Price v Gus Ray & Ivy Ray${gameStatusWords.void}Mixed Doubles`);
     await expect(within(results).queryByRole("link", { name: /Enter|Arrange/ })).toBeNull();
   },
 };
@@ -143,7 +143,9 @@ export const NothingAgreedYet: Story = {
 export const OpponentWithdrew: Story = {
   args: { leagues: [{ ...winterSingles, games: [game("g1", ["Dev Shah"], { withdrawn: true }), game("g3", ["Liam Moss"])] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent(/^v Dev ShahWithdrawnWinter Singles$/);
+    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent(
+      new RegExp(`^v Dev Shah${gameStatusWords.withdrawn}Winter Singles$`),
+    );
     await expect(canvas.getByRole("link", { name: "v Dev Shah" })).toHaveAttribute("href", "/games/g1");
     await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g3");
   },
