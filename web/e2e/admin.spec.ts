@@ -84,7 +84,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: `Recalculate ratings for ${renamed}` }).click();
-  await expect(page.getByText("Player and Social ratings recalculated.")).toBeVisible();
+  await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
 
   // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
   await mainNav(page).getByRole("link", { name: "Manage" }).click();

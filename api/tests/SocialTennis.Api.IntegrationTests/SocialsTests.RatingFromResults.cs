@@ -55,7 +55,7 @@ public partial class SocialsTests
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        await using var replay = await AdvisoryLocks.BeginAsync(db, AdvisoryLock.ClubRatings, clubId, CancellationToken.None);
+        await using var replay = await ClubRatingsLock.BeginAsync(db, clubId, CancellationToken.None);
         var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
         var run = admin.PostAsync($"/clubs/{clubId}/recalculate-ratings", null);
         await factory.WaitingOnAsync(holder);

@@ -34,9 +34,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
 
     internal async Task<int> RateAsync(Guid clubId, string timeZone, CancellationToken cancellationToken)
     {
-        // Serialize with the other entry point before reading results, so an older replay cannot finish last.
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.ClubRatings, clubId, cancellationToken);
+        await using var transaction = await ClubRatingsLock.BeginAsync(db, clubId, cancellationToken);
 
         // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
         // the Rating that save fitted.

@@ -41,6 +41,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /clubs"] = Policies.AnyManager,
         ["POST /clubs"] = Policies.Admin,
         ["GET /clubs/{clubId}"] = Policies.ClubManager,
+        ["POST /clubs/{clubId}/recalculate-ratings"] = Policies.Admin,
         ["PUT /clubs/{clubId}"] = Policies.Admin,
         ["PUT /clubs/{clubId}/managers/{userId}"] = Policies.Admin,
         ["DELETE /clubs/{clubId}/managers/{userId}"] = Policies.Admin,
