@@ -12,6 +12,22 @@ namespace SocialTennis.Api.IntegrationTests;
 public partial class SocialsTests
 {
     [Fact]
+    public async Task Account_deletion_skips_a_Social_removed_while_it_waited_for_the_lock()
+    {
+        var admin = await factory.AdminClientAsync();
+        var (_, _, socialId, people) = await DrawingAsync("AB");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using var removal = await AdvisoryLocks.BeginAsync(db, AdvisoryLock.Social, socialId, CancellationToken.None);
+        var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+        var account = admin.DeleteAsync($"/users/{people['A'].UserId}");
+        await factory.WaitingOnAsync(holder);
+        await db.Socials.Where(s => s.Id == socialId).ExecuteDeleteAsync();
+        await removal.CommitAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await account).StatusCode);
+    }
+
+    [Fact]
     public async Task Deleting_a_League_removes_played_history_but_keeps_the_same_members_Social_and_its_results()
     {
         var admin = await factory.AdminClientAsync();
