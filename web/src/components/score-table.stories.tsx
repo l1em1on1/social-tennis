@@ -3,6 +3,7 @@ import { expect } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { ScoreTable } from "./score-table";
 import { Card } from "./ui/card";
+import { resultWords } from "@/words/game";
 
 const set = (first: number, second: number): components["schemas"]["SetScore"] => ({
   first,
@@ -40,7 +41,7 @@ export const LongName: Story = {
   args: { sides: ["OpponentWithAnUnusuallyLongUnbrokenName", "Alex Morgan"] },
   play: async ({ canvas }) => {
     await document.fonts.ready;
-    const table = canvas.getByRole("table", { name: "Score, set by set" });
+    const table = canvas.getByRole("table", { name: resultWords.table.caption });
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth);
   },
 };

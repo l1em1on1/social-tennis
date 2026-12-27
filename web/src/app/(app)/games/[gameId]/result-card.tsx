@@ -12,6 +12,7 @@ import { unvoidGame, voidGame } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/dates";
 import { scoreEntryMode, turnOf } from "@/lib/game";
+import { gameWords, resultWords } from "@/words/game";
 
 type Game = components["schemas"]["GetGameResponse"];
 type Operations = components["schemas"]["GameOperations"];
@@ -41,20 +42,19 @@ function ScoreCard({
   may,
   acting,
 }: Pick<ResultCardProps, "game" | "sides" | "may" | "acting"> & { score: NonNullable<Game["score"]> }): ReactNode {
+  const words = resultWords.score;
   const { confirmation } = score;
   const turn = turnOf(game, acting?.id);
   const entry = scoreEntryMode(may, turn);
   const settling = confirmation?.status === "Queried" && may.overrideScore === "permitted";
-  const stageName = `Stage ${game.stage.number}`;
+  const stageName = gameWords.stage(game.stage.number);
   return (
-    <Card title="Score" aria-label="Score" aside={<ResultStatusBadge status={score.retired ? "retirement" : "played"} />}>
+    <Card title={words.title} aria-label={words.title} aside={<ResultStatusBadge status={score.retired ? "retirement" : "played"} />}>
       <ScoreTable sides={sides} sets={score.sets} winner={score.winner} />
       <p className="mt-3 text-sm text-fg-muted">
-        <strong className="text-fg">{sides[score.winner - 1]}</strong> won
-        {score.retired ? " when the game stopped early" : ""} · played {formatDate(score.playedOn)} ·{" "}
-        {score.recordedByManager
-          ? `recorded by ${score.submittedBy ? `${score.submittedBy} (manager)` : "a manager"}`
-          : `entered by ${score.submittedBy ?? "a player"}`}
+        <strong className="text-fg">{sides[score.winner - 1]}</strong> {score.retired ? words.wonEarly : words.won} ·{" "}
+        {words.playedOn(formatDate(score.playedOn))} ·{" "}
+        {score.recordedByManager ? words.recordedBy(score.submittedBy) : words.enteredBy(score.submittedBy)}
       </p>
       <div className="mt-4 flex flex-col gap-2">
         {confirmation && (
@@ -69,28 +69,25 @@ function ScoreCard({
         )}
         {settling && (
           <ButtonLink href={`/games/${game.id}/score?as=manager`} variant="secondary" fullWidth>
-            Settle the score (manager)
+            {words.settle}
           </ButtonLink>
         )}
         {entry === "correct" ? (
           <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
-            Correct the score
+            {words.correct}
           </ButtonLink>
         ) : entry === "override" && !settling ? (
           <>
             <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
-              Override score (manager)
+              {words.override}
             </ButtonLink>
-            {game.stage.closed && (
-              <p className="text-sm text-fg-muted">{stageName} is closed. An override is kept in the score&apos;s history.</p>
-            )}
+            {game.stage.closed && <p className="text-sm text-fg-muted">{words.overrideAfterClose(stageName)}</p>}
           </>
         ) : (
           may.correctScore === "stage-closed" && (
             <Note compact>
               <p>
-                <strong>🔒 {stageName} is closed.</strong> This score can&apos;t be changed any more. If it&apos;s wrong, ask the manager to
-                fix it.
+                <strong>{words.closed(stageName)}</strong> {words.closedHint}
               </p>
             </Note>
           )
@@ -101,15 +98,16 @@ function ScoreCard({
 }
 
 function NotPlayedCard({ gameId, canUndo }: { gameId: string; canUndo: boolean }): ReactNode {
+  const words = resultWords.notPlayed;
   return (
-    <Card title="Not played" aria-label="Not played" aside={<ResultStatusBadge status="void" />}>
+    <Card title={words.title} aria-label={words.title} aside={<ResultStatusBadge status="void" />}>
       <div className="flex flex-col gap-3">
-        <p className="text-sm">A manager marked this game as not played, so it doesn&apos;t count for either side.</p>
+        <p className="text-sm">{words.hint}</p>
         {canUndo && (
           <form action={unvoidGame}>
             <input type="hidden" name="gameId" value={gameId} />
-            <SubmitButton variant="secondary" fullWidth pendingLabel="Undoing…">
-              Undo: it can still be played
+            <SubmitButton variant="secondary" fullWidth pendingLabel={words.undoing}>
+              {words.undo}
             </SubmitButton>
           </form>
         )}
@@ -119,34 +117,35 @@ function NotPlayedCard({ gameId, canUndo }: { gameId: string; canUndo: boolean }
 }
 
 function NoScoreCard({ game, may, acting, leaving, toArrange }: ResultCardProps): ReactNode {
+  const words = resultWords.none;
   const { stage } = game;
   const entry = scoreEntryMode(may);
-  const stageName = `Stage ${stage.number}`;
+  const stageName = gameWords.stage(stage.number);
   return (
     <Card
-      title="No score yet"
-      aria-label="No score yet"
+      title={words.title}
+      aria-label={words.title}
       // "Score needed" is for whoever can enter it, not for others reading.
       aside={leaving ? <ResultStatusBadge status="withdrawn" /> : entry && <ResultStatusBadge status="pending" />}
     >
       <ButtonStack>
         {stage.closed ? (
-          <p className="text-sm">{stageName} closed without a score for this game, so the manager sorts it out.</p>
+          <p className="text-sm">{words.stageClosed(stageName)}</p>
         ) : leaving ? (
-          <p className="text-sm">If it was played before they left, its score can still go in.</p>
+          <p className="text-sm">{words.leaving}</p>
         ) : (
           <p className="text-sm">
-            Play it by <strong>{formatDate(stage.endDate)}</strong>. Whoever plays can enter the score.
+            {words.playBy} <strong>{formatDate(stage.endDate)}</strong>. {words.whoEnters}
           </p>
         )}
         <EnterScore game={game} entry={entry} acting={acting} secondary={leaving || toArrange} />
         {may.markNotPlayed === "permitted" && (
           <form action={voidGame} className="flex flex-col gap-2">
             <input type="hidden" name="gameId" value={game.id} />
-            <SubmitButton variant="secondary" fullWidth pendingLabel="Marking…">
-              Mark not played (manager)
+            <SubmitButton variant="secondary" fullWidth pendingLabel={words.marking}>
+              {words.markNotPlayed}
             </SubmitButton>
-            <p className="text-xs text-fg-muted">Then it doesn&apos;t count for either side. You can undo it while the Stage is open.</p>
+            <p className="text-xs text-fg-muted">{words.markHint}</p>
           </form>
         )}
       </ButtonStack>
@@ -160,17 +159,18 @@ function EnterScore({
   acting,
   secondary,
 }: Pick<ResultCardProps, "game" | "acting"> & { entry: ScoreEntryMode | null; secondary: boolean }): ReactNode {
+  const words = resultWords.none;
   if (entry === "enter") {
     return (
       <ButtonLink href={`/games/${game.id}/score`} variant={secondary ? "secondary" : "primary"} fullWidth>
-        Enter score
+        {words.enter}
       </ButtonLink>
     );
   }
   if (entry === "record") {
     return (
       <ButtonLink href={`/games/${game.id}/score`} variant="secondary" fullWidth>
-        Record the score (manager)
+        {words.record}
       </ButtonLink>
     );
   }
@@ -179,12 +179,8 @@ function EnterScore({
   if (yourSub) {
     // Not once the Stage has closed, when nobody enters it. The close refuses while a Game has no score.
     return game.stage.closed ? null : (
-      <p className="text-sm text-fg-muted">
-        {yourSub.substitute} is playing for {acting.name} in this game, so they enter the score.
-      </p>
+      <p className="text-sm text-fg-muted">{words.subEnters({ substitute: yourSub.substitute, player: acting.name })}</p>
     );
   }
-  return game.yourPlayerIds.includes(acting.id) ? null : (
-    <p className="text-sm text-fg-muted">{acting.name} doesn&apos;t play in this game, so can&apos;t enter its score.</p>
-  );
+  return game.yourPlayerIds.includes(acting.id) ? null : <p className="text-sm text-fg-muted">{words.notTheirs(acting.name)}</p>;
 }

@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
-import { GameNotice } from "@/app/(app)/games/[gameId]/notices";
+import { GameNotice } from "@/app/(app)/games/[gameId]/game-notice";
 import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
 import { usualWeekWords, weekNotices } from "@/words/profiles";
@@ -19,7 +19,8 @@ import { queryOf } from "@/lib/__mocks__/landed";
 import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
 import type { SetEntry } from "@/lib/score";
-import type { Query } from "@/lib/writes/core";
+import { didntSave, type Query } from "@/lib/writes/core";
+import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
 
 /**
  * The Game actions (ADR-0042) that land on the Match screen, and the days and
@@ -74,6 +75,11 @@ const onPage = (form: ReactNode, shows: (query: Query) => ReactNode = matchScree
     {form}
   </div>
 );
+
+const notSaved = (description: string): string => {
+  const words = didntSave(description);
+  return `${words.title}${words.description}`;
+};
 
 interface RoundTrip {
   form: ReactNode;
@@ -158,7 +164,7 @@ export const ScoreEntered = sends(
   wentThrough({
     ...score("enter", scoreFormWords.save.enter),
     landed: `/games/${GAME}?notice=score.enter`,
-    says: "Got it! The score's in, and everyone in the league can see it.",
+    says: scoreNotices.words.done.enter,
   }),
   "POST",
   "/games/{gameId}/players/{playerId}/score",
@@ -169,7 +175,7 @@ export const ScoreCorrected = sends(
   wentThrough({
     ...score("correct", scoreFormWords.save.correct),
     landed: `/games/${GAME}?notice=score.correct`,
-    says: "Got it! The score's corrected, and its history keeps every change.",
+    says: scoreNotices.words.done.correct,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/score",
@@ -180,7 +186,7 @@ export const ScoreOverridden = sends(
   wentThrough({
     ...score("override", scoreFormWords.save.override),
     landed: `/games/${GAME}?notice=score.override`,
-    says: "Got it! Your override's in, and the score's history keeps every change.",
+    says: scoreNotices.words.done.override,
   }),
   "PUT",
   "/games/{gameId}/score/override",
@@ -191,7 +197,7 @@ export const ScoreRecorded = sends(
   wentThrough({
     ...score("record", scoreFormWords.save.record),
     landed: `/games/${GAME}?notice=score.record`,
-    says: "Got it! The score's in. The players in the game can still correct it while the Stage is open.",
+    says: scoreNotices.words.done.record,
   }),
   "POST",
   "/games/{gameId}/score/record",
@@ -202,7 +208,7 @@ export const ScoreQueried = sends(
   wentThrough({
     ...score("query", scoreFormWords.save.query),
     landed: `/games/${GAME}?notice=score.query`,
-    says: "Got it! The other side can see your score now, and accept it.",
+    says: scoreNotices.words.done.query,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/score/query",
@@ -234,10 +240,10 @@ const CONFIRMED = "PUT /games/{gameId}/players/{playerId}/score/confirmed";
 export const ScoreConfirmed = sends(
   wentThrough({
     form: confirmation("Answer"),
-    press: "Yes, confirm it",
+    press: confirmScoreWords.asked.confirm,
     script: { [CONFIRMED]: { status: 204 } },
     landed: `/games/${GAME}?notice=score.confirm`,
-    says: "Thanks! The score's confirmed.",
+    says: scoreNotices.words.done.confirm,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/score/confirmed",
@@ -247,10 +253,10 @@ export const ScoreConfirmed = sends(
 export const ScoreAccepted = sends(
   wentThrough({
     form: confirmation("Decide"),
-    press: "Accept their score",
+    press: confirmScoreWords.queried.accept,
     script: { "PUT /games/{gameId}/players/{playerId}/score/query/accepted": { status: 204 } },
     landed: `/games/${GAME}?notice=score.accept`,
-    says: "Thanks! The score's changed to theirs, and that settles it.",
+    says: scoreNotices.words.done.accept,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/score/query/accepted",
@@ -259,10 +265,10 @@ export const ScoreAccepted = sends(
 
 export const NothingLeftToConfirm = refused({
   form: confirmation("Answer"),
-  press: "Yes, confirm it",
+  press: confirmScoreWords.asked.confirm,
   script: { [CONFIRMED]: { status: 409, body: { type: "nothing-to-answer" } } },
   landed: `/games/${GAME}?notice=score.nothing-to-answer`,
-  says: "There's nothing left to answer",
+  says: scoreNotices.words.refused["nothing-to-answer"],
 });
 
 export const ScoreNotTaken: Story = {
@@ -313,20 +319,20 @@ export const ScoreChangedMeanwhile = refused({
 export const ScoredMeanwhile = refused({
   ...score("enter", scoreFormWords.save.enter, { status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=score.already-scored`,
-  says: "That didn't saveSomeone got there first: here's the score they entered.",
+  says: notSaved(scoreNotices.words.refused["already-scored"]),
 });
 
 export const StageClosedMeanwhile = refused({
   ...score("correct", scoreFormWords.save.correct, { status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
-  says: "That didn't saveStage 1 has closed, so its players can't change this game's score any more.",
+  says: notSaved(scoreNotices.words.refused["stage-closed"]("Stage 1")),
 });
 
 /** A sub was named for Ann since the form opened, so they enter the Score. */
 export const NotTheirsToScore = refused({
   ...score("enter", scoreFormWords.save.enter, { status: 403, body: { type: "not-in-game" } }),
   landed: `/games/${GAME}?notice=score.not-in-game`,
-  says: "That didn't saveOnly the players in this game can enter its score.",
+  says: notSaved(scoreNotices.words.refused["not-in-game"]),
 });
 
 export const GameGone: Story = {
@@ -345,12 +351,12 @@ const notPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script"> =
   form: (
     <form action={voidGame}>
       <input type="hidden" name="gameId" value={GAME} />
-      <SubmitButton variant="secondary" pendingLabel="Marking…">
-        Mark not played (manager)
+      <SubmitButton variant="secondary" pendingLabel={resultWords.none.marking}>
+        {resultWords.none.markNotPlayed}
       </SubmitButton>
     </form>
   ),
-  press: "Mark not played (manager)",
+  press: resultWords.none.markNotPlayed,
   script: { "PUT /games/{gameId}/not-played": reply },
 });
 
@@ -358,37 +364,37 @@ const undoNotPlayed = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script
   form: (
     <form action={unvoidGame}>
       <input type="hidden" name="gameId" value={GAME} />
-      <SubmitButton variant="secondary" pendingLabel="Undoing…">
-        Undo: it can still be played
+      <SubmitButton variant="secondary" pendingLabel={resultWords.notPlayed.undoing}>
+        {resultWords.notPlayed.undo}
       </SubmitButton>
     </form>
   ),
-  press: "Undo: it can still be played",
+  press: resultWords.notPlayed.undo,
   script: { "DELETE /games/{gameId}/not-played": reply },
 });
 
 export const MarkedNotPlayed = wentThrough({
   ...notPlayed({ status: 204 }),
   landed: `/games/${GAME}?notice=score.void`,
-  says: "Done! It's marked not played, so it doesn't count for either side.",
+  says: scoreNotices.words.done.void,
 });
 
 export const BackOn = wentThrough({
   ...undoNotPlayed({ status: 204 }),
   landed: `/games/${GAME}?notice=score.unvoid`,
-  says: "Done! It's back on, so it can be played and scored.",
+  says: scoreNotices.words.done.unvoid,
 });
 
 export const NotPlayedButScored = refused({
   ...notPlayed({ status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=score.already-scored`,
-  says: "That didn't saveSomeone got there first: here's the score they entered.",
+  says: notSaved(scoreNotices.words.refused["already-scored"]),
 });
 
 export const BackOnTooLate = refused({
   ...undoNotPlayed({ status: 409, body: { type: "stage-closed" } }),
   landed: `/games/${GAME}?notice=score.stage-closed`,
-  says: "That didn't saveStage 1 has closed, so its players can't change this game's score any more.",
+  says: notSaved(scoreNotices.words.refused["stage-closed"]("Stage 1")),
 });
 
 const DATE = "PUT /games/{gameId}/players/{playerId}/date";
@@ -403,7 +409,7 @@ const arrangement = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script">
       stageStart="2026-11-01"
     />
   ),
-  press: "Save",
+  press: arrangeWords.save,
   script: { [DATE]: reply },
 });
 
@@ -411,7 +417,7 @@ export const Arranged = sends(
   wentThrough({
     ...arrangement({ status: 204 }),
     landed: `/games/${GAME}?notice=arrange.arranged`,
-    says: "All set! Everyone in the game can see when it's on.",
+    says: arrangementNotices.words.done.arranged,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/date",
@@ -421,9 +427,9 @@ export const Arranged = sends(
 export const DateCleared = sends(
   wentThrough({
     ...arrangement({ status: 204 }),
-    fill: async ({ canvas, userEvent }) => userEvent.clear(canvas.getByLabelText("Agreed date")),
+    fill: async ({ canvas, userEvent }) => userEvent.clear(canvas.getByLabelText(arrangeWords.date.label)),
     landed: `/games/${GAME}?notice=arrange.unarranged`,
-    says: "Done! There's no agreed date now. Any of you can set one.",
+    says: arrangementNotices.words.done.unarranged,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/date",
@@ -432,33 +438,33 @@ export const DateCleared = sends(
 
 export const DateWithoutATime = refused({
   ...arrangement({ status: 204 }),
-  fill: async ({ canvas, userEvent }) => userEvent.clear(canvas.getByLabelText("Start time")),
+  fill: async ({ canvas, userEvent }) => userEvent.clear(canvas.getByLabelText(arrangeWords.start.label)),
   landed: `/games/${GAME}?notice=arrange.time`,
-  says: "That didn't saveAdd a start time to go with the date.",
+  says: notSaved(arrangementNotices.words.refused.time),
 });
 
 export const DateNotTaken = refused({
   ...arrangement({ status: 400, body: { errors: { date: ["Pick a day in the Stage."] } } }),
   landed: `/games/${GAME}?notice=arrange.invalid`,
-  says: "That didn't savePick a day from the Stage's start to the league's end, and check the court note isn't too long.",
+  says: notSaved(arrangementNotices.words.refused.invalid),
 });
 
 /** Its words are about arranging, not the Score's. */
 export const ArrangedButScored = refused({
   ...arrangement({ status: 409, body: { type: "already-scored" } }),
   landed: `/games/${GAME}?notice=arrange.already-scored`,
-  says: "That didn't saveThis game has a score now, so it's been played.",
+  says: notSaved(arrangementNotices.words.refused["already-scored"]),
 });
 
 export const ArrangedButWithdrawn = refused({
   ...arrangement({ status: 409, body: { type: "side-withdrawn" } }),
   landed: `/games/${GAME}?notice=arrange.side-withdrawn`,
-  says: "That didn't saveSomeone in this game has left the league, so it won't be played.",
+  says: notSaved(arrangementNotices.words.refused["side-withdrawn"]),
 });
 
 const SUB = "PUT /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}";
 
-const openSubs = async ({ canvas, userEvent }: Play): Promise<void> => userEvent.click(canvas.getByRole("button", { name: "Pick a sub" }));
+const openSubs = async ({ canvas, userEvent }: Play): Promise<void> => userEvent.click(canvas.getByRole("button", { name: subWords.pick }));
 
 const subs = (reply: Reply, named = false, as: string | null = ANN): Pick<RoundTrip, "form" | "fill" | "press" | "script"> => ({
   form: (
@@ -472,9 +478,9 @@ const subs = (reply: Reply, named = false, as: string | null = ANN): Pick<RoundT
   ),
   fill: async (play: Play) => {
     await openSubs(play);
-    await play.userEvent.type(play.canvas.getByRole("combobox", { name: "Who's playing for you?" }), "Sam Lee");
+    await play.userEvent.type(play.canvas.getByRole("combobox", { name: subWords.who.forYou }), "Sam Lee");
   },
-  press: "Save the sub",
+  press: subWords.submit,
   script: {
     [SUB]: reply,
     "DELETE /games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}": reply,
@@ -486,7 +492,7 @@ export const SubNamed = sends(
   wentThrough({
     ...subs({ status: 204 }),
     landed: `/games/${GAME}?notice=sub.named`,
-    says: "All set! The sub plays this game now: they arrange it and enter its score.",
+    says: subNotices.words.done.named,
   }),
   "PUT",
   "/games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}",
@@ -497,9 +503,9 @@ export const SubTakenOut = sends(
   wentThrough({
     ...subs({ status: 204 }, true),
     fill: undefined,
-    press: "Take out Sam Lee, sub for Ann Lee",
+    press: subWords.takeOut.label({ substitute: "Sam Lee", replaced: "Ann Lee" }),
     landed: `/games/${GAME}?notice=sub.removed`,
-    says: "Done! The sub's out, and the regular player is back in for this game.",
+    says: subNotices.words.done.removed,
   }),
   "DELETE",
   "/games/{gameId}/players/{playerId}/substitutes/{replacedPlayerId}",
@@ -510,9 +516,9 @@ export const SubTakenOutByManager = sends(
   wentThrough({
     ...subs({ status: 204 }, true, null),
     fill: undefined,
-    press: "Take out Sam Lee, sub for Ann Lee",
+    press: subWords.takeOut.label({ substitute: "Sam Lee", replaced: "Ann Lee" }),
     landed: `/games/${GAME}?notice=sub.removed`,
-    says: "Done! The sub's out, and the regular player is back in for this game.",
+    says: subNotices.words.done.removed,
   }),
   "DELETE",
   "/games/{gameId}/substitutes/{replacedPlayerId}",
@@ -523,7 +529,7 @@ export const NobodyPicked = refused({
   ...subs({ status: 204 }),
   fill: openSubs,
   landed: `/games/${GAME}?notice=sub.pick`,
-  says: "That didn't savePick who's playing from the list, then save again.",
+  says: notSaved(subNotices.words.refused.pick),
 });
 
 /** A manager didn't say whose place it is (the browser asks first, so called as a form changed by hand would). */
@@ -543,21 +549,21 @@ export const NobodyToReplace: Story = {
 export const SubNotAMember = refused({
   ...subs({ status: 400, body: { errors: { substituteId: ["Not a member."] } } }),
   landed: `/games/${GAME}?notice=sub.not-member`,
-  says: "That didn't saveThey're not a member of the club any more. Pick someone else.",
+  says: notSaved(subNotices.words.refused["not-member"]),
 });
 
 export const SubsOff = refused({
   ...subs({ status: 409, body: { type: "substitutes-off" } }),
   landed: `/games/${GAME}?notice=sub.substitutes-off`,
-  says: "That didn't saveThe league's manager has turned subs off.",
+  says: notSaved(subNotices.words.refused["substitutes-off"]),
 });
 
 export const NotOnThatSide = refused({
   ...subs({ status: 403, body: { type: "not-on-side" } }, true),
   fill: undefined,
-  press: "Take out Sam Lee, sub for Ann Lee",
+  press: subWords.takeOut.label({ substitute: "Sam Lee", replaced: "Ann Lee" }),
   landed: `/games/${GAME}?notice=sub.not-on-side`,
-  says: "That didn't saveOnly a player on that side, or the league's manager, can pick their sub.",
+  says: notSaved(subNotices.words.refused["not-on-side"]),
 });
 
 const usualWeek = [{ weekday: "Tuesday" as const, from: "18:00:00", to: "22:00:00" }];

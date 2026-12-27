@@ -10,6 +10,7 @@ import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatShortDay } from "@/lib/dates";
 import { describeWindow, hhmm } from "@/lib/times";
+import { arrangeWords } from "@/words/game";
 
 type SharedDay = components["schemas"]["GameAvailability"]["shared"][number];
 
@@ -54,11 +55,11 @@ export function GameDayForm({
 
   return (
     <>
-      <Section id="shared-days" title="Days that suit everyone">
+      <Section id="shared-days" title={arrangeWords.shared.title}>
         {shared.length > 0 && (
           <>
-            <p className="text-fg-muted">Tap one to fill it in below.</p>
-            <ul aria-label="Days that suit everyone" className="flex flex-wrap gap-2 py-1">
+            <p className="text-fg-muted">{arrangeWords.shared.hint}</p>
+            <ul aria-label={arrangeWords.shared.title} className="flex flex-wrap gap-2 py-1">
               {shared.map((day) => {
                 const picked = day.date === date;
                 return (
@@ -84,7 +85,7 @@ export function GameDayForm({
       </Section>
       <form action={arrangeGame} onReset={() => setDate(firstDate)} className="flex flex-col gap-3 border-t border-border pt-3">
         <HiddenFields fields={{ gameId, playerId }} />
-        <Field id="game-date" label="Agreed date" hint="Any of you can set it or change it. Leave it empty to clear it.">
+        <Field id="game-date" label={arrangeWords.date.label} hint={arrangeWords.date.hint}>
           {(control) => (
             <Input
               {...control}
@@ -97,16 +98,16 @@ export function GameDayForm({
             />
           )}
         </Field>
-        <Field id="game-start" label="Start time" hint="Needed with the date.">
+        <Field id="game-start" label={arrangeWords.start.label} hint={arrangeWords.start.hint}>
           {(control) => <Input {...control} name="startTime" ref={startBox} type="time" defaultValue={startsAt ? hhmm(startsAt) : ""} />}
         </Field>
-        <Field id="game-court" label="Court (optional)" hint="For yourselves, e.g. 6 - astro.">
+        <Field id="game-court" label={arrangeWords.court.label} hint={arrangeWords.court.hint}>
           {(control) => <Input {...control} name="court" maxLength={50} autoComplete="off" defaultValue={agreed?.court ?? ""} />}
         </Field>
         <div>
           {/* The page's main button until a day is agreed; then that's its score. */}
-          <SubmitButton variant={agreed ? "secondary" : "primary"} pendingLabel="Saving…">
-            {agreed ? "Change" : "Save"}
+          <SubmitButton variant={agreed ? "secondary" : "primary"} pendingLabel={arrangeWords.pending}>
+            {agreed ? arrangeWords.change : arrangeWords.save}
           </SubmitButton>
         </div>
       </form>

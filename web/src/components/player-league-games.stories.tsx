@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { HeldUpNotice, PlayerGames, PlayerLeagueCard, StandingInGames } from "./player-league-games";
+import { arrangeWords, gameStatusWords } from "@/words/game";
 
 type Schemas = components["schemas"];
 
@@ -89,9 +90,15 @@ export const TwoLeagues: Story = {
   play: async ({ canvas }) => {
     const dated = within(canvas.getByRole("list", { name: "Games to play" })).getAllByRole("listitem");
     await expect(dated).toHaveLength(3);
-    await expect(dated[0]).toHaveTextContent("With Anna Price v Bea Moss & Tom HillScore neededMixed DoublesAgreed for Sat 14 Nov, 18:00");
-    await expect(dated[1]).toHaveTextContent("With Anna Price v Cara Diaz & Ed FoxScore neededMixed DoublesAgreed for Sat 21 Nov");
-    await expect(dated[2]).toHaveTextContent("v Dev ShahScore neededWinter SinglesAgreed for Sat 21 Nov, 19:00 · Court 2");
+    await expect(dated[0]).toHaveTextContent(
+      `With Anna Price v Bea Moss & Tom Hill${gameStatusWords.pending}Mixed Doubles${arrangeWords.agreedFor("Sat 14 Nov, 18:00")}`,
+    );
+    await expect(dated[1]).toHaveTextContent(
+      `With Anna Price v Cara Diaz & Ed Fox${gameStatusWords.pending}Mixed Doubles${arrangeWords.agreedFor("Sat 21 Nov")}`,
+    );
+    await expect(dated[2]).toHaveTextContent(
+      `v Dev Shah${gameStatusWords.pending}Winter Singles${arrangeWords.agreedFor("Sat 21 Nov, 19:00 · Court 2")}`,
+    );
     const toPlay = canvas.getByRole("region", { name: "To play" });
     await expect(within(toPlay).getByRole("link", { name: "Enter score v Bea Moss & Tom Hill" })).toHaveAttribute(
       "href",
@@ -100,8 +107,8 @@ export const TwoLeagues: Story = {
 
     const toArrange = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(2);
-    await expect(toArrange[0]).toHaveTextContent("v Liam MossScore neededWinter Singles");
-    await expect(toArrange[1]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneScore neededMixed Doubles");
+    await expect(toArrange[0]).toHaveTextContent(`v Liam Moss${gameStatusWords.pending}Winter Singles`);
+    await expect(toArrange[1]).toHaveTextContent(`With Anna Price v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`);
     await expect(within(toArrange[0]).getByRole("link")).toHaveAttribute("href", "/games/g3");
     const noDate = canvas.getByRole("region", { name: "To arrange" });
     await expect(within(noDate).getByRole("link", { name: "Arrange game v Liam Moss" })).toHaveAttribute("href", "/games/g3");
@@ -109,8 +116,8 @@ export const TwoLeagues: Story = {
     const results = canvas.getByRole("region", { name: "Results" });
     const over = within(results).getAllByRole("listitem");
     await expect(over).toHaveLength(2);
-    await expect(over[0]).toHaveTextContent("v Ravi RaoPlayedWinter SinglesWon 6–4 6–3");
-    await expect(over[1]).toHaveTextContent("With Anna Price v Gus Ray & Ivy RayVoidMixed Doubles");
+    await expect(over[0]).toHaveTextContent(`v Ravi Rao${gameStatusWords.played}Winter SinglesWon 6–4 6–3`);
+    await expect(over[1]).toHaveTextContent(`With Anna Price v Gus Ray & Ivy Ray${gameStatusWords.void}Mixed Doubles`);
     await expect(within(results).queryByRole("link", { name: /Enter|Arrange/ })).toBeNull();
   },
 };
@@ -126,9 +133,9 @@ export const NothingAgreedYet: Story = {
     await expect(canvas.queryByRole("region", { name: /To play|Results/ })).toBeNull();
     const toArrange = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(3);
-    await expect(toArrange[0]).toHaveTextContent("v Dev ShahScore neededWinter Singles");
-    await expect(toArrange[1]).toHaveTextContent("v Liam MossScore neededWinter Singles");
-    await expect(toArrange[2]).toHaveTextContent("With Anna Price v Jo Bell & Kit LaneScore neededMixed Doubles");
+    await expect(toArrange[0]).toHaveTextContent(`v Dev Shah${gameStatusWords.pending}Winter Singles`);
+    await expect(toArrange[1]).toHaveTextContent(`v Liam Moss${gameStatusWords.pending}Winter Singles`);
+    await expect(toArrange[2]).toHaveTextContent(`With Anna Price v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`);
     await expect(canvas.queryByRole("link", { name: /Enter/ })).toBeNull();
   },
 };
@@ -136,7 +143,9 @@ export const NothingAgreedYet: Story = {
 export const OpponentWithdrew: Story = {
   args: { leagues: [{ ...winterSingles, games: [game("g1", ["Dev Shah"], { withdrawn: true }), game("g3", ["Liam Moss"])] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent(/^v Dev ShahWithdrawnWinter Singles$/);
+    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent(
+      new RegExp(`^v Dev Shah${gameStatusWords.withdrawn}Winter Singles$`),
+    );
     await expect(canvas.getByRole("link", { name: "v Dev Shah" })).toHaveAttribute("href", "/games/g1");
     await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g3");
   },
@@ -167,8 +176,8 @@ export const WithSubs: Story = {
   },
   play: async ({ canvas }) => {
     const games = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
-    await expect(games[0]).toHaveTextContent("v Dev ShahScore neededSam Lee is playing for you");
-    await expect(games[1]).toHaveTextContent("v Ravi RaoScore neededNia Patel, sub for Ravi Rao");
+    await expect(games[0]).toHaveTextContent(`v Dev Shah${gameStatusWords.pending}Sam Lee is playing for you`);
+    await expect(games[1]).toHaveTextContent(`v Ravi Rao${gameStatusWords.pending}Nia Patel, sub for Ravi Rao`);
     // Only the second is the Player's to arrange and score, so the button needn't say which.
     await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g7");
   },
@@ -268,8 +277,8 @@ export const ToConfirm: Story = {
   play: async ({ canvas }) => {
     const toConfirm = within(canvas.getByRole("list", { name: "Scores to confirm" })).getAllByRole("listitem");
     await expect(toConfirm.map((item) => item.textContent)).toEqual([
-      expect.stringContaining("Confirm score"),
-      expect.stringContaining("Score queried"),
+      expect.stringContaining(gameStatusWords.confirm),
+      expect.stringContaining(gameStatusWords.queried),
     ]);
     await expect(within(canvas.getByRole("list", { name: "Your results" })).getAllByRole("listitem")).toHaveLength(2);
   },
@@ -328,7 +337,7 @@ export const StandingIn: Story = {
     const games = within(card).getAllByRole("listitem");
     await expect(games[0]).toHaveTextContent("With Anna Price v Cara Diaz & Ed Fox");
     await expect(games[0]).toHaveTextContent("For Alex HartSummer Doubles · play by 4 Dec 2026");
-    await expect(games[1]).toHaveTextContent("v Dev ShahPlayedFor Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2");
+    await expect(games[1]).toHaveTextContent(`v Dev Shah${gameStatusWords.played}For Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2`);
     await expect(within(games[0]).getByRole("link")).toHaveAttribute("href", "/games/g8");
     await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g8/score");
   },
@@ -342,7 +351,7 @@ export const StandingInToConfirm: Story = {
   render: () => standingInCard(scored("Waiting", 1, "Answer")),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Standing in" })).toHaveClass("border-warning");
-    await expect(canvas.getByRole("listitem")).toHaveTextContent("Confirm score");
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(gameStatusWords.confirm);
   },
 };
 

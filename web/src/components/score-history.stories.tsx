@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { ScoreHistory } from "./score-history";
+import { scoreHistoryWords } from "@/words/game";
 
 const set = (first: number, second: number, matchTiebreak = false): components["schemas"]["SetScore"] => ({
   first,
@@ -43,33 +44,37 @@ type Story = StoryObj<typeof meta>;
 
 export const Corrected: Story = {
   play: async ({ canvas }) => {
-    const items = within(canvas.getByRole("list", { name: "Changes to the score" })).getAllByRole("listitem");
-    await expect(items[0]).toHaveTextContent("Ben Carter corrected it · 13 Nov, 08:12");
-    await expect(items[0]).toHaveTextContent("6–4 3–6 [7–10] · Dev Shah won → to 6–4 3–6 [10–7] · Ben Carter won");
-    await expect(items[1]).toHaveTextContent("Dev Shah entered it · 12 Nov, 21:40");
+    const items = within(canvas.getByRole("list", { name: scoreHistoryWords.label })).getAllByRole("listitem");
+    await expect(items[0]).toHaveTextContent(`Ben Carter ${scoreHistoryWords.did.Corrected} · 13 Nov, 08:12`);
+    await expect(items[0]).toHaveTextContent(
+      `6–4 3–6 [7–10] · ${scoreHistoryWords.won("Dev Shah")} → ${scoreHistoryWords.to} 6–4 3–6 [10–7] · ${scoreHistoryWords.won("Ben Carter")}`,
+    );
+    await expect(items[1]).toHaveTextContent(`Dev Shah ${scoreHistoryWords.did.Entered} · 12 Nov, 21:40`);
   },
 };
 
 export const Accepted: Story = {
   args: { history: [{ ...corrected, kind: "Accepted" }, entered] },
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("listitem")[0]).toHaveTextContent("Ben Carter accepted the other side's score");
+    await expect(canvas.getAllByRole("listitem")[0]).toHaveTextContent(`Ben Carter ${scoreHistoryWords.did.Accepted}`);
   },
 };
 
 export const Overridden: Story = {
   args: { history: [overridden, corrected, entered] },
   play: async ({ canvas }) => {
-    const first = within(canvas.getByRole("list", { name: "Changes to the score" })).getAllByRole("listitem")[0];
-    await expect(first).toHaveTextContent("Priya Nair (manager) overrode it · 2 Dec, 10:05");
-    await expect(first).toHaveTextContent("6–4 2–1 · ret., Ben Carter won · played 11 Nov 2026");
+    const first = within(canvas.getByRole("list", { name: scoreHistoryWords.label })).getAllByRole("listitem")[0];
+    await expect(first).toHaveTextContent(`Priya Nair (manager) ${scoreHistoryWords.did.Overridden} · 2 Dec, 10:05`);
+    await expect(first).toHaveTextContent(
+      `6–4 2–1 · ${scoreHistoryWords.wonByRetirement("Ben Carter")} · ${scoreHistoryWords.playedOn("11 Nov 2026")}`,
+    );
   },
 };
 
 export const ByAManager: Story = {
   args: { history: [{ ...overridden, by: null }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("listitem")).toHaveTextContent("A manager overrode it");
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(`A manager ${scoreHistoryWords.did.Overridden}`);
   },
 };
 
@@ -81,8 +86,8 @@ export const RecordedByAManager: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    const items = within(canvas.getByRole("list", { name: "Changes to the score" })).getAllByRole("listitem");
-    await expect(items[1]).toHaveTextContent("Priya Nair (manager) recorded it · 12 Nov, 21:40");
-    await expect(items[0]).toHaveTextContent("Ben Carter corrected it");
+    const items = within(canvas.getByRole("list", { name: scoreHistoryWords.label })).getAllByRole("listitem");
+    await expect(items[1]).toHaveTextContent(`Priya Nair (manager) ${scoreHistoryWords.did.Recorded} · 12 Nov, 21:40`);
+    await expect(items[0]).toHaveTextContent(`Ben Carter ${scoreHistoryWords.did.Corrected}`);
   },
 };

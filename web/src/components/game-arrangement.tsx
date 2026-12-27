@@ -7,6 +7,7 @@ import type { components } from "@/lib/api/schema";
 import { formatShortDay } from "@/lib/dates";
 import { hhmm } from "@/lib/times";
 import { andList } from "@/lib/list";
+import { arrangeWords } from "@/words/game";
 
 type Availability = components["schemas"]["GameAvailability"];
 
@@ -15,7 +16,7 @@ type Availability = components["schemas"]["GameAvailability"];
  * its Date alone.
  */
 export function describeArrangement(date: string, startTime?: string | null, court?: string | null): string {
-  return `Agreed for ${formatShortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`;
+  return arrangeWords.agreedFor(`${formatShortDay(date)}${startTime ? `, ${hhmm(startTime)}` : ""}${court ? ` · ${court}` : ""}`);
 }
 
 export function GameArrangement({
@@ -42,16 +43,16 @@ export function GameArrangement({
 }): ReactNode {
   const { shared, notGiven } = availability;
   return (
-    <Card title="When to play" aria-label="When to play">
+    <Card title={arrangeWords.title} aria-label={arrangeWords.title}>
       <div className="flex flex-col gap-3 text-sm">
         {date && (
           <div className="flex items-center gap-2 rounded-md border border-accent bg-accent-muted py-1 pr-1 pl-3">
             <p role="note" className="min-w-0 flex-1 py-1 break-words">
               <strong>{describeArrangement(date, startTime, court)}</strong>
-              {dateSetBy ? <span className="text-fg-muted">, set by {dateSetBy}</span> : null}
+              {dateSetBy ? <span className="text-fg-muted">, {arrangeWords.setBy(dateSetBy)}</span> : null}
             </p>
             {/* A calendar file for the agreed Date: a plain link, so the phone hands it to its calendar. */}
-            <IconLink icon="calendar" tone="accent" label="Add to calendar" href={`/games/${gameId}/calendar`} download />
+            <IconLink icon="calendar" tone="accent" label={arrangeWords.addToCalendar} href={`/games/${gameId}/calendar`} download />
           </div>
         )}
         <GameDayForm
@@ -65,13 +66,11 @@ export function GameArrangement({
         >
           {shared.length === 0 && (
             <p className="text-fg-muted">
-              {notGiven.length > 0
-                ? `None yet: waiting for ${andList(notGiven)} to say when they're free.`
-                : "None yet: no day suits everyone."}
+              {notGiven.length > 0 ? arrangeWords.shared.waitingFor(andList(notGiven)) : arrangeWords.shared.none}
             </p>
           )}
           <p>
-            <TextLink href={`/leagues/${leagueId}/availability`}>Your availability</TextLink>
+            <TextLink href={`/leagues/${leagueId}/availability`}>{arrangeWords.yourAvailability}</TextLink>
           </p>
         </GameDayForm>
       </div>

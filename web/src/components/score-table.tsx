@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
+import { scoreFormWords } from "@/words/score-entry";
+import { resultWords } from "@/words/game";
 
 type SetScore = components["schemas"]["SetScore"];
 
@@ -21,13 +23,13 @@ function cell(set: SetScore, side: 0 | 1): string {
 export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; sets: SetScore[]; winner: number }): ReactNode {
   return (
     <table className="w-full border-collapse text-left">
-      <caption className="sr-only">Score, set by set</caption>
+      <caption className="sr-only">{resultWords.table.caption}</caption>
       <thead className="sr-only">
         <tr>
-          <th scope="col">Side</th>
+          <th scope="col">{resultWords.table.side}</th>
           {sets.map((set, index) => (
             <th key={index} scope="col">
-              {set.matchTiebreak ? "Match tiebreak" : `Set ${index + 1}`}
+              {set.matchTiebreak ? scoreFormWords.set.matchTiebreak : scoreFormWords.set.numbered(index + 1)}
             </th>
           ))}
         </tr>
@@ -38,7 +40,7 @@ export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; s
           return (
             <tr key={side} className={cx("border-b border-border last:border-0", won ? "font-bold" : "text-fg-muted")}>
               <th scope="row" className="py-2 pr-3 font-[weight:inherit] wrap-anywhere">
-                {name} {won && <span aria-label="won">✓</span>}
+                {name} {won && <span aria-label={resultWords.table.won}>✓</span>}
               </th>
               {sets.map((set, index) => (
                 <td key={index} className="w-14 py-2 text-center font-display text-3xl leading-none font-black tabular-nums">
