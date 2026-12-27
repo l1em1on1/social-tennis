@@ -4,6 +4,7 @@ import type { components } from "../../src/lib/api/schema";
 import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
+import { playerFormWords, profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
@@ -274,11 +275,11 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto("/");
   await expect(alex.getByText("No games yet")).toBeVisible();
   await alex.goto("/profiles");
-  await alex.getByRole("button", { name: `Edit ${people.alex.name}` }).click();
-  const edit = alex.getByRole("dialog", { name: `Edit ${people.alex.name}` });
-  await edit.getByLabel("Plays as").selectOption("Female");
-  await edit.getByRole("button", { name: "Save" }).click();
-  await expect(alex.getByText("No gender yet")).toBeHidden();
+  await alex.getByRole("button", { name: profileWords.players.edit.title(people.alex.name) }).click();
+  const edit = alex.getByRole("dialog", { name: profileWords.players.edit.title(people.alex.name) });
+  await edit.getByLabel(playerFormWords.gender.label).selectOption("Female");
+  await edit.getByRole("button", { name: profileWords.players.edit.submit }).click();
+  await expect(alex.getByText(profileWords.players.noGender)).toBeHidden();
 
   // ---- League manager: a league of their own.
   await openManage(jo);
@@ -356,15 +357,15 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Member: when they can play. Their usual week first, on Profiles: weekday evenings, weekends any time.
   await alex.goto("/profiles");
-  await alex.getByRole("link", { name: "Your usual week" }).click();
-  await expect(alex.getByRole("heading", { name: "Your usual week", level: 1 })).toBeVisible();
+  await alex.getByRole("link", { name: usualWeekWords.title }).click();
+  await expect(alex.getByRole("heading", { name: usualWeekWords.title, level: 1 })).toBeVisible();
   for (const weekday of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) {
-    await alex.getByRole("group", { name: weekday }).getByText("From – to").click();
+    await alex.getByRole("group", { name: weekday }).getByText(usualWeekWords.window).click();
     await alex.getByLabel(`${weekday}, from`).fill("18:00");
     await alex.getByLabel(`${weekday}, to`).fill("21:00");
   }
-  await alex.getByRole("button", { name: "Save my week" }).click();
-  await expect(alex.getByRole("status").filter({ hasText: "All set!" })).toBeVisible();
+  await alex.getByRole("button", { name: usualWeekWords.submit }).click();
+  await expect(alex.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
 
   // Then the days Alex could play this Stage, from Home: four, one of them at a time of its own.
   const alexDays = [1, 3, 6, 8].map(ahead);
@@ -1034,12 +1035,12 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Member: a child on the same login. Last, so the socials' pages answer for Alex alone.
   await alex.goto("/profiles");
-  await alex.getByRole("button", { name: "Add another player" }).click();
-  const child = alex.getByRole("dialog", { name: "Add a player" });
-  await child.getByLabel("Name").fill("Sam Carter");
-  await shot(alex, "member-27-child", { ring: child.getByRole("button", { name: "Add player" }) });
-  await child.getByRole("button", { name: "Add player" }).click();
-  await expect(alex.getByRole("button", { name: "Edit Sam Carter" })).toBeVisible();
+  await alex.getByRole("button", { name: profileWords.players.add.another }).click();
+  const child = alex.getByRole("dialog", { name: profileWords.players.add.title });
+  await child.getByLabel(profileWords.players.add.nameLabel).fill("Sam Carter");
+  await shot(alex, "member-27-child", { ring: child.getByRole("button", { name: profileWords.players.add.submit }) });
+  await child.getByRole("button", { name: profileWords.players.add.submit }).click();
+  await expect(alex.getByRole("button", { name: profileWords.players.edit.title("Sam Carter") })).toBeVisible();
   await alex.getByRole("button", { name: /switch player/ }).click();
   await shot(alex, "member-28-switch", { ring: alex.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Carter" }) });
 

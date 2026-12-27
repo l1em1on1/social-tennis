@@ -5,7 +5,7 @@ import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
 import { openMember } from "./support/members";
-import { coachingWords as words } from "@/words/coaching";
+import { coachingWords as words, manageCoachingWords as manage, manageCoachingNotices, audienceWords } from "@/words/coaching";
 import { replyWords } from "@/words/replies";
 
 test.use({ disableAutoSnapshot: true });
@@ -41,31 +41,31 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await logIn(coach, testInfo, coachEmail);
   await coach.goto("/manage");
   await expect(coach.getByRole("link", { name: /^New (league|social)$/ })).toHaveCount(0);
-  await coach.getByRole("link", { name: "Manage coaching" }).click();
-  await coach.getByRole("link", { name: "Add a session" }).click();
+  await coach.getByRole("link", { name: manage.section.manage }).click();
+  await coach.getByRole("link", { name: manage.timetable.add }).click();
   await expectNoSeriousA11yViolations(coach);
-  await coach.getByLabel("Name").fill(session);
-  await coach.getByLabel("Places (optional)").fill("1");
-  await coach.getByRole("button", { name: "Save" }).click();
-  await expect(said(coach, "Members can see it now.")).toBeVisible();
-  await coach.getByRole("link", { name: "Add a coach" }).click();
-  await coach.getByLabel("Name").fill(coachName);
-  await coach.getByLabel("Contact email").fill(coachEmail);
-  await coach.getByRole("button", { name: "Save" }).click();
+  await coach.getByLabel(manage.form.session.name.label).fill(session);
+  await coach.getByLabel(manage.form.session.places.label).fill("1");
+  await coach.getByRole("button", { name: manage.form.save }).click();
+  await expect(said(coach, manageCoachingNotices.words.done.saved)).toBeVisible();
+  await coach.getByRole("link", { name: manage.coaches.add }).click();
+  await coach.getByLabel(manage.form.coach.name.label).fill(coachName);
+  await coach.getByLabel(manage.form.coach.email.label).fill(coachEmail);
+  await coach.getByRole("button", { name: manage.form.save }).click();
   await expect(coach.getByRole("link", { name: coachName })).toBeVisible();
 
   await logIn(page, testInfo, memberEmail);
   await page.goto("/socials");
-  await page.getByRole("main").getByRole("link", { name: "Coaching" }).click();
+  await page.getByRole("main").getByRole("link", { name: words.link.title }).click();
   const card = page.getByRole("region", { name: session });
-  await expect(page.getByRole("link", { name: `Email ${coachName}: ${coachEmail}` })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${words.coaches.email(coachName)}: ${coachEmail}` })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   const reply = card.getByRole("group", { name: words.you.coming }).first();
   await reply.getByRole("button", { name: "Maybe" }).click();
   await expect(reply.getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
-  await expect(card.getByText(words.howMany(0, 1)).first()).toBeVisible();
+  await expect(card.getByText("0 coming · 1 place left").first()).toBeVisible();
   await reply.getByRole("button", { name: "In" }).click();
-  await expect(card.getByText(words.howMany(1, 0))).toBeVisible();
+  await expect(card.getByText("1 coming · Full")).toBeVisible();
   await page.goto("/");
   const next = page.getByRole("region", { name: words.next.title });
   await expect(next).toContainText(session);
@@ -75,14 +75,11 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
 
   await coach.getByRole("link", { name: session }).click();
   await expect(coach.getByText(memberName)).toBeVisible();
-  await coach
-    .getByRole("button", { name: /^Call it off/ })
-    .first()
-    .click();
-  await expect(said(coach, "anyone who was in or a maybe will hear")).toBeVisible();
+  await coach.getByRole("button", { name: manage.session.callOff }).first().click();
+  await expect(said(coach, manageCoachingNotices.words.done["called-off"])).toBeVisible();
 
   await page.reload();
-  await expect(card.getByText("Off", { exact: true })).toBeVisible();
+  await expect(card.getByText(words.off, { exact: true })).toBeVisible();
   await expect(async () => {
     await page.goto("/notifications");
     await expect(page.getByRole("main").getByText(`${session} is off on `).first()).toBeVisible({ timeout: 1_000 });
@@ -101,15 +98,15 @@ test("coaching works without script, and only for those who manage it", async ({
     await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() })
   ).newPage();
   await plainManager.goto(`${COACHING}/sessions/new`);
-  await plainManager.getByLabel("Name").fill(session);
-  await plainManager.getByLabel("For").selectOption("Juniors");
-  await plainManager.getByLabel("Ends").fill("17:00");
-  await plainManager.getByRole("button", { name: "Save" }).click();
-  await expect(plainManager.getByText("It has to end after it starts, on the same day.")).toBeVisible();
+  await plainManager.getByLabel(manage.form.session.name.label).fill(session);
+  await plainManager.getByLabel(manage.form.session.audience.label).selectOption({ label: audienceWords.Juniors });
+  await plainManager.getByLabel(manage.form.session.endTime.label).fill("17:00");
+  await plainManager.getByRole("button", { name: manage.form.save }).click();
+  await expect(plainManager.getByText(manage.form.session.errors.endTime)).toBeVisible();
   await plainManager.goto(`${COACHING}/sessions/new`);
-  await plainManager.getByLabel("Name").fill(session);
-  await plainManager.getByLabel("For").selectOption("Juniors");
-  await plainManager.getByRole("button", { name: "Save" }).click();
+  await plainManager.getByLabel(manage.form.session.name.label).fill(session);
+  await plainManager.getByLabel(manage.form.session.audience.label).selectOption({ label: audienceWords.Juniors });
+  await plainManager.getByRole("button", { name: manage.form.save }).click();
   await expect(plainManager.getByRole("link", { name: session })).toBeVisible();
 
   const scripted = await browser.newContext();
@@ -141,12 +138,12 @@ test("a session for some levels is there only for players at them, and one witho
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, name, email);
   await manager.goto(`${COACHING}/sessions/new`);
-  await manager.getByLabel("Name").fill(session);
+  await manager.getByLabel(manage.form.session.name.label).fill(session);
   await manager.getByLabel("From level").selectOption("4");
   await manager.getByLabel("To level").selectOption("5");
-  await manager.getByRole("checkbox", { name: /^Members can reply/ }).uncheck();
-  await manager.getByRole("button", { name: "Save" }).click();
-  await expect(said(manager, "Members can see it now.")).toBeVisible();
+  await manager.getByRole("checkbox", { name: manage.form.session.takesReplies.label }).uncheck();
+  await manager.getByRole("button", { name: manage.form.save }).click();
+  await expect(said(manager, manageCoachingNotices.words.done.saved)).toBeVisible();
 
   await logIn(page, testInfo, email);
   await page.goto("/coaching");
@@ -167,10 +164,10 @@ test("a session for some levels is there only for players at them, and one witho
 
   await manager.goto(COACHING);
   await manager.getByRole("link", { name: session }).click();
-  await manager.getByRole("checkbox", { name: /^Members can reply/ }).check();
-  await manager.getByRole("button", { name: "Save" }).click();
-  await expect(said(manager, "Members can see it now.")).toBeVisible();
+  await manager.getByRole("checkbox", { name: manage.form.session.takesReplies.label }).check();
+  await manager.getByRole("button", { name: manage.form.save }).click();
+  await expect(said(manager, manageCoachingNotices.words.done.saved)).toBeVisible();
   await page.reload();
   await card.getByRole("button", { name: "In" }).first().click();
-  await expect(card.getByText(words.howMany(1, null))).toBeVisible();
+  await expect(card.getByText("1 coming", { exact: true })).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { replyWords } from "@/words/replies";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -55,7 +56,7 @@ export const Open: Story = {
     await expect(canvas.getByRole("heading", { name: "Your replies" })).toBeVisible();
     const alex = reply(canvas, "Alex Morgan");
     await expect(alex.getByText("You're playing")).toBeVisible();
-    await expect(alex.getByRole("button", { name: "In (your reply now)" })).toBeVisible();
+    await expect(alex.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
     await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
     await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { selector: "span" })).toBeVisible();
 
@@ -115,7 +116,7 @@ export const KeptOutButIn: Story = {
       canvas.getByText("This one's for women at levels 2 to 4. If you drop out, only a manager can put you back."),
     ).toBeVisible();
     await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
-    await expect(canvas.getAllByRole("button").map((button) => button.textContent)).toEqual(["In (your reply now)", "Out"]);
+    await expect(canvas.getAllByRole("button").map((button) => button.textContent)).toEqual([`In${replyWords.now}`, "Out"]);
   },
 };
 

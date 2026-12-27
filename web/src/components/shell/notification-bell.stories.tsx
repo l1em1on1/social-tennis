@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { NotificationBell } from "./notification-bell";
+import { notificationWords } from "@/words/notifications";
 
 const meta = {
   title: "Shell/NotificationBell",
@@ -20,20 +21,20 @@ type Story = StoryObj<typeof meta>;
 export const NothingUnread: Story = {
   args: { unread: 0 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Notifications" })).toHaveTextContent(/^$/);
+    await expect(canvas.getByRole("link", { name: notificationWords.title })).toHaveTextContent(/^$/);
   },
 };
 
 export const Unread: Story = {
   args: { unread: 3 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Notifications, 3 unread" })).toHaveTextContent(/^3$/);
+    await expect(canvas.getByRole("link", { name: notificationWords.unread("3") })).toHaveTextContent(/^3$/);
   },
 };
 
 export const Many: Story = {
   args: { unread: 12 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Notifications, 9+ unread" })).toHaveTextContent(/^9\+$/);
+    await expect(canvas.getByRole("link", { name: notificationWords.unread("9+") })).toHaveTextContent(/^9\+$/);
   },
 };

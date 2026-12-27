@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { api, asAdmin } from "./api";
 import { inTheDatabase } from "./database";
+import { profileWords } from "@/words/profiles";
 
 /**
  * The local part picks the roles: "manager" is a manager of the shared Club and
@@ -76,10 +77,10 @@ export async function addFirstPlayer(page: Page, name: string): Promise<void> {
 }
 
 export async function addAnotherPlayer(page: Page, name: string): Promise<void> {
-  await page.getByRole("button", { name: "Add another player" }).click();
-  const sheet = page.getByRole("dialog", { name: "Add a player" });
-  await sheet.getByLabel("Name").fill(name);
-  await sheet.getByRole("button", { name: "Add player" }).click();
+  await page.getByRole("button", { name: profileWords.players.add.another }).click();
+  const sheet = page.getByRole("dialog", { name: profileWords.players.add.title });
+  await sheet.getByLabel(profileWords.players.add.nameLabel).fill(name);
+  await sheet.getByRole("button", { name: profileWords.players.add.submit }).click();
   // .first(): a Player already in a Club lists it in a nested item that names them too.
   await expect(page.getByRole("listitem").filter({ hasText: name }).first()).toBeVisible();
 }

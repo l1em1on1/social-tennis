@@ -1,6 +1,7 @@
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail, requestSignInLink, takeNewestSignInCode } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { profileWords } from "@/words/profiles";
 
 test("an anonymous visitor is sent to the login page", async ({ page }) => {
   await page.goto("/");
@@ -156,7 +157,7 @@ test("logging in lands on Home, and logging out ends the session", async ({ page
   const loggingOut = page.waitForResponse(async (response) =>
     /^(__Host-)?st_session=;/m.test((await response.headerValue("set-cookie")) ?? ""),
   );
-  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: profileWords.account.logOut }).click();
   await expect(page).toHaveURL(/\/login$/);
 
   // The browser drops the cookie only if its expiry repeats the attributes it

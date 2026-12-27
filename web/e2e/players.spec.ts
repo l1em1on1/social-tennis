@@ -3,6 +3,11 @@ import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from 
 import { sharedJoinLink } from "./support/join";
 import { openMember } from "./support/members";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { notificationWords } from "@/words/notifications";
+import { playerFormWords, profileWords } from "@/words/profiles";
+
+const { switches } = notificationWords;
+const { players: playersWords, clubs: clubsWords } = profileWords;
 
 test("a first sign-in asks for a name and who they play as; both are edited in Profiles, and the level is the club's", async ({
   page,
@@ -14,22 +19,22 @@ test("a first sign-in asks for a name and who they play as; both are edited in P
   await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  await page.getByLabel("Plays as").selectOption("Male");
+  await page.getByLabel(playerFormWords.gender.label).selectOption("Male");
   await addFirstPlayer(page, "Sam Smith");
   await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toHaveCount(0);
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  await page.getByRole("button", { name: "Edit Sam Smith" }).click();
-  const sheet = page.getByRole("dialog", { name: "Edit Sam Smith" });
+  await page.getByRole("button", { name: playersWords.edit.title("Sam Smith") }).click();
+  const sheet = page.getByRole("dialog", { name: playersWords.edit.title("Sam Smith") });
   await expectNoSeriousA11yViolations(page);
   // The level is shown, not chosen: each Club's manager gives its own, and Sam is in none yet.
-  await expect(sheet.getByText("Not set yet")).toBeVisible();
-  await expect(sheet.getByText(/Each club sets its own/)).toBeVisible();
-  await expect(sheet.getByRole("combobox", { name: "Level" })).toHaveCount(0);
-  await expect(sheet.getByLabel("Plays as")).toHaveValue("Male");
-  await sheet.getByLabel("Name").fill("Samantha Smith");
-  await sheet.getByLabel("Plays as").selectOption("Female");
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet.getByText(playerFormWords.level.none)).toBeVisible();
+  await expect(sheet.getByText(playerFormWords.level.hint)).toBeVisible();
+  await expect(sheet.getByRole("combobox", { name: playerFormWords.level.label })).toHaveCount(0);
+  await expect(sheet.getByLabel(playerFormWords.gender.label)).toHaveValue("Male");
+  await sheet.getByLabel(playersWords.edit.nameLabel).fill("Samantha Smith");
+  await sheet.getByLabel(playerFormWords.gender.label).selectOption("Female");
+  await sheet.getByRole("button", { name: playersWords.edit.submit }).click();
 
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", "Samantha Smith");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -47,21 +52,21 @@ test("a first sign-in asks for a name and who they play as; both are edited in P
 test("your choice about notifications stays as you leave it on Profiles", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  const updates = page.getByRole("switch", { name: "All notifications" });
+  const updates = page.getByRole("switch", { name: switches.all.label });
   await expect(updates).toBeChecked();
-  await expect(updates).toHaveAccessibleDescription("They show under the bell, at the top. Pick which ones you get below.");
+  await expect(updates).toHaveAccessibleDescription(switches.all.hint.on);
 
   await updates.click();
-  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+  await expect(page.getByText(switches.saved)).toBeVisible();
   await expect(updates).not.toBeChecked();
-  await expect(updates).toHaveAccessibleDescription("You won't get any updates. Sign-in links still come.");
+  await expect(updates).toHaveAccessibleDescription(switches.all.hint.off);
   await expectNoSeriousA11yViolations(page);
   await page.reload();
   await expect(updates).not.toBeChecked();
-  await expect(page.getByRole("switch", { name: "Socials" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: switches.groups.Socials.label })).toHaveCount(0);
 
   await updates.click();
-  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+  await expect(page.getByText(switches.saved)).toBeVisible();
   await page.reload();
   await expect(updates).toBeChecked();
 });
@@ -69,31 +74,29 @@ test("your choice about notifications stays as you leave it on Profiles", async 
 test("a manager can stop hearing who asks to join, on Profiles", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto("/profiles");
-  const managing = page.getByRole("switch", { name: "For managers" });
+  const managing = page.getByRole("switch", { name: switches.groups.Managing.label });
   await expect(managing).toBeChecked();
 
   await managing.click();
-  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
+  await expect(page.getByText(switches.saved)).toBeVisible();
   await page.reload();
   await expect(managing).not.toBeChecked();
-  await expect(managing).toHaveAccessibleDescription(
-    "You won't hear when someone asks to join or withdraw, or a social is short of players.",
-  );
+  await expect(managing).toHaveAccessibleDescription(switches.groups.Managing.hint.off);
 });
 
 test("one group of updates can be turned off on Profiles, and the others stay on", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.goto("/profiles");
-  const [games, socials] = ["Games", "Socials"].map((name) => page.getByRole("switch", { name, exact: true }));
+  const [games, socials] = [switches.groups.Games, switches.groups.Socials].map(({ label }) =>
+    page.getByRole("switch", { name: label, exact: true }),
+  );
   await expect(games).toBeChecked();
   await expect(socials).toBeChecked();
-  await expect(page.getByRole("switch", { name: "For managers" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: switches.groups.Managing.label })).toHaveCount(0);
 
   await socials.click();
-  await expect(page.getByText("Got it! Your preference is saved.")).toBeVisible();
-  await expect(socials).toHaveAccessibleDescription(
-    "You won't hear about weeks opening, calls for players, invitations, places, changes to a week or coaching that's off.",
-  );
+  await expect(page.getByText(switches.saved)).toBeVisible();
+  await expect(socials).toHaveAccessibleDescription(switches.groups.Socials.hint.off);
   await expectNoSeriousA11yViolations(page);
   await page.reload();
   await expect(socials).not.toBeChecked();
@@ -146,7 +149,7 @@ test("a Player asks to join through the Club's link, and is a member once a Mana
   await page.goto(path);
   await expect(page.getByRole("heading", { name: "You're all set" })).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(clubsWords.memberOf(clubName), { exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -256,7 +259,7 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await expect(page.getByText("No games yet")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Join your club" })).toHaveCount(0);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(clubsWords.memberOf(clubName), { exact: true })).toBeVisible();
 
   // Letting Ivy in used the invite up.
   await manager.reload();
@@ -322,8 +325,8 @@ test("a Player takes back a request, and a member leaves a Club", async ({ page,
   await page.getByRole("button", { name: `Ask to join ${clubName}` }).click();
   await expect(page.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
   await nav.getByRole("link", { name: "Profiles" }).click();
-  await page.getByRole("button", { name: /^Cancel request to join / }).click();
-  await expect(page.getByText("Not in a club yet")).toBeVisible();
+  await page.getByRole("button", { name: clubsWords.cancel.label(clubName) }).click();
+  await expect(page.getByText(clubsWords.none)).toBeVisible();
 
   // Ask again, and this time a Manager approves.
   await page.goto(path);
@@ -335,12 +338,12 @@ test("a Player takes back a request, and a member leaves a Club", async ({ page,
   await managerContext.close();
 
   await nav.getByRole("link", { name: "Profiles" }).click();
-  await page.getByRole("button", { name: /^Leave / }).click();
-  const sheet = page.getByRole("dialog", { name: /^Leave .+\?$/ });
+  await page.getByRole("button", { name: clubsWords.leave.trigger(clubName) }).click();
+  const sheet = page.getByRole("dialog", { name: clubsWords.leave.title(clubName) });
   await expect(sheet).toBeVisible();
   await expectNoSeriousA11yViolations(page);
-  await sheet.getByRole("button", { name: "Leave club" }).click();
-  await expect(page.getByText("Not in a club yet")).toBeVisible();
+  await sheet.getByRole("button", { name: clubsWords.leave.submit }).click();
+  await expect(page.getByText(clubsWords.none)).toBeVisible();
 });
 
 test("a Manager adds a Player by name and email, and they hold it on signing in", async ({ page, browser }, testInfo) => {
@@ -378,11 +381,11 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
 
   // Their Rating is the managers' business: Profiles neither shows nor edits it.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByText(`Member of ${clubName}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(clubsWords.memberOf(clubName), { exact: true })).toBeVisible();
   await expect(page.getByText(child, { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/rating/i)).toHaveCount(0);
-  await page.getByRole("button", { name: `Edit ${child}` }).click();
-  await expect(page.getByRole("dialog", { name: `Edit ${child}` }).getByLabel(/rating/i)).toHaveCount(0);
+  await page.getByRole("button", { name: playersWords.edit.title(child) }).click();
+  await expect(page.getByRole("dialog", { name: playersWords.edit.title(child) }).getByLabel(/rating/i)).toHaveCount(0);
 });
 
 test("a Player can't open the Manager's pages, the members list among them", async ({ page }, testInfo) => {
