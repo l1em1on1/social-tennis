@@ -125,7 +125,9 @@ interface Drawn {
 
 function Court({ round, game, date, manager }: { round: number; game: Game } & Drawn): ReactNode {
   const taps = manager?.taps ?? null;
-  const score = manager ? null : game.score;
+  const { score } = game;
+  // Keep the winner's tick on the member view. On the manager's court it could look like a selected place.
+  const showWinner = !manager && !!score;
   // By its number at the Club, "Court 6".
   const label = courtLabel(game);
   return (
@@ -134,9 +136,9 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
         {label}
         {game.singles && " · singles"}
       </p>
-      <Side round={round} court={label} places={game.side1} taps={taps} won={!!score && score.side1 > score.side2} />
-      <Against score={game.score} />
-      <Side round={round} court={label} places={game.side2} taps={taps} won={!!score && score.side2 > score.side1} />
+      <Side round={round} court={label} places={game.side1} taps={taps} won={showWinner && score.side1 > score.side2} />
+      <Against score={score} />
+      <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />
       {manager && game.canScore && (
         // Apart from the names to tap: 16px above it, as buttons one above another are.
         <div className={cx(WHOLE_ROW, "mt-2")}>
