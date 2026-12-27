@@ -16,15 +16,16 @@ import { isId } from "@/lib/ids";
 import { describeManagers, describeScoreFormat } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
-import { GameNotice } from "./notices";
+import { GameNotice } from "./game-notice";
 import { ResultCard } from "./result-card";
 import { substitutionFor } from "./substitution";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { Note } from "@/components/ui/note";
 import { VersusTitle } from "@/components/ui/versus";
+import { gameWords, subWords } from "@/words/game";
 
-export const metadata: Metadata = { title: "Match" };
+export const metadata: Metadata = { title: gameWords.title };
 
 type Game = components["schemas"]["GetGameResponse"];
 
@@ -56,7 +57,7 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
   const may = operationsFor(game, acting?.id);
   // A side that has withdrawn: its Game isn't played. A score from before still goes in.
   const leaving = !score && !game.notPlayed && game.sides.some((side) => side.withdrawn);
-  const stageName = `Stage ${stage.number}`;
+  const stageName = gameWords.stage(stage.number);
   // Its own Players agree when to play it. Until they have, that's the main thing to do, and after it the score.
   const arranging = may.arrange === "permitted" && acting !== null ? game.availability : null;
 
@@ -88,7 +89,9 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
 
   return (
     <PageColumn>
-      <BackLink href={standingIn ? "/" : `/leagues/${game.leagueId}`}>{standingIn ? "Back to Home" : "Back to the ladder"}</BackLink>
+      <BackLink href={standingIn ? "/" : `/leagues/${game.leagueId}`}>
+        {standingIn ? gameWords.back.toHome : gameWords.back.toLadder}
+      </BackLink>
       <MatchHeading game={game} sides={sides} />
 
       <GameNotice query={query} stage={stageName} />
@@ -142,13 +145,13 @@ export default async function MatchPage({ params, searchParams }: PageProps<"/ga
       ) : null}
 
       {game.history.length > 0 && (
-        <Card title="History" aria-label="History">
+        <Card title={gameWords.history.title} aria-label={gameWords.history.title}>
           <ScoreHistory history={game.history} sides={sides} timeZone={game.timeZone} />
-          <p className="mt-3 text-sm text-fg-muted">Every change stays here: who, when, and from what to what.</p>
+          <p className="mt-3 text-sm text-fg-muted">{gameWords.history.hint}</p>
         </Card>
       )}
 
-      <Card title="Format">
+      <Card title={gameWords.format}>
         <p className="text-sm text-fg-muted">{describeScoreFormat(game.scoreFormat)}.</p>
       </Card>
     </PageColumn>
@@ -162,16 +165,15 @@ function MatchHeading({ game, sides }: { game: Game; sides: [string, string] }):
         <VersusTitle sides={sides} />
       </PageTitle>
       <p className="text-fg-muted">
-        {game.leagueName} · Division {game.division} · Stage {game.stage.number}
-        {game.stage.closed ? " (closed)" : ""}
+        {gameWords.where({ league: game.leagueName, division: game.division, stage: game.stage.number, closed: game.stage.closed })}
       </p>
       {/* Who runs its League, by name: never an email. */}
       <p className="text-sm text-fg-muted">{describeManagers(game.managers)}</p>
       {game.substitutes.length > 0 && (
-        <ul aria-label="Subs" className="text-sm">
+        <ul aria-label={subWords.label} className="text-sm">
           {game.substitutes.map((sub) => (
             <li key={sub.replacedPlayerId} className="break-words">
-              <Badge tone="accent">Sub</Badge> <strong>{sub.substitute}</strong>, sub for {sub.replaced}
+              <Badge tone="accent">{subWords.badge}</Badge> <strong>{sub.substitute}</strong>, {subWords.subFor(sub.replaced)}
             </li>
           ))}
         </ul>
@@ -195,7 +197,7 @@ function LeavingNote({ game }: { game: Game }): ReactNode {
     .filter((names) => names !== "");
   return (
     <Note>
-      <p>{left.join(" and ")} left the league, so this game won&apos;t be played: a manager will mark it not played.</p>
+      <p>{gameWords.leftTheLeague(left)}</p>
     </Note>
   );
 }

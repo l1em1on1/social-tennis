@@ -7,6 +7,7 @@ import { acceptScore, confirmScore } from "@/lib/actions/games";
 import type { components } from "@/lib/api/schema";
 import { formatInstant } from "@/lib/dates";
 import type { ScoreTurn } from "@/lib/game";
+import { confirmScoreWords } from "@/words/game";
 
 type Confirmation = components["schemas"]["GameScoreConfirmation"];
 
@@ -26,7 +27,7 @@ export function ScoreConfirmation(props: ScoreConfirmationProps): ReactNode {
   if (confirmation.status === "Confirmed") {
     return (
       <p className="text-sm text-fg-muted">
-        {confirmation.answeredBy ? `✓ Confirmed by ${confirmation.answeredBy}.` : "✓ Settled by a manager."}
+        {confirmation.answeredBy ? confirmScoreWords.confirmedBy(confirmation.answeredBy) : confirmScoreWords.settled}
       </p>
     );
   }
@@ -35,15 +36,22 @@ export function ScoreConfirmation(props: ScoreConfirmationProps): ReactNode {
 }
 
 function AskedYou({ confirmation, gameId, playerId, timeZone }: ScoreConfirmationProps): ReactNode {
+  const words = confirmScoreWords.asked;
   return (
-    <Note compact tone="warning" label="Confirm the score">
-      <p className="font-semibold">Is this score right?</p>
-      <p>If you don&apos;t answer by {formatInstant(confirmation.answerBy, timeZone)}, it stands.</p>
-      <Answer gameId={gameId} playerId={playerId} version={confirmation.version} action={confirmScore} pendingLabel="Confirming…">
-        Yes, confirm it
+    <Note compact tone="warning" label={words.label}>
+      <p className="font-semibold">{words.title}</p>
+      <p>{words.deadline(formatInstant(confirmation.answerBy, timeZone))}</p>
+      <Answer
+        gameId={gameId}
+        playerId={playerId}
+        version={confirmation.version}
+        action={confirmScore}
+        pendingLabel={confirmScoreWords.confirming}
+      >
+        {words.confirm}
       </Answer>
       <ButtonLink href={`/games/${gameId}/score`} variant="secondary" fullWidth>
-        No, I have a different score
+        {words.query}
       </ButtonLink>
     </Note>
   );
@@ -52,32 +60,39 @@ function AskedYou({ confirmation, gameId, playerId, timeZone }: ScoreConfirmatio
 function WaitingForThem({ confirmation, sides, timeZone }: ScoreConfirmationProps): ReactNode {
   return (
     <p className="text-sm text-fg-muted">
-      Waiting for {sides[confirmation.askedSide - 1]} to confirm it. With no answer by {formatInstant(confirmation.answerBy, timeZone)}, it
-      stands.
+      {confirmScoreWords.waiting({ side: sides[confirmation.askedSide - 1], until: formatInstant(confirmation.answerBy, timeZone) })}
     </p>
   );
 }
 
 function Queried({ confirmation, turn, gameId, playerId, sides }: ScoreConfirmationProps): ReactNode {
+  const words = confirmScoreWords.queried;
   const { proposed, note, version } = confirmation;
   return (
-    <Note compact tone="warning" label="Score queried">
-      <p className="font-semibold">{confirmation.answeredBy ?? "The other side"} has a different score</p>
+    <Note compact tone="warning" label={words.label}>
+      <p className="font-semibold">{words.title(confirmation.answeredBy)}</p>
       {proposed && <p className="font-mono">{describeSnapshot(proposed, sides, proposed.playedOn)}</p>}
       {note && <p>“{note}”</p>}
-      <p>The score above counts until this is settled. If you can&apos;t agree, a manager decides.</p>
+      <p>{words.hint}</p>
       {turn === "Decide" && (
-        <Answer gameId={gameId} playerId={playerId} version={version} action={acceptScore} pendingLabel="Accepting…">
-          Accept their score
+        <Answer gameId={gameId} playerId={playerId} version={version} action={acceptScore} pendingLabel={confirmScoreWords.accepting}>
+          {words.accept}
         </Answer>
       )}
       {turn === "Reconsider" && (
         <>
-          <Answer gameId={gameId} playerId={playerId} version={version} action={confirmScore} pendingLabel="Confirming…" secondary>
-            Confirm the score above after all
+          <Answer
+            gameId={gameId}
+            playerId={playerId}
+            version={version}
+            action={confirmScore}
+            pendingLabel={confirmScoreWords.confirming}
+            secondary
+          >
+            {words.confirmAfterAll}
           </Answer>
           <ButtonLink href={`/games/${gameId}/score`} variant="secondary" fullWidth>
-            Change what you said
+            {words.change}
           </ButtonLink>
         </>
       )}

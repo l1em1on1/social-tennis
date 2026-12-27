@@ -5,7 +5,7 @@ import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import { hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm } from "@/lib/writes";
-import { arrangementNotices, scoreNotices, subNotices } from "@/app/(app)/games/[gameId]/notices";
+import { arrangementNotices, scoreNotices, subNotices } from "@/words/game";
 import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 
 /** The score form's last refusal, by the API's field names ("playedOn", "sets", "sets[1]"…); "form" is the form's own. */

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
 import type { ScoreTurn } from "@/lib/game";
+import { gameStatusWords } from "@/words/game";
 
 /**
  * `played` and `retirement` are played results; `walkover` and `void` are a
@@ -11,15 +12,15 @@ import type { ScoreTurn } from "@/lib/game";
  */
 type ResultStatus = "played" | "retirement" | "walkover" | "void" | "withdrawn" | "pending" | "confirm" | "queried";
 
-const statuses: Record<ResultStatus, { label: string; tone: BadgeTone }> = {
-  played: { label: "Played", tone: "success" },
-  retirement: { label: "Retirement", tone: "accent" },
-  walkover: { label: "Walkover", tone: "info" },
-  void: { label: "Void", tone: "neutral" },
-  withdrawn: { label: "Withdrawn", tone: "neutral" },
-  pending: { label: "Score needed", tone: "warning" },
-  confirm: { label: "Confirm score", tone: "warning" },
-  queried: { label: "Score queried", tone: "warning" },
+const tones: Record<ResultStatus, BadgeTone> = {
+  played: "success",
+  retirement: "accent",
+  walkover: "info",
+  void: "neutral",
+  withdrawn: "neutral",
+  pending: "warning",
+  confirm: "warning",
+  queried: "warning",
 };
 
 type Score = components["schemas"]["LadderGameScore"];
@@ -39,6 +40,5 @@ export function resultStatus(game: {
 }
 
 export function ResultStatusBadge({ status }: { status: ResultStatus }): ReactNode {
-  const { label, tone } = statuses[status];
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={tones[status]}>{gameStatusWords[status]}</Badge>;
 }

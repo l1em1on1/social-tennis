@@ -5,6 +5,7 @@ import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { nameSubstitute, removeSubstitute } from "@/lib/actions/games";
+import { subWords } from "@/words/game";
 
 export interface SubPlayer {
   playerId: string;
@@ -45,26 +46,22 @@ export function SubstitutesCard({
   const naming = candidates !== null && replaceable.length > 0;
   const forYou = playerId !== null && replaceable.length === 1 && replaceable[0].playerId === playerId;
   return (
-    <Card title="Can't make it?" aria-label="Subs">
+    <Card title={subWords.title} aria-label={subWords.label}>
       <div className="flex flex-col gap-4 text-sm">
         {named.length > 0 && (
-          <ul aria-label="Subs in this game" className="flex flex-col gap-2">
+          <ul aria-label={subWords.named} className="flex flex-col gap-2">
             {named.map((sub) => (
               <li key={sub.replacedPlayerId} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words">
-                  <strong>{sub.substitute}</strong>, sub for {sub.replaced}
+                  <strong>{sub.substitute}</strong>, {subWords.subFor(sub.replaced)}
                 </span>
                 {sub.canRemove && (
                   <form action={removeSubstitute}>
                     <input type="hidden" name="gameId" value={gameId} />
                     {playerId && <input type="hidden" name="playerId" value={playerId} />}
                     <input type="hidden" name="replacedPlayerId" value={sub.replacedPlayerId} />
-                    <SubmitButton
-                      variant="secondary"
-                      pendingLabel="Taking out…"
-                      aria-label={`Take out ${sub.substitute}, sub for ${sub.replaced}`}
-                    >
-                      Take out
+                    <SubmitButton variant="secondary" pendingLabel={subWords.takeOut.pending} aria-label={subWords.takeOut.label(sub)}>
+                      {subWords.takeOut.submit}
                     </SubmitButton>
                   </form>
                 )}
@@ -75,12 +72,8 @@ export function SubstitutesCard({
 
         {naming && (
           <>
-            <p className="text-fg-muted">
-              {forYou
-                ? "Someone from the club can play this game for you. Sort it out with them first, then pick them here."
-                : "Someone from the club can play this game for a player who can't make it. Sort it out with them first, then pick them here."}
-            </p>
-            <Sheet title="Pick a sub" trigger="Pick a sub">
+            <p className="text-fg-muted">{forYou ? subWords.intro.forYou : subWords.intro.forAnyone}</p>
+            <Sheet title={subWords.pick} trigger={subWords.pick}>
               <form action={nameSubstitute} className="flex flex-col gap-3">
                 <input type="hidden" name="gameId" value={gameId} />
                 {playerId && <input type="hidden" name="playerId" value={playerId} />}
@@ -88,7 +81,7 @@ export function SubstitutesCard({
                   <input type="hidden" name="replacedPlayerId" value={replaceable[0].playerId} />
                 ) : (
                   <fieldset className="flex flex-col gap-1">
-                    <legend className="mb-1 font-medium">Who can&apos;t play?</legend>
+                    <legend className="mb-1 font-medium">{subWords.whoCant}</legend>
                     {replaceable.map((player) => (
                       <label key={player.playerId} className="flex min-h-11 items-center gap-3">
                         <input
@@ -99,32 +92,26 @@ export function SubstitutesCard({
                           required
                           className="size-5 accent-[var(--color-accent)]"
                         />
-                        {player.playerId === playerId ? `${player.name} (you)` : player.name}
+                        {player.playerId === playerId ? subWords.you(player.name) : player.name}
                       </label>
                     ))}
                   </fieldset>
                 )}
-                <Field
-                  id={`sub-for-${gameId}`}
-                  label={forYou ? "Who's playing for you?" : "Who's playing instead?"}
-                  hint="Anyone from the club who isn't in this game already."
-                >
+                <Field id={`sub-for-${gameId}`} label={forYou ? subWords.who.forYou : subWords.who.instead} hint={subWords.who.hint}>
                   {(control) => (
                     <Combobox
                       {...control}
                       name="substituteId"
-                      listLabel="Club members"
-                      placeholder="Type a name…"
+                      listLabel={subWords.who.list}
+                      placeholder={subWords.who.placeholder}
                       options={(candidates ?? []).map((candidate) => ({ value: candidate.playerId, label: candidate.name }))}
                     />
                   )}
                 </Field>
-                <SubmitButton fullWidth pendingLabel="Saving…">
-                  Save the sub
+                <SubmitButton fullWidth pendingLabel={subWords.pending}>
+                  {subWords.submit}
                 </SubmitButton>
-                <p className="text-xs text-fg-muted">
-                  They play this game only: they arrange it and enter its score. Every other game stays the same.
-                </p>
+                <p className="text-xs text-fg-muted">{subWords.hint}</p>
               </form>
             </Sheet>
           </>

@@ -5,6 +5,7 @@ import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 import { playerFormWords, profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
+import { arrangeWords, arrangementNotices, resultWords, subNotices, subWords } from "@/words/game";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
@@ -404,17 +405,17 @@ test("the guides' screenshots", async ({ browser }) => {
     },
   });
   await alex.goto(`/games/${mayaGame.id}`);
-  const when = card(alex, "When to play");
-  await expect(when.getByRole("list", { name: "Days that suit everyone" }).getByRole("listitem")).toHaveCount(2);
-  await when.getByLabel("Court (optional)").fill("Court 3");
-  const agree = when.getByRole("button", { name: "Save", exact: true });
+  const when = card(alex, arrangeWords.title);
+  await expect(when.getByRole("list", { name: arrangeWords.shared.title }).getByRole("listitem")).toHaveCount(2);
+  await when.getByLabel(arrangeWords.court.label).fill("Court 3");
+  const agree = when.getByRole("button", { name: arrangeWords.save, exact: true });
   await shot(alex, "member-15-when-to-play", { top: when, ring: agree });
   await agree.click();
-  await expect(alex.getByRole("status").filter({ hasText: "Everyone in the game can see when it's on" })).toBeVisible();
+  await expect(alex.getByRole("status").filter({ hasText: arrangementNotices.words.done.arranged })).toBeVisible();
 
   // ---- Member: a game played, and its score.
   await alex.goto(`/games/${gameOf(people.alex.name, chris).id}`);
-  const enter = alex.getByRole("link", { name: "Enter score" });
+  const enter = alex.getByRole("link", { name: resultWords.none.enter });
   await enter.click();
   await expect(alex.getByRole("heading", { name: scorePageWords.heading.enter })).toBeVisible();
   const games6 = async (page: Page, name: string, count: number): Promise<void> => {
@@ -474,16 +475,16 @@ test("the guides' screenshots", async ({ browser }) => {
   // Alex can't make the game against Ben, and picks Dana to play it.
   const benGame = gameOf(people.alex.name, ben);
   await alex.goto(`/games/${benGame.id}`);
-  const cantMakeIt = card(alex, "Can't make it?");
-  await cantMakeIt.getByRole("button", { name: "Pick a sub" }).click();
-  await cantMakeIt.getByRole("combobox", { name: "Who's playing for you?" }).fill(people.dana.name);
+  const cantMakeIt = card(alex, subWords.title);
+  await cantMakeIt.getByRole("button", { name: subWords.pick }).click();
+  await cantMakeIt.getByRole("combobox", { name: subWords.who.forYou }).fill(people.dana.name);
   await cantMakeIt.getByRole("option", { name: people.dana.name }).click();
-  const saveSub = cantMakeIt.getByRole("button", { name: "Save the sub" });
+  const saveSub = cantMakeIt.getByRole("button", { name: subWords.submit });
   await shot(alex, "member-17-cant-make-it", { ring: saveSub });
   await saveSub.click();
   // The game is theirs now: its heading names Dana for Alex.
   await expect(alex.getByRole("heading", { name: new RegExp(people.dana.name), level: 1 })).toBeVisible();
-  await expect(alex.getByRole("status").filter({ hasText: "All set! The sub plays this game now" })).toBeVisible();
+  await expect(alex.getByRole("status").filter({ hasText: subNotices.words.done.named })).toBeVisible();
   await shot(alex, "member-18-sub-named", {
     ring: alex.getByRole("button", { name: `Take out ${people.dana.name}, sub for ${people.alex.name}` }),
   });
@@ -510,8 +511,8 @@ test("the guides' screenshots", async ({ browser }) => {
   const settle = jo.getByRole("list", { name: "Games with no score" }).getByText("Settle", { exact: true }).first();
   await shot(jo, "league-14-todo", { top: card(jo, "To do before the Stage closes"), ring: settle });
   await jo.goto(`/games/${gameOf(nia, ella).id}`);
-  const record = jo.getByRole("link", { name: "Record the score (manager)" });
-  const notPlayed = jo.getByRole("button", { name: "Mark not played (manager)" });
+  const record = jo.getByRole("link", { name: resultWords.none.record });
+  const notPlayed = jo.getByRole("button", { name: resultWords.none.markNotPlayed });
   await shot(jo, "league-15-settle", { ring: [record, notPlayed] });
   await record.click();
   await expect(jo.getByRole("heading", { name: scorePageWords.heading.record })).toBeVisible();
@@ -520,10 +521,10 @@ test("the guides' screenshots", async ({ browser }) => {
   await jo.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(jo.getByRole("heading", { name: "Score", level: 2 })).toBeVisible();
   await jo.goto(`/games/${gameOf(maya, ben).id}`);
-  await jo.getByRole("button", { name: "Mark not played (manager)" }).click();
+  await jo.getByRole("button", { name: resultWords.none.markNotPlayed }).click();
   await expect(jo.getByRole("button", { name: /^Undo/ })).toBeVisible();
   await jo.goto(`/games/${gameOf(people.alex.name, chris).id}`);
-  const override = jo.getByRole("link", { name: "Override score (manager)" });
+  const override = jo.getByRole("link", { name: resultWords.score.override });
   await shot(jo, "league-17-override", { ring: override });
   await jo.goto(leaguePath);
   const close = jo.getByRole("link", { name: "Close Stage 1" });

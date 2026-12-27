@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { DivisionGames } from "./division-games";
 import { Card } from "./ui/card";
+import { arrangeWords, gameStatusWords } from "@/words/game";
 
 const unplayed = { score: null, notPlayed: false, withdrawn: false, result: null, ours: false };
 
@@ -64,10 +65,10 @@ export const EachState: Story = {
     await expect(rows[0]).toHaveTextContent(/^Alex Hart v Dev Shah6–4$/);
     // Too long to sit beside the names on a phone, so under them.
     await expect(rows[1]).toHaveTextContent(/^Priya Featherstone v Dev ShahRetirement6–5\(4\) 5–6\(3\) 2–1$/);
-    await expect(rows[2]).toHaveTextContent("Score neededAgreed for Sat 21 Nov, 19:00 · Court 2");
+    await expect(rows[2]).toHaveTextContent(`${gameStatusWords.pending}${arrangeWords.agreedFor("Sat 21 Nov, 19:00 · Court 2")}`);
     await expect(rows[3]).toHaveTextContent(/^Dev Shah v Bea MossNot played yet$/);
-    await expect(rows[4]).toHaveTextContent(/^Dev Shah v Cara DiazAgreed for Sun 22 Nov$/);
-    await expect(rows[5]).toHaveTextContent(/^Alex Hart v Cara DiazScore needed$/);
+    await expect(rows[4]).toHaveTextContent(new RegExp(`^Dev Shah v Cara Diaz${arrangeWords.agreedFor("Sun 22 Nov")}$`));
+    await expect(rows[5]).toHaveTextContent(new RegExp(`^Alex Hart v Cara Diaz${gameStatusWords.pending}$`));
     // Someone left: it won't be played, whatever was agreed.
     await expect(rows[6]).toHaveTextContent(/^Alex Hart v Tom HillWithdrawn$/);
     await expect(rows[7]).toHaveTextContent("Void");

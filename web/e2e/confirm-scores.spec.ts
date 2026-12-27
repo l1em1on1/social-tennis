@@ -4,6 +4,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import type { components } from "@/lib/api/schema";
 import { startedLeague, today } from "./support/scenarios";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
+import { confirmScoreWords, gameWords, resultWords, scoreHistoryWords, scoreNotices } from "@/words/game";
 
 const status = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
 
@@ -34,14 +35,14 @@ test("a League asks the other side to confirm: they query the score, and the sid
   await vic.signIn(page);
   await page.goto("/");
   await page.getByRole("list", { name: "Scores to confirm" }).getByRole("link").click();
-  await expect(page.getByRole("region", { name: "Confirm the score" })).toBeVisible();
+  await expect(page.getByRole("region", { name: confirmScoreWords.asked.label })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("link", { name: "No, I have a different score" }).click();
+  await page.getByRole("link", { name: confirmScoreWords.asked.query }).click();
   await expect(page.getByRole("heading", { name: scorePageWords.heading.query })).toBeVisible();
   await page.getByRole("button", { name: "One more" }).nth(1).click();
   await page.getByLabel(scoreFormWords.note).fill("It was closer than that");
   await page.getByRole("button", { name: scoreFormWords.save.query }).click();
-  await expect(status(page, "The other side can see your score now")).toBeVisible();
+  await expect(status(page, scoreNotices.words.done.query)).toBeVisible();
 
   // It's on the manager's list, and holds up the close.
   await manager.goto(league.managePage);
@@ -53,13 +54,13 @@ test("a League asks the other side to confirm: they query the score, and the sid
   const unaPage = await unaContext.newPage();
   await una.signIn(unaPage);
   await unaPage.goto(`/games/${game.id}`);
-  const queried = unaPage.getByRole("region", { name: "Score queried" });
+  const queried = unaPage.getByRole("region", { name: confirmScoreWords.queried.label });
   await expect(queried).toContainText("6–4");
   await expect(queried).toContainText("It was closer than that");
   await expectNoSeriousA11yViolations(unaPage);
-  await queried.getByRole("button", { name: "Accept their score" }).click();
-  await expect(status(unaPage, "that settles it")).toBeVisible();
-  await expect(unaPage.getByRole("region", { name: "History" })).toContainText("accepted the other side's score");
+  await queried.getByRole("button", { name: confirmScoreWords.queried.accept }).click();
+  await expect(status(unaPage, scoreNotices.words.done.accept)).toBeVisible();
+  await expect(unaPage.getByRole("region", { name: gameWords.history.title })).toContainText(scoreHistoryWords.did.Accepted);
 
   await unaContext.close();
   await managerContext.close();
@@ -88,14 +89,14 @@ test("a Manager settles a queried score by keeping it", async ({ page }) => {
 
   await league.manager.signIn(page);
   await page.goto(`/games/${game.id}`);
-  await page.getByRole("link", { name: "Settle the score (manager)" }).click();
+  await page.getByRole("link", { name: resultWords.score.settle }).click();
   await expect(page.getByText(scoreFormWords.about.keep)).toBeVisible();
   await page.getByRole("button", { name: scoreFormWords.save.keep }).click();
 
   await expect(page.getByRole("region", { name: "Score", exact: true })).toContainText("Una Settle");
-  await expect(status(page, "The score stays as it was, and that settles it")).toBeVisible();
-  await expect(page.getByText("✓ Settled by a manager.")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Score queried" })).toHaveCount(0);
+  await expect(status(page, scoreNotices.words.done.keep)).toBeVisible();
+  await expect(page.getByText(confirmScoreWords.settled)).toBeVisible();
+  await expect(page.getByRole("region", { name: confirmScoreWords.queried.label })).toHaveCount(0);
 });
 
 test("an answer sent over a newer one from the same side is refused, and shows the newer one", async ({ page }) => {
@@ -113,7 +114,7 @@ test("an answer sent over a newer one from the same side is refused, and shows t
   });
   await vic.signIn(page);
   await page.goto(`/games/${game.id}`);
-  await page.getByRole("link", { name: "No, I have a different score" }).click();
+  await page.getByRole("link", { name: confirmScoreWords.asked.query }).click();
   const fromAnotherPhone = async (second: number): Promise<void> => {
     const { data } = await asManager.GET("/games/{gameId}", { params: { path: { gameId: game.id } } });
     const newer = await (

@@ -12,12 +12,12 @@ import { entryOf } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { refuse } from "@/lib/writes";
 import { PageColumn } from "@/components/shell/page-column";
-import { scoreFormClosedNotices } from "../notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { Note } from "@/components/ui/note";
 import { Versus } from "@/components/ui/versus";
 import { scoreFormNotices, scorePageWords } from "@/words/score-entry";
+import { scoreFormClosedNotices } from "@/words/game";
 
 export const metadata: Metadata = { title: scorePageWords.title };
 

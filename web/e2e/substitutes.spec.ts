@@ -6,15 +6,16 @@ import { addClubPlayer, createLeague } from "./support/league";
 import { datesFor } from "./support/scenarios";
 import { gamesOf } from "./support/score";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
+import { gameWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
 
 async function nameSub(page: Page, label: string, name: string): Promise<void> {
-  const subs = page.getByRole("region", { name: "Subs" });
+  const subs = page.getByRole("region", { name: subWords.label });
   // Open already for one who had to say who can't play first.
-  if (!(await subs.getByRole("dialog").isVisible())) await subs.getByRole("button", { name: "Pick a sub" }).click();
+  if (!(await subs.getByRole("dialog").isVisible())) await subs.getByRole("button", { name: subWords.pick }).click();
   await subs.getByRole("combobox", { name: label }).fill(name);
   await subs.getByRole("option", { name }).click();
-  await subs.getByRole("button", { name: "Save the sub" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "All set! The sub plays this game now" })).toBeVisible();
+  await subs.getByRole("button", { name: subWords.submit }).click();
+  await expect(page.getByRole("status").filter({ hasText: subNotices.words.done.named })).toBeVisible();
 }
 
 test("a Player names a sub, who scores the Game for them; subs turned off still play, and can be taken out", async ({
@@ -54,7 +55,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
     .getByRole("list", { name: "Games to arrange" })
     .getByRole("link", { name: new RegExp(`v ${vic.name}`) })
     .click();
-  await expect(page.getByRole("region", { name: "Subs" })).toContainText("Someone from the club can play this game for you.");
+  await expect(page.getByRole("region", { name: subWords.label })).toContainText(subWords.intro.forYou);
   // Read once the Match screen is showing: straight after the click it can still be Home's.
   const matchUrl = page.url();
   await expectNoSeriousA11yViolations(page);
@@ -63,26 +64,28 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await manager.goto(leagueUrl);
   await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
-  const picking = page.getByRole("region", { name: "Subs" });
-  await picking.getByRole("button", { name: "Pick a sub" }).click();
-  await picking.getByRole("combobox", { name: "Who's playing for you?" }).fill(sam.name);
+  const picking = page.getByRole("region", { name: subWords.label });
+  await picking.getByRole("button", { name: subWords.pick }).click();
+  await picking.getByRole("combobox", { name: subWords.who.forYou }).fill(sam.name);
   await picking.getByRole("option", { name: sam.name }).click();
-  await picking.getByRole("button", { name: "Save the sub" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "The league's manager has turned subs off." })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
+  await picking.getByRole("button", { name: subWords.submit }).click();
+  await expect(page.getByRole("alert").filter({ hasText: subNotices.words.refused["substitutes-off"] })).toBeVisible();
+  await expect(page.getByRole("list", { name: subWords.label, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: subWords.label })).toHaveCount(0);
   // Allowed again, she names Sam.
   await manager.goto(leagueUrl);
   await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await page.goto(matchUrl);
-  await nameSub(page, "Who's playing for you?", sam.name);
+  await nameSub(page, subWords.who.forYou, sam.name);
   await expect(page.getByRole("heading", { name: `${sam.name} v ${vic.name}`, level: 1 })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Subs", exact: true })).toHaveText(`Sub ${sam.name}, sub for ${una.name}`);
+  await expect(page.getByRole("list", { name: subWords.label, exact: true })).toHaveText(
+    `${subWords.badge} ${sam.name}, ${subWords.subFor(una.name)}`,
+  );
   // Sam enters the score now, not Una.
-  await expect(page.getByRole("link", { name: "Enter score" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "No score yet" })).toContainText(
-    `${sam.name} is playing for ${una.name} in this game, so they enter the score.`,
+  await expect(page.getByRole("link", { name: resultWords.none.enter })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: resultWords.none.title })).toContainText(
+    resultWords.none.subEnters({ substitute: sam.name, player: una.name }),
   );
   // Her Home says so, and owes nothing.
   await page.goto("/");
@@ -94,24 +97,24 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
   await page.goto(matchUrl);
-  const subs = page.getByRole("region", { name: "Subs" });
-  await expect(subs.getByRole("list", { name: "Subs in this game" })).toHaveText(new RegExp(`${sam.name}, sub for ${una.name}`));
-  await expect(subs.getByRole("button", { name: "Pick a sub" })).toHaveCount(0);
+  const subs = page.getByRole("region", { name: subWords.label });
+  await expect(subs.getByRole("list", { name: subWords.named })).toHaveText(new RegExp(`${sam.name}, ${subWords.subFor(una.name)}`));
+  await expect(subs.getByRole("button", { name: subWords.pick })).toHaveCount(0);
   await subs.getByRole("button", { name: `Take out ${sam.name}, sub for ${una.name}` }).click();
-  await expect(page.getByRole("status").filter({ hasText: "The sub's out" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: subNotices.words.done.removed })).toBeVisible();
   await expect(page.getByRole("heading", { name: `${una.name} v ${vic.name}`, level: 1 })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Enter score" })).toBeVisible();
+  await expect(page.getByRole("link", { name: resultWords.none.enter })).toBeVisible();
   // With subs off and nobody standing in, there's nothing to do here.
-  await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: subWords.label })).toHaveCount(0);
 
   // Allowed again, the Manager names Sam for Una, from either side's players.
   await manager.goto(leagueUrl);
   await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await manager.goto(matchUrl);
-  await manager.getByRole("button", { name: "Pick a sub" }).click();
-  await manager.getByRole("region", { name: "Subs" }).getByRole("radio", { name: una.name }).check();
-  await nameSub(manager, "Who's playing instead?", sam.name);
+  await manager.getByRole("button", { name: subWords.pick }).click();
+  await manager.getByRole("region", { name: subWords.label }).getByRole("radio", { name: una.name }).check();
+  await nameSub(manager, subWords.who.instead, sam.name);
   await managerContext.close();
 
   // Sam, in no League, has the Game on Home under Standing in, and enters its score.
@@ -125,26 +128,28 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expectNoSeriousA11yViolations(samPage);
   // No day agreed yet, so Home offers to arrange it; its score can go in from there all the same.
   await standingIn.getByRole("link", { name: "Arrange game" }).click();
-  await samPage.getByRole("link", { name: "Enter score" }).click();
+  await samPage.getByRole("link", { name: resultWords.none.enter }).click();
   await expect(samPage.getByRole("heading", { name: scorePageWords.heading.enter, level: 1 })).toBeVisible();
   const more = gamesOf(samPage, sam.name).getByRole("button", { name: "One more" });
   for (let i = 0; i < 6; i++) await more.click();
   await gamesOf(samPage, vic.name).getByRole("button", { name: "One more" }).click();
   await expect(samPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–1");
   await samPage.getByRole("button", { name: scoreFormWords.save.enter }).click();
-  await expect(samPage.getByRole("status").filter({ hasText: "The score's in, and everyone" })).toBeVisible();
-  await expect(samPage.getByRole("region", { name: "Score" })).toContainText(`entered by ${sam.name}`);
+  await expect(samPage.getByRole("status").filter({ hasText: scoreNotices.words.done.enter })).toBeVisible();
+  await expect(samPage.getByRole("region", { name: resultWords.score.title })).toContainText(resultWords.score.enteredBy(sam.name));
   // Scored: who played is settled, so no sub can be named or taken out; the way back is Home, not the ladder.
-  await expect(samPage.getByRole("list", { name: "Subs", exact: true })).toHaveText(`Sub ${sam.name}, sub for ${una.name}`);
-  await expect(samPage.getByRole("region", { name: "Subs" })).toHaveCount(0);
-  await expect(samPage.getByRole("link", { name: "Back to Home" })).toBeVisible();
+  await expect(samPage.getByRole("list", { name: subWords.label, exact: true })).toHaveText(
+    `${subWords.badge} ${sam.name}, ${subWords.subFor(una.name)}`,
+  );
+  await expect(samPage.getByRole("region", { name: subWords.label })).toHaveCount(0);
+  await expect(samPage.getByRole("link", { name: gameWords.back.toHome })).toBeVisible();
   await expectNoSeriousA11yViolations(samPage);
   await samContext.close();
 
   // The win counts to Una, the regular, never to Sam: played 1, won 1, games +5.
   await page.goto(matchUrl);
-  await expect(page.getByRole("region", { name: "Subs" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Back to the ladder" }).click();
+  await expect(page.getByRole("region", { name: subWords.label })).toHaveCount(0);
+  await page.getByRole("link", { name: gameWords.back.toLadder }).click();
   const standings = page
     .getByRole("table", { name: "Division 1 standings" })
     .getByRole("row")
