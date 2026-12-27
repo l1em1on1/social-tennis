@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Locator, type Page } from "@playwright
 import type { components } from "../../src/lib/api/schema";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
-import { playerFormWords, profileWords, usualWeekWords } from "@/words/profiles";
+import { playerFormWords, profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
@@ -366,7 +366,7 @@ test("the guides' screenshots", async ({ browser }) => {
     await alex.getByLabel(`${weekday}, to`).fill("21:00");
   }
   await alex.getByRole("button", { name: usualWeekWords.submit }).click();
-  await expect(alex.getByRole("status").filter({ hasText: "All set!" })).toBeVisible();
+  await expect(alex.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
 
   // Then the days Alex could play this Stage, from Home: four, one of them at a time of its own.
   const alexDays = [1, 3, 6, 8].map(ahead);

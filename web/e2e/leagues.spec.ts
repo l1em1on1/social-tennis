@@ -8,7 +8,7 @@ import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer, createLeague } from "./support/league";
 import { inTheDatabase } from "./support/database";
 import { club, datesFor, shortDate, startedLeague, unstartedLeague, type Player } from "./support/scenarios";
-import { profileWords, usualWeekWords } from "@/words/profiles";
+import { profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
 
 test("a Manager creates a League; a Player asks to join and is in once approved", async ({ page, browser }, testInfo) => {
   // Three sign-ins and several round trips: over the default timeout on a busy real-API run.
@@ -1261,7 +1261,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   await unaPage.getByLabel("Thursday, from").fill("18:00");
   await unaPage.getByLabel("Thursday, to").fill("22:00");
   await unaPage.getByRole("button", { name: usualWeekWords.submit }).click();
-  await expect(unaPage.getByRole("status").filter({ hasText: "All set!" })).toBeVisible();
+  await expect(unaPage.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
   await expectNoSeriousA11yViolations(unaPage);
 
   // She picks the Tuesday and the Thursday: each takes its default.

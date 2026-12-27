@@ -331,6 +331,6 @@ test("a browser that blocks notifications says how to allow them", async ({ page
   await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "denied" }));
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.goto("/profiles");
-  await expect(page.getByText(/You've blocked notifications for this app/)).toBeVisible();
+  await expect(page.getByText(pushWords.cant.blocked)).toBeVisible();
   await expect(theSwitch(page)).toHaveCount(0);
 });
