@@ -16,8 +16,8 @@ export const pastResultsNotices = notices("past-results", {
     invalid: { title: "Those results weren't saved", description: "Pick each level from the list, then save again." },
   },
   done: {
-    saved: "All set! These results count from tonight's ratings.",
+    saved: "Results saved. They'll count tonight, or sooner if you choose Recalculate ratings on Admin.",
     discarded: "Got it! Nothing from that file was saved.",
-    removed: "Got it! Tonight's ratings won't count those results.",
+    removed: "Results removed. Ratings update tonight, or sooner if you choose Recalculate ratings on Admin.",
   },
 });

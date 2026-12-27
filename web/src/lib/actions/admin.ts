@@ -20,6 +20,15 @@ export async function renameClub(formData: FormData): Promise<void> {
   await write((api) => api.PUT("/clubs/{clubId}", { params: { path }, body: { name } }), { refused: clubNameRefused, land: "/admin" });
 }
 
+export async function recalculateRatings(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId");
+  if (!path) return;
+  await write((api) => api.POST("/clubs/{clubId}/recalculate-ratings", { params: { path } }), {
+    refused: clubNotices.at("/admin").on(404, "gone"),
+    land: clubNotices.at("/admin").done("ratings"),
+  });
+}
+
 export async function makeClubManager(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "userId");
   if (!path) return;

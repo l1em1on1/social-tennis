@@ -21,7 +21,8 @@ public static class JobRunner
             .AddScoped<IJob, PurgeTokensJob>()
             .AddScoped<IJob, AutoRollJob>()
             .AddScoped<IJob, PurgeInactiveAccountsJob>()
-            .AddScoped<IJob, WorkOutRatingsJob>()
+            .AddScoped<WorkOutRatingsJob>()
+            .AddScoped<IJob>(services => services.GetRequiredService<WorkOutRatingsJob>())
             .AddScoped<IJob, TellOpenWeeksJob>();
 
     /// <summary>

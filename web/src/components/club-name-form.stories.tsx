@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
-import { AdminRefusal } from "@/app/(app)/admin/notices";
+import { AdminNotice } from "@/app/(app)/admin/notices";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { renameClub } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
@@ -44,7 +44,7 @@ const SAYS_NAME_REFUSED = /^That club name didn't workType a name of up to 200 c
 
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
-  return typeof landed === "string" ? <AdminRefusal query={queryOf(landed)} /> : null;
+  return typeof landed === "string" ? <AdminNotice query={queryOf(landed)} /> : null;
 }
 
 const landing: Story["render"] = (args) => (

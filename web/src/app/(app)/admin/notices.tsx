@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
 
 export const clubNotices = notices("clubs", {
+  done: { ratings: "Player and Social ratings recalculated." },
   refused: {
+    gone: { title: "Ratings weren’t recalculated", description: "We couldn’t find that club. Check the list and try again." },
     name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
   },
 });
@@ -29,9 +31,9 @@ export const removalNotices = notices("removal", {
   refused: { "own-account": userKept, "admin-by-setting": userKept, "last-admin": userKept, "user-kept": userKept },
 });
 
-export function AdminRefusal({ query }: { query: Query }): ReactNode {
+export function AdminNotice({ query }: { query: Query }): ReactNode {
   for (const notice of [clubNotices.read(query), roleNotices.read(query), removalNotices.read(query)]) {
-    if (notice) return <ErrorState {...notice.words} />;
+    if (notice) return notice.kind === "done" ? <DoneState tone="success">{notice.words}</DoneState> : <ErrorState {...notice.words} />;
   }
   return null;
 }

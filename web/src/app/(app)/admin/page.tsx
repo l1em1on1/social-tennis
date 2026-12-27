@@ -13,7 +13,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { pageStart, pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { ClubsCard } from "./clubs-card";
-import { AdminRefusal } from "./notices";
+import { AdminNotice } from "./notices";
 import { UserRow } from "./user-row";
 import { PageTitle } from "@/components/shell/page-title";
 
@@ -65,7 +65,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
     <>
       <PageTitle>Admin</PageTitle>
 
-      {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <AdminRefusal query={query} />}
+      {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <AdminNotice query={query} />}
 
       <ClubsCard clubs={clubList.clubs} />
 

@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
-import { AdminRefusal } from "@/app/(app)/admin/notices";
+import { AdminNotice } from "@/app/(app)/admin/notices";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { deleteUser, revokeAdmin } from "@/lib/actions/admin";
@@ -39,7 +39,7 @@ const EVERYONE: AdminView = { q: "", club: "", all: "1", offset: "50" };
 
 function AdminLanded(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
-  return typeof landed === "string" ? <AdminRefusal query={queryOf(landed)} /> : null;
+  return typeof landed === "string" ? <AdminNotice query={queryOf(landed)} /> : null;
 }
 
 const AdminUserForm = ({
