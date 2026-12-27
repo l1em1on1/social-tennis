@@ -56,7 +56,7 @@ export const Edit: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(words.level.label)).toBeVisible();
     await expect(canvas.getByText(words.level.atClub({ club: "Riverside Tennis Club", level: 2 }))).toBeVisible();
-    await expect(canvas.getByText(words.level.atClub({ club: "Hillside Social Tennis", level: null }))).toBeVisible();
+    await expect(canvas.getByText("Hillside Social Tennis: Not set yet")).toBeVisible();
     await expect(canvas.getByText(words.level.hint)).toBeVisible();
     await expect(canvas.queryByRole("combobox", { name: words.level.label })).toBeNull();
   },
