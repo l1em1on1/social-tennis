@@ -16,7 +16,7 @@ const groups: Record<NotificationGroup, SwitchWords> = {
   Socials: {
     label: "Socials",
     hint: {
-      on: "When a week opens for replies or needs players, you're invited to a social, you get a place or lose it, you're taken off a list, a week you're on the list for changes, or coaching you're in for is called off.",
+      on: "When a week opens for replies or needs players, you're invited to a social, you get a place or lose it, you're taken off a list, a week you're on the list for changes, or coaching you're in or a maybe for is called off or back on.",
       off: "You won't hear about weeks opening, calls for players, invitations, places, changes to a week or coaching that's off.",
     },
   },

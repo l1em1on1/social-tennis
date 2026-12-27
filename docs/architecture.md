@@ -37,17 +37,17 @@ sequenceDiagram
     B->>W: GET /
     W->>A: GET http://api:8080/auth/me and /players (getViewer, shell layout),<br/>and /notifications/unread-count (the bell)
     A-->>W: 200 { userId, email, admin, manages, managesClub, managesSocials, managesCoaching },<br/>{ players: [{ id, name, gender, clubs }], page } and { unread }
-    W->>A: GET /players/{id}/games and /socials (the page, apiWithSession, typed)
+    W->>A: GET /players/{id}/games, /socials and /coaching (the page, apiWithSession, typed)
     A->>P: SELECT ... (EF Core)
     P-->>A: rows
-    A-->>W: 200 JSON { leagues, standingIn, page } and { clubs, page }
+    A-->>W: 200 JSON { leagues, standingIn, page }, and { clubs, page } twice
     W-->>B: HTML (server-rendered)
     Note over B,A: The browser never talks to the api service
 ```
 
 ### Writes: one module sends, triages and lands them (ADR-0042)
 
-The app requires JavaScript. Forms use native HTML where it fits, and interactive controls can rely on React (ADR-0042). A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Past results, Leagues, Games, Socials, Notifications). Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out and acting as another Player. Signing in has actions of its own, inline: asking for the email and trying its code in `app/login/page.tsx`, which answer in the form, and the link's in `app/auth/verify/page.tsx`, which lands on `/login?error=…` when it fails. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
+The app requires JavaScript. Forms use native HTML where it fits, and interactive controls can rely on React (ADR-0042). A form's write is a server action in `lib/actions/`, one `"use server"` file per area (Players, Clubs, Admin, Past results, Leagues, Games, Socials, Coaching, Notifications). Such a file may export only async functions, so nothing re-exports them: an importer names the area's file. Every action that writes sends it through `lib/writes/`, except signing out and acting as another Player. Signing in has actions of its own, inline: asking for the email and trying its code in `app/login/page.tsx`, which answer in the form, and the link's in `app/auth/verify/page.tsx`, which lands on `/login?error=…` when it fails. `writes/index.ts` says which sender each kind of form or call uses, and `writes/core.ts`, pure, holds the triage and the notices. What ties them together:
 
 - **One seam.** A write is one call on `apiWithSession()`, which stories swap for a scripted client ("Testing seam").
 - **The triage's order is fixed** (`outcomeOf`, `writes/core.ts`, which says how each lands): a 2xx; a 401, to sign in, as `getViewer` sends a page load; what a `useActionState` form shows itself; a 409 the action declares already so; the action's refusal rules, in order; a 404 or another lost race; any other 409; anything else, to the error page.
