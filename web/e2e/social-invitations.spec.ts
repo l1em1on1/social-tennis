@@ -53,7 +53,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await expect(page.getByRole("list", { name: `Invited to ${social}` })).toContainText(ivy.name);
   await expectNoSeriousA11yViolations(page);
 
-  const bell = ivy.page.getByRole("banner").getByRole("link", { name: /^Notifications/ });
+  const bell = ivy.page.getByRole("banner").getByRole("link", { name: notificationWords.title });
   await expect(async () => {
     await ivy.page.reload();
     await expect(bell).toHaveAccessibleName(notificationWords.unread("1"), { timeout: 1_000 });

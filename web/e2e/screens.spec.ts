@@ -389,7 +389,7 @@ test.describe("a member, with a child on the same login", () => {
       notificationWords.new,
     );
     await expect(page.getByRole("link", { name: /^See the game/ })).toBeVisible();
-    await expectPhoneWidth(page, "Notifications");
+    await expectPhoneWidth(page, notificationWords.title);
     await expectNoSeriousA11yViolations(page);
   });
 

@@ -28,7 +28,7 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
   await addFirstPlayer(page, "Bartholomew-Alexander Smith");
   const widened = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(widened, "horizontal scroll at 360px, with a Player").toBeLessThanOrEqual(0);
-  const bell = (await page.getByRole("banner").getByRole("link", { name: "Notifications" }).boundingBox())!;
+  const bell = (await page.getByRole("banner").getByRole("link", { name: notificationWords.title }).boundingBox())!;
   const acting = (await page.getByTestId("acting-player").boundingBox())!;
   expect(bell.width).toBeGreaterThanOrEqual(44);
   expect(bell.height).toBeGreaterThanOrEqual(44);
