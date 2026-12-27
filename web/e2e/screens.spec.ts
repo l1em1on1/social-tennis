@@ -38,6 +38,8 @@ import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { notificationWords } from "@/words/notifications";
 import { profileWords, usualWeekWords } from "@/words/profiles";
+import { gamesOf } from "./support/score";
+import { scoreFormWords } from "@/words/score-entry";
 
 /**
  * The app's screens, from the mock API's fixed world: one test per
@@ -318,7 +320,7 @@ test.describe("a member, with a child on the same login", () => {
   test("entering the score of an arranged Game, as a Player in it", async ({ page }, testInfo) => {
     // Agreed for 19 Nov, which has come (today is 20 Nov): "Date played" starts there.
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-    await expect(page.getByLabel("Date played")).toHaveValue("2026-11-19");
+    await expect(page.getByLabel(scoreFormWords.playedOn.label)).toHaveValue("2026-11-19");
   });
 
   test("Your availability, as a Player in the League", async ({ page }, testInfo) => {
@@ -363,9 +365,9 @@ test.describe("a member, with a child on the same login", () => {
 
   test("entering a score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-    const more = page.getByRole("group", { name: "Set, Alex Morgan" }).getByRole("button", { name: "One more" });
+    const more = gamesOf(page, "Alex Morgan").getByRole("button", { name: "One more" });
     for (let games = 0; games < 6; games++) await more.click();
-    await expect(page.getByLabel("Score so far")).toHaveText("0–6");
+    await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("0–6");
     await expectNoSeriousA11yViolations(page);
   });
 

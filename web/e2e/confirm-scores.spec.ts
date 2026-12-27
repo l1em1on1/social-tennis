@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import type { components } from "@/lib/api/schema";
 import { startedLeague, today } from "./support/scenarios";
+import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 
 const status = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
 
@@ -36,10 +37,10 @@ test("a League asks the other side to confirm: they query the score, and the sid
   await expect(page.getByRole("region", { name: "Confirm the score" })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("link", { name: "No, I have a different score" }).click();
-  await expect(page.getByRole("heading", { name: "What score do you have?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: scorePageWords.heading.query })).toBeVisible();
   await page.getByRole("button", { name: "One more" }).nth(1).click();
-  await page.getByLabel("Anything to add? (optional)").fill("It was closer than that");
-  await page.getByRole("button", { name: "Send your score" }).click();
+  await page.getByLabel(scoreFormWords.note).fill("It was closer than that");
+  await page.getByRole("button", { name: scoreFormWords.save.query }).click();
   await expect(status(page, "The other side can see your score now")).toBeVisible();
 
   // It's on the manager's list, and holds up the close.
@@ -88,8 +89,8 @@ test("a Manager settles a queried score by keeping it", async ({ page }) => {
   await league.manager.signIn(page);
   await page.goto(`/games/${game.id}`);
   await page.getByRole("link", { name: "Settle the score (manager)" }).click();
-  await expect(page.getByText("The score stays as it is, and the game says a manager settled it.")).toBeVisible();
-  await page.getByRole("button", { name: "Keep this score" }).click();
+  await expect(page.getByText(scoreFormWords.about.keep)).toBeVisible();
+  await page.getByRole("button", { name: scoreFormWords.save.keep }).click();
 
   await expect(page.getByRole("region", { name: "Score", exact: true })).toContainText("Una Settle");
   await expect(status(page, "The score stays as it was, and that settles it")).toBeVisible();
@@ -128,8 +129,8 @@ test("an answer sent over a newer one from the same side is refused, and shows t
   for (const second of [1, 0]) {
     await page.getByRole("button", { name: "One more" }).nth(1).click();
     await fromAnotherPhone(second);
-    await page.getByRole("button", { name: "Send your score" }).click();
-    await expect(page.getByText("Someone changed this score while you had it open.")).toBeVisible();
-    await expect(page.getByLabel("Score so far")).toContainText(`6–${second}`);
+    await page.getByRole("button", { name: scoreFormWords.save.query }).click();
+    await expect(page.getByText(scoreFormWords.changed.what)).toBeVisible();
+    await expect(page.getByLabel(scoreFormWords.soFar)).toContainText(`6–${second}`);
   }
 });
