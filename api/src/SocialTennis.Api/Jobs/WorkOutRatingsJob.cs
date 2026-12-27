@@ -36,8 +36,6 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     {
         await using var transaction = await ClubRatingsLock.BeginAsync(db, clubId, cancellationToken);
 
-        // Each member's Level as it is now: one saved after this read no longer matches, so the update below leaves
-        // the Rating that save fitted.
         var members = await ClubMembers.Rated(db)
             .Where(m => m.ClubId == clubId)
             .Select(m => new { m.PlayerId, m.Level, m.Player.Name })
@@ -52,6 +50,8 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past).ToList();
         var ratings = RatingReplay.Replay(RatingFormula.Main, levels.Keys, games, given);
 
+        // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
+        // after the save commits, preserving the Rating fitted to the new Level (PostgreSQL docs, "Read Committed").
         var rated = 0;
         foreach (var (playerId, rating) in ratings)
         {

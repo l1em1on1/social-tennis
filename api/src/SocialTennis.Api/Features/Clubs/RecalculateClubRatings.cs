@@ -13,8 +13,7 @@ public static class RecalculateClubRatings
         WorkOutRatingsJob ratings,
         CancellationToken cancellationToken)
     {
-        var timeZone = await db.Clubs.Where(c => c.Id == clubId).Select(c => c.TimeZone).SingleOrDefaultAsync(cancellationToken);
-        if (timeZone is null)
+        if (await db.Clubs.Where(c => c.Id == clubId).Select(c => c.TimeZone).SingleOrDefaultAsync(cancellationToken) is not { } timeZone)
         {
             return TypedResults.NotFound();
         }

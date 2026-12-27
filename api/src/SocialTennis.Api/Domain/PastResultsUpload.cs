@@ -14,7 +14,7 @@ public class PastResultsUpload
 
     public DateTimeOffset UploadedAt { get; set; }
 
-    /// <summary>Null while it's a preview: the nightly run counts only a saved one.</summary>
+    /// <summary>Null while it's a preview: only saved uploads count towards ratings.</summary>
     public DateTimeOffset? SavedAt { get; set; }
 
     public List<PastResult> Results { get; set; } = [];
