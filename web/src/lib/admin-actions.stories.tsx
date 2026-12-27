@@ -3,6 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
+import { ClubsCard } from "@/app/(app)/admin/clubs-card";
 import { AdminNotice } from "@/app/(app)/admin/notices";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { queryOf } from "@/lib/__mocks__/landed";
@@ -10,8 +11,7 @@ import { deleteUser, revokeAdmin } from "@/lib/actions/admin";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 
 /**
- * The Admin actions whose forms sit in the Admin page's sheets, not a component
- * (ADR-0042).
+ * Admin actions and the notices they show after redirecting (ADR-0042).
  */
 const meta = {
   title: "Writes/Admin actions",
@@ -41,6 +41,24 @@ function AdminLanded(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
   return typeof landed === "string" ? <AdminNotice query={queryOf(landed)} /> : null;
 }
+
+export const ClubGoneBeforeRecalculation: Story = {
+  render: () => (
+    <>
+      <AdminLanded />
+      <ClubsCard clubs={[{ id: CLUB, name: "Riverside" }]} />
+    </>
+  ),
+  beforeEach: () => scriptApi({ "POST /clubs/{clubId}/recalculate-ratings": { status: 404 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Recalculate ratings for Riverside" }));
+    const alert = await canvas.findByRole("alert");
+    await expect(alert).toHaveTextContent("Ratings weren't recalculated");
+    await expect(alert).toHaveTextContent("We couldn't find that club. Check the list and try again.");
+    await expect(redirect).toHaveBeenCalledWith("/admin?notice=clubs.gone");
+    await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/recalculate-ratings", { params: { path: { clubId: CLUB } } });
+  },
+};
 
 const AdminUserForm = ({
   action,

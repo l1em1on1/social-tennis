@@ -5,7 +5,7 @@ import { notices, type Query } from "@/lib/writes/core";
 export const clubNotices = notices("clubs", {
   done: { ratings: "All set! Player and Social ratings recalculated." },
   refused: {
-    gone: { title: "Ratings weren’t recalculated", description: "We couldn’t find that club. Check the list and try again." },
+    gone: { title: "Ratings weren't recalculated", description: "We couldn't find that club. Check the list and try again." },
     name: { title: "That club name didn't work", description: "Type a name of up to 200 characters, then try again." },
   },
 });
