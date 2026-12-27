@@ -279,7 +279,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.getByRole("button", { name: profileWords.players.edit.title(people.alex.name) }).click();
   const edit = alex.getByRole("dialog", { name: profileWords.players.edit.title(people.alex.name) });
   await edit.getByLabel(playerFormWords.gender.label).selectOption("Female");
-  await edit.getByRole("button", { name: "Save" }).click();
+  await edit.getByRole("button", { name: profileWords.players.edit.submit }).click();
   await expect(alex.getByText(profileWords.players.noGender)).toBeHidden();
 
   // ---- League manager: a league of their own.
@@ -379,7 +379,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-12-availability", { ring: alexDays.map((day) => dayBox(alex, day)) });
   const ownDay = longDay(alexDays[3]);
   await alex.getByRole("button", { name: `Change ${ownDay}` }).click();
-  await alex.getByRole("group", { name: ownDay }).getByText(usualWeekWords.window).click();
+  await alex.getByRole("group", { name: ownDay }).getByText("From – to").click();
   await alex.getByLabel(`${ownDay}, from`).fill("17:00");
   await alex.getByLabel(`${ownDay}, to`).fill("21:00");
   const saveDays = alex.getByRole("button", { name: "Save my days" });
@@ -1004,7 +1004,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto("/profiles");
   await alex.getByRole("button", { name: profileWords.players.add.another }).click();
   const child = alex.getByRole("dialog", { name: profileWords.players.add.title });
-  await child.getByLabel("Name").fill("Sam Carter");
+  await child.getByLabel(profileWords.players.add.nameLabel).fill("Sam Carter");
   await shot(alex, "member-27-child", { ring: child.getByRole("button", { name: profileWords.players.add.submit }) });
   await child.getByRole("button", { name: profileWords.players.add.submit }).click();
   await expect(alex.getByRole("button", { name: profileWords.players.edit.title("Sam Carter") })).toBeVisible();

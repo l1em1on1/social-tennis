@@ -42,7 +42,7 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   // The member sees their level on Profiles, beside the club that gave it, and has no way to change it.
   await logIn(page, testInfo, email);
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByText(/^Member of .+ · Level 4$/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${profileWords.clubs.memberOf(".+")} · ${profileWords.clubs.level(4)}$`))).toBeVisible();
   await page.getByRole("button", { name: profileWords.players.edit.title(name) }).click();
   const edit = page.getByRole("dialog", { name: profileWords.players.edit.title(name) });
   await expect(edit.getByText(/^.+: 4$/)).toBeVisible();

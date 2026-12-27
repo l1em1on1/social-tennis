@@ -4,16 +4,12 @@ import { useEffect, useId, useState, type ComponentProps, type ReactNode } from 
 import { expect, mocked } from "storybook/test";
 import { browser, subscribes } from "@/lib/__mocks__/push-browser";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
-import { notificationWords, pushNews, pushWords as words } from "@/words/notifications";
+import { notificationWords, pushWords as words } from "@/words/notifications";
 import { PushDeviceSwitch } from "./push-device-switch";
 import { Card } from "./ui/card";
 import { Switch } from "./ui/switch";
 
 const { groups: groupWords } = notificationWords.switches;
-
-/** What the groups that are on add up to, as the switch says it. */
-const newsOf = (on: { games?: boolean; socials?: boolean }): string =>
-  pushNews({ games: false, socials: false, clubs: false, ...on }) ?? "";
 
 const meta = {
   title: "Profiles/PushDeviceSwitch",
@@ -45,14 +41,14 @@ export const GamesOff: Story = {
   args: { on: true, groups: { games: false, socials: true, managing: null, managingPushed: false } },
   beforeEach: () => browser("granted"),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.on(newsOf({ socials: true })));
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.on("there's news of your socials"));
   },
 };
 
 export const SocialsOff: Story = {
   args: { groups: { games: true, socials: false, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.off(newsOf({ games: true })));
+    await expect(canvas.getByRole("switch")).toHaveAccessibleDescription(words.hint.off("there's news of your games"));
   },
 };
 
@@ -102,14 +98,14 @@ export const TurnedOn: Story = {
     return () => undo.forEach((back) => back());
   },
   play: async ({ canvas, userEvent }) => {
-    const promised = words.said.on(newsOf({ games: true, socials: true }));
+    const promised = words.said.on("there's news of your games, or of your socials");
     const device = canvas.getByRole("switch", { name: words.label });
     await userEvent.click(device);
     await expect(await canvas.findByText(promised)).toBeVisible();
     await expect(device).toBeChecked();
 
     await userEvent.click(canvas.getByRole("switch", { name: groupWords.Games.label }));
-    await expect(canvas.getByRole("status")).toHaveTextContent(words.said.on(newsOf({ socials: true })));
+    await expect(canvas.getByRole("status")).toHaveTextContent(words.said.on("there's news of your socials"));
 
     await userEvent.click(canvas.getByRole("switch", { name: groupWords.Socials.label }));
     await expect(canvas.getByRole("status")).toHaveTextContent(words.said.onWithNoGroups);

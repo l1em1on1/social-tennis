@@ -60,16 +60,16 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   }).toPass();
   await bell.click();
   const told = ivy.page.getByRole("listitem").filter({ hasText: `You're invited to ${social}` });
-  await expect(told).toContainText("New");
-  await expect(bell).toHaveAccessibleName("Notifications");
-  await expect(told).toContainText("New");
+  await expect(told).toContainText(notificationWords.new);
+  await expect(bell).toHaveAccessibleName(notificationWords.title);
+  await expect(told).toContainText(notificationWords.new);
   await expectNoSeriousA11yViolations(ivy.page);
   await told.getByRole("link", { name: /^See the social/ }).click();
   await expect(ivy.page).toHaveURL(new RegExp(`/socials/${socialId}`));
   // Back again, it's old news.
   await bell.click();
   await expect(told).toBeVisible();
-  await expect(told).not.toContainText("New");
+  await expect(told).not.toContainText(notificationWords.new);
 
   // Ivy finds it on the Socials tab and replies In, though she has no level for it: her invitation lets her.
   await mainNav(ivy.page).getByRole("link", { name: "Socials" }).click();

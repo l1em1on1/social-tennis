@@ -839,7 +839,7 @@ test.describe("with a Player whose name is one long word", () => {
       .getByRole("button", { name: /^Change / })
       .first()
       .click();
-    await longPage.getByRole("list", { name: "Your days" }).getByText(usualWeekWords.window).first().click();
+    await longPage.getByRole("list", { name: "Your days" }).getByText("From – to").first().click();
     await expectNoSidewaysScroll(longPage, "your availability in the League");
     await longContext.close();
 
@@ -1234,7 +1234,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   // A listed day's own window, behind its "Change".
   const ownTime = async (who: Page, day: string, from: string, to: string): Promise<void> => {
     await who.getByRole("button", { name: `Change ${day}` }).click();
-    await who.getByRole("group", { name: day }).getByText(usualWeekWords.window).click();
+    await who.getByRole("group", { name: day }).getByText("From – to").click();
     await who.getByLabel(`${day}, from`).fill(from);
     await who.getByLabel(`${day}, to`).fill(to);
   };

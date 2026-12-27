@@ -79,7 +79,7 @@ export async function addFirstPlayer(page: Page, name: string): Promise<void> {
 export async function addAnotherPlayer(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: profileWords.players.add.another }).click();
   const sheet = page.getByRole("dialog", { name: profileWords.players.add.title });
-  await sheet.getByLabel("Name").fill(name);
+  await sheet.getByLabel(profileWords.players.add.nameLabel).fill(name);
   await sheet.getByRole("button", { name: profileWords.players.add.submit }).click();
   // .first(): a Player already in a Club lists it in a nested item that names them too.
   await expect(page.getByRole("listitem").filter({ hasText: name }).first()).toBeVisible();

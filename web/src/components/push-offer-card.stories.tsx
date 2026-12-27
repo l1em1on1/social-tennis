@@ -2,12 +2,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { browser, subscribes } from "@/lib/__mocks__/push-browser";
 import { scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
-import { pushNews, pushWords as words } from "@/words/notifications";
+import { pushWords as words } from "@/words/notifications";
 import { PushOfferCard } from "./push-offer-card";
-
-/** What the groups that are on add up to, as the card says it. */
-const newsOf = (on: { games?: boolean; socials?: boolean; clubs?: boolean }): string =>
-  pushNews({ games: false, socials: false, clubs: false, ...on }) ?? "";
 
 const USER = "00000000-0000-4000-8000-000000000001";
 
@@ -37,7 +33,7 @@ export const OfferedForSocials: Story = {
   args: { groups: { games: false, socials: true, managing: null, managingPushed: false } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: words.offer.title.socials })).toBeVisible();
-    await expect(canvas.getByText(words.offer.description(newsOf({ socials: true })))).toBeVisible();
+    await expect(canvas.getByText(words.offer.description("there's news of your socials"))).toBeVisible();
   },
 };
 
@@ -45,7 +41,9 @@ export const OfferedForManaging: Story = {
   args: { groups: { games: false, socials: false, managing: true, managingPushed: true } },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: words.offer.title.managing })).toBeVisible();
-    await expect(canvas.getByText(words.offer.description(newsOf({ clubs: true })))).toBeVisible();
+    await expect(
+      canvas.getByText(words.offer.description("someone asks to join a club you look after, or a social you run is short of players")),
+    ).toBeVisible();
   },
 };
 
@@ -53,7 +51,7 @@ export const TurnedOn: Story = {
   beforeEach: ready("granted", { api: { "PUT /notifications/device": { status: 204 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: words.offer.turnOn }));
-    await expect(await canvas.findByText(words.said.on(newsOf({ games: true, socials: true })))).toBeVisible();
+    await expect(await canvas.findByText(words.said.on("there's news of your games, or of your socials"))).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

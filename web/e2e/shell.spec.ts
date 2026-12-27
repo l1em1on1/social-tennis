@@ -5,6 +5,7 @@ import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { notificationWords } from "@/words/notifications";
+import { profileWords } from "@/words/profiles";
 
 const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
@@ -160,7 +161,7 @@ test("switching the acting Player survives navigation", async ({ page }, testInf
   await expect(acting).toHaveText("Alex");
 
   await mainNav(page).getByRole("link", { name: "Profiles" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Alex Junior" })).toContainText("Playing as");
+  await expect(page.getByRole("listitem").filter({ hasText: "Alex Junior" })).toContainText(profileWords.players.acting);
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -193,10 +194,10 @@ test("saving from a page left open past the session's end goes to sign in", asyn
   await expect(page, "a tap that saves by itself").toHaveURL(/\/login$/);
 
   await openProfiles();
-  await page.getByRole("button", { name: "Add yourself" }).click();
-  await page.getByLabel("Name", { exact: true }).fill("Pat");
+  await page.getByRole("button", { name: profileWords.players.add.yourself }).click();
+  await page.getByLabel(profileWords.players.add.nameLabel, { exact: true }).fill("Pat");
   await expire();
-  await page.getByRole("button", { name: "Add player" }).click();
+  await page.getByRole("button", { name: profileWords.players.add.submit }).click();
   await expect(page, "a form").toHaveURL(/\/login$/);
 
   // The cookie still there, and the API no longer taking it, as after signing out elsewhere with a copy of it.

@@ -4,12 +4,12 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { expect, test } from "./support/chromatic";
-import { notificationWords, pushNews, pushWords } from "@/words/notifications";
+import { notificationWords, pushWords } from "@/words/notifications";
 import { profileWords } from "@/words/profiles";
 
 const { switches } = notificationWords;
 /** Games and socials are on for a new User. */
-const TURNED_ON = pushWords.said.on(pushNews({ games: true, socials: true, clubs: false })!);
+const TURNED_ON = pushWords.said.on("there's news of your games, or of your socials");
 
 // A browser has service workers only on https or localhost: this lets the e2e network's plain http pass. It takes the
 // whole Chromium, as the headless shell the other specs run in ignores the flag.
