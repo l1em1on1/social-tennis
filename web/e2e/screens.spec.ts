@@ -36,6 +36,8 @@ import {
 } from "../mock-api/fixture";
 import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { coachingWords, manageCoachingWords } from "@/words/coaching";
+import { replyWords } from "@/words/replies";
 import { notificationWords } from "@/words/notifications";
 import { profileWords, usualWeekWords } from "@/words/profiles";
 
@@ -186,10 +188,10 @@ test.describe("a member, with a child on the same login", () => {
       `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`,
     );
     // Alex's next coaching: Improvers, on Tuesday.
-    const coaching = page.getByRole("region", { name: "Your next coaching" });
+    const coaching = page.getByRole("region", { name: coachingWords.next.title });
     await expect(coaching).toContainText("Improvers");
     await expect(coaching).toContainText("Tuesday 24 November 2026, 19:00–20:30");
-    await expect(coaching).toContainText("You're in");
+    await expect(coaching).toContainText(coachingWords.you.said.In);
     // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to arrange, with no day agreed yet.
     const standingIn = page.getByRole("region", { name: "Standing in" });
     await expect(standingIn.getByRole("listitem")).toContainText(/v Ella Grant.*For Nia Brooks/);
@@ -470,9 +472,9 @@ test.describe("a member, with a child on the same login", () => {
     await expect(h1(page, "Thursday 26 November 2026")).toBeVisible();
     const alex = page.getByRole("region", { name: "Alex Morgan" });
     await expect(alex.getByText("You're playing")).toBeVisible();
-    await expect(alex.getByRole("button", { name: "In (your reply now)" })).toBeVisible();
+    await expect(alex.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
     await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
-    await expect(page.getByRole("region", { name: "Sam Morgan" }).getByRole("button", { name: "Maybe (your reply now)" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sam Morgan" }).getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
     // The list by name, the guest's too, and no Level, gender or Rating.
     await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveText([
       /Jo Bennett/,
@@ -744,34 +746,36 @@ test.describe("a League manager who plays too", () => {
 
   test("Coaching: when it is, who's in and whom to ask", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/socials");
-    await page.getByRole("main").getByRole("link", { name: "Coaching" }).click();
-    await expect(h1(page, "Coaching")).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: coachingWords.link.title }).click();
+    await expect(h1(page, coachingWords.title)).toBeVisible();
     const improvers = page.getByRole("region", { name: "Improvers" });
     await expect(improvers.getByText("Tuesdays, 19:00–20:30")).toBeVisible();
     await expect(
-      improvers.getByRole("group", { name: /^Is Alex Morgan coming\?/ }).getByRole("button", { name: "In (your reply now)" }),
+      improvers
+        .getByRole("group", { name: coachingWords.player("Alex Morgan").coming })
+        .getByRole("button", { name: `In${replyWords.now}` }),
     ).toBeVisible();
-    await improvers.getByText("Later weeks").click();
+    await improvers.getByText(coachingWords.laterWeeks).click();
     await expect(improvers.getByText("3 coming · Full")).toBeVisible();
     const cardio = page.getByRole("region", { name: "Cardio Tennis" });
     await expect(cardio.getByText("Levels 3–5")).toBeVisible();
     await expect(cardio.getByRole("button")).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /^Email Casey Lane/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: coachingWords.coaches.email("Casey Lane") })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("Manage's coaching: the timetable, a session and a coach", async ({ page }, testInfo) => {
     const coaching = `/manage/clubs/${RIVERSIDE.id}/coaching`;
     await as(page, testInfo, FIXTURE_MANAGER, coaching);
-    await expect(page.getByText("Next: Tue 24 Nov · 2 coming · 1 place left")).toBeVisible();
+    await expect(page.getByText(manageCoachingWords.next("2026-11-24", "2 coming · 1 place left"))).toBeVisible();
     await expectNoSeriousA11yViolations(page);
     await page.getByRole("link", { name: "Improvers" }).click();
     await expect(page.getByText("Sam Morgan, Chris Lee, Jo Bennett")).toBeVisible();
-    await expect(page.getByLabel("Places (optional)")).toHaveValue("3");
+    await expect(page.getByLabel(manageCoachingWords.form.session.places.label)).toHaveValue("3");
     await expectNoSeriousA11yViolations(page);
     await page.goto(coaching);
     await page.getByRole("link", { name: "Casey Lane" }).click();
-    await expect(page.getByLabel("Contact email")).toHaveValue("casey.lane@example.com");
+    await expect(page.getByLabel(manageCoachingWords.form.coach.email.label)).toHaveValue("casey.lane@example.com");
     await expectNoSeriousA11yViolations(page);
   });
 

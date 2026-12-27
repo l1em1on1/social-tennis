@@ -1,3 +1,4 @@
+import { replyWords } from "@/words/replies";
 import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";
@@ -468,7 +469,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   // Dee can't make it after all: she's out, and Fay moves up into her place.
   await reply(dee).getByRole("button", { name: "Out", exact: true }).click();
   await expect(dee.page.getByRole("status").filter({ hasText: `Got it! ${dee.name} is out.` })).toBeVisible();
-  await expect(reply(dee).getByRole("button", { name: "Out (your reply now)" })).toBeVisible();
+  await expect(reply(dee).getByRole("button", { name: `Out${replyWords.now}` })).toBeVisible();
   await fay.page.reload();
   await expect(reply(fay)).toContainText("You're playing");
   await expect(namesIn(fay.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(fay.name)]);

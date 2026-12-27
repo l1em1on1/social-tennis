@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
-import { coachingWords, manageCoachingWords as words } from "@/words/coaching";
+import { manageCoachingWords as words } from "@/words/coaching";
 import { ALEX, COACH, MANAGED_IMPROVERS, RIVERSIDE_ID, SAM } from "./coaching-story-data";
 import { CoachingTimetable, ManagedCoaches } from "./managed-coaching";
 import { ManagedCoachingWeeks } from "./managed-coaching-weeks";
@@ -66,7 +66,7 @@ export const TimetableAndCoaches: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: MANAGED_IMPROVERS.name })).toHaveAttribute("href", SESSION_PAGE);
-    await expect(canvas.getByText(words.next(NEXT.date, coachingWords.howMany(1, 2)))).toBeVisible();
+    await expect(canvas.getByText(words.next(NEXT.date, "1 coming · 2 places left"))).toBeVisible();
     await expect(canvas.getByRole("link", { name: COACH.name })).toBeVisible();
   },
 };
