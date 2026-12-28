@@ -1,5 +1,5 @@
 export const weekStatsWords = {
-  title: "This week’s stats",
+  title: "This week's stats",
   player: "Player",
   played: "Played",
   playedShort: "P",

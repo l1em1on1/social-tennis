@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { ScrollRegion } from "@/components/ui/scroll-edges";
-import { courtLabel, drawPlaceKey, type DrawPlace, type SocialDraw } from "@/lib/social";
+import { courtLabel, compareDrawNames, drawPlaceKey, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
@@ -14,8 +14,6 @@ const cellOf = (game: SocialDraw["rounds"][number]["games"][number]): Cell => ({
 });
 
 type Row = { place: DrawPlace; cells: (Cell | null)[] };
-
-const byName = new Intl.Collator("en-GB").compare;
 
 /**
  * It sticks where it starts, past the region's padding (left-1), so it doesn't
@@ -39,7 +37,7 @@ function boardOf(draw: SocialDraw): Row[] {
   return [...rows.values()].sort((a, b) =>
     a.place.empty !== b.place.empty
       ? Number(a.place.empty) - Number(b.place.empty)
-      : byName(a.place.name ?? "", b.place.name ?? "") || a.place.place - b.place.place,
+      : compareDrawNames(a.place, b.place) || a.place.place - b.place.place,
   );
 }
 

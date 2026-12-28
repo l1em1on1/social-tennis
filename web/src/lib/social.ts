@@ -264,6 +264,10 @@ export const drawPlaceKey = (place: DrawPlace): string =>
         ? `entry:${place.entryId}`
         : `guest:${place.name}:${place.place}`;
 
+const byName = new Intl.Collator("en-GB").compare;
+
+export const compareDrawNames = (a: DrawPlace, b: DrawPlace): number => byName(a.name ?? "", b.name ?? "");
+
 export type PlayerRound = Schemas["SocialPlayerRound"];
 
 export type GameScore = Schemas["SocialGameScore"];

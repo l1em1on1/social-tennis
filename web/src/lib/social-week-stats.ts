@@ -1,4 +1,4 @@
-import { drawPlaceKey, type DrawPlace, type SocialDraw } from "./social";
+import { compareDrawNames, drawPlaceKey, type DrawPlace, type SocialDraw } from "./social";
 
 type RecordOfPlay = {
   place: DrawPlace;
@@ -10,8 +10,6 @@ type RecordOfPlay = {
 };
 
 type WeekStats = RecordOfPlay & { played: number; difference: number };
-
-const byName = new Intl.Collator("en-GB").compare;
 
 /** Read each game's actual sides. A later replacement can hold the same place on the board. */
 export function socialWeekStats(draw: SocialDraw): WeekStats[] {
@@ -43,5 +41,5 @@ export function socialWeekStats(draw: SocialDraw): WeekStats[] {
       played: row.wins + row.draws + row.losses,
       difference: row.gamesFor - row.gamesAgainst,
     }))
-    .sort((a, b) => b.wins - a.wins || b.difference - a.difference || byName(a.place.name ?? "", b.place.name ?? ""));
+    .sort((a, b) => b.wins - a.wins || b.difference - a.difference || compareDrawNames(a.place, b.place));
 }
