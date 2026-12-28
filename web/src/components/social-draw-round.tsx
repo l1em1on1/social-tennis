@@ -132,7 +132,7 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
         <span className="sr-only">against</span>
       </p>
       <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />
-      {score && <p className={cx(WHOLE_ROW, "text-center text-4xl leading-none font-black tabular-nums")}>{scoreText(score)}</p>}
+      {score && <p className={cx(WHOLE_ROW, "text-center font-mono text-4xl leading-none font-black")}>{scoreText(score)}</p>}
       {manager && game.canScore && (
         // Apart from the names to tap: 16px above it, as buttons one above another are.
         <div className={cx(WHOLE_ROW, "mt-2")}>
