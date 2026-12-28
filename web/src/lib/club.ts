@@ -33,7 +33,7 @@ export const PRE_APPROVED = "pre-approved";
 
 export interface MembersView {
   search: string;
-  level?: number;
+  level?: number | "none";
   gender?: NonNullable<Schemas["PlayerGender"]>;
   offset: number;
 }
@@ -42,7 +42,7 @@ export interface MembersView {
 export function membersView({ q, level, gender, offset }: Query): MembersView {
   return {
     search: typeof q === "string" ? q.trim() : "",
-    level: LEVELS.find((offered) => String(offered) === level),
+    level: level === "none" ? level : LEVELS.find((offered) => String(offered) === level),
     gender: GENDERS.find((offered) => offered === gender),
     offset: pageStart(offset),
   };

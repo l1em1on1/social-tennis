@@ -1,3 +1,4 @@
+import { memberSearchWords } from "@/words/member-search";
 import { expect, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";
@@ -21,6 +22,10 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   await addClubPlayer(manager, name, email);
 
   await openMember(manager, name);
+  const levelFilter = manager.getByLabel(memberSearchWords.level, { exact: true });
+  await levelFilter.selectOption({ label: memberSearchWords.noLevel });
+  await manager.getByRole("button", { name: "Search" }).click();
+  await expect(manager.getByRole("status")).toContainText(memberSearchWords.levelFilter("none"));
   await manager.getByRole("button", { name: `Level for ${name}` }).click();
   const sheet = manager.getByRole("dialog", { name: `${name}'s level` });
   await expect(sheet.getByLabel("Level")).toHaveValue("");
@@ -33,6 +38,12 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   await sheet.getByRole("button", { name: `Save ${name}'s level` }).click();
 
   await expect(manager.getByRole("status").filter({ hasText: `${name}'s level is saved` })).toBeVisible();
+  await expect(levelFilter).toHaveValue("none");
+  await expect(manager.getByRole("button", { name: `Level for ${name}` })).toHaveCount(0);
+  await manager.getByRole("link", { name: memberSearchWords.clear }).click();
+  await expect(levelFilter).toHaveValue("");
+  await expect(manager.getByLabel(memberSearchWords.name)).toHaveValue("");
+  await openMember(manager, name);
   await expect(manager.getByText(`${name} · Level 4`)).toBeVisible();
   // Stored: it opens with what was saved.
   await manager.reload();

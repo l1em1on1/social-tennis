@@ -4807,6 +4807,7 @@ export interface operations {
             query?: {
                 q?: string;
                 level?: number;
+                noLevel?: boolean;
                 gender?: components["schemas"]["PlayerGender"];
                 offset?: number;
                 limit?: number;

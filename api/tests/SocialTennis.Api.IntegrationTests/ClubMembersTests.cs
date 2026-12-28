@@ -103,7 +103,28 @@ public class ClubMembersTests(AuthTestFactory factory) : ClubArrangements, IClas
         Assert.Empty(await NamesAsync(elsewhereManager, elsewhere));
     }
 
+    [Fact]
+    public async Task No_level_combines_with_name_and_gender_before_counting_and_paging()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await JoinedAsync(manager, clubId, "Ann", PlayerGender.Female);
+        await JoinedAsync(manager, clubId, "Ana", PlayerGender.Female);
+        await JoinedAsync(manager, clubId, "Anya", PlayerGender.Female);
+        await JoinedAsync(manager, clubId, "Andy", PlayerGender.Male);
+        await JoinedAsync(manager, clubId, "Bea", PlayerGender.Female);
+        (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{ann}/level", new { level = 3 })).EnsureSuccessStatusCode();
+
+        Assert.Equal(5, (await MembersAsync(manager, clubId)).Page.Total);
+        Assert.Equal(["Ana", "Andy", "Anya", "Bea"], await NamesAsync(manager, clubId, "noLevel=true"));
+        Assert.Equal(["Ann"], await NamesAsync(manager, clubId, "level=3"));
+        var page = await MembersAsync(manager, clubId, "noLevel=true&q=an&gender=Female&offset=1&limit=1");
+        Assert.Equal(2, page.Page.Total);
+        Assert.Equal("Anya", Assert.Single(page.Members).Name);
+        Assert.Empty(await NamesAsync(manager, clubId, "noLevel=true&q=ann"));
+    }
+
     [Theory]
+    [InlineData("level=3&noLevel=true", "level")]
     [InlineData("offset=-1", "offset")]
     [InlineData("limit=0", "limit")]
     [InlineData("limit=101", "limit")]
