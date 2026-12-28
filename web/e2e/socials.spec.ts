@@ -1,3 +1,4 @@
+import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { replyWords } from "@/words/replies";
 import { expect, test } from "./support/chromatic";
@@ -794,6 +795,20 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await expect(page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 5–6 .+\.$/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
+
+  await kim.page.setViewportSize({ width: 360, height: 780 });
+  await kim.page.goto(`/socials/${socialId}`);
+  await kim.page.getByRole("link", { name: socialStatsWords.title }).click();
+  const totals = kim.page.getByRole("table", { name: socialStatsWords.title });
+  await expect(totals.getByRole("row")).toHaveCount(5);
+  await expect(totals.getByRole("row").filter({ hasText: kim.name })).toContainText(weekStatsWords.yours.trim());
+  await expect(totals.getByText("6–5", { exact: true })).toHaveCount(2);
+  await expect(totals.getByText(socialStatsWords.winRate(1, 1), { exact: true })).toHaveCount(2);
+  await expectPhoneWidth(kim.page, "Social stats");
+  await expectNoSeriousA11yViolations(kim.page);
+  await kim.page.getByRole("link", { name: socialStatsWords.recent }).click();
+  await expect(kim.page.getByRole("link", { name: socialStatsWords.recent })).toHaveAttribute("aria-current", "page");
+  await expect(totals.getByText("5–6", { exact: true })).toHaveCount(2);
   await kim.close();
 });
 

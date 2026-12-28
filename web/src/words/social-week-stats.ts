@@ -15,3 +15,16 @@ export const weekStatsWords = {
   order: "Most wins first, then games difference.",
   mostGames: "Most games won",
 };
+
+export const socialStatsWords = {
+  title: "Social stats",
+  back: (name: string) => `Back to ${name}`,
+  all: "All time",
+  recent: "Last 12 weeks",
+  weeks: (count: number) => (count === 1 ? "1 week" : `${count} weeks`),
+  results: (count: number) => (count === 1 ? "1 scored game" : `${count} scored games`),
+  winRate: (wins: number, played: number) => `${Math.round((100 * wins) / played)}% won`,
+  guide: "Each scored game counts once. Draws count as played when working out the percentage won.",
+  empty: "No scores yet for this social.",
+  emptyRecent: "No scores in the last 12 weeks.",
+};
