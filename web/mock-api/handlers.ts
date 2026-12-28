@@ -882,12 +882,15 @@ export const handlers = [
     if (!club) return response(404).empty();
     const search = (query.get("q") ?? "").trim().toLowerCase();
     const level = query.get("level");
+    const noLevel = query.get("noLevel") === "true";
     const gender = query.get("gender");
     const offset = Number(query.get("offset") ?? 0);
     const limit = Number(query.get("limit") ?? 50);
     const matching = club.members.filter(
       (member) =>
-        member.name.toLowerCase().includes(search) && (!level || String(member.level) === level) && (!gender || member.gender === gender),
+        member.name.toLowerCase().includes(search) &&
+        (noLevel ? member.level === null : !level || String(member.level) === level) &&
+        (!gender || member.gender === gender),
     );
     const members = matching.slice(offset, offset + limit).map((member) => ({
       ...member,

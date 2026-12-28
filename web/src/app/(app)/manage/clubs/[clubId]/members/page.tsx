@@ -21,6 +21,7 @@ import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
+import { memberSearchWords as words } from "@/words/member-search";
 import { MembersNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
@@ -48,7 +49,10 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
     getViewer(),
     managedClubs(),
     api.GET("/clubs/{clubId}/members", {
-      params: { path: { clubId }, query: { q: search || undefined, level, gender, offset, limit: MEMBERS_PER_PAGE } },
+      params: {
+        path: { clubId },
+        query: { q: search || undefined, ...(level === "none" ? { noLevel: true } : { level }), gender, offset, limit: MEMBERS_PER_PAGE },
+      },
     }),
     api.GET("/clubs/{clubId}/invites", { params: { path: { clubId } } }),
     api.GET("/clubs/{clubId}/unclaimed-players", { params: { path: { clubId } } }),
@@ -95,16 +99,17 @@ function MemberSearch({ club, view }: { club: Club; view: MembersView }): ReactN
     <SearchForm
       action={membersHref(club.id)}
       id="member-search"
-      label="Find a member"
-      hint="Part of their name."
+      label={words.name}
+      hint={words.hint}
       defaultValue={view.search}
       maxLength={100}
     >
       <div className="grid grid-cols-2 gap-4">
-        <Field id="member-level" label="Level">
+        <Field id="member-level" label={words.level}>
           {(control) => (
             <Select {...control} name="level" defaultValue={view.level ?? ""}>
-              <option value="">Any</option>
+              <option value="">{words.any}</option>
+              <option value="none">{words.noLevel}</option>
               {LEVELS.map((level) => (
                 <option key={level} value={level}>
                   {level}
@@ -113,10 +118,10 @@ function MemberSearch({ club, view }: { club: Club; view: MembersView }): ReactN
             </Select>
           )}
         </Field>
-        <Field id="member-gender" label="Plays as">
+        <Field id="member-gender" label={words.gender}>
           {(control) => (
             <Select {...control} name="gender" defaultValue={view.gender ?? ""}>
-              <option value="">Any</option>
+              <option value="">{words.any}</option>
               {GENDERS.map((gender) => (
                 <option key={gender} value={gender}>
                   {gender}
@@ -141,7 +146,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
           <>
             {" "}
             <Link href={membersHref(club.id)} className="underline">
-              Show everyone
+              {words.clear}
             </Link>
           </>
         )}
@@ -164,7 +169,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
 }
 
 const asked = ({ search, level, gender }: MembersView): string =>
-  [search && `“${search}”`, level && `level ${level}`, gender?.toLowerCase()].filter(Boolean).join(", ");
+  [search && `“${search}”`, level && words.levelFilter(level), gender?.toLowerCase()].filter(Boolean).join(", ");
 
 function describeResults(view: MembersView, count: number, total: number): string {
   const matching = asked(view);

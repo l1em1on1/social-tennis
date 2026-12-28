@@ -22,6 +22,7 @@ public static class GetClubMembers
         TennisDbContext db,
         [FromQuery] string? q = null,
         [FromQuery] int? level = null,
+        [FromQuery] bool noLevel = false,
         [FromQuery] PlayerGender? gender = null,
         [FromQuery] int offset = 0,
         [FromQuery] int limit = DefaultLimit,
@@ -33,6 +34,10 @@ public static class GetClubMembers
         if (level is < Player.MinLevel or > Player.MaxLevel)
         {
             errors["level"] = [$"The level is from {Player.MinLevel} to {Player.MaxLevel}."];
+        }
+        else if (noLevel && level is not null)
+        {
+            errors["level"] = ["Specify either level or noLevel."];
         }
         // Any number binds to an enum, whether or not it's one of its values.
         if (gender is { } asked && !Enum.IsDefined(asked))
@@ -49,7 +54,7 @@ public static class GetClubMembers
             return TypedResults.NotFound();
         }
 
-        var matching = Matching(db, clubId, q?.Trim(), level, gender);
+        var matching = Matching(db, clubId, q?.Trim(), level, noLevel, gender);
         var total = await matching.CountAsync(cancellationToken);
         var signedIn = SignedInUsers.In(db);
         // By name, with a login's Players together, where the first of them comes: a parent and their children are a family.
@@ -85,6 +90,7 @@ public static class GetClubMembers
         Guid clubId,
         string? search,
         int? level,
+        bool noLevel,
         PlayerGender? gender)
     {
         var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId);
@@ -93,7 +99,7 @@ public static class GetClubMembers
             var pattern = LikePattern.Containing(search);
             members = members.Where(m => EF.Functions.ILike(m.Player.Name, pattern, LikePattern.Escape));
         }
-        if (level is not null)
+        if (noLevel || level is not null)
         {
             members = members.Where(m => m.Level == level);
         }

@@ -1,3 +1,4 @@
+import { memberSearchWords } from "@/words/member-search";
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
 import { club, clubManager, clubPlayer } from "./support/scenarios";
@@ -288,7 +289,7 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
 
   // Found among the members by name. Removing asks first.
   await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
-  await manager.getByLabel("Find a member").fill(mona);
+  await manager.getByLabel(memberSearchWords.name).fill(mona);
   await manager.getByRole("button", { name: "Search" }).click();
   await manager.getByRole("button", { name: `Remove ${mona}` }).click();
   const sheet = manager.getByRole("dialog", { name: `Remove ${mona}?` });

@@ -24,6 +24,7 @@ import {
 import { logIn } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart, expectWordsWhole } from "./support/spacing";
+import { memberSearchWords } from "@/words/member-search";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { gameStatusWords, resultWords, scoreHistoryWords } from "@/words/game";
 
@@ -104,19 +105,27 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   await page.getByRole("link", { name: "6 Members" }).click();
 
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
-  // Two at level 3: Alex without Sam, who shares the login.
   const members = page.getByRole("list", { name: /^Players of / });
-  await page.getByLabel("Level", { exact: true }).selectOption("3");
+  const levelFilter = page.getByLabel(memberSearchWords.level, { exact: true });
+  await levelFilter.selectOption({ label: memberSearchWords.noLevel });
+  await page.getByRole("button", { name: "Search" }).click();
+  const family = page.getByRole("list", { name: "Players of alex.morgan@example.com" });
+  await expect(family.getByRole("listitem")).toHaveText([/^Sam Morgan/]);
+
+  // Two at level 3: Alex without Sam, who shares the login.
+  await levelFilter.selectOption("3");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(members).toHaveText([/^Alex Morgan/, /^Nia Brooks/]);
-  await page.getByLabel("Find a member").fill("brooks");
+  await page.getByLabel(memberSearchWords.name).fill("brooks");
   await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByRole("status")).toHaveText("1–1 of 1 matching “brooks”, level 3, by name. Show everyone");
+  await expect(page.getByRole("status")).toHaveText(
+    `1–1 of 1 matching “brooks”, ${memberSearchWords.levelFilter(3)}, by name. ${memberSearchWords.clear}`,
+  );
   await expect(members).toHaveText([/^Nia Brooks/]);
-  await page.getByRole("link", { name: "Show everyone" }).click();
+  await page.getByRole("link", { name: memberSearchWords.clear }).click();
   await expect(page.getByRole("status")).toHaveText("1–6 of 6, by name.");
-  await expect(page.getByLabel("Find a member")).toHaveValue("");
-  await expect(page.getByLabel("Level", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(memberSearchWords.name)).toHaveValue("");
+  await expect(page.getByLabel(memberSearchWords.level, { exact: true })).toHaveValue("");
   await expect(page.getByRole("list", { name: "Players of alex.morgan@example.com" }).getByRole("listitem")).toHaveText([
     /^Alex Morgan · Level 3 · Female/,
     /^Sam Morgan · No level or gender yet/,
