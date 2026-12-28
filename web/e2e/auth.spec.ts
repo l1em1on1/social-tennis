@@ -1,3 +1,4 @@
+import { footerWords } from "@/words/footer";
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail, requestSignInLink, takeNewestSignInCode } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -56,7 +57,7 @@ test.describe("after asking for a link", () => {
     await requestSignInLink(page, testInfo, personaEmail(testInfo, "player"));
 
     await expect(page.locator('[href*="/auth/verify"]')).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("link")).toHaveText(["Privacy notice"]);
+    await expect(page.getByRole("main").getByRole("link")).toHaveText([footerWords.privacy, footerWords.guides]);
     await expect(page.getByRole("main").getByRole("button")).toHaveText(["Sign in", "Ask for a new email"]);
   });
 });
