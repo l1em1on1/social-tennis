@@ -1,0 +1,17 @@
+export const weekStatsWords = {
+  title: "This week's stats",
+  player: "Player",
+  played: "Played",
+  playedShort: "P",
+  record: "Won, drawn, lost",
+  recordShort: "W–D–L",
+  games: "Games",
+  gamesLabel: "Games won and lost",
+  difference: "Games difference",
+  differenceShort: "+/−",
+  yours: " (yours)",
+  guest: "Guest",
+  guide: "Played · Won–drawn–lost · Games for and against",
+  order: "Most wins first, then games difference.",
+  mostGames: "Most games won",
+};

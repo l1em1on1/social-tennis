@@ -1,4 +1,5 @@
 import { expect, PICTURED, test } from "./support/chromatic";
+import { weekStatsWords } from "../src/words/social-week-stats";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
@@ -638,6 +639,8 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_PLAYED_WEEK}`);
     await expect(page.getByText("It's been played.")).toBeVisible();
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
+    const stats = page.getByRole("table", { name: weekStatsWords.title });
+    await expect(stats.getByRole("row", { name: /Alex Morgan/ }).getByRole("cell")).toHaveText(["6", "4–0–2", "32–25", "+7"]);
     await expect(night).toHaveCount(6);
     await expect(night.nth(1)).toContainText("Lost 3–6");
     const scores = page.getByRole("region", { name: "Scores", exact: true });

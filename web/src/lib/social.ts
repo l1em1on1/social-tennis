@@ -250,6 +250,24 @@ type SessionList = Schemas["SocialSessionList"];
 type ListEntry = Schemas["SocialListEntry"];
 export type SocialDraw = Schemas["SocialSessionDraw"];
 export type DrawPlace = Schemas["SocialGamePlace"];
+
+/**
+ * A round with a score keeps who played it, so a place's holder can differ from
+ * one round to the next: the row follows the person.
+ */
+export const drawPlaceKey = (place: DrawPlace): string =>
+  place.empty
+    ? `empty:${place.place}`
+    : place.playerId
+      ? `player:${place.playerId}`
+      : place.entryId
+        ? `entry:${place.entryId}`
+        : `guest:${place.name}:${place.place}`;
+
+const byName = new Intl.Collator("en-GB").compare;
+
+export const compareDrawNames = (a: DrawPlace, b: DrawPlace): number => byName(a.name ?? "", b.name ?? "");
+
 export type PlayerRound = Schemas["SocialPlayerRound"];
 
 export type GameScore = Schemas["SocialGameScore"];

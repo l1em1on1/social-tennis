@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
+import { signed } from "@/lib/signed";
 import { GamesToSettle } from "@/components/games-to-settle";
 import { PartnerMessages, partnerSwapData } from "@/components/partner-messages";
 import { PartnerSheet } from "@/components/partner-sheet";
@@ -153,7 +154,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
                 // Points first where they rank: "5 pts, 2–0, +5". In Foursomes, the games banked that rank them.
                 record: foursomes
                   ? `${standing.gamesFor} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
-                  : `${standing.points != null ? `${standing.points} pts, ` : ""}${standing.won}–${standing.lost}, ${difference > 0 ? "+" : ""}${difference}`,
+                  : `${standing.points != null ? `${standing.points} pts, ` : ""}${standing.won}–${standing.lost}, ${signed(difference)}`,
               };
             }),
             // Ties still open, and those the Players marked, which the Manager can still reorder.

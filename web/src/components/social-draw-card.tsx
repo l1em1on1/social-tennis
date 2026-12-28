@@ -4,6 +4,7 @@ import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
 import { SocialNight } from "@/components/social-night";
 import { SocialScores } from "@/components/social-scores";
+import { SocialWeekStats } from "@/components/social-week-stats";
 import { Badge } from "@/components/ui/badge";
 import { ButtonStack } from "@/components/ui/button-stack";
 import { Card } from "@/components/ui/card";
@@ -158,6 +159,8 @@ export function SocialDrawCard({
             <SocialNight players={week.yourPlayers} scoring={scoring} />
             <SocialBoard date={date} draw={draw} yours={yours} />
             <SocialScores date={date} draw={draw} />
+            {/* Finish with this week's stats once there's a complete result to count. */}
+            <SocialWeekStats draw={draw} yours={yours} />
           </>
         )}
 

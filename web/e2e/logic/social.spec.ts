@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { socialWeekStats } from "../../src/lib/social-week-stats";
 import {
   closureOn,
   comingUp,
@@ -451,5 +452,57 @@ test.describe("a draw that's out of date", () => {
     expect(moves(["Dee", "Flo"], [])).toBe("Made again, Dee and Flo would get a place.");
     expect(moves([], ["Ella", "Gus", "Hal"])).toBe("Made again, Ella, Gus and Hal would wait.");
     expect(moves([], [])).toBeNull();
+  });
+});
+
+test.describe("Social stats for one week", () => {
+  const week = draw(["Alex", "Sam", "Jo", "Pat"]);
+  const [alex, sam, jo, pat] = week.places;
+  type Game = SocialDraw["rounds"][number]["games"][number];
+  const round = (n: number, side1: Game["side1"], side2: Game["side2"], score: [number, number] | null): SocialDraw["rounds"][number] => ({
+    round: n,
+    startTime: "19:00:00",
+    places: week.places,
+    placesVersion: 1,
+    scored: !!score,
+    games: [
+      {
+        id: String(n),
+        court: 1,
+        courtNumber: 1,
+        singles: side1.length === 1,
+        side1,
+        side2,
+        canScore: false,
+        score: score && { side1: score[0], side2: score[1], version: 1 },
+      },
+    ],
+  });
+
+  test("a partner change, a level score and a correction count only the scores now shown", () => {
+    const rounds = [
+      round(1, [alex, sam], [jo, pat], [6, 4]),
+      round(2, [sam, pat], [alex, jo], [5, 3]),
+      round(3, [alex, pat], [jo, sam], [4, 4]),
+    ];
+    const stats = socialWeekStats({ ...week, rounds });
+    expect(stats.map((row) => row.place.name)).toEqual(["Sam", "Alex", "Pat", "Jo"]);
+    expect(stats[1]).toMatchObject({ played: 3, wins: 1, draws: 1, losses: 1, gamesFor: 13, gamesAgainst: 13, difference: 0 });
+    rounds[1] = round(2, [sam, pat], [alex, jo], [2, 6]);
+    expect(socialWeekStats({ ...week, rounds })[0]).toMatchObject({ place: alex, played: 3, wins: 2, gamesFor: 16, gamesAgainst: 10 });
+  });
+
+  test("same-name guests stay separate and missing opponents and unscored games do not count", () => {
+    const guest = { ...pat, playerId: null, guest: true };
+    const other = { ...guest, entryId: "another", place: 2 };
+    const empty = draw([null]).places[0];
+    const rows = socialWeekStats({
+      ...week,
+      rounds: [round(1, [guest], [other], [4, 6]), round(2, [guest], [alex], null), round(3, [sam], [empty], [6, 0])],
+    });
+    expect(rows).toMatchObject([
+      { place: other, played: 1, difference: 2 },
+      { place: guest, played: 1, difference: -2 },
+    ]);
   });
 });

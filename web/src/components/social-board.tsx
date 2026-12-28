@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { ScrollRegion } from "@/components/ui/scroll-edges";
-import { courtLabel, type DrawPlace, type SocialDraw } from "@/lib/social";
+import { courtLabel, compareDrawNames, drawPlaceKey, type DrawPlace, type SocialDraw } from "@/lib/social";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
 
@@ -15,26 +15,11 @@ const cellOf = (game: SocialDraw["rounds"][number]["games"][number]): Cell => ({
 
 type Row = { place: DrawPlace; cells: (Cell | null)[] };
 
-const byName = new Intl.Collator("en-GB").compare;
-
 /**
  * It sticks where it starts, past the region's padding (left-1), so it doesn't
  * jump, and covers that padding and the spacing beside it.
  */
 const NAMES = "sticky left-1 z-10 bg-board shadow-[-0.5rem_0_0_var(--st-board),0.25rem_0_0_var(--st-board)]";
-
-/**
- * A round with a score keeps who played it, so a place's holder can differ from
- * one round to the next: the row follows the person.
- */
-const rowKey = (place: DrawPlace): string =>
-  place.empty
-    ? `empty:${place.place}`
-    : place.playerId
-      ? `player:${place.playerId}`
-      : place.entryId
-        ? `entry:${place.entryId}`
-        : `guest:${place.name}:${place.place}`;
 
 /** By name, an empty place last. */
 function boardOf(draw: SocialDraw): Row[] {
@@ -42,7 +27,7 @@ function boardOf(draw: SocialDraw): Row[] {
   draw.rounds.forEach((round, r) => {
     for (const game of round.games) {
       for (const place of [...game.side1, ...game.side2]) {
-        const key = rowKey(place);
+        const key = drawPlaceKey(place);
         const row = rows.get(key) ?? { place, cells: draw.rounds.map(() => null) };
         row.cells[r] = cellOf(game);
         rows.set(key, row);
@@ -52,7 +37,7 @@ function boardOf(draw: SocialDraw): Row[] {
   return [...rows.values()].sort((a, b) =>
     a.place.empty !== b.place.empty
       ? Number(a.place.empty) - Number(b.place.empty)
-      : byName(a.place.name ?? "", b.place.name ?? "") || a.place.place - b.place.place,
+      : compareDrawNames(a.place, b.place) || a.place.place - b.place.place,
   );
 }
 
@@ -111,7 +96,7 @@ export function SocialBoard({
             {rows.map(({ place, cells }) => {
               const own = !place.empty && place.playerId !== null && yours.has(place.playerId);
               return (
-                <tr key={rowKey(place)}>
+                <tr key={drawPlaceKey(place)}>
                   <th
                     scope="row"
                     className={cx(
