@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import { expect, PICTURED, test } from "./support/chromatic";
 import { weekStatsWords } from "../src/words/social-week-stats";
 import type { Page, TestInfo, Locator } from "@playwright/test";
@@ -166,17 +167,23 @@ test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     // Alex's Games in both Leagues: one to play, one still to arrange, and those played.
-    await expect(page.getByRole("list", { name: "Games to play" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("list", { name: gameListWords.play.label }).getByRole("listitem")).toHaveText([
       new RegExp(`^v Chris Lee${gameStatusWords.pending}Summer Ladder${arrangeWords.agreedFor("Thu 19 Nov, 18:30 · 6 - astro")}$`),
     ]);
-    await expect(page.getByRole("region", { name: "To arrange" }).getByRole("link", { name: "Arrange game" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
-      new RegExp(`^v Sam Morgan${gameStatusWords.played}Summer LadderLost`),
-      new RegExp(`^With Ella Grant v Jo Bennett & Nia Brooks${gameStatusWords.played}Thursday FoursomesLost`),
-      new RegExp(`^With Nia Brooks v Jo Bennett & Ella Grant${gameStatusWords.played}Thursday FoursomesWon`),
+    await expect(
+      page.getByRole("region", { name: gameListWords.arrange.title }).getByRole("link", { name: gameListWords.arrangeGame }),
+    ).toBeVisible();
+    await expect(page.getByRole("list", { name: gameListWords.results.label }).getByRole("listitem")).toHaveText([
+      new RegExp(`^v Sam Morgan${gameStatusWords.played}Summer Ladder${gameListWords.lost}`),
+      new RegExp(
+        `^${gameListWords.withPartners(["Ella Grant"])} v Jo Bennett & Nia Brooks${gameStatusWords.played}Thursday Foursomes${gameListWords.lost}`,
+      ),
+      new RegExp(
+        `^${gameListWords.withPartners(["Nia Brooks"])} v Jo Bennett & Ella Grant${gameStatusWords.played}Thursday Foursomes${gameListWords.won}`,
+      ),
     ]);
-    await expect(page.getByRole("list", { name: "Games to arrange" }).getByRole("listitem")).toHaveText([
-      new RegExp(`^With Jo Bennett v Nia Brooks & Ella Grant${gameStatusWords.pending}Thursday Foursomes$`),
+    await expect(page.getByRole("list", { name: gameListWords.arrange.label }).getByRole("listitem")).toHaveText([
+      new RegExp(`^${gameListWords.withPartners(["Jo Bennett"])} v Nia Brooks & Ella Grant${gameStatusWords.pending}Thursday Foursomes$`),
     ]);
     // Each League's Division, with Alex's standing in it, as its ladder ranks it.
     await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
@@ -197,9 +204,9 @@ test.describe("a member, with a child on the same login", () => {
     await expect(coaching).toContainText("Tuesday 24 November 2026, 19:00–20:30");
     await expect(coaching).toContainText(coachingWords.you.said.In);
     // Standing in as a sub, for Nia in a Division Alex doesn't play in: Alex's to arrange, with no day agreed yet.
-    const standingIn = page.getByRole("region", { name: "Standing in" });
-    await expect(standingIn.getByRole("listitem")).toContainText(/v Ella Grant.*For Nia Brooks/);
-    await expect(standingIn.getByRole("link", { name: "Arrange game" })).toHaveAttribute(
+    const standingIn = page.getByRole("region", { name: gameListWords.standingIn.title });
+    await expect(standingIn.getByRole("listitem")).toContainText(new RegExp(`v Ella Grant.*${gameListWords.forPlayer("Nia Brooks")}`));
+    await expect(standingIn.getByRole("link", { name: gameListWords.arrangeGame })).toHaveAttribute(
       "href",
       `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`,
     );
@@ -233,7 +240,7 @@ test.describe("a member, with a child on the same login", () => {
       /^3Jo Bennett214stays$/,
       /^4Ella Grant211stays$/,
     ]);
-    await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
       // Each score from Alex's pair's side: lost 6–9, then won 9–5.
       /^Alex Morgan & Ella Grant v Jo Bennett & Nia Brooks6–9/,
       /^Alex Morgan & Nia Brooks v Jo Bennett & Ella Grant9–5/,
@@ -757,7 +764,7 @@ test.describe("other members, on Socials (#15)", () => {
 test.describe("a League manager who plays too", () => {
   test("Home with a Stage held up", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, "/");
-    await expect(page.getByRole("region", { name: "Spring Ladder: Stage held up" })).toBeVisible();
+    await expect(page.getByRole("region", { name: gameListWords.heldUp("Spring Ladder") })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -935,7 +942,7 @@ test.describe("on a desktop screen", () => {
 
   test("Home with games to score, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    await expect(page.getByRole("list", { name: "Games to play" })).toBeVisible();
+    await expect(page.getByRole("list", { name: gameListWords.play.label })).toBeVisible();
   });
 
   test("the Socials page, on a desktop", async ({ page }, testInfo) => {

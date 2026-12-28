@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -34,7 +35,7 @@ test("a League asks the other side to confirm: they query the score, and the sid
 
   await vic.signIn(page);
   await page.goto("/");
-  await page.getByRole("list", { name: "Scores to confirm" }).getByRole("link").click();
+  await page.getByRole("list", { name: gameListWords.confirm.label }).getByRole("link").click();
   await expect(page.getByRole("region", { name: confirmScoreWords.asked.label })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("link", { name: confirmScoreWords.asked.query }).click();

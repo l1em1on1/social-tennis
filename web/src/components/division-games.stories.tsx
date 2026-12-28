@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { DivisionGames } from "./division-games";
@@ -59,7 +60,7 @@ type Story = StoryObj<typeof meta>;
 export const EachState: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
-    const rows = within(canvas.getByRole("list", { name: "Division 1 Games" })).getAllByRole("listitem");
+    const rows = within(canvas.getByRole("list", { name: gameListWords.divisionGames(1) })).getAllByRole("listitem");
     await expect(rows).toHaveLength(8);
     await expect(within(rows[0]).getByRole("link", { name: "Alex Hart v Dev Shah" })).toHaveAttribute("href", "/games/g1");
     await expect(rows[0]).toHaveTextContent(/^Alex Hart v Dev Shah6–4$/);
@@ -68,7 +69,7 @@ export const EachState: Story = {
       new RegExp(`^Priya Featherstone v Dev Shah${gameStatusWords.retirement}6–5\\(4\\) 5–6\\(3\\) 2–1$`),
     );
     await expect(rows[2]).toHaveTextContent(`${gameStatusWords.pending}${arrangeWords.agreedFor("Sat 21 Nov, 19:00 · Court 2")}`);
-    await expect(rows[3]).toHaveTextContent(/^Dev Shah v Bea MossNot played yet$/);
+    await expect(rows[3]).toHaveTextContent(`Dev Shah v Bea Moss${gameListWords.notPlayedYet}`);
     await expect(rows[4]).toHaveTextContent(new RegExp(`^Dev Shah v Cara Diaz${arrangeWords.agreedFor("Sun 22 Nov")}$`));
     await expect(rows[5]).toHaveTextContent(new RegExp(`^Alex Hart v Cara Diaz${gameStatusWords.pending}$`));
     // Someone left: it won't be played, whatever was agreed.

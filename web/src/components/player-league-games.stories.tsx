@@ -1,9 +1,10 @@
+import { gameListWords } from "@/words/game-lists";
 import type { ReactElement } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { HeldUpNotice, PlayerGames, PlayerLeagueCard, StandingInGames } from "./player-league-games";
-import { arrangeWords, gameStatusWords } from "@/words/game";
+import { arrangeWords, gameStatusWords, resultWords } from "@/words/game";
 
 type Schemas = components["schemas"];
 
@@ -88,37 +89,44 @@ type Story = StoryObj<typeof meta>;
 export const TwoLeagues: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
-    const dated = within(canvas.getByRole("list", { name: "Games to play" })).getAllByRole("listitem");
+    const dated = within(canvas.getByRole("list", { name: gameListWords.play.label })).getAllByRole("listitem");
     await expect(dated).toHaveLength(3);
     await expect(dated[0]).toHaveTextContent(
-      `With Anna Price v Bea Moss & Tom Hill${gameStatusWords.pending}Mixed Doubles${arrangeWords.agreedFor("Sat 14 Nov, 18:00")}`,
+      `${gameListWords.withPartners(["Anna Price"])} v Bea Moss & Tom Hill${gameStatusWords.pending}Mixed Doubles${arrangeWords.agreedFor("Sat 14 Nov, 18:00")}`,
     );
     await expect(dated[1]).toHaveTextContent(
-      `With Anna Price v Cara Diaz & Ed Fox${gameStatusWords.pending}Mixed Doubles${arrangeWords.agreedFor("Sat 21 Nov")}`,
+      `${gameListWords.withPartners(["Anna Price"])} v Cara Diaz & Ed Fox${gameStatusWords.pending}Mixed Doubles${arrangeWords.agreedFor("Sat 21 Nov")}`,
     );
     await expect(dated[2]).toHaveTextContent(
       `v Dev Shah${gameStatusWords.pending}Winter Singles${arrangeWords.agreedFor("Sat 21 Nov, 19:00 · Court 2")}`,
     );
-    const toPlay = canvas.getByRole("region", { name: "To play" });
-    await expect(within(toPlay).getByRole("link", { name: "Enter score v Bea Moss & Tom Hill" })).toHaveAttribute(
-      "href",
-      "/games/g5/score",
-    );
+    const toPlay = canvas.getByRole("region", { name: gameListWords.play.title });
+    await expect(
+      within(toPlay).getByRole("link", { name: `${resultWords.none.enter}${gameListWords.against(["Bea Moss", "Tom Hill"])}` }),
+    ).toHaveAttribute("href", "/games/g5/score");
 
-    const toArrange = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
+    const toArrange = within(canvas.getByRole("list", { name: gameListWords.arrange.label })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(2);
     await expect(toArrange[0]).toHaveTextContent(`v Liam Moss${gameStatusWords.pending}Winter Singles`);
-    await expect(toArrange[1]).toHaveTextContent(`With Anna Price v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`);
+    await expect(toArrange[1]).toHaveTextContent(
+      `${gameListWords.withPartners(["Anna Price"])} v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`,
+    );
     await expect(within(toArrange[0]).getByRole("link")).toHaveAttribute("href", "/games/g3");
-    const noDate = canvas.getByRole("region", { name: "To arrange" });
-    await expect(within(noDate).getByRole("link", { name: "Arrange game v Liam Moss" })).toHaveAttribute("href", "/games/g3");
+    const noDate = canvas.getByRole("region", { name: gameListWords.arrange.title });
+    await expect(
+      within(noDate).getByRole("link", { name: `${gameListWords.arrangeGame}${gameListWords.against(["Liam Moss"])}` }),
+    ).toHaveAttribute("href", "/games/g3");
 
-    const results = canvas.getByRole("region", { name: "Results" });
+    const results = canvas.getByRole("region", { name: gameListWords.results.title });
     const over = within(results).getAllByRole("listitem");
     await expect(over).toHaveLength(2);
-    await expect(over[0]).toHaveTextContent(`v Ravi Rao${gameStatusWords.played}Winter SinglesWon 6–4 6–3`);
-    await expect(over[1]).toHaveTextContent(`With Anna Price v Gus Ray & Ivy Ray${gameStatusWords.void}Mixed Doubles`);
-    await expect(within(results).queryByRole("link", { name: /Enter|Arrange/ })).toBeNull();
+    await expect(over[0]).toHaveTextContent(`v Ravi Rao${gameStatusWords.played}Winter Singles${gameListWords.won} 6–4 6–3`);
+    await expect(over[1]).toHaveTextContent(
+      `${gameListWords.withPartners(["Anna Price"])} v Gus Ray & Ivy Ray${gameStatusWords.void}Mixed Doubles`,
+    );
+    await expect(
+      within(results).queryByRole("link", { name: new RegExp(`${resultWords.none.enter}|${gameListWords.arrangeGame}`) }),
+    ).toBeNull();
   },
 };
 
@@ -131,32 +139,34 @@ export const NothingAgreedYet: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("region", { name: /To play|Results/ })).toBeNull();
-    const toArrange = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
+    const toArrange = within(canvas.getByRole("list", { name: gameListWords.arrange.label })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(3);
     await expect(toArrange[0]).toHaveTextContent(`v Dev Shah${gameStatusWords.pending}Winter Singles`);
     await expect(toArrange[1]).toHaveTextContent(`v Liam Moss${gameStatusWords.pending}Winter Singles`);
-    await expect(toArrange[2]).toHaveTextContent(`With Anna Price v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`);
-    await expect(canvas.queryByRole("link", { name: /Enter/ })).toBeNull();
+    await expect(toArrange[2]).toHaveTextContent(
+      `${gameListWords.withPartners(["Anna Price"])} v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`,
+    );
+    await expect(canvas.queryByRole("link", { name: resultWords.none.enter })).toBeNull();
   },
 };
 
 export const OpponentWithdrew: Story = {
   args: { leagues: [{ ...winterSingles, games: [game("g1", ["Dev Shah"], { withdrawn: true }), game("g3", ["Liam Moss"])] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent(
+    await expect(canvas.getByRole("list", { name: gameListWords.results.label })).toHaveTextContent(
       new RegExp(`^v Dev Shah${gameStatusWords.withdrawn}Winter Singles$`),
     );
     await expect(canvas.getByRole("link", { name: "v Dev Shah" })).toHaveAttribute("href", "/games/g1");
-    await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g3");
+    await expect(canvas.getByRole("link", { name: gameListWords.arrangeGame })).toHaveAttribute("href", "/games/g3");
   },
 };
 
 export const AllScored: Story = {
   args: { leagues: [{ ...winterSingles, games: [winterSingles.games[1]] }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Your results" })).toHaveTextContent("Won 6–4 6–3");
+    await expect(canvas.getByRole("list", { name: gameListWords.results.label })).toHaveTextContent(`${gameListWords.won} 6–4 6–3`);
     await expect(canvas.queryByRole("region", { name: /To play|To arrange/ })).toBeNull();
-    await expect(canvas.queryByRole("link", { name: /Enter|Arrange/ })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: new RegExp(`${resultWords.none.enter}|${gameListWords.arrangeGame}`) })).toBeNull();
   },
 };
 
@@ -175,11 +185,13 @@ export const WithSubs: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    const games = within(canvas.getByRole("list", { name: "Games to arrange" })).getAllByRole("listitem");
-    await expect(games[0]).toHaveTextContent(`v Dev Shah${gameStatusWords.pending}Sam Lee is playing for you`);
-    await expect(games[1]).toHaveTextContent(`v Ravi Rao${gameStatusWords.pending}Nia Patel, sub for Ravi Rao`);
+    const games = within(canvas.getByRole("list", { name: gameListWords.arrange.label })).getAllByRole("listitem");
+    await expect(games[0]).toHaveTextContent(`v Dev Shah${gameStatusWords.pending}${gameListWords.playingForYou("Sam Lee")}`);
+    await expect(games[1]).toHaveTextContent(
+      `v Ravi Rao${gameStatusWords.pending}${gameListWords.substitute({ name: "Nia Patel", replaced: "Ravi Rao" })}`,
+    );
     // Only the second is the Player's to arrange and score, so the button needn't say which.
-    await expect(canvas.getByRole("link", { name: "Arrange game" })).toHaveAttribute("href", "/games/g7");
+    await expect(canvas.getByRole("link", { name: gameListWords.arrangeGame })).toHaveAttribute("href", "/games/g7");
   },
 };
 
@@ -187,9 +199,9 @@ export const StandingInTheDivision: Story = {
   render: () => <PlayerLeagueCard league={winterSingles} />,
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Winter Singles" });
-    await expect(card).toHaveTextContent("Division 3 · 3rd of 5");
-    await expect(card).toHaveTextContent("Stage 2 · play by 30 Nov 2026");
-    await expect(within(card).getByRole("link", { name: "Ladder" })).toHaveAttribute(
+    await expect(card).toHaveTextContent(`${gameListWords.division(3)} · 3rd of 5`);
+    await expect(card).toHaveTextContent(`${gameListWords.playBy(2)} 30 Nov 2026`);
+    await expect(within(card).getByRole("link", { name: gameListWords.ladder })).toHaveAttribute(
       "href",
       "/leagues/00000000-0000-4000-8000-000000000001",
     );
@@ -199,21 +211,21 @@ export const StandingInTheDivision: Story = {
 export const StandingShared: Story = {
   render: () => <PlayerLeagueCard league={mixedDoubles} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Mixed Doubles" })).toHaveTextContent("Division 1 · =2nd of 4");
+    await expect(canvas.getByRole("region", { name: "Mixed Doubles" })).toHaveTextContent(`${gameListWords.division(1)} · =2nd of 4`);
   },
 };
 
 export const NoStandingYet: Story = {
   render: () => <PlayerLeagueCard league={{ ...winterSingles, standing: null }} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Division 3")).toBeVisible();
+    await expect(canvas.getByText(gameListWords.division(3))).toBeVisible();
   },
 };
 
 export const OffTheLadder: Story = {
   render: () => <PlayerLeagueCard league={{ ...winterSingles, division: null, standing: null, games: [] }} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/not on the ladder this Stage/)).toBeVisible();
+    await expect(canvas.getByText(gameListWords.offLadderHint)).toBeVisible();
   },
 };
 
@@ -228,11 +240,11 @@ export const HeldUp: Story = {
     );
   },
   play: async ({ canvas }) => {
-    const notice = canvas.getByRole("region", { name: "Winter Singles: Stage held up" });
+    const notice = canvas.getByRole("region", { name: gameListWords.heldUp("Winter Singles") });
     await expect(notice).toHaveTextContent(
-      "Winter Singles: Stage 2 ended on 30 Nov 2026 and is held up2 games have no score, and 1 tie decides who moves.",
+      `${gameListWords.ended({ name: "Winter Singles", stage: 2, date: "30 Nov 2026" })}2 games have no score, and 1 tie decides who moves.`,
     );
-    await expect(within(notice).getByRole("link", { name: "See what's waiting" })).toHaveAttribute(
+    await expect(within(notice).getByRole("link", { name: gameListWords.waiting })).toHaveAttribute(
       "href",
       "/leagues/00000000-0000-4000-8000-000000000001",
     );
@@ -275,12 +287,12 @@ export const ToConfirm: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    const toConfirm = within(canvas.getByRole("list", { name: "Scores to confirm" })).getAllByRole("listitem");
+    const toConfirm = within(canvas.getByRole("list", { name: gameListWords.confirm.label })).getAllByRole("listitem");
     await expect(toConfirm.map((item) => item.textContent)).toEqual([
       expect.stringContaining(gameStatusWords.confirm),
       expect.stringContaining(gameStatusWords.queried),
     ]);
-    await expect(within(canvas.getByRole("list", { name: "Your results" })).getAllByRole("listitem")).toHaveLength(2);
+    await expect(within(canvas.getByRole("list", { name: gameListWords.results.label })).getAllByRole("listitem")).toHaveLength(2);
   },
 };
 
@@ -294,7 +306,7 @@ export const HeldUpOnAQueriedScore: Story = {
 export const HeldUpSettled: Story = {
   render: () => <HeldUpNotice league={{ ...winterSingles, heldUp: true, unscoredGames: 0, openTies: 0 }} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region")).toHaveTextContent("Everything is settled: your manager closes it next.");
+    await expect(canvas.getByRole("region")).toHaveTextContent(gameListWords.settled);
   },
 };
 
@@ -333,13 +345,17 @@ export const StandingIn: Story = {
     />
   ),
   play: async ({ canvas }) => {
-    const card = canvas.getByRole("region", { name: "Standing in" });
+    const card = canvas.getByRole("region", { name: gameListWords.standingIn.title });
     const games = within(card).getAllByRole("listitem");
-    await expect(games[0]).toHaveTextContent("With Anna Price v Cara Diaz & Ed Fox");
-    await expect(games[0]).toHaveTextContent("For Alex HartSummer Doubles · play by 4 Dec 2026");
-    await expect(games[1]).toHaveTextContent(`v Dev Shah${gameStatusWords.played}For Bea MossSummer Doubles · play by 4 Dec 2026Won 6–2`);
+    await expect(games[0]).toHaveTextContent(`${gameListWords.withPartners(["Anna Price"])} v Cara Diaz & Ed Fox`);
+    await expect(games[0]).toHaveTextContent(
+      `${gameListWords.forPlayer("Alex Hart")}${gameListWords.leagueDeadline({ league: "Summer Doubles", date: "4 Dec 2026" })}`,
+    );
+    await expect(games[1]).toHaveTextContent(
+      `v Dev Shah${gameStatusWords.played}${gameListWords.forPlayer("Bea Moss")}${gameListWords.leagueDeadline({ league: "Summer Doubles", date: "4 Dec 2026" })}${gameListWords.won} 6–2`,
+    );
     await expect(within(games[0]).getByRole("link")).toHaveAttribute("href", "/games/g8");
-    await expect(canvas.getByRole("link", { name: "Enter score" })).toHaveAttribute("href", "/games/g8/score");
+    await expect(canvas.getByRole("link", { name: resultWords.none.enter })).toHaveAttribute("href", "/games/g8/score");
   },
 };
 
@@ -350,7 +366,7 @@ const standingInCard = (extra: Partial<Schemas["StandingInGame"]>): ReactElement
 export const StandingInToConfirm: Story = {
   render: () => standingInCard(scored("Waiting", 1, "Answer")),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Standing in" })).toHaveClass("border-warning");
+    await expect(canvas.getByRole("region", { name: gameListWords.standingIn.title })).toHaveClass("border-warning");
     await expect(canvas.getByRole("listitem")).toHaveTextContent(gameStatusWords.confirm);
   },
 };
@@ -358,6 +374,6 @@ export const StandingInToConfirm: Story = {
 export const StandingInForThemToConfirm: Story = {
   render: () => standingInCard(scored("Waiting", 2, null)),
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Standing in" })).not.toHaveClass("border-warning");
+    await expect(canvas.getByRole("region", { name: gameListWords.standingIn.title })).not.toHaveClass("border-warning");
   },
 };

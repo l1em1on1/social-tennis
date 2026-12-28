@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
@@ -124,7 +125,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   // Ann & Bob beat Cat & Dan, 6–0, recorded by the Manager.
   await manager.goto(ladderUrl);
   await manager
-    .getByRole("list", { name: "Division 1 Games" })
+    .getByRole("list", { name: gameListWords.divisionGames(1) })
     .getByRole("link", { name: new RegExp(`^${annBob} v ${catDan}`) })
     .click();
   await manager.getByRole("link", { name: resultWords.none.record }).click();
@@ -153,7 +154,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
 
   // The ladder: the Team is Ann & Gus now, and the Game played still says Ann & Bob.
   await manager.goto(ladderUrl);
-  await expect(manager.getByRole("list", { name: "Division 1 Games" })).toContainText(`${annBob} v ${catDan}`);
+  await expect(manager.getByRole("list", { name: gameListWords.divisionGames(1) })).toContainText(`${annBob} v ${catDan}`);
   await expect(manager.getByRole("list", { name: "Ladder" })).toContainText(`${ann.name} & ${gus.name}`);
 
   // Dan leaves at the close; on the close screen the Manager takes it back, and the close form follows.

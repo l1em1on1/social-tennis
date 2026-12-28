@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
@@ -52,7 +53,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   // Una can't make her Game: she picks Sam, who plays it at once.
   await logIn(page, testInfo, una.email);
   await page
-    .getByRole("list", { name: "Games to arrange" })
+    .getByRole("list", { name: gameListWords.arrange.label })
     .getByRole("link", { name: new RegExp(`v ${vic.name}`) })
     .click();
   await expect(page.getByRole("region", { name: subWords.label })).toContainText(subWords.intro.forYou);
@@ -89,7 +90,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   );
   // Her Home says so, and owes nothing.
   await page.goto("/");
-  await expect(page.getByRole("list", { name: "Games to arrange" })).toContainText(`${sam.name} is playing for you`);
+  await expect(page.getByRole("list", { name: gameListWords.arrange.label })).toContainText(gameListWords.playingForYou(sam.name));
   await expect(page.getByText("no scores owed")).toBeVisible();
 
   // The Manager turns subs off: Sam still plays, nobody new can be named, and Una can still take Sam out.
@@ -121,13 +122,13 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   const samContext = await browser.newContext();
   const samPage = await samContext.newPage();
   await logIn(samPage, testInfo, sam.email);
-  const standingIn = samPage.getByRole("region", { name: "Standing in" });
+  const standingIn = samPage.getByRole("region", { name: gameListWords.standingIn.title });
   await expect(standingIn.getByRole("listitem")).toContainText(`v ${vic.name}`);
-  await expect(standingIn.getByRole("listitem")).toContainText(`For ${una.name}`);
+  await expect(standingIn.getByRole("listitem")).toContainText(gameListWords.forPlayer(una.name));
   await expect(samPage.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(samPage);
   // No day agreed yet, so Home offers to arrange it; its score can go in from there all the same.
-  await standingIn.getByRole("link", { name: "Arrange game" }).click();
+  await standingIn.getByRole("link", { name: gameListWords.arrangeGame }).click();
   await samPage.getByRole("link", { name: resultWords.none.enter }).click();
   await expect(samPage.getByRole("heading", { name: scorePageWords.heading.enter, level: 1 })).toBeVisible();
   const more = gamesOf(samPage, sam.name).getByRole("button", { name: "One more" });
