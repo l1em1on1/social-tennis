@@ -21,11 +21,10 @@ public static class GetClubStats
         CancellationToken cancellationToken = default)
     {
         var userId = user.UserId();
-        var club = await ClubMembers.Active(db)
+        if (await ClubMembers.Active(db)
             .Where(m => m.ClubId == clubId && m.Player.UserId == userId)
             .Select(m => new { m.Club.Name, m.Club.TimeZone })
-            .FirstOrDefaultAsync(cancellationToken);
-        if (club is null)
+            .FirstOrDefaultAsync(cancellationToken) is not { } club)
         {
             return TypedResults.NotFound();
         }
