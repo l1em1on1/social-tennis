@@ -52,10 +52,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
 
         // Keep these figures with the rating from this same replay. A Social with no Club weight
         // can change its own rating, but contributes nothing to this one.
-        var history = games.Where(g => g.Weight > 0 && RatingReplay.Counts(g))
-            .SelectMany(g => g.First.Concat(g.Second).Select(id => (PlayerId: id, g.On)))
-            .GroupBy(p => p.PlayerId)
-            .ToDictionary(g => g.Key, g => (Count: g.Count(), Last: (DateOnly?)g.Max(p => p.On)));
+        var history = RatingReplay.ClubHistory(games);
 
         // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
         // after the save commits, preserving the Rating fitted to the new Level (PostgreSQL docs, "Read Committed").

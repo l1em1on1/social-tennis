@@ -2143,20 +2143,6 @@ export interface components {
             workedOutRating: null | number;
             roles: components["schemas"]["ClubRoleKind"][];
         };
-        ClubRatingRow: {
-            /** Format: uuid */
-            playerId: string;
-            name: string;
-            unclaimed: boolean;
-            /** Format: int32 */
-            level: null | number;
-            /** Format: int32 */
-            rating: null | number;
-            /** Format: int32 */
-            results: null | number;
-            /** Format: date */
-            lastRatedOn: null | string;
-        };
         /** @enum {unknown} */
         ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager" | "CoachingManager";
         ClubRoleSummary: {
@@ -2451,7 +2437,8 @@ export interface components {
         };
         GetClubRatingsResponse: {
             name: string;
-            players: components["schemas"]["ClubRatingRow"][];
+            players: components["schemas"]["RatedClubPlayer"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetClubResponse: {
             /** Format: uuid */
@@ -3367,6 +3354,20 @@ export interface components {
             /** Format: uint32 */
             version: number;
             note?: null | string;
+        };
+        RatedClubPlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            unclaimed: boolean;
+            /** Format: int32 */
+            level: null | number;
+            /** Format: int32 */
+            rating: null | number;
+            /** Format: int32 */
+            results: null | number;
+            /** Format: date */
+            lastRatedOn: null | string;
         };
         RecordScoreRequest: {
             /** Format: date */

@@ -36,9 +36,9 @@ const NO_WORDS_IN_CODE = [
 
 /** Every area whose words have moved to src/words/. */
 const WORDS_MOVED = [
-  "src/app/(app)/manage/clubs/[[]clubId[]]/ratings/**",
   "src/app/(app)/coaching/**",
   "src/app/(app)/manage/clubs/[[]clubId[]]/coaching/**",
+  "src/app/(app)/manage/clubs/[[]clubId[]]/ratings/**",
   "src/app/(app)/games/**",
   "src/app/(app)/notifications/**",
   "src/app/(app)/profiles/**",

@@ -255,4 +255,16 @@ public class RatingReplayTests
 
         Assert.Equal(new Dictionary<Guid, int> { [A] = 2, [B] = 1, [C] = 1 }.OrderBy(c => c.Key), counted.OrderBy(c => c.Key));
     }
+
+    [Fact]
+    public void Club_history_skips_retirements_and_games_with_no_club_weight()
+    {
+        var history = RatingReplay.ClubHistory([
+            Beat(A, B), Beat(A, C, day: 2), Beat(B, A, day: 3, retired: true), Beat(D, A, day: 4, weight: 0)]);
+
+        Assert.Equal(2, history[A].Count);
+        Assert.Equal(July.AddDays(1), history[A].Last);
+        Assert.Equal(July, history[B].Last);
+        Assert.DoesNotContain(D, history.Keys);
+    }
 }

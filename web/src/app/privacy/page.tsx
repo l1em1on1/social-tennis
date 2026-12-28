@@ -91,7 +91,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             A player from a club&apos;s earlier results, by name and level and without an email address, for its ratings, until a manager
-            gives it to the person or the results are removed. The club&apos;s managers see it, and Admins when they look over an upload.
+            gives it to the person or the results are removed. The club&apos;s managers and Admins can see it.
           </li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
@@ -118,8 +118,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           one.
         </p>
         <p>
-          Only managers see it: your club&apos;s, a league&apos;s for the players in it or asking to join, and a social&apos;s for the
-          players on its lists. Members don&apos;t see it in the app, not even their own, but you can ask us for yours: see below.
+          Club managers and Admins can see all club ratings. League managers can see ratings for players in their league or asking to join.
+          Social managers can see ratings for players on their lists. Members don&apos;t see it in the app, not even their own, but you can
+          ask us for yours: see below.
         </p>
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s

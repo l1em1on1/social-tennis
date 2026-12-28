@@ -230,6 +230,13 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await page.getByRole("button", { name: "Save these results" }).click();
   await expect(page.getByText(/Results saved.*Recalculate ratings on Admin/)).toBeVisible();
 
+  // A rating from before the first run that stores the count and date.
+  const existing = await clubPlayer(manager, "Rae", undefined, clubId);
+  await inTheDatabase('UPDATE "ClubMemberships" SET "WorkedOutRating" = 1000 WHERE "ClubId" = $1 AND "PlayerId" = $2', [
+    clubId,
+    existing.playerId,
+  ]);
+
   // The manager sees them on Members, and gives Nell to her address with a plain form (ADR-0042).
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
@@ -240,10 +247,14 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   const ratings = managerPage.getByRole("table", { name: clubRatingsWords.title });
   const nell = ratings.getByRole("row").filter({ hasText: "Nell Oak" });
   await expect(nell).toContainText(clubRatingsWords.pending);
+  await expect(nell).toContainText(clubRatingsWords.unclaimed);
+  const rae = ratings.getByRole("row").filter({ hasText: existing.name });
+  await expect(rae).toContainText(clubRatingsWords.unknown);
   await page.goto("/admin");
   await page.getByRole("button", { name: `Recalculate ratings for ${clubName}` }).click();
   await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
   await managerPage.reload();
+  await expect(rae).toContainText(clubRatingsWords.start);
   await expect(nell.getByRole("cell").nth(1)).toHaveText("1");
   await expect(nell.locator("time")).toHaveAttribute("datetime", lastWeek.toISOString().slice(0, 10));
   await expectNoSeriousA11yViolations(managerPage);

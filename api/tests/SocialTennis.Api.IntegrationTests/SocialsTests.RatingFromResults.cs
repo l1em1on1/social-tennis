@@ -149,7 +149,9 @@ public partial class SocialsTests
         Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
 
         var path = $"/clubs/{clubId}/ratings";
-        var rows = (await manager.GetFromJsonAsync<GetClubRatingsResponse>(path))!.Players;
+        var response = (await manager.GetFromJsonAsync<GetClubRatingsResponse>(path))!;
+        var rows = response.Players;
+        Assert.Equal(rows.Count, response.Page.Total);
         Assert.Equal(expected.Count, rows.Count);
         Assert.Equal(rows.OrderByDescending(r => r.Rating), rows);
         var sub = Assert.Single(rows, r => r.PlayerId == sid.PlayerId);

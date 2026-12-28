@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
@@ -14,8 +15,7 @@ public static class GetClubRatings
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        var name = await db.Clubs.Where(c => c.Id == clubId).Select(c => c.Name).SingleOrDefaultAsync(cancellationToken);
-        if (name is null)
+        if (await db.Clubs.Where(c => c.Id == clubId).Select(c => c.Name).SingleOrDefaultAsync(cancellationToken) is not { } name)
         {
             return TypedResults.NotFound();
         }
@@ -26,7 +26,7 @@ public static class GetClubRatings
             .ThenByDescending(m => m.WorkedOutRating)
             .ThenBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)
-            .Select(m => new ClubRatingRow(
+            .Select(m => new RatedClubPlayer(
                 m.PlayerId,
                 m.Player.Name,
                 m.Status == ClubMembershipStatus.Unclaimed,
@@ -35,6 +35,6 @@ public static class GetClubRatings
                 m.RatingResults,
                 m.LastRatedOn))
             .ToListAsync(cancellationToken);
-        return TypedResults.Ok(new GetClubRatingsResponse(name, players));
+        return TypedResults.Ok(new GetClubRatingsResponse(name, players, new PageInfo(players.Count)));
     }
 }

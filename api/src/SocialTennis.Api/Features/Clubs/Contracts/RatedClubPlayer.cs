@@ -1,6 +1,6 @@
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
-public record ClubRatingRow(
+public record RatedClubPlayer(
     Guid PlayerId,
     string Name,
     bool Unclaimed,

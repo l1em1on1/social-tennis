@@ -8,7 +8,7 @@ export const clubRatingsWords = {
   empty: "No players to rate yet.",
   name: "Player",
   level: (level: number | null) => (level === null ? "No level" : `Level ${level}`),
-  unclaimed: "Unclaimed",
+  unclaimed: "From past results",
   rating: "Rating",
   results: "Results",
   latest: "Last counted",
