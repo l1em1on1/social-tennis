@@ -5,15 +5,14 @@ namespace SocialTennis.Api.Features.Clubs;
 /// <summary>Count results once per court or match, separately from the people who played.</summary>
 internal sealed class ClubStats
 {
-    private readonly Dictionary<(Guid? Id, string? Name), int> events = [];
     private readonly Dictionary<Guid, ClubPlayerStats> players = [];
+    private int results;
+    private int games;
 
-    public IEnumerable<Guid> PlayerIds => players.Keys;
-
-    public void CountResult(Guid? id, string? name)
+    public void CountResult(int first, int second)
     {
-        var key = (id, name);
-        events[key] = events.GetValueOrDefault(key) + 1;
+        results++;
+        games += first + second;
     }
 
     public void Played(Guid id, string name, bool yours, int outcome, int won, int lost)
@@ -29,10 +28,8 @@ internal sealed class ClubStats
         };
     }
 
-    public ClubResults Summary() => new(
-        events.Values.Sum(),
-        [.. events.OrderByDescending(e => e.Value).ThenBy(e => e.Key.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(e => e.Key.Id).Select(e => new ClubEventTotal(e.Key.Name, e.Value))],
+    public GetClubStatsResponse Summary(string name) => new(
+        name, results, games,
         [.. players.OrderByDescending(p => p.Value.Wins)
             .ThenByDescending(p => p.Value.GamesFor - p.Value.GamesAgainst)
             .ThenBy(p => p.Value.Name, StringComparer.OrdinalIgnoreCase)

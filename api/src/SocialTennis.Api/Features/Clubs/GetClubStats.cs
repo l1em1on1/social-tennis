@@ -33,17 +33,16 @@ public static class GetClubStats
         var today = ClubCalendar.Today(club.TimeZone, clock);
         var start = ClubCalendar.StatsStart(today, recent);
         var courts = await SocialResults.ReadAsync(db, db.Socials.Where(s => s.ClubId == clubId), userId, today, recent, cancellationToken);
-        var socials = new ClubStats();
+        var stats = new ClubStats();
         foreach (var court in courts)
         {
             var game = court.First();
-            // Roll invitation-only Socials into one total. No guest names, private event details or links leave here.
-            socials.CountResult(game.EventName is null ? null : game.SocialId, game.EventName);
+            stats.CountResult(game.Won, game.Lost);
             foreach (var player in court)
             {
                 if (player.PlayerId is { } id)
                 {
-                    socials.Played(id, player.Name, player.Yours, player.Won.CompareTo(player.Lost), player.Won, player.Lost);
+                    stats.Played(id, player.Name, player.Yours, player.Won.CompareTo(player.Lost), player.Won, player.Lost);
                 }
             }
         }
@@ -55,8 +54,6 @@ public static class GetClubStats
             .Select(p => new
             {
                 p.GameId,
-                p.LeagueId,
-                p.Game.Stage.League.Name,
                 p.Game.Stage.League.ScoreFormat,
                 p.Game.Score!.Sets,
                 p.Game.Score.Winner,
@@ -65,20 +62,18 @@ public static class GetClubStats
                 PlayerName = p.Player.Name,
                 Yours = p.Player.UserId == userId,
             }).ToListAsync(cancellationToken);
-        var leagues = new ClubStats();
         foreach (var match in played.GroupBy(p => p.GameId))
         {
             var score = match.First();
-            leagues.CountResult(score.LeagueId, score.Name);
             var (first, second) = Standings.GamesOf(score.ScoreFormat, score.Sets);
+            stats.CountResult(first, second);
             foreach (var player in match)
             {
                 var (won, lost) = player.Side == 1 ? (first, second) : (second, first);
-                leagues.Played(player.PlayerId, player.PlayerName, player.Yours, player.Side == score.Winner ? 1 : -1, won, lost);
+                stats.Played(player.PlayerId, player.PlayerName, player.Yours, player.Side == score.Winner ? 1 : -1, won, lost);
             }
         }
 
-        return TypedResults.Ok(new GetClubStatsResponse(
-            club.Name, socials.PlayerIds.Union(leagues.PlayerIds).Count(), socials.Summary(), leagues.Summary()));
+        return TypedResults.Ok(stats.Summary(club.Name));
     }
 }

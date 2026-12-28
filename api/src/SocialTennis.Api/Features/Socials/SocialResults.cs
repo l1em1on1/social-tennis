@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Socials;
 internal static class SocialResults
 {
     internal sealed record Appearance(
-        Guid GameId, Guid SocialId, string? EventName, DateOnly Date, bool Singles,
+        Guid GameId, DateOnly Date, bool Singles,
         Guid? PlayerId, Guid? EntryId, int Place, string Name, bool Yours, int Won, int Lost);
 
     public static async Task<List<IGrouping<Guid, Appearance>>> ReadAsync(
@@ -25,7 +25,7 @@ internal static class SocialResults
             let first = place.Place == game.Side1First || place.Place == game.Side1Second
             where first || place.Place == game.Side2First || place.Place == game.Side2Second
             select new Appearance(
-                game.Id, game.SocialId, social.InvitationOnly ? null : social.Name, game.Date, game.Side1Second == null,
+                game.Id, game.Date, game.Side1Second == null,
                 place.PlayerId, place.EntryId, place.Place,
                 place.Player != null ? place.Player.Name : place.GuestName ?? SocialReply.ForgottenGuestName,
                 place.Player != null && place.Player.UserId == userId,

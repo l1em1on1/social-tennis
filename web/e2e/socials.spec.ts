@@ -815,7 +815,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await kim.page.goto("/");
   await kim.page.getByRole("link", { name: clubStatsWords.title }).click();
   await expect(kim.page.getByRole("heading", { name: clubStatsWords.title })).toBeVisible();
-  const clubRow = kim.page.getByRole("table", { name: clubStatsWords.socials }).getByRole("row").filter({ hasText: kim.name });
+  const clubRow = kim.page.getByRole("table", { name: clubStatsWords.table }).getByRole("row").filter({ hasText: kim.name });
   await expect(clubRow).toContainText(weekStatsWords.yours.trim());
   await expect(clubRow).toContainText(/6–5|5–6/);
   await expectPhoneWidth(kim.page, "Club stats");
@@ -823,8 +823,8 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await kim.page.getByRole("link", { name: socialStatsWords.recent }).click();
   await expect(kim.page.getByRole("link", { name: socialStatsWords.recent })).toHaveAttribute("aria-current", "page");
   await expect(clubRow).toContainText(/6–5|5–6/);
-  await kim.page.getByText(clubStatsWords.events, { exact: true }).first().click();
-  await expect(kim.page.getByText(scoreNight, { exact: true })).toBeVisible();
+  await expect(kim.page.getByRole("table")).toHaveCount(1);
+  await expect(kim.page.getByText(scoreNight, { exact: true })).toHaveCount(0);
   await kim.close();
 });
 

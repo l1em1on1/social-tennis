@@ -2095,11 +2095,6 @@ export interface components {
             /** Format: date */
             lastDay: null | string;
         };
-        ClubEventTotal: {
-            name: null | string;
-            /** Format: int32 */
-            results: number;
-        };
         ClubInviteSummary: {
             /** Format: uuid */
             id: string;
@@ -2161,12 +2156,6 @@ export interface components {
             gamesFor: number;
             /** Format: int32 */
             gamesAgainst: number;
-        };
-        ClubResults: {
-            /** Format: int32 */
-            results: number;
-            events: components["schemas"]["ClubEventTotal"][];
-            players: components["schemas"]["ClubPlayerStats"][];
         };
         /** @enum {unknown} */
         ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager" | "CoachingManager";
@@ -2484,9 +2473,10 @@ export interface components {
         GetClubStatsResponse: {
             name: string;
             /** Format: int32 */
-            players: number;
-            socials: components["schemas"]["ClubResults"];
-            leagues: components["schemas"]["ClubResults"];
+            results: number;
+            /** Format: int32 */
+            games: number;
+            players: components["schemas"]["ClubPlayerStats"][];
         };
         GetCurrentUserResponse: {
             /** Format: uuid */

@@ -10,16 +10,15 @@ public partial class ScoreTests
     {
         var game = await SinglesAsync(BestOf3MatchTiebreak);
         var path = $"/clubs/{game.ClubId}/stats?recent=true";
-        Assert.Empty((await game.Wes.Client.GetFromJsonAsync<GetClubStatsResponse>(path))!.Leagues.Players);
+        Assert.Empty((await game.Wes.Client.GetFromJsonAsync<GetClubStatsResponse>(path))!.Players);
 
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 4), Set(5, 6, 4, 7), Set(10, 7)]))
             .EnsureSuccessStatusCode();
         var stats = (await game.Una.Client.GetFromJsonAsync<GetClubStatsResponse>(path))!;
-        Assert.Equal((2, 1, 0), (stats.Players, stats.Leagues.Results, stats.Socials.Results));
-        Assert.Equal(1, Assert.Single(stats.Leagues.Events).Results);
-        var winner = Assert.Single(stats.Leagues.Players, p => p.Yours);
+        Assert.Equal((2, 1, 22), (stats.Players.Count, stats.Results, stats.Games));
+        var winner = Assert.Single(stats.Players, p => p.Yours);
         Assert.Equal((1, 12, 10), (winner.Wins, winner.GamesFor, winner.GamesAgainst));
-        Assert.Equal(1, Assert.Single(stats.Leagues.Players, p => !p.Yours).Losses);
+        Assert.Equal(1, Assert.Single(stats.Players, p => !p.Yours).Losses);
     }
 
     [Fact]
@@ -34,13 +33,13 @@ public partial class ScoreTests
         factory.Clock.Now = start.AddDays(83);
         var viewer = await factory.CreateSignedInClientAsync(email);
         var recent = (await viewer.GetFromJsonAsync<GetClubStatsResponse>($"{path}?recent=true"))!;
-        var substitute = Assert.Single(recent.Leagues.Players, p => p.Yours);
+        var substitute = Assert.Single(recent.Players, p => p.Yours);
         Assert.Equal(("Wes", 1, 2, 6), (substitute.Name, substitute.Losses, substitute.GamesFor, substitute.GamesAgainst));
-        Assert.DoesNotContain(recent.Leagues.Players, p => p.Name == "Una");
+        Assert.DoesNotContain(recent.Players, p => p.Name == "Una");
 
         factory.Clock.Now = start.AddDays(84);
-        Assert.Empty((await viewer.GetFromJsonAsync<GetClubStatsResponse>($"{path}?recent=true"))!.Leagues.Players);
-        Assert.Equal(1, (await viewer.GetFromJsonAsync<GetClubStatsResponse>(path))!.Leagues.Results);
+        Assert.Empty((await viewer.GetFromJsonAsync<GetClubStatsResponse>($"{path}?recent=true"))!.Players);
+        Assert.Equal(1, (await viewer.GetFromJsonAsync<GetClubStatsResponse>(path))!.Results);
     }
 
     [Fact]
@@ -51,8 +50,8 @@ public partial class ScoreTests
             .EnsureSuccessStatusCode();
 
         var stats = (await game.Vic.Client.GetFromJsonAsync<GetClubStatsResponse>($"/clubs/{game.ClubId}/stats"))!;
-        var winner = Assert.Single(stats.Leagues.Players, p => p.Yours);
+        var winner = Assert.Single(stats.Players, p => p.Yours);
         Assert.Equal((1, 5, 8), (winner.Wins, winner.GamesFor, winner.GamesAgainst));
-        Assert.Equal(1, Assert.Single(stats.Leagues.Players, p => !p.Yours).Losses);
+        Assert.Equal(1, Assert.Single(stats.Players, p => !p.Yours).Losses);
     }
 }

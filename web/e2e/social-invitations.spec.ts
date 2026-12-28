@@ -1,3 +1,4 @@
+import { clubStatsWords } from "@/words/club-stats";
 import { expect, test } from "./support/chromatic";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
@@ -47,6 +48,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await page.goto(`/manage/socials/${socialId}`);
   const invited = page.getByRole("region", { name: "Invitations" });
   await expect(invited).toContainText("Only those invited see this social and can reply");
+  await expect(invited).toContainText(clubStatsWords.invitationHint);
   await invited.getByLabel("Invite a member").selectOption({ label: `${ivy.name} (${ivy.email})` });
   await invited.getByRole("button", { name: "Invite them" }).click();
   await expect(page.getByRole("status").filter({ hasText: `All set! ${ivy.name} is invited.` })).toBeVisible();
