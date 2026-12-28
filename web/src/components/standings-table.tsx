@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
+import { signed } from "@/lib/signed";
 import { cx } from "@/lib/cx";
 import { STANDINGS_MODES } from "@/lib/league";
 
@@ -20,11 +21,6 @@ function Move({ standing, results }: { standing: Standing; results: boolean }): 
       return <span className="font-semibold whitespace-nowrap text-warning">tied</span>;
   }
 }
-
-const difference = (standing: Standing): string => {
-  const value = standing.gamesFor - standing.gamesAgainst;
-  return value > 0 ? `+${value}` : `${value}`;
-};
 
 /**
  * Teams the tie-breaks can't separate share a rank (=2); where that decides who
@@ -125,7 +121,7 @@ export function StandingsTable({
                 <>
                   <td className="py-1.5 text-center tabular-nums">{standing.won}</td>
                   <td className="py-1.5 text-center tabular-nums">{standing.lost}</td>
-                  <td className="py-1.5 text-center tabular-nums">{difference(standing)}</td>
+                  <td className="py-1.5 text-center tabular-nums">{signed(standing.gamesFor - standing.gamesAgainst)}</td>
                 </>
               )}
               {points && <td className="py-1.5 text-center tabular-nums">{standing.points ?? 0}</td>}

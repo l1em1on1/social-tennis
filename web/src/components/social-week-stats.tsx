@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
+import { signed } from "@/lib/signed";
 import { andList } from "@/lib/list";
 import { drawPlaceKey, type SocialDraw } from "@/lib/social";
 import { socialWeekStats } from "@/lib/social-week-stats";
@@ -52,10 +53,7 @@ export function SocialWeekStats({ draw, yours }: { draw: SocialDraw; yours: Read
                 <td className="px-1 font-mono whitespace-nowrap">
                   {gamesFor}–{gamesAgainst}
                 </td>
-                <td className="pr-2 pl-1">
-                  {difference > 0 ? "+" : ""}
-                  {difference}
-                </td>
+                <td className="pr-2 pl-1">{signed(difference)}</td>
               </tr>
             );
           })}

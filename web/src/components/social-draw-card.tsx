@@ -159,6 +159,7 @@ export function SocialDrawCard({
             <SocialNight players={week.yourPlayers} scoring={scoring} />
             <SocialBoard date={date} draw={draw} yours={yours} />
             <SocialScores date={date} draw={draw} />
+            {/* Finish with this week's stats once there's a complete result to count. */}
             <SocialWeekStats draw={draw} yours={yours} />
           </>
         )}
