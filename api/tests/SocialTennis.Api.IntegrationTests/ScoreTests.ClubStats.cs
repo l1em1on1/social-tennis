@@ -21,4 +21,25 @@ public partial class ScoreTests
         Assert.Equal((1, 12, 10), (winner.Wins, winner.GamesFor, winner.GamesAgainst));
         Assert.Equal(1, Assert.Single(stats.Leagues.Players, p => !p.Yours).Losses);
     }
+
+    [Fact]
+    public async Task Club_stats_credit_the_Substitute_and_drop_the_match_from_recent_after_twelve_weeks()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        await NameInDatabaseAsync(game.LeagueId, game.GameId, game.Una.PlayerId, game.Wes.PlayerId);
+        (await SubmitAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, [Set(2, 6)])).EnsureSuccessStatusCode();
+
+        var path = $"/clubs/{game.ClubId}/stats";
+        var email = (await MeAsync(game.Wes.Client)).Email;
+        factory.Clock.Now = start.AddDays(83);
+        var viewer = await factory.CreateSignedInClientAsync(email);
+        var recent = (await viewer.GetFromJsonAsync<GetClubStatsResponse>($"{path}?recent=true"))!;
+        var substitute = Assert.Single(recent.Leagues.Players, p => p.Yours);
+        Assert.Equal(("Wes", 1, 2, 6), (substitute.Name, substitute.Losses, substitute.GamesFor, substitute.GamesAgainst));
+        Assert.DoesNotContain(recent.Leagues.Players, p => p.Name == "Una");
+
+        factory.Clock.Now = start.AddDays(84);
+        Assert.Empty((await viewer.GetFromJsonAsync<GetClubStatsResponse>($"{path}?recent=true"))!.Leagues.Players);
+        Assert.Equal(1, (await viewer.GetFromJsonAsync<GetClubStatsResponse>(path))!.Leagues.Results);
+    }
 }
