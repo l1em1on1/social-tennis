@@ -42,4 +42,17 @@ public partial class ScoreTests
         Assert.Empty((await viewer.GetFromJsonAsync<GetClubStatsResponse>($"{path}?recent=true"))!.Leagues.Players);
         Assert.Equal(1, (await viewer.GetFromJsonAsync<GetClubStatsResponse>(path))!.Leagues.Results);
     }
+
+    [Fact]
+    public async Task Club_stats_credit_the_declared_winner_of_a_retirement_even_when_behind_on_games()
+    {
+        var game = await SinglesAsync(BestOf3MatchTiebreak);
+        (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 4), Set(2, 1)], retirementWinner: 2))
+            .EnsureSuccessStatusCode();
+
+        var stats = (await game.Vic.Client.GetFromJsonAsync<GetClubStatsResponse>($"/clubs/{game.ClubId}/stats"))!;
+        var winner = Assert.Single(stats.Leagues.Players, p => p.Yours);
+        Assert.Equal((1, 5, 8), (winner.Wins, winner.GamesFor, winner.GamesAgainst));
+        Assert.Equal(1, Assert.Single(stats.Leagues.Players, p => !p.Yours).Losses);
+    }
 }

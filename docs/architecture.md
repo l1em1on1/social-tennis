@@ -222,6 +222,7 @@ A feature's routes and who may call them are in its `<Feature>Endpoints.cs`, its
 
 | Feature | API | Web |
 |---|---|---|
+| Club statistics by player and event | `Features/Clubs/GetClubStats.cs`, `Features/Socials/SocialResults.cs` | `app/(app)/clubs/[clubId]/stats/`, linked from Home |
 | Clubs: members, Level and Rating, joining, courts | `Features/Clubs/`, `Membership/` | `app/(app)/manage/clubs/`, `app/(app)/join/` |
 | The Ratings: the nightly replay and an Admin's replay for one Club, the Club's switch to it from Levels, the one rule for which Rating counts, and each Social's own | `Jobs/WorkOutRatingsJob.cs`; `Domain/RatingReplay.cs`, `RatingFormula.cs`, `LevelChange.cs`, `SocialRating.cs`; `Features/Clubs/RecalculateClubRatings.cs`, `SetClubMemberLevel.cs`, `SetClubRatingSwitch.cs`; `Membership/ClubRatings.cs` | `components/level-form.tsx`, `club-rating-switch.tsx`, `social-rating-card.tsx`, `social-list.tsx` |
 | Past results, and unclaimed Players: a membership with status `Unclaimed`, which `ClubMembers.Active` leaves out | `Features/PastResults/` (the spreadsheet's layout is `PastResultsWorkbook.cs`'s; `UnclaimedPlayers.cs`); `Domain/PastResult*.cs`, `PastResultNames.cs`; `Membership/ClubMembers.cs` (`Rated`); `Jobs/WorkOutRatingsJob.cs` | `app/(app)/admin/clubs/[clubId]/past-results/`, `components/past-results.tsx`; `app/(app)/manage/clubs/[clubId]/members/` |
