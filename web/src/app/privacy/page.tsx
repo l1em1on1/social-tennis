@@ -114,7 +114,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that
           keep scores, and past results the club gives us. A win moves it up and a loss moves it down. A surprise moves it further, like
           beating stronger players, and so does a one-sided score. A social&apos;s games count for half, unless its managers pick full or
-          none. We work it out afresh every night.
+          none. We work it out afresh every night. Club managers and Admins can see the number of results used and the date of the latest
+          one.
         </p>
         <p>
           Only managers see it: your club&apos;s, a league&apos;s for the players in it or asking to join, and a social&apos;s for the

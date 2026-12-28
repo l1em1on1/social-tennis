@@ -1,3 +1,4 @@
+import { clubRatingsWords } from "@/words/club-ratings";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./support/chromatic";
@@ -213,7 +214,7 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   page,
   browser,
 }) => {
-  const { id: clubId } = await club("Zz Unclaimed Club");
+  const { id: clubId, name: clubName } = await club("Zz Unclaimed Club");
   const manager = await clubManager(clubId);
   await (await admin()).signIn(page);
   const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -233,6 +234,20 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   const managerContext = await browser.newContext();
   const managerPage = await managerContext.newPage();
   await manager.signIn(managerPage);
+  await managerPage.setViewportSize({ width: 360, height: 780 });
+  await managerPage.goto(`/manage/clubs/${clubId}`);
+  await managerPage.getByRole("link", { name: clubRatingsWords.title }).click();
+  const ratings = managerPage.getByRole("table", { name: clubRatingsWords.title });
+  const nell = ratings.getByRole("row").filter({ hasText: "Nell Oak" });
+  await expect(nell).toContainText(clubRatingsWords.pending);
+  await page.goto("/admin");
+  await page.getByRole("button", { name: `Recalculate ratings for ${clubName}` }).click();
+  await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
+  await managerPage.reload();
+  await expect(nell.getByRole("cell").nth(1)).toHaveText("1");
+  await expect(nell.locator("time")).toHaveAttribute("datetime", lastWeek.toISOString().slice(0, 10));
+  await expectNoSeriousA11yViolations(managerPage);
+
   await managerPage.goto(`/manage/clubs/${clubId}/members`);
   const fromPast = managerPage.getByRole("list", { name: "Players from past results" });
   await expect(fromPast.getByRole("listitem")).toHaveText([/Nell Oak · Level 3/, /Pip Quill · No level/]);
