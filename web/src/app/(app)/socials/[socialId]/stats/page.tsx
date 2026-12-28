@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SocialStatsTable } from "@/components/social-week-stats";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
-import { ButtonLink } from "@/components/ui/button";
+import { StatsPeriod } from "@/components/stats-period";
 import { apiWithSession } from "@/lib/api/server";
 import { withSocialTotals } from "@/lib/social-week-stats";
 import { isId } from "@/lib/ids";
@@ -29,14 +29,7 @@ export default async function SocialStatsPage({ params, searchParams }: PageProp
     <>
       <BackLink href={social}>{words.back(data.name)}</BackLink>
       <PageTitle>{words.title}</PageTitle>
-      <div className="flex flex-wrap gap-2">
-        <ButtonLink href={path} variant={recent ? "secondary" : "primary"} aria-current={!recent ? "page" : undefined}>
-          {words.all}
-        </ButtonLink>
-        <ButtonLink href={`${path}?period=recent`} variant={recent ? "primary" : "secondary"} aria-current={recent ? "page" : undefined}>
-          {words.recent}
-        </ButtonLink>
-      </div>
+      <StatsPeriod path={path} recent={recent} />
       {data.results === 0 ? (
         <p>{recent ? words.emptyRecent : words.empty}</p>
       ) : (

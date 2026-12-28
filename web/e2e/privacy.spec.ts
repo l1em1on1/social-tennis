@@ -35,6 +35,9 @@ test("the privacy notice opens from the login page without signing in", async ({
   await expect(
     page.getByText(/where it keeps scores, each player's rating in it, which gives a rough idea of their level\./),
   ).toBeVisible();
+  await expect(
+    page.getByText(/All approved club members can see club stats by player, including results from invitation-only socials/),
+  ).toBeVisible();
   // Social invitations: what's kept, who sees it, and for how long.
   await expect(page.getByText(/^Which players a social's managers invite to it, and when/)).toBeVisible();
   await expect(page.getByText(/and who's invited to each of the club's socials, with their email addresses\.$/)).toBeVisible();

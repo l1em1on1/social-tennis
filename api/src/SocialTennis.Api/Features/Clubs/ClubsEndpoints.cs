@@ -27,6 +27,10 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(GetClub));
 
+        // Membership is checked in the handler. A management role alone does not confer membership.
+        group.MapGet("/{clubId:guid}/stats", GetClubStats.HandleAsync)
+            .WithName(nameof(GetClubStats));
+
         group.MapPost("/{clubId:guid}/recalculate-ratings", RecalculateClubRatings.HandleAsync)
             .RequireAuthorization(Policies.Admin)
             .WithName(nameof(RecalculateClubRatings));

@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClubStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/recalculate-ratings": {
         parameters: {
             query?: never;
@@ -2127,6 +2143,20 @@ export interface components {
             workedOutRating: null | number;
             roles: components["schemas"]["ClubRoleKind"][];
         };
+        ClubPlayerStats: {
+            name: string;
+            yours: boolean;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            gamesFor: number;
+            /** Format: int32 */
+            gamesAgainst: number;
+        };
         /** @enum {unknown} */
         ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager" | "CoachingManager";
         ClubRoleSummary: {
@@ -2439,6 +2469,14 @@ export interface components {
         GetClubsResponse: {
             clubs: components["schemas"]["ClubSummary"][];
             page: components["schemas"]["PageInfo"];
+        };
+        GetClubStatsResponse: {
+            name: string;
+            /** Format: int32 */
+            results: number;
+            /** Format: int32 */
+            games: number;
+            players: components["schemas"]["ClubPlayerStats"][];
         };
         GetCurrentUserResponse: {
             /** Format: uuid */
@@ -4233,6 +4271,46 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetClubStats: {
+        parameters: {
+            query?: {
+                recent?: boolean;
+            };
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubStatsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

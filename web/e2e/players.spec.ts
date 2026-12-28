@@ -1,5 +1,7 @@
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
+import { club, clubManager, clubPlayer } from "./support/scenarios";
+import { clubStatsWords } from "@/words/club-stats";
 import { sharedJoinLink } from "./support/join";
 import { openMember } from "./support/members";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -394,5 +396,30 @@ test("a Player can't open the Manager's pages, the members list among them", asy
   for (const path of ["/manage", club, `${club}/members`]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "Page not found" }), path).toBeVisible();
+  }
+});
+
+test("Home links each club name to its own stats for a player in two clubs", async ({ page }) => {
+  const first = await club("North");
+  const second = await club("South");
+  const player = await clubPlayer(await clubManager(first.id), "Lee", undefined, first.id);
+  const manager = await (await clubManager(second.id)).api();
+  const path = { clubId: second.id, playerId: player.playerId };
+  const link = await manager.PUT("/clubs/{clubId}/join-link", { params: { path: { clubId: second.id } } });
+  await (
+    await player.api()
+  ).PUT("/join-links/members/{playerId}", {
+    params: { path: { playerId: player.playerId } },
+    body: { code: link.data!.code! },
+  });
+  await manager.PUT("/clubs/{clubId}/members/{playerId}/approval", { params: { path } });
+
+  await player.signIn(page);
+  await page.goto("/");
+  for (const { name, id } of [first, second]) {
+    await expect(page.getByRole("link", { name: `${name} · ${clubStatsWords.title}`, exact: true })).toHaveAttribute(
+      "href",
+      `/clubs/${id}/stats`,
+    );
   }
 });

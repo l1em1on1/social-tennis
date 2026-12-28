@@ -5,6 +5,8 @@ import { PlayerForm } from "@/components/player-form";
 import { HeldUpNotice, owedGames, owedStandingIn, PlayerGames, PlayerLeagueCard, StandingInGames } from "@/components/player-league-games";
 import { PushOfferCard } from "@/components/push-offer-card";
 import { ButtonLink } from "@/components/ui/button";
+import { clubStatsWords } from "@/words/club-stats";
+import { TextLink } from "@/components/ui/text-link";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
@@ -68,6 +70,20 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
           </p>
         )}
       </div>
+
+      {clubs.length === 1 && <TextLink href={`/clubs/${clubs[0].id}/stats`}>{clubStatsWords.title}</TextLink>}
+      {clubs.length > 1 && (
+        <div>
+          <h2 className="font-bold">{clubStatsWords.clubs}</h2>
+          <div className="flex flex-wrap gap-x-5">
+            {clubs.map((club) => (
+              <TextLink key={club.id} href={`/clubs/${club.id}/stats`}>
+                {club.name} · {clubStatsWords.title}
+              </TextLink>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* First sign-in: nobody to play as yet. Not a gate: a login that only runs leagues can leave it. */}
       {!actingPlayer && (

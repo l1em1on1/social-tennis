@@ -52,7 +52,15 @@ type StatsRow = {
   gamesAgainst: number;
 };
 
-export function SocialStatsTable({ title, rows }: { title: string; rows: StatsRow[] }): ReactNode {
+export function SocialStatsTable({
+  title,
+  rows,
+  showWinRate = false,
+}: {
+  title: string;
+  rows: StatsRow[];
+  showWinRate?: boolean;
+}): ReactNode {
   return (
     <>
       <p className="text-sm text-fg-muted">{words.order}</p>
@@ -95,7 +103,7 @@ export function SocialStatsTable({ title, rows }: { title: string; rows: StatsRo
                   <td className="px-1">{played}</td>
                   <td className="px-1 font-mono whitespace-nowrap">
                     {wins}–{draws}–{losses}
-                    {weeks !== undefined && (
+                    {(showWinRate || weeks !== undefined) && (
                       <span className="block font-sans text-xs font-normal text-fg-muted">{stats.winRate(wins, played)}</span>
                     )}
                   </td>

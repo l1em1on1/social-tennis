@@ -1,3 +1,4 @@
+import { clubStatsWords } from "@/words/club-stats";
 import { useState, type ReactNode } from "react";
 import { LevelRangeFields } from "@/components/level-range-fields";
 import { ChoiceGroup } from "@/components/ui/choice-group";
@@ -123,7 +124,8 @@ export function AudienceFields({
         <span>
           <span className="block font-medium">Invitation only</span>
           <span className="block text-sm text-fg-muted">
-            Only the members you invite see it and can reply, whatever their level or gender. You invite them from its page.
+            Only the members you invite see it and can reply, whatever their level or gender. You invite them from its page.{" "}
+            {clubStatsWords.invitationHint}
           </span>
           {/* Turned on, the API takes those not invited off the weeks still to come. */}
           {editing && invitationOnly && !start.invitationOnly && (

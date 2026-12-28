@@ -1,3 +1,4 @@
+import { clubStatsWords } from "@/words/club-stats";
 import type { ReactNode } from "react";
 import { ActionRow } from "@/components/ui/action-row";
 import { Card } from "@/components/ui/card";
@@ -27,7 +28,8 @@ export function SocialInvitations({
       <p className="text-sm text-fg-muted">
         {social.invitationOnly
           ? "Only those invited see this social and can reply, whatever their level or gender. Whoever runs it sees it too."
-          : "Every member can see this social for now. Turn on Invitation only in its settings, and only those invited will."}
+          : "Every member can see this social for now. Turn on Invitation only in its settings, and only those invited will."}{" "}
+        {clubStatsWords.invitationHint}
       </p>
       {invited.length > 0 && (
         <ul aria-label={`Invited to ${social.name}`} className="mt-2 divide-y divide-border">
