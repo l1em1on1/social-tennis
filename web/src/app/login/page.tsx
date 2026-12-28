@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { CLIENT_ADDRESS_HEADER, clientAddress } from "@/lib/client-address";
@@ -9,6 +8,7 @@ import { isJoinCode, joinPath, loginPath } from "@/lib/join";
 import { keepSignInRequest, signInRequestKeys } from "@/lib/sign-in-requests";
 import { startSession } from "@/lib/start-session";
 import { BallMark } from "@/components/shell/ball-mark";
+import { FooterLinks } from "@/components/shell/footer-links";
 import { type CodeState, type Problem, SignInForm, type SignInState } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
@@ -126,9 +126,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">): 
       </h1>
 
       <SignInForm action={requestMagicLink} codeAction={signInWithCode} awaitingCode={awaitingCode} join={join} problem={problem} />
-      <Link href="/privacy" className="text-center text-sm text-fg-muted underline">
-        Privacy notice
-      </Link>
+      <FooterLinks />
     </main>
   );
 }

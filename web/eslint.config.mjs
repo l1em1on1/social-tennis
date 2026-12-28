@@ -55,6 +55,7 @@ const WORDS_MOVED = [
   "src/components/push-*.tsx",
   "src/components/result-status-badge.tsx",
   "src/components/score-*.tsx",
+  "src/components/shell/footer-links.tsx",
   "src/components/shell/notification-bell.tsx",
   "src/components/social-week-stats.tsx",
   "src/components/substitutes-card.tsx",

@@ -1,3 +1,4 @@
+import { footerWords } from "@/words/footer";
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -6,7 +7,11 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 
 test("the privacy notice opens from the login page without signing in", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Privacy notice" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: footerWords.guides })).toHaveAttribute(
+    "href",
+    "https://l1em1on1.github.io/social-tennis/",
+  );
+  await page.getByRole("link", { name: footerWords.privacy }).click();
 
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole("heading", { name: "Privacy notice", level: 1 })).toBeVisible();
@@ -43,7 +48,11 @@ test.describe("signed in", () => {
 
   test("the app shell links to the privacy notice", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
-    await page.getByRole("main").getByRole("link", { name: "Privacy notice" }).click();
+    await expect(page.getByRole("main").getByRole("link", { name: footerWords.guides })).toHaveAttribute(
+      "href",
+      "https://l1em1on1.github.io/social-tennis/",
+    );
+    await page.getByRole("main").getByRole("link", { name: footerWords.privacy }).click();
 
     await expect(page.getByRole("heading", { name: "Privacy notice", level: 1 })).toBeVisible();
   });
