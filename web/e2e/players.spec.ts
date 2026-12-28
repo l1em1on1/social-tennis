@@ -1,3 +1,4 @@
+import { addAccountWords } from "@/words/add-account";
 import { memberSearchWords } from "@/words/member-search";
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
@@ -250,6 +251,9 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await manager.goto("/manage");
   const clubName = (await manager.getByRole("heading", { level: 2 }).textContent()) ?? "";
+  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
+  await manager.getByRole("link", { name: addAccountWords.shortcut }).click();
+  await expect(manager.getByRole("heading", { name: "Add someone" })).toBeInViewport();
   await manager.getByLabel("Their email address").fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);

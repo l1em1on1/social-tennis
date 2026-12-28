@@ -5,7 +5,7 @@ import { clubHref } from "@/lib/club";
 import { adminHref } from "@/lib/admin-href";
 import { isId } from "@/lib/ids";
 import { ids, refuse, write, type Triage } from "@/lib/writes";
-import { clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
+import { admissionNotices, clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
 
 const clubNameRefused = clubNotices.at("/admin").on(400, "name");
 
@@ -28,6 +28,17 @@ export async function recalculateRatings(formData: FormData): Promise<void> {
   await write((api) => api.POST("/clubs/{clubId}/recalculate-ratings", { params: { path } }), {
     refused: clubNotices.at("/admin").on(404, "gone"),
     land: clubNotices.at("/admin").done("ratings"),
+  });
+}
+
+export async function addAccountToClub(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId");
+  const email = formData.get("email");
+  const back = admissionNotices.at(adminPage(formData));
+  if (!path || typeof email !== "string") refuse(back.on(400, "invalid"));
+  await write((api) => api.POST("/clubs/{clubId}/invites", { params: { path }, body: { email } }), {
+    refused: [back.on(400, "invalid"), back.on(404, "invalid")],
+    land: back.done("admitted"),
   });
 }
 

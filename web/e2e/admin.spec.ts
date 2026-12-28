@@ -1,3 +1,4 @@
+import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { randomBytes } from "node:crypto";
@@ -20,9 +21,9 @@ const clubRow = (page: Page, name: string): Locator =>
 
 async function rolesOf(page: Page, email: string): Promise<Locator> {
   await userRow(page, email)
-    .getByRole("button", { name: `Roles for ${email}` })
+    .getByRole("button", { name: addAccountWords.menu(email) })
     .click();
-  const sheet = page.getByRole("dialog", { name: `Roles for ${email}` });
+  const sheet = page.getByRole("dialog", { name: addAccountWords.menu(email) });
   await expect(sheet).toBeVisible();
   return sheet;
 }
@@ -374,6 +375,28 @@ test("an Admin can't remove themselves", async ({ page }) => {
   await expect(row.getByRole("button", { name: `Remove ${email}` })).toHaveCount(0);
 });
 
+test("an Admin adds an existing account to a club with all its players, without a role", async ({ page }) => {
+  const owner = await admin();
+  const target = await club("Account Tennis");
+  const account = await user();
+  const first = await clubPlayer(owner, "Kim Rose", account.email);
+  const second = await clubPlayer(owner, "Bea Rose", account.email);
+  await owner.signIn(page);
+  const row = await findUser(page, account.email);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await row.getByRole("button", { name: addAccountWords.menu(account.email) }).click();
+    const sheet = page.getByRole("dialog", { name: /^Clubs and roles for / });
+    await expect(sheet).toContainText(account.email);
+    await sheet.getByLabel(addAccountWords.club).selectOption({ label: target.name });
+    await sheet.getByRole("button", { name: addAccountWords.add, exact: true }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("status").filter({ hasText: addAccountWords.done })).toBeVisible();
+    await expect(row.getByText("Manager", { exact: true })).toHaveCount(0);
+  }
+  await page.goto(`/manage/clubs/${target.id}/members`);
+  for (const player of [first, second]) await expect(page.getByText(player.name, { exact: true })).toHaveCount(1);
+});
+
 test("the Admin set in the app's configuration can't be demoted here", async ({ page }) => {
   await (await admin()).signIn(page);
   // admin@example.com: listed in the api's Auth__AdminEmails (docker-compose.yml).
@@ -381,8 +404,8 @@ test("the Admin set in the app's configuration can't be demoted here", async ({ 
   const row = await findUser(page, "admin@example.com");
   await expect(row.getByText("Admin", { exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: "Remove admin@example.com" })).toHaveCount(0);
-  await row.getByRole("button", { name: "Roles for admin@example.com" }).click();
-  const sheet = page.getByRole("dialog", { name: /^Roles for / });
+  await row.getByRole("button", { name: addAccountWords.menu("admin@example.com") }).click();
+  const sheet = page.getByRole("dialog", { name: /^Clubs and roles for / });
   await expect(sheet).toContainText("An Admin in the app's configuration");
   await expect(sheet.getByRole("button", { name: /Remove admin|Make admin/ })).toHaveCount(0);
 });

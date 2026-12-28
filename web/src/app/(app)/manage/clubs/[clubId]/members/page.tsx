@@ -1,3 +1,5 @@
+import { addAccountWords } from "@/words/add-account";
+import { TextLink } from "@/components/ui/text-link";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -77,6 +79,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
       <div>
         <PageTitle>Members</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
+        <TextLink href={`${clubHref(club.id)}#add`}>{addAccountWords.shortcut}</TextLink>
       </div>
 
       {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <MembersNotice query={query} />}
