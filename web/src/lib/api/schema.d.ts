@@ -1380,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSocialStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/socials/{socialId}/sessions": {
         parameters: {
             query?: never;
@@ -2662,6 +2678,14 @@ export interface components {
             sessions: components["schemas"]["SocialSessionSummary"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetSocialStatsResponse: {
+            name: string;
+            /** Format: int32 */
+            weeks: number;
+            /** Format: int32 */
+            results: number;
+            players: components["schemas"]["SocialStatsRow"][];
+        };
         GetStageCloseResponse: {
             stage: components["schemas"]["LeagueStageSummary"];
             /** Format: date */
@@ -3664,6 +3688,24 @@ export interface components {
         };
         /** @enum {unknown} */
         SocialSingles: "None" | "Allowed" | "Only";
+        SocialStatsRow: {
+            name: string;
+            yours: boolean;
+            /** Format: date */
+            guestDate: null | string;
+            /** Format: int32 */
+            weeks: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            gamesFor: number;
+            /** Format: int32 */
+            gamesAgainst: number;
+        };
         StageLength: {
             /** Format: int32 */
             count: number;
@@ -10033,6 +10075,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetSocialStats: {
+        parameters: {
+            query?: {
+                recent?: boolean;
+            };
+            header?: never;
+            path: {
+                socialId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSocialStatsResponse"];
+                };
             };
             /** @description Unauthorized */
             401: {

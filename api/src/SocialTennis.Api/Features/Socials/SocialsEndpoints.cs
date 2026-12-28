@@ -79,6 +79,10 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(UninviteFromSocial));
 
+        social.MapGet("/stats", GetSocialStats.HandleAsync)
+            .RequireAuthorization(Policies.SocialViewer)
+            .WithName(nameof(GetSocialStats));
+
         social.MapGet("/sessions", GetSocialSessions.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)
             .WithName(nameof(GetSocialSessions));

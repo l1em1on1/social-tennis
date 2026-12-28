@@ -41,6 +41,7 @@ const WORDS_MOVED = [
   "src/app/(app)/games/**",
   "src/app/(app)/notifications/**",
   "src/app/(app)/profiles/**",
+  "src/app/(app)/socials/[[]socialId[]]/stats/**",
   "src/components/club-coaching.tsx",
   "src/components/coach*.tsx",
   "src/components/default-times-form.tsx",

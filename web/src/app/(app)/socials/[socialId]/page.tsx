@@ -12,6 +12,7 @@ import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
 import { PageTitle } from "@/components/shell/page-title";
+import { socialStatsWords } from "@/words/social-week-stats";
 import { BackLink } from "@/components/ui/back-link";
 
 export const metadata: Metadata = { title: "Social" };
@@ -72,6 +73,11 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         </div>
       </div>
 
+      {(social.keepScores || played.page.total > 0) && (
+        <ButtonLink href={`${basePath}/stats`} variant="secondary" className="md:self-start">
+          {socialStatsWords.title}
+        </ButtonLink>
+      )}
       {played.page.total > 0 && (
         <ButtonLink href={`${basePath}/past-weeks`} variant="secondary" className="md:self-start">
           Past weeks

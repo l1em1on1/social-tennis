@@ -46,6 +46,7 @@ public partial class SocialsTests
         foreach (var path in new[]
         {
             $"/socials/{created.Id}",
+            $"/socials/{created.Id}/stats",
             $"/socials/{created.Id}/sessions",
             $"/socials/{created.Id}/sessions?past=true",
             $"/socials/{created.Id}/sessions/{Iso(Today)}",
