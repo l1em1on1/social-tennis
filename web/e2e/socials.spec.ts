@@ -1,3 +1,4 @@
+import { clubStatsWords } from "@/words/club-stats";
 import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { replyWords } from "@/words/replies";
@@ -714,11 +715,12 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   const courtIds = await courtIdsOf(1);
   const now = londonNow();
   const start = now.minutes + 2;
+  const scoreNight = uniqueName(testInfo, "Score Night");
   const { id: socialId, firstDate: date } = (
     await asAdmin().POST("/clubs/{clubId}/socials", {
       params: inTheClub(),
       body: {
-        name: uniqueName(testInfo, "Score Night"),
+        name: scoreNight,
         weekday: now.weekday,
         startTime: hhmmOf(start),
         endTime: hhmmOf(start + 10),
@@ -809,6 +811,20 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await kim.page.getByRole("link", { name: socialStatsWords.recent }).click();
   await expect(kim.page.getByRole("link", { name: socialStatsWords.recent })).toHaveAttribute("aria-current", "page");
   await expect(totals.getByText("5–6", { exact: true })).toHaveCount(2);
+
+  await kim.page.goto("/");
+  await kim.page.getByRole("link", { name: clubStatsWords.title }).click();
+  await expect(kim.page.getByRole("heading", { name: clubStatsWords.title })).toBeVisible();
+  const clubRow = kim.page.getByRole("table", { name: clubStatsWords.socials }).getByRole("row").filter({ hasText: kim.name });
+  await expect(clubRow).toContainText(weekStatsWords.yours.trim());
+  await expect(clubRow).toContainText(/6–5|5–6/);
+  await expectPhoneWidth(kim.page, "Club stats");
+  await expectNoSeriousA11yViolations(kim.page);
+  await kim.page.getByRole("link", { name: socialStatsWords.recent }).click();
+  await expect(kim.page.getByRole("link", { name: socialStatsWords.recent })).toHaveAttribute("aria-current", "page");
+  await expect(clubRow).toContainText(/6–5|5–6/);
+  await kim.page.getByText(clubStatsWords.events, { exact: true }).first().click();
+  await expect(kim.page.getByText(scoreNight, { exact: true })).toBeVisible();
   await kim.close();
 });
 

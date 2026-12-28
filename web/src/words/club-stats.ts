@@ -1,0 +1,16 @@
+export const clubStatsWords = {
+  title: "Club stats",
+  clubs: "Your clubs",
+  home: "Back to Home",
+  players: "Players",
+  socials: "Social rounds",
+  leagues: "League matches",
+  events: "Results by event",
+  privateSocials: "Invitation-only socials",
+  explanation: "Each scored court counts once, including games with guests. Players with a profile count once across the club.",
+  socialsGuide: "Each court counts as one round. Draws count as played.",
+  leaguesGuide: "A match tiebreak counts as one game. Substitutes get credit for the matches they played.",
+  guests: "Only guests played in these results.",
+  empty: "No scores recorded for this club yet.",
+  emptyRecent: "No scores in the last 12 weeks.",
+};

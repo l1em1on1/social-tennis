@@ -27,33 +27,7 @@ public static class GetSocialStats
 
         var userId = user.UserId();
         var today = ClubCalendar.Today(social.TimeZone, clock);
-        var start = recent ? today.AddDays(1 - (12 * 7)) : DateOnly.MinValue;
-
-        // Only the names kept when the round scored tell us who played after a swap or removal.
-        var results = await (
-            from game in db.SocialGames
-            where game.SocialId == socialId && game.Date >= start && game.Date <= today
-                && game.Side1Games != null && game.Side2Games != null
-            join place in db.SocialRoundPlaces
-                on new { game.SocialId, game.Date, game.Round } equals new { place.SocialId, place.Date, place.Round }
-            let first = place.Place == game.Side1First || place.Place == game.Side1Second
-            where first || place.Place == game.Side2First || place.Place == game.Side2Second
-            select new
-            {
-                game.Id,
-                game.Date,
-                Singles = game.Side1Second == null,
-                place.PlayerId,
-                place.EntryId,
-                place.Place,
-                Name = place.Player != null ? place.Player.Name : place.GuestName ?? SocialReply.ForgottenGuestName,
-                Yours = place.Player != null && place.Player.UserId == userId,
-                Won = first ? game.Side1Games!.Value : game.Side2Games!.Value,
-                Lost = first ? game.Side2Games!.Value : game.Side1Games!.Value,
-            }).ToListAsync(cancellationToken);
-
-        var courts = results.GroupBy(r => r.Id)
-            .Where(c => c.Count() == (c.First().Singles ? 2 : 4)).ToList();
+        var courts = await SocialResults.ReadAsync(db, db.Socials.Where(s => s.Id == socialId), userId, today, recent, cancellationToken);
 
         // A guest entry belongs to one week. After removal, use the weekly table's name and place fallback.
         var players = courts.SelectMany(c => c)

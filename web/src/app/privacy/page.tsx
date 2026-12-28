@@ -180,8 +180,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             game&apos;s agreed date, start time and court note are seen by its league, and so is who confirmed its score, or what they said
             instead. Each week of a social shows its list, its draw and its scores by name, guests included, to the club, and where it keeps
             scores, each player&apos;s rating in it, which gives a rough idea of their level. A social only those invited can see is shown
-            to them, to whoever runs it, and to Admins. For coaching, members see how many are in, not who, and each coach&apos;s name,
-            contact email and the few words about them.
+            to them, to whoever runs it, and to Admins. All approved club members can see club stats by player, including results from
+            invitation-only socials. These stats group those socials together and leave out guest names. For coaching, members see how many
+            are in, not who, and each coach&apos;s name, contact email and the few words about them.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
