@@ -1,11 +1,13 @@
 import { gameListWords } from "@/words/game-lists";
 import { expect, PICTURED, test } from "./support/chromatic";
 import { weekStatsWords } from "../src/words/social-week-stats";
+import { weekShareWords } from "../src/words/social-week-share";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
   FIXTURE_UNANSWERED,
   FIXTURE_PAST_CANCELLED_WEEK,
+  FIXTURE_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
   FIXTURE_DOUBLES_LEAGUE_ID,
   FIXTURE_EMPTY_PLACE_WEEK,
@@ -71,6 +73,12 @@ async function as(page: Page, testInfo: TestInfo, email: string, path: string): 
 }
 
 test.describe("signed out", () => {
+  test("a signed-out visitor following a draw link still needs to sign in", async ({ page }) => {
+    await page.goto(`/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}#draw`);
+    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(page.locator("#draw")).toHaveCount(0);
+  });
+
   test("the login page", PICTURED, async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
@@ -557,6 +565,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a week's page, cancelled, as a member", async ({ page }, testInfo) => {
     // Called off with Alex in a place: the list is kept, but nobody's playing on a week that's off.
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_PAST_CANCELLED_WEEK}`);
+    await expect(page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
     await expect(page.getByText("It's off this week, so replies are closed.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText("It's off");
     await expect(page.getByRole("region", { name: "Alex Morgan" })).not.toContainText("You're playing");
@@ -866,6 +875,56 @@ test.describe("a League manager who plays too", () => {
 });
 
 test.describe("a Club's manager", () => {
+  test("sharing Social voting from Manage copies a member link to the reply section", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(window, "isSecureContext", { value: true });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            document.documentElement.dataset.copied = text;
+          },
+        },
+      });
+    });
+    const path = `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`;
+    await as(page, testInfo, FIXTURE_MANAGER, "/manage" + path);
+    await page.getByText(weekShareWords.title, { exact: true }).click();
+    const link = page.getByRole("textbox", { name: weekShareWords.vote });
+    await expect(link).toHaveValue(new URL(path + "#reply", page.url()).href);
+    await expect(page.getByRole("button", { name: weekShareWords.shareVote })).toHaveCount(0);
+    await page.getByRole("group", { name: weekShareWords.vote }).getByRole("button", { name: "Copy link" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-copied", new URL(path + "#reply", page.url()).href);
+    await expectPhoneWidth(page, "sharing voting");
+  });
+
+  test("sharing a Social draw from Manage sends only the live member link", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async (data: ShareData) => {
+          document.documentElement.dataset.shared = JSON.stringify(data);
+        },
+      });
+    });
+    const path = `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`;
+    await as(page, testInfo, FIXTURE_MANAGER, "/manage" + path + "?notice=draw.session-started");
+    await page.getByText(weekShareWords.title, { exact: true }).click();
+    await expect(page.getByRole("button", { name: weekShareWords.shareVote })).toHaveCount(0);
+    await page.getByRole("button", { name: weekShareWords.shareDraw }).click();
+    const url = new URL(path + "#draw", page.url()).href;
+    await expect(page.locator("html")).toHaveAttribute("data-shared", JSON.stringify({ url }));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(url);
+    await expect(page.locator("#draw")).toBeInViewport();
+    await expect(page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
+  });
+
+  test("a cancelled Social week has no sharing controls in Manage", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_CANCELLED_WEEK}`);
+    await expect(h1(page, "Thursday 3 December 2026")).toBeVisible();
+    await expect(page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
+  });
+
   test("a held-up League's page", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}`);
     await expect(page.getByRole("list", { name: "Ties that decide who moves" })).toBeVisible();

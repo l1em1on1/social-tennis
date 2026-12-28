@@ -1,3 +1,4 @@
+import { weekShareWords } from "@/words/social-week-share";
 import { clubStatsWords } from "@/words/club-stats";
 import { expect, test } from "./support/chromatic";
 import { asAdmin } from "./support/api";
@@ -81,11 +82,20 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await ivy.page.getByRole("region", { name: ivy.name }).getByRole("button", { name: "In", exact: true }).click();
   await expect(ivy.page.getByRole("status").filter({ hasText: `Got it! ${ivy.name} is in.` })).toBeVisible();
 
+  await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
+  await page.getByText(weekShareWords.title, { exact: true }).click();
+  const shared = await page.getByRole("textbox", { name: weekShareWords.vote }).inputValue();
+  expect(shared).toBe(new URL(`/socials/${socialId}/weeks/${date}#reply`, ivy.page.url()).href);
+
+  await ivy.page.goto(shared);
+  await expect(ivy.page.locator("#reply")).toBeInViewport();
+  await expect(ivy.page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
+
   // Ned, not invited, finds it nowhere, and its pages aren't there for him.
   await mainNav(ned.page).getByRole("link", { name: "Socials" }).click();
   await expect(ned.page.getByRole("heading", { name: "Socials", level: 1 })).toBeVisible();
   await expect(ned.page.getByRole("region", { name: social })).toHaveCount(0);
-  for (const path of [`/socials/${socialId}`, `/socials/${socialId}/weeks/${date}`]) {
+  for (const path of [`/socials/${socialId}`, shared]) {
     await ned.page.goto(path);
     await expect(ned.page.getByRole("heading", { name: "Page not found" }), path).toBeVisible();
   }

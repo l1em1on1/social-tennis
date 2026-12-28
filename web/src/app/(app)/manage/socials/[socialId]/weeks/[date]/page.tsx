@@ -1,3 +1,4 @@
+import { SocialWeekShare } from "@/components/social-week-share";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -63,6 +64,7 @@ export default async function SocialWeekPage({
         <p className="text-fg-muted">
           {week.socialName} · {hhmm(week.startTime)}–{hhmm(week.endTime)}
         </p>
+        <SocialWeekShare socialId={socialId} week={week} ended={social.endedAt !== null} />
       </div>
 
       <WeekNotice query={query} ins={ins} />
