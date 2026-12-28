@@ -13,5 +13,5 @@ export const clubRatingsWords = {
   results: "Results",
   latest: "Last counted",
   start: "Starting rating",
-  unknown: "Due next run",
+  unknown: "We’ll add this tonight",
 };

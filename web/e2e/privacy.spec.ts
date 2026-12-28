@@ -28,6 +28,10 @@ test("the privacy notice opens from the login page without signing in", async ({
   await expect(page.getByText(/Until then, those go by each member's level\./)).toBeVisible();
   await expect(page.getByText(/Club managers and Admins can see the number of results used and the date of the latest one/)).toBeVisible();
   await expect(page.getByText(/Club managers and Admins can see all club ratings/)).toBeVisible();
+  await expect(
+    page.getByText(/Admins: .*levels and ratings for members and players from past results.*how many results counted/),
+  ).toBeVisible();
+  await expect(page.getByText(/Managers: .*how many results counted and the date of the last one/)).toBeVisible();
   // A Social's own rating: held, and seen by the others in it.
   await expect(
     page.getByText(
@@ -39,7 +43,7 @@ test("the privacy notice opens from the login page without signing in", async ({
   ).toBeVisible();
   // Social invitations: what's kept, who sees it, and for how long.
   await expect(page.getByText(/^Which players a social's managers invite to it, and when/)).toBeVisible();
-  await expect(page.getByText(/and who's invited to each of the club's socials, with their email addresses\.$/)).toBeVisible();
+  await expect(page.getByText(/and who's invited to each of the club's socials, with their email addresses\./)).toBeVisible();
   await expect(page.getByText(/Who's invited to a social is kept as long as the social is/)).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 });

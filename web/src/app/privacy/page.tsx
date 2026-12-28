@@ -119,8 +119,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         </p>
         <p>
           Club managers and Admins can see all club ratings. League managers can see ratings for players in their league or asking to join.
-          Social managers can see ratings for players on their lists. Members don&apos;t see it in the app, not even their own, but you can
-          ask us for yours: see below.
+          Social managers can see ratings for players on their lists. Membership alone doesn&apos;t let you see club ratings, even your own.
+          You can ask us for yours.
         </p>
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
@@ -157,12 +157,14 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         <ul className="list-disc pl-5">
           <li>
             Admins: everyone&apos;s email address and roles, whether they&apos;ve signed in yet, requests to join any club, and the results
-            a club loads from before it used the app.
+            a club loads from before it used the app. They see levels and ratings for members and players from past results in every club,
+            including how many results counted and the date of the last one.
           </li>
           <li>
             Managers: their club&apos;s members with their email addresses, levels and ratings, and whether they&apos;ve signed in yet,
             requests to join, pre-approved addresses, the players kept from earlier results with their levels and ratings, and who&apos;s
-            invited to each of the club&apos;s socials, with their email addresses.
+            invited to each of the club&apos;s socials, with their email addresses. For each club rating they can see how many results
+            counted and the date of the last one.
           </li>
           <li>
             League managers: the names of the club&apos;s members, to add them to a league, and which of them are league managers too, to
