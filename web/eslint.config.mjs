@@ -40,6 +40,7 @@ const WORDS_MOVED = [
   "src/components/stats-period.tsx",
   "src/app/(app)/coaching/**",
   "src/app/(app)/manage/clubs/[[]clubId[]]/coaching/**",
+  "src/app/(app)/manage/clubs/[[]clubId[]]/ratings/**",
   "src/app/(app)/games/**",
   "src/app/(app)/notifications/**",
   "src/app/(app)/profiles/**",

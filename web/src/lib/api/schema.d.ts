@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClubRatings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/rating-switch": {
         parameters: {
             query?: never;
@@ -2449,6 +2465,11 @@ export interface components {
             members: components["schemas"]["ClubMember"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetClubRatingsResponse: {
+            name: string;
+            players: components["schemas"]["RatedClubPlayer"][];
+            page: components["schemas"]["PageInfo"];
+        };
         GetClubResponse: {
             /** Format: uuid */
             id: string;
@@ -3371,6 +3392,20 @@ export interface components {
             /** Format: uint32 */
             version: number;
             note?: null | string;
+        };
+        RatedClubPlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+            unclaimed: boolean;
+            /** Format: int32 */
+            level: null | number;
+            /** Format: int32 */
+            rating: null | number;
+            /** Format: int32 */
+            results: null | number;
+            /** Format: date */
+            lastRatedOn: null | string;
         };
         RecordScoreRequest: {
             /** Format: date */
@@ -4951,6 +4986,53 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetClubRatings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubRatingsResponse"];
                 };
             };
             /** @description Unauthorized */

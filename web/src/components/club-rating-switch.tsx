@@ -1,3 +1,6 @@
+import { TextLink } from "@/components/ui/text-link";
+import { clubHref } from "@/lib/club";
+import { clubRatingsWords } from "@/words/club-ratings";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Section } from "@/components/ui/section";
@@ -22,6 +25,7 @@ export function ClubRatingSwitch({ clubId, usesWorkedOutRating }: { clubId: stri
           looks right.
         </p>
       )}
+      <TextLink href={`${clubHref(clubId)}/ratings`}>{clubRatingsWords.title}</TextLink>
       <form action={setClubRatingSwitch}>
         <input type="hidden" name="clubId" value={clubId} />
         <input type="hidden" name="usesWorkedOutRating" value={String(!usesWorkedOutRating)} />

@@ -148,6 +148,20 @@ public partial class SocialsTests
         };
         Assert.Equal(expected.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
 
+        var path = $"/clubs/{clubId}/ratings";
+        var response = (await manager.GetFromJsonAsync<GetClubRatingsResponse>(path))!;
+        var rows = response.Players;
+        Assert.Equal(rows.Count, response.Page.Total);
+        Assert.Equal(expected.Count, rows.Count);
+        Assert.Equal(rows.OrderByDescending(r => r.Rating), rows);
+        var sub = Assert.Single(rows, r => r.PlayerId == sid.PlayerId);
+        Assert.Equal((1, Today.AddDays(-6)), (sub.Results!.Value, sub.LastRatedOn!.Value));
+        var regular = Assert.Single(rows, r => r.PlayerId == quin.PlayerId);
+        Assert.Equal(0, regular.Results);
+        Assert.Null(regular.LastRatedOn);
+        Assert.Equal(rows, (await (await factory.AdminClientAsync()).GetFromJsonAsync<GetClubRatingsResponse>(path))!.Players);
+        Assert.Equal(HttpStatusCode.Forbidden, (await people['A'].Client.GetAsync(path)).StatusCode);
+
         // Members don't see it: the members' list is the Club managers'.
         Assert.Equal(HttpStatusCode.Forbidden, (await people['A'].Client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
 
@@ -183,6 +197,12 @@ public partial class SocialsTests
 
         var ratings = await WorkedOutAsync(manager, clubId);
         Assert.Equal(new int?[] { winner, 2_000 - winner, 2_000 - winner }, "ABC".Select(p => ratings[people[p].PlayerId]));
+        var summary = (await manager.GetFromJsonAsync<GetClubRatingsResponse>($"/clubs/{clubId}/ratings"))!;
+        Assert.All(summary.Players, row =>
+        {
+            Assert.Equal(weight == "None" ? 0 : 1, row.Results);
+            Assert.Equal(weight == "None" ? (DateOnly?)null : Today, row.LastRatedOn);
+        });
     }
 
     [Fact]

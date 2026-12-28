@@ -22,4 +22,10 @@ public class ClubMembership
 
     /// <summary>Null until the first ratings calculation after they joined. It goes with the membership.</summary>
     public int? WorkedOutRating { get; set; }
+
+    /// <summary>Stored with the rating. Null until the first replay that records the count.</summary>
+    public int? RatingResults { get; set; }
+
+    /// <summary>The latest date counted in the club rating. Null when no results counted.</summary>
+    public DateOnly? LastRatedOn { get; set; }
 }

@@ -91,7 +91,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             A player from a club&apos;s earlier results, by name and level and without an email address, for its ratings, until a manager
-            gives it to the person or the results are removed. The club&apos;s managers see it, and Admins when they look over an upload.
+            gives it to the person or the results are removed. The club&apos;s managers and Admins can see it.
           </li>
           <li>Each sign-in link, with the address it went to, until the nightly clean-up after it&apos;s used or expires.</li>
         </ul>
@@ -114,11 +114,13 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that
           keep scores, and past results the club gives us. A win moves it up and a loss moves it down. A surprise moves it further, like
           beating stronger players, and so does a one-sided score. A social&apos;s games count for half, unless its managers pick full or
-          none. We work it out afresh every night.
+          none. We work it out afresh every night. Club managers and Admins can see the number of results used and the date of the latest
+          one.
         </p>
         <p>
-          Only managers see it: your club&apos;s, a league&apos;s for the players in it or asking to join, and a social&apos;s for the
-          players on its lists. Members don&apos;t see it in the app, not even their own, but you can ask us for yours: see below.
+          Club managers and Admins can see all club ratings. League managers can see ratings for players in their league or asking to join.
+          Social managers can see ratings for players on their lists. Membership alone doesn&apos;t let you see club ratings, even your own.
+          You can ask us for yours.
         </p>
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
@@ -155,12 +157,14 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         <ul className="list-disc pl-5">
           <li>
             Admins: everyone&apos;s email address and roles, whether they&apos;ve signed in yet, requests to join any club, and the results
-            a club loads from before it used the app.
+            a club loads from before it used the app. They see levels and ratings for members and players from past results in every club,
+            including how many results counted and the date of the last one.
           </li>
           <li>
             Managers: their club&apos;s members with their email addresses, levels and ratings, and whether they&apos;ve signed in yet,
             requests to join, pre-approved addresses, the players kept from earlier results with their levels and ratings, and who&apos;s
-            invited to each of the club&apos;s socials, with their email addresses.
+            invited to each of the club&apos;s socials, with their email addresses. For each club rating they can see how many results
+            counted and the date of the last one.
           </li>
           <li>
             League managers: the names of the club&apos;s members, to add them to a league, and which of them are league managers too, to

@@ -43,7 +43,15 @@ public static class RatingReplay
         !game.Retired && game.FirstGames + game.SecondGames > 0 && game.First.Count > 0 && game.Second.Count > 0;
 
     public static IReadOnlyDictionary<Guid, int> GamesCounted(IEnumerable<RatingGame> games) =>
-        games.Where(Counts).SelectMany(g => g.First.Concat(g.Second)).CountBy(player => player).ToDictionary();
+        CountedAppearances(games).CountBy(p => p.PlayerId).ToDictionary();
+
+    public static IReadOnlyDictionary<Guid, (int Count, DateOnly? Last)> ClubHistory(IEnumerable<RatingGame> games) =>
+        CountedAppearances(games.Where(g => g.Weight > 0))
+            .GroupBy(p => p.PlayerId)
+            .ToDictionary(g => g.Key, g => (g.Count(), (DateOnly?)g.Max(p => p.On)));
+
+    private static IEnumerable<(Guid PlayerId, DateOnly On)> CountedAppearances(IEnumerable<RatingGame> games) =>
+        games.Where(Counts).SelectMany(g => g.First.Concat(g.Second).Select(id => (id, g.On)));
 
     /// <summary>Each Side's games are one set's, so more games is a win, and level games a level score.</summary>
     public static IEnumerable<RatingGame> PastGames(IEnumerable<PastResult> results, PastResultNames names) =>

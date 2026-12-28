@@ -121,7 +121,13 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("LastRatedOn")
+                        .HasColumnType("date");
+
                     b.Property<int?>("Level")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("RatingResults")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("RequestedAt")

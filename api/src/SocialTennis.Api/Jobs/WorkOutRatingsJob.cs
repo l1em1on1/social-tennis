@@ -46,9 +46,13 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         // On a date they share, they came before the Club's own games.
         var games = past
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
-            .Concat(socials.Select(s => s.Game));
+            .Concat(socials.Select(s => s.Game)).ToList();
         var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past).ToList();
         var ratings = RatingReplay.Replay(RatingFormula.Main, levels.Keys, games, given);
+
+        // Keep these figures with the rating from this same replay. A Social with no Club weight
+        // can change its own rating, but contributes nothing to this one.
+        var history = RatingReplay.ClubHistory(games);
 
         // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
         // after the save commits, preserving the Rating fitted to the new Level (PostgreSQL docs, "Read Committed").
@@ -57,9 +61,13 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         {
             var worked = RatingReplay.Stored(rating);
             var level = levels[playerId];
+            var results = history.GetValueOrDefault(playerId);
             rated += await db.ClubMemberships
                 .Where(m => m.ClubId == clubId && m.PlayerId == playerId && m.Level == level)
-                .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, worked), cancellationToken);
+                .ExecuteUpdateAsync(set => set
+                    .SetProperty(m => m.WorkedOutRating, worked)
+                    .SetProperty(m => m.RatingResults, results.Count)
+                    .SetProperty(m => m.LastRatedOn, results.Last), cancellationToken);
         }
 
         await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), levels, cancellationToken);

@@ -92,6 +92,10 @@ public static class ClubsEndpoints
             .ValidatesBody<SetClubMemberLevelRequest, SetClubMemberLevelRequest.Validator>()
             .WithName(nameof(SetClubMemberLevel));
 
+        group.MapGet("/{clubId:guid}/ratings", GetClubRatings.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(GetClubRatings));
+
         group.MapPut("/{clubId:guid}/rating-switch", SetClubRatingSwitch.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<SetClubRatingSwitchRequest, SetClubRatingSwitchRequest.Validator>()
