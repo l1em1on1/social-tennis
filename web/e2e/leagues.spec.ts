@@ -595,8 +595,8 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const home = page.getByRole("region", { name: league, exact: true });
   const homeGames = page.getByRole("list", { name: gameListWords.arrange.label });
   await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}${gameStatusWords.pending}${league}`)]);
-  await expect(home).toContainText(`Stage 1 · play by ${shortDate(scoring.stage.ends)}`);
-  await expect(home.getByText("Division 1", { exact: true })).toBeVisible();
+  await expect(home).toContainText(`${gameListWords.playBy(1)} ${shortDate(scoring.stage.ends)}`);
+  await expect(home.getByText(gameListWords.division(1), { exact: true })).toBeVisible();
   await expect(page.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -770,12 +770,12 @@ test.describe("with a Player whose name is one long word", () => {
     await expect(page.getByRole("list", { name: gameListWords.arrange.label })).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
     // "Your availability": a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
-    const deadline = (await home.locator("p", { hasText: "play by" }).boundingBox())!;
-    const availability = (await home.getByRole("link", { name: "Your availability" }).boundingBox())!;
+    const deadline = (await home.locator("p", { hasText: gameListWords.playBy(1) }).boundingBox())!;
+    const availability = (await home.getByRole("link", { name: arrangeWords.yourAvailability }).boundingBox())!;
     expect(availability.y).toBeGreaterThanOrEqual(deadline.y + deadline.height - 1);
 
     // The ladder: each Division's card is the column's width, not the longest word's.
-    await home.getByRole("link", { name: "Ladder" }).click();
+    await home.getByRole("link", { name: gameListWords.ladder }).click();
     await expect(page.getByRole("heading", { name: league, level: 1 })).toBeVisible();
     const division = (await page.locator('ol[aria-label="Ladder"] > li').first().boundingBox())!;
     const content = await page.getByRole("main").evaluate((main) => {

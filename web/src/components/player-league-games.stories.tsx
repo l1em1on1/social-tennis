@@ -138,7 +138,9 @@ export const NothingAgreedYet: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("region", { name: /To play|Results/ })).toBeNull();
+    await expect(
+      canvas.queryByRole("region", { name: new RegExp(`${gameListWords.play.title}|${gameListWords.results.title}`) }),
+    ).toBeNull();
     const toArrange = within(canvas.getByRole("list", { name: gameListWords.arrange.label })).getAllByRole("listitem");
     await expect(toArrange).toHaveLength(3);
     await expect(toArrange[0]).toHaveTextContent(`v Dev Shah${gameStatusWords.pending}Winter Singles`);
@@ -146,7 +148,7 @@ export const NothingAgreedYet: Story = {
     await expect(toArrange[2]).toHaveTextContent(
       `${gameListWords.withPartners(["Anna Price"])} v Jo Bell & Kit Lane${gameStatusWords.pending}Mixed Doubles`,
     );
-    await expect(canvas.queryByRole("link", { name: resultWords.none.enter })).toBeNull();
+    await expect(canvas.queryByRole("link", { name: (name) => name.startsWith(resultWords.none.enter) })).toBeNull();
   },
 };
 
@@ -165,7 +167,9 @@ export const AllScored: Story = {
   args: { leagues: [{ ...winterSingles, games: [winterSingles.games[1]] }] },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list", { name: gameListWords.results.label })).toHaveTextContent(`${gameListWords.won} 6–4 6–3`);
-    await expect(canvas.queryByRole("region", { name: /To play|To arrange/ })).toBeNull();
+    await expect(
+      canvas.queryByRole("region", { name: new RegExp(`${gameListWords.play.title}|${gameListWords.arrange.title}`) }),
+    ).toBeNull();
     await expect(canvas.queryByRole("link", { name: new RegExp(`${resultWords.none.enter}|${gameListWords.arrangeGame}`) })).toBeNull();
   },
 };

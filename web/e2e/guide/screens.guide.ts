@@ -513,7 +513,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // Dana has it on her Home, to arrange and score.
   await dana.goto("/");
   const standingIn = dana.getByRole("region", { name: gameListWords.standingIn.title });
-  await expect(standingIn).toContainText(`For ${people.alex.name}`);
+  await expect(standingIn).toContainText(gameListWords.forPlayer(people.alex.name));
   await shot(dana, "member-19-standing-in", { ring: standingIn.getByRole("link", { name: gameListWords.arrangeGame }) });
   // Dana plays it and enters the score; the win is Alex's.
   const [danaPlayer] = (await (await signedIn(people.dana.email)).GET("/players")).data!.players;

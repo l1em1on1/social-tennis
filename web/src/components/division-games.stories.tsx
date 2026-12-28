@@ -69,7 +69,7 @@ export const EachState: Story = {
       new RegExp(`^Priya Featherstone v Dev Shah${gameStatusWords.retirement}6–5\\(4\\) 5–6\\(3\\) 2–1$`),
     );
     await expect(rows[2]).toHaveTextContent(`${gameStatusWords.pending}${arrangeWords.agreedFor("Sat 21 Nov, 19:00 · Court 2")}`);
-    await expect(rows[3]).toHaveTextContent(`Dev Shah v Bea Moss${gameListWords.notPlayedYet}`);
+    await expect(rows[3]).toHaveTextContent(new RegExp(`^Dev Shah v Bea Moss${gameListWords.notPlayedYet}$`));
     await expect(rows[4]).toHaveTextContent(new RegExp(`^Dev Shah v Cara Diaz${arrangeWords.agreedFor("Sun 22 Nov")}$`));
     await expect(rows[5]).toHaveTextContent(new RegExp(`^Alex Hart v Cara Diaz${gameStatusWords.pending}$`));
     // Someone left: it won't be played, whatever was agreed.
