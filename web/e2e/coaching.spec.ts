@@ -4,6 +4,7 @@ import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { addClubPlayer } from "./support/league";
+import { weekdayAhead } from "./support/socials";
 import { openMember } from "./support/members";
 import { coachingWords as words, manageCoachingWords as manage, manageCoachingNotices, audienceWords } from "@/words/coaching";
 import { replyWords } from "@/words/replies";
@@ -13,6 +14,12 @@ test.use({ disableAutoSnapshot: true });
 const COACHING = `/manage/clubs/${process.env.E2E_CLUB_ID}/coaching`;
 
 const said = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
+
+// The default Monday session can already be under way, when replies are closed.
+async function setUpcomingSession(page: Page, name: string): Promise<void> {
+  await page.getByLabel(manage.form.session.name.label).fill(name);
+  await page.getByLabel(manage.form.session.weekday.label).selectOption(weekdayAhead());
+}
 
 test("a coaching manager sets the timetable, a member replies, sees it on Home, and hears when the week is called off", async ({
   page,
@@ -44,7 +51,7 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await coach.getByRole("link", { name: manage.section.manage }).click();
   await coach.getByRole("link", { name: manage.timetable.add }).click();
   await expectNoSeriousA11yViolations(coach);
-  await coach.getByLabel(manage.form.session.name.label).fill(session);
+  await setUpcomingSession(coach, session);
   await coach.getByLabel(manage.form.session.places.label).fill("1");
   await coach.getByRole("button", { name: manage.form.save }).click();
   await expect(said(coach, manageCoachingNotices.words.done.saved)).toBeVisible();
@@ -98,13 +105,13 @@ test("coaching works without script, and only for those who manage it", async ({
     await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() })
   ).newPage();
   await plainManager.goto(`${COACHING}/sessions/new`);
-  await plainManager.getByLabel(manage.form.session.name.label).fill(session);
+  await setUpcomingSession(plainManager, session);
   await plainManager.getByLabel(manage.form.session.audience.label).selectOption({ label: audienceWords.Juniors });
   await plainManager.getByLabel(manage.form.session.endTime.label).fill("17:00");
   await plainManager.getByRole("button", { name: manage.form.save }).click();
   await expect(plainManager.getByText(manage.form.session.errors.endTime)).toBeVisible();
   await plainManager.goto(`${COACHING}/sessions/new`);
-  await plainManager.getByLabel(manage.form.session.name.label).fill(session);
+  await setUpcomingSession(plainManager, session);
   await plainManager.getByLabel(manage.form.session.audience.label).selectOption({ label: audienceWords.Juniors });
   await plainManager.getByRole("button", { name: manage.form.save }).click();
   await expect(plainManager.getByRole("link", { name: session })).toBeVisible();
@@ -138,7 +145,7 @@ test("a session for some levels is there only for players at them, and one witho
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, name, email);
   await manager.goto(`${COACHING}/sessions/new`);
-  await manager.getByLabel(manage.form.session.name.label).fill(session);
+  await setUpcomingSession(manager, session);
   await manager.getByLabel("From level").selectOption("4");
   await manager.getByLabel("To level").selectOption("5");
   await manager.getByRole("checkbox", { name: manage.form.session.takesReplies.label }).uncheck();
