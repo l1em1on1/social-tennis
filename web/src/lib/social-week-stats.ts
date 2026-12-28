@@ -1,7 +1,6 @@
 import { compareDrawNames, drawPlaceKey, type DrawPlace, type SocialDraw } from "./social";
 
-type RecordOfPlay = {
-  place: DrawPlace;
+type Scores = {
   wins: number;
   draws: number;
   losses: number;
@@ -9,7 +8,16 @@ type RecordOfPlay = {
   gamesAgainst: number;
 };
 
+type RecordOfPlay = Scores & { place: DrawPlace };
 type WeekStats = RecordOfPlay & { played: number; difference: number };
+
+export function withSocialTotals<T extends Scores>(row: T): T & { played: number; difference: number } {
+  return {
+    ...row,
+    played: row.wins + row.draws + row.losses,
+    difference: row.gamesFor - row.gamesAgainst,
+  };
+}
 
 /** Read each game's actual sides. A later replacement can hold the same place on the board. */
 export function socialWeekStats(draw: SocialDraw): WeekStats[] {
@@ -36,10 +44,6 @@ export function socialWeekStats(draw: SocialDraw): WeekStats[] {
     }
   }
   return [...rows.values()]
-    .map((row) => ({
-      ...row,
-      played: row.wins + row.draws + row.losses,
-      difference: row.gamesFor - row.gamesAgainst,
-    }))
+    .map(withSocialTotals)
     .sort((a, b) => b.wins - a.wins || b.difference - a.difference || compareDrawNames(a.place, b.place));
 }

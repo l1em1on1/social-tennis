@@ -43,6 +43,8 @@ type StatsRow = {
   guest: boolean | string | null;
   own: boolean;
   weeks?: number;
+  played: number;
+  difference: number;
   wins: number;
   draws: number;
   losses: number;
@@ -76,8 +78,7 @@ export function SocialStatsTable({ title, rows }: { title: string; rows: StatsRo
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ name, guest, own, weeks, wins, draws, losses, gamesFor, gamesAgainst }, index) => {
-              const played = wins + draws + losses;
+            {rows.map(({ name, guest, own, weeks, wins, draws, losses, gamesFor, gamesAgainst, played, difference }, index) => {
               return (
                 <tr key={index} className={cx("border-b border-border", own && "bg-ball/20 font-bold")}>
                   <th scope="row" className="px-2 py-2 text-left wrap-anywhere">
@@ -101,7 +102,7 @@ export function SocialStatsTable({ title, rows }: { title: string; rows: StatsRo
                   <td className="px-1 font-mono whitespace-nowrap">
                     {gamesFor}–{gamesAgainst}
                   </td>
-                  <td className="pr-2 pl-1">{signed(gamesFor - gamesAgainst)}</td>
+                  <td className="pr-2 pl-1">{signed(difference)}</td>
                 </tr>
               );
             })}

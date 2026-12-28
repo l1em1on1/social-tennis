@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { ButtonLink } from "@/components/ui/button";
 import { apiWithSession } from "@/lib/api/server";
+import { withSocialTotals } from "@/lib/social-week-stats";
 import { isId } from "@/lib/ids";
 import { socialStatsWords as words } from "@/words/social-week-stats";
 
@@ -43,7 +44,10 @@ export default async function SocialStatsPage({ params, searchParams }: PageProp
           <p className="text-xl font-bold">
             {words.weeks(data.weeks)} · {words.results(data.results)}
           </p>
-          <SocialStatsTable title={words.title} rows={data.players.map((row) => ({ ...row, own: row.yours, guest: row.guestDate }))} />
+          <SocialStatsTable
+            title={words.title}
+            rows={data.players.map((row) => withSocialTotals({ ...row, own: row.yours, guest: row.guestDate }))}
+          />
           <p className="text-xs text-fg-muted">{words.guide}</p>
         </div>
       )}
