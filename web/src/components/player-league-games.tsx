@@ -1,3 +1,5 @@
+import { gameListWords as words } from "@/words/game-lists";
+import { arrangeWords, resultWords, subWords } from "@/words/game";
 import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge, resultStatus } from "@/components/result-status-badge";
@@ -64,8 +66,8 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
       title={
         <Versus
           sides={[
-            game.partners.length > 0 && `With ${game.partners.join(" & ")}`,
-            <strong key="opponents">{game.opponents.join(" & ")}</strong>,
+            game.partners.length > 0 && words.withPartners(game.partners),
+            <strong key="opponents">{words.opponents(game.opponents)}</strong>,
           ]}
         />
       }
@@ -75,8 +77,8 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
         {children}
         {score && (
           <p>
-            {score.won ? "Won" : "Lost"} <span className="font-mono">{score.line}</span>
-            {score.retired ? " (retired)" : ""}
+            {score.won ? words.won : words.lost} <span className="font-mono">{score.line}</span>
+            {score.retired ? words.retired : ""}
           </p>
         )}
         {!over(game) && game.date && (
@@ -93,10 +95,10 @@ function GameRow({ game, children }: { game: Game | StandingIn; children: ReactN
 function NextButton({ owed }: { owed: (Game | StandingIn)[] }): ReactNode {
   if (owed.length === 0) return null;
   const [{ gameId, date, opponents }] = owed;
-  const which = owed.length > 1 ? ` v ${opponents.join(" & ")}` : "";
+  const which = owed.length > 1 ? words.against(opponents) : "";
   return (
     <ButtonLink href={date ? `/games/${gameId}/score` : `/games/${gameId}`} fullWidth>
-      {date ? "Enter score" : "Arrange game"}
+      {date ? resultWords.none.enter : words.arrangeGame}
       {which}
     </ButtonLink>
   );
@@ -111,28 +113,10 @@ export function HeldUpNotice({ league }: { league: League }): ReactNode {
   const partners = league.partnersLeaving ?? 0;
   const queried = league.queriedScores;
   return (
-    <Note tone="warning" label={`${league.leagueName}: Stage held up`}>
-      <p className="font-semibold">
-        {league.leagueName}: Stage {stage.number} ended on {formatDate(stage.endDate)} and is held up
-      </p>
-      <p>
-        {unscored > 0 || ties > 0 || partners > 0 || queried > 0
-          ? `${[
-              unscored > 0 && `${unscored} ${unscored === 1 ? "game has" : "games have"} no score`,
-              queried > 0 && `${queried} ${queried === 1 ? "score isn't" : "scores aren't"} agreed`,
-              ties > 0 && `${ties} ${ties === 1 ? "tie decides" : "ties decide"} who moves`,
-              partners > 0 && `${partners} ${partners === 1 ? "team needs" : "teams need"} a new partner`,
-            ]
-              .filter((reason): reason is string => Boolean(reason))
-              // "A, and B", or "A, B, and C".
-              .reduce(
-                (list, reason, index, all) => (index === 0 ? reason : `${list}${index === all.length - 1 ? ", and " : ", "}${reason}`),
-                "",
-              )
-              .replace(/^./, (first) => first.toUpperCase())}. Your manager settles them; scores stay editable until it closes.`
-          : "Everything is settled: your manager closes it next."}
-      </p>
-      <TextLink href={`/leagues/${league.leagueId}`}>See what&apos;s waiting</TextLink>
+    <Note tone="warning" label={words.heldUp(league.leagueName)}>
+      <p className="font-semibold">{words.ended({ name: league.leagueName, stage: stage.number, date: formatDate(stage.endDate) })}</p>
+      <p>{words.holdReasons({ unscored, queried, ties, partners })}</p>
+      <TextLink href={`/leagues/${league.leagueId}`}>{words.waiting}</TextLink>
     </Note>
   );
 }
@@ -147,29 +131,27 @@ export function PlayerLeagueCard({ league }: { league: League }): ReactNode {
       aside={
         division ? (
           <Badge tone="accent">
-            Division {division}
+            {words.division(division)}
             {standing && ` · ${describeStanding(standing)}`}
           </Badge>
         ) : (
-          <Badge>Not on the ladder</Badge>
+          <Badge>{words.offLadder}</Badge>
         )
       }
     >
       <div className="flex flex-col gap-3">
-        {division === null && (
-          <p className="text-sm text-fg-muted">You&apos;re not on the ladder this Stage. Ask the manager if that&apos;s a mistake.</p>
-        )}
+        {division === null && <p className="text-sm text-fg-muted">{words.offLadderHint}</p>}
         <div className="flex flex-col text-sm">
           <p className="text-fg-muted">
-            Stage {stage.number} · play by <strong className="text-fg">{formatDate(stage.endDate)}</strong>
+            {words.playBy(stage.number)} <strong className="text-fg">{formatDate(stage.endDate)}</strong>
           </p>
           {/* A line of its own: beside the deadline it breaks in two on a phone. */}
           <p>
-            <TextLink href={`/leagues/${league.leagueId}/availability`}>Your availability</TextLink>
+            <TextLink href={`/leagues/${league.leagueId}/availability`}>{arrangeWords.yourAvailability}</TextLink>
           </p>
         </div>
         <ButtonLink href={`/leagues/${league.leagueId}`} variant="secondary" fullWidth>
-          Ladder
+          {words.ladder}
         </ButtonLink>
       </div>
     </Card>
@@ -203,7 +185,9 @@ function GamesCard({
               {/* Who stands in: for the Player themselves, said to them. */}
               {game.substitutes.map((sub) => (
                 <p key={sub.subForPlayerId}>
-                  {sub.subForPlayerId === playerId ? `${sub.name} is playing for you` : `${sub.name}, sub for ${sub.subFor}`}
+                  {sub.subForPlayerId === playerId
+                    ? words.playingForYou(sub.name)
+                    : words.substitute({ name: sub.name, replaced: sub.subFor })}
                 </p>
               ))}
               <p>{league.leagueName}</p>
@@ -224,10 +208,10 @@ export function PlayerGames({ leagues, playerId }: { leagues: League[]; playerId
   const results = games.filter(({ game }) => over(game) && !toConfirm(game)).sort(byDate);
   return (
     <>
-      {confirming.length > 0 && <GamesCard title="To confirm" label="Scores to confirm" games={confirming} playerId={playerId} waiting />}
-      {toPlay.length > 0 && <GamesCard title="To play" label="Games to play" games={toPlay} playerId={playerId} />}
-      {toArrange.length > 0 && <GamesCard title="To arrange" label="Games to arrange" games={toArrange} playerId={playerId} />}
-      {results.length > 0 && <GamesCard title="Results" label="Your results" games={results} playerId={playerId} />}
+      {confirming.length > 0 && <GamesCard {...words.confirm} games={confirming} playerId={playerId} waiting />}
+      {toPlay.length > 0 && <GamesCard {...words.play} games={toPlay} playerId={playerId} />}
+      {toArrange.length > 0 && <GamesCard {...words.arrange} games={toArrange} playerId={playerId} />}
+      {results.length > 0 && <GamesCard {...words.results} games={results} playerId={playerId} />}
     </>
   );
 }
@@ -240,18 +224,18 @@ export function StandingInGames({ games }: { games: StandingIn[] }): ReactNode {
   const owed = owedStandingIn(games);
   return (
     <Card
-      title="Standing in"
-      aria-label="Standing in"
-      aside={<Badge tone="accent">Sub</Badge>}
+      title={words.standingIn.title}
+      aria-label={words.standingIn.title}
+      aside={<Badge tone="accent">{subWords.badge}</Badge>}
       className={cx((owed.length > 0 || games.some(toConfirm)) && "border-l-4 border-warning")}
     >
       <div className="flex flex-col gap-3">
-        <ul aria-label="Games you're standing in for" className="divide-y divide-border text-sm">
+        <ul aria-label={words.standingIn.label} className="divide-y divide-border text-sm">
           {games.map((game) => (
             <GameRow key={game.gameId} game={game}>
-              <p>For {game.subFor}</p>
+              <p>{words.forPlayer(game.subFor)}</p>
               <p>
-                <Phrases>{`${game.leagueName} · play by ${formatDate(game.stage.endDate)}`}</Phrases>
+                <Phrases>{words.leagueDeadline({ league: game.leagueName, date: formatDate(game.stage.endDate) })}</Phrases>
               </p>
             </GameRow>
           ))}

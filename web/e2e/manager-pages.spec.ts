@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 // Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project only;
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
 // nav off a long page's content. Otherwise identical to @playwright/test.
@@ -516,13 +517,16 @@ test("an ended League's ladder, from fixed data", async ({ page }, testInfo) => 
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader") });
   await expect(standings).toHaveText([/^1Chris Lee110\+2stays$/, /^2Jo Bennett211-1stays$/, /^3Alex Morgan101-1stays$/]);
-  await expect(division.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
+  await expect(division.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     /Jo Bennett v Alex Morgan/,
     /Jo Bennett v Chris Lee/,
     /Alex Morgan v Chris Lee/,
   ]);
   // Each Game is a row to tap: 44px, on one line too.
-  for (const row of await division.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem").all()) {
+  for (const row of await division
+    .getByRole("list", { name: gameListWords.divisionGames(1) })
+    .getByRole("listitem")
+    .all()) {
     expect((await row.boundingBox())!.height, await row.innerText()).toBeGreaterThanOrEqual(44);
   }
   await expectNoSeriousA11yViolations(page);
@@ -534,7 +538,7 @@ test("a Game's Match screen, from fixed data", async ({ page }, testInfo) => {
 
   // On the ladder: a tiebreak set, a retirement, and a Game not played.
   await page.goto(`/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
-  await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
+  await expect(page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     /Jo Bennett v Alex Morgan.*6–5\(4\)$/,
     new RegExp(`Jo Bennett v Chris Lee${gameStatusWords.retirement}2–4$`),
     new RegExp(`Alex Morgan v Chris Lee.*${gameStatusWords.void}`),

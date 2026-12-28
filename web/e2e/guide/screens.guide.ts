@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import type { components } from "../../src/lib/api/schema";
@@ -373,7 +374,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const alexDays = [1, 3, 6, 8].map(ahead);
   const dayBox = (page: Page, day: string): Locator => page.getByRole("checkbox", { name: longDay(day), exact: true }).locator("xpath=..");
   await alex.goto("/");
-  await alex.getByRole("link", { name: "Your availability" }).click();
+  await alex.getByRole("link", { name: arrangeWords.yourAvailability }).click();
   await expect(alex.getByRole("heading", { name: "Your availability", level: 1 })).toBeVisible();
   for (const day of alexDays) await dayBox(alex, day).click();
   await expect(alex.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveCount(alexDays.length);
@@ -441,7 +442,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   const opponent = await newPage(browser);
   await signIn(opponent, emailOf(chris));
-  await opponent.getByRole("list", { name: "Scores to confirm" }).getByRole("link").click();
+  await opponent.getByRole("list", { name: gameListWords.confirm.label }).getByRole("link").click();
   const confirm = opponent.getByRole("button", { name: confirmScoreWords.asked.confirm });
   await expect(confirm).toBeVisible();
   await shot(opponent, "member-22-confirm", {
@@ -511,9 +512,9 @@ test("the guides' screenshots", async ({ browser }) => {
   });
   // Dana has it on her Home, to arrange and score.
   await dana.goto("/");
-  const standingIn = dana.getByRole("region", { name: "Standing in" });
-  await expect(standingIn).toContainText(`For ${people.alex.name}`);
-  await shot(dana, "member-19-standing-in", { ring: standingIn.getByRole("link", { name: "Arrange game" }) });
+  const standingIn = dana.getByRole("region", { name: gameListWords.standingIn.title });
+  await expect(standingIn).toContainText(gameListWords.forPlayer(people.alex.name));
+  await shot(dana, "member-19-standing-in", { ring: standingIn.getByRole("link", { name: gameListWords.arrangeGame }) });
   // Dana plays it and enters the score; the win is Alex's.
   const [danaPlayer] = (await (await signedIn(people.dana.email)).GET("/players")).data!.players;
   await submit(people.alex.name, ben, 6, 2, 16, undefined, { email: people.dana.email, playerId: danaPlayer.id });

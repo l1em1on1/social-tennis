@@ -1,3 +1,4 @@
+import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import { readFileSync } from "node:fs";
 import type { Page, Locator } from "@playwright/test";
@@ -542,7 +543,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await expect(page.getByRole("status")).toContainText(`You're in Division 1. You play ${vic.name} and ${xan.name}`);
   const divisionOne = page.getByRole("region", { name: "Division 1" });
   await expect(divisionOne).toContainText("You");
-  await expect(divisionOne.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
+  await expect(divisionOne.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     new RegExp(`${una.name} v ${vic.name}`),
     new RegExp(`${una.name} v ${xan.name}`),
     new RegExp(`${vic.name} v ${xan.name}`),
@@ -592,10 +593,10 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await una.signIn(page);
   await page.goto("/");
   const home = page.getByRole("region", { name: league, exact: true });
-  const homeGames = page.getByRole("list", { name: "Games to arrange" });
+  const homeGames = page.getByRole("list", { name: gameListWords.arrange.label });
   await expect(homeGames.getByRole("listitem")).toHaveText([new RegExp(`v ${vic.name}${gameStatusWords.pending}${league}`)]);
-  await expect(home).toContainText(`Stage 1 · play by ${shortDate(scoring.stage.ends)}`);
-  await expect(home.getByText("Division 1", { exact: true })).toBeVisible();
+  await expect(home).toContainText(`${gameListWords.playBy(1)} ${shortDate(scoring.stage.ends)}`);
+  await expect(home.getByText(gameListWords.division(1), { exact: true })).toBeVisible();
   await expect(page.getByText("1 score needed")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -632,7 +633,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(score).toContainText(gameStatusWords.played);
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("link", { name: gameWords.back.toLadder }).click();
-  const games = page.getByRole("list", { name: "Division 1 Games" });
+  const games = page.getByRole("list", { name: gameListWords.divisionGames(1) });
   await expect(games.getByRole("listitem")).toHaveText([new RegExp(`${una.name} v ${vic.name}.*6–3$`)]);
   // The Standings follow: one Division, so nobody moves.
   const standings = page
@@ -648,13 +649,16 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await vic.signIn(vicPage);
   await vicPage.goto("/");
   // On Vic's Home it's from his side: a loss, his games first. And his standing, as the ladder ranks him.
-  await expect(vicPage.getByRole("list", { name: "Your results" }).getByRole("listitem")).toHaveText([
-    new RegExp(`v ${una.name}${gameStatusWords.played}${league}Lost 3–6`),
+  await expect(vicPage.getByRole("list", { name: gameListWords.results.label }).getByRole("listitem")).toHaveText([
+    new RegExp(`v ${una.name}${gameStatusWords.played}${league}${gameListWords.lost} 3–6`),
   ]);
-  await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText("Division 1 · 2nd of 2");
+  await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText(`${gameListWords.division(1)} · 2nd of 2`);
   await expect(vicPage.getByText("no scores owed")).toBeVisible();
   await vicPage.goto(ladderUrl);
-  await vicPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
+  await vicPage
+    .getByRole("list", { name: gameListWords.divisionGames(1) })
+    .getByRole("link")
+    .click();
   await expect(vicPage.getByRole("region", { name: resultWords.score.title })).toContainText(resultWords.score.enteredBy(una.name));
   // Read once the Match screen is showing: straight after the click it can still be the ladder's.
   const matchUrl = vicPage.url();
@@ -763,15 +767,15 @@ test.describe("with a Player whose name is one long word", () => {
     await una.signIn(page);
     await page.goto("/");
     const home = page.getByRole("region", { name: league, exact: true });
-    await expect(page.getByRole("list", { name: "Games to arrange" })).toContainText(long.name);
+    await expect(page.getByRole("list", { name: gameListWords.arrange.label })).toContainText(long.name);
     await expectNoSidewaysScroll(page, "Home");
     // "Your availability": a line of its own below the Stage's deadline, so a phone doesn't break it in two beside it.
-    const deadline = (await home.locator("p", { hasText: "play by" }).boundingBox())!;
-    const availability = (await home.getByRole("link", { name: "Your availability" }).boundingBox())!;
+    const deadline = (await home.locator("p", { hasText: gameListWords.playBy(1) }).boundingBox())!;
+    const availability = (await home.getByRole("link", { name: arrangeWords.yourAvailability }).boundingBox())!;
     expect(availability.y).toBeGreaterThanOrEqual(deadline.y + deadline.height - 1);
 
     // The ladder: each Division's card is the column's width, not the longest word's.
-    await home.getByRole("link", { name: "Ladder" }).click();
+    await home.getByRole("link", { name: gameListWords.ladder }).click();
     await expect(page.getByRole("heading", { name: league, level: 1 })).toBeVisible();
     const division = (await page.locator('ol[aria-label="Ladder"] > li').first().boundingBox())!;
     const content = await page.getByRole("main").evaluate((main) => {
@@ -789,7 +793,10 @@ test.describe("with a Player whose name is one long word", () => {
     const longPage = await longContext.newPage();
     await long.signIn(longPage);
     await longPage.goto(ladderUrl);
-    await longPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
+    await longPage
+      .getByRole("list", { name: gameListWords.divisionGames(1) })
+      .getByRole("link")
+      .click();
     await expect(longPage.getByRole("region", { name: resultWords.none.title })).toBeVisible();
     await expectNoSidewaysScroll(longPage, "the Match screen without a score");
     const matchUrl = longPage.url();
@@ -891,10 +898,10 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
 
   // The ladder shows both; only Ben v Cy is left to settle.
   await page.getByRole("link", { name: gameWords.back.toLadder }).click();
-  await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
+  await expect(page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     new RegExp(`${ada.name} v ${ben.name}.*6–0$`),
     new RegExp(`${ada.name} v ${cy.name}.*${gameStatusWords.void}`),
-    new RegExp(`${ben.name} v ${cy.name}.*Not played yet`),
+    new RegExp(`${ben.name} v ${cy.name}.*${gameListWords.notPlayedYet}`),
   ]);
   await page.goto(leaguePage);
   await expect(toDo.getByRole("listitem")).toHaveText([new RegExp(`${ben.name} v ${cy.name}`)]);
@@ -946,7 +953,10 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   const otherTab = await page.context().newPage();
   await otherTab.goto(leaguePage);
   await otherTab.getByRole("link", { name: "See the ladder" }).click();
-  await otherTab.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
+  await otherTab
+    .getByRole("list", { name: gameListWords.divisionGames(1) })
+    .getByRole("link")
+    .click();
   await otherTab.getByRole("link", { name: resultWords.score.override }).click();
   const abeLess = gamesOf(otherTab, abe.name).getByRole("button", { name: "One less" });
   const boMore = gamesOf(otherTab, bo.name).getByRole("button", { name: "One more" });
@@ -988,7 +998,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
       .filter({ has: page.getByRole("rowheader") });
   await expect(standings(1)).toHaveText([new RegExp(bo.name), new RegExp(di.name)]);
   await expect(standings(2)).toHaveText([new RegExp(abe.name), new RegExp(cat.name), new RegExp(ed.name)]);
-  await expect(page.getByRole("list", { name: "Division 2 Games" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("list", { name: gameListWords.divisionGames(2) }).getByRole("listitem")).toHaveCount(3);
 });
 
 test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one, and can't leave a Division with one playing", async ({
@@ -1029,13 +1039,13 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   await moveTo(em.name, 1, 2);
   await expect(move.getByRole("status")).toContainText(`${em.name} is in Division 2 now`);
   await page.getByRole("link", { name: "See the ladder" }).click();
-  await expect(page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem")).toHaveText([
+  await expect(page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     new RegExp(`${al.name} v ${bea.name}`),
   ]);
-  await expect(page.getByRole("list", { name: "Division 2 Games" }).getByRole("listitem")).toHaveText([
-    new RegExp(`${cy.name} v ${di.name}.*Not played yet`),
-    new RegExp(`${cy.name} v ${em.name}.*Not played yet`),
-    new RegExp(`${di.name} v ${em.name}.*Not played yet`),
+  await expect(page.getByRole("list", { name: gameListWords.divisionGames(2) }).getByRole("listitem")).toHaveText([
+    new RegExp(`${cy.name} v ${di.name}.*${gameListWords.notPlayedYet}`),
+    new RegExp(`${cy.name} v ${em.name}.*${gameListWords.notPlayedYet}`),
+    new RegExp(`${di.name} v ${em.name}.*${gameListWords.notPlayedYet}`),
   ]);
 
   // A withdrawn Team stays in its place until the close. Em withdraws in another tab while this one has her
@@ -1100,7 +1110,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
 
   // The ladder: 3 Games of rotating pairs.
   await page.getByRole("link", { name: "See the ladder" }).click();
-  const games = page.getByRole("list", { name: "Division 1 Games" }).getByRole("listitem");
+  const games = page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem");
   await expect(games).toHaveText([
     new RegExp(`^${ann.name} & ${bob.name} v ${cat.name} & ${dan.name}`),
     new RegExp(`^${ann.name} & ${cat.name} v ${bob.name} & ${dan.name}`),
@@ -1303,7 +1313,10 @@ test("two Players say when they're free, see the time that suits both, and agree
 
   // Vic opens their Game: the Thursday suits both from 19:00 to 22:00, and the form starts there.
   await vicPage.goto(ladder);
-  await vicPage.getByRole("list", { name: "Division 1 Games" }).getByRole("link").click();
+  await vicPage
+    .getByRole("list", { name: gameListWords.divisionGames(1) })
+    .getByRole("link")
+    .click();
   const when = vicPage.getByRole("region", { name: arrangeWords.title });
   await expect(when.getByRole("list", { name: arrangeWords.shared.title }).getByRole("listitem")).toHaveText([
     `${short(thu)}, 19:00–22:00`,
@@ -1345,11 +1358,11 @@ test("two Players say when they're free, see the time that suits both, and agree
 
   // Una sees it on Home and on the ladder.
   await unaPage.goto("/");
-  await expect(unaPage.getByRole("list", { name: "Games to play" })).toContainText(
+  await expect(unaPage.getByRole("list", { name: gameListWords.play.label })).toContainText(
     `${league}${arrangeWords.agreedFor(`${short(thu)}, 19:00 · 6; astro, back`)}`,
   );
   await unaPage.goto(ladder);
-  await expect(unaPage.getByRole("list", { name: "Division 1 Games" })).toContainText(
+  await expect(unaPage.getByRole("list", { name: gameListWords.divisionGames(1) })).toContainText(
     arrangeWords.agreedFor(`${short(thu)}, 19:00 · 6; astro, back`),
   );
   await unaContext.close();
@@ -1450,7 +1463,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(standings.filter({ hasText: vic.name })).toContainText("Withdrawn");
   await expect(standings.filter({ hasText: una.name })).not.toContainText("Withdrawn");
   await page
-    .getByRole("list", { name: "Division 1 Games" })
+    .getByRole("list", { name: gameListWords.divisionGames(1) })
     .getByRole("link", { name: new RegExp(`${una.name} v ${vic.name}|${vic.name} v ${una.name}`) })
     .click();
   await expect(page.getByRole("note").filter({ hasText: gameWords.leftTheLeague([vic.name]) })).toBeVisible();

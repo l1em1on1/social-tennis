@@ -1,3 +1,4 @@
+import { gameListWords as words } from "@/words/game-lists";
 import type { ReactNode } from "react";
 import { describeArrangement } from "@/components/game-arrangement";
 import { ResultStatusBadge, resultStatus } from "@/components/result-status-badge";
@@ -31,9 +32,9 @@ export function DivisionGames({ division, games }: { division: number; games: La
   return (
     <>
       <h3 className="mt-3 text-sm font-semibold">
-        Games <span className="font-normal text-fg-muted">· {games.length}</span>
+        {words.games} <span className="font-normal text-fg-muted">· {games.length}</span>
       </h3>
-      <ul aria-label={`Division ${division} Games`} className="divide-y divide-border text-sm">
+      <ul aria-label={words.divisionGames(division)} className="divide-y divide-border text-sm">
         {games.map((game) => {
           const { id, sides, ours, result, score, date, startTime, court } = game;
           const status = resultStatus(game);
@@ -60,7 +61,7 @@ export function DivisionGames({ division, games }: { division: number; games: La
               )}
               {open && (date || !ours) && (
                 <UnderVersus>
-                  <p>{date ? <Phrases>{describeArrangement(date, startTime, court)}</Phrases> : "Not played yet"}</p>
+                  <p>{date ? <Phrases>{describeArrangement(date, startTime, court)}</Phrases> : words.notPlayedYet}</p>
                 </UnderVersus>
               )}
             </LinkRow>
