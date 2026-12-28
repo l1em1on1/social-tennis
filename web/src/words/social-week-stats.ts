@@ -7,11 +7,11 @@ export const weekStatsWords = {
   recordShort: "W–D–L",
   games: "Games",
   gamesLabel: "Games won and lost",
-  difference: "Game difference",
+  difference: "Games difference",
   differenceShort: "+/−",
   yours: " (yours)",
   guest: "Guest",
   guide: "Played · Won–drawn–lost · Games for and against",
-  order: "Most wins first, then game difference.",
+  order: "Most wins first, then games difference.",
   mostGames: "Most games won",
 };
