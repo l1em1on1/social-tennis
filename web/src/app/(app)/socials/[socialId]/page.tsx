@@ -1,3 +1,4 @@
+import { StatsBanner } from "@/components/stats-banner";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -53,6 +54,8 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         </p>
       </div>
 
+      {(social.keepScores || played.page.total > 0) && <StatsBanner href={`${basePath}/stats`}>{socialStatsWords.title}</StatsBanner>}
+
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialSettingsCard social={social} forMembers />
         <div className="flex flex-col gap-4">
@@ -73,11 +76,6 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         </div>
       </div>
 
-      {(social.keepScores || played.page.total > 0) && (
-        <ButtonLink href={`${basePath}/stats`} variant="secondary" className="md:self-start">
-          {socialStatsWords.title}
-        </ButtonLink>
-      )}
       {played.page.total > 0 && (
         <ButtonLink href={`${basePath}/past-weeks`} variant="secondary" className="md:self-start">
           Past weeks

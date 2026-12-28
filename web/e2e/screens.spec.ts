@@ -1,6 +1,7 @@
 import { gameListWords } from "@/words/game-lists";
 import { expect, PICTURED, test } from "./support/chromatic";
-import { weekStatsWords } from "../src/words/social-week-stats";
+import { clubStatsWords } from "../src/words/club-stats";
+import { socialStatsWords, weekStatsWords } from "../src/words/social-week-stats";
 import { weekShareWords } from "../src/words/social-week-share";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import {
@@ -173,6 +174,7 @@ test.describe("a list page whose read fails", () => {
 test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
+    await expect(page.getByRole("link", { name: clubStatsWords.title }).first()).toBeInViewport();
     // Alex's Games in both Leagues: one to play, one still to arrange, and those played.
     await expect(page.getByRole("list", { name: gameListWords.play.label }).getByRole("listitem")).toHaveText([
       new RegExp(`^v Chris Lee${gameStatusWords.pending}Summer Ladder${arrangeWords.agreedFor("Thu 19 Nov, 18:30 · 6 - astro")}$`),
@@ -548,6 +550,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a social that keeps scores, as a member: their own ratings, and everyone's by name on its list", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
+    await expect(page.getByRole("link", { name: socialStatsWords.title })).toBeInViewport();
     await expect(page.getByRole("list", { name: "Your ratings here" }).getByRole("listitem")).toHaveText([
       /Alex Morgan 1809 from 6 games/,
       /Sam Morgan 991 from 6 games/,

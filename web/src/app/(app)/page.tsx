@@ -6,7 +6,7 @@ import { HeldUpNotice, owedGames, owedStandingIn, PlayerGames, PlayerLeagueCard,
 import { PushOfferCard } from "@/components/push-offer-card";
 import { ButtonLink } from "@/components/ui/button";
 import { clubStatsWords } from "@/words/club-stats";
-import { TextLink } from "@/components/ui/text-link";
+import { StatsBanner } from "@/components/stats-banner";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
@@ -71,15 +71,15 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
         )}
       </div>
 
-      {clubs.length === 1 && <TextLink href={`/clubs/${clubs[0].id}/stats`}>{clubStatsWords.title}</TextLink>}
+      {clubs.length === 1 && <StatsBanner href={`/clubs/${clubs[0].id}/stats`}>{clubStatsWords.title}</StatsBanner>}
       {clubs.length > 1 && (
         <div>
           <h2 className="font-bold">{clubStatsWords.clubs}</h2>
-          <div className="flex flex-wrap gap-x-5">
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
             {clubs.map((club) => (
-              <TextLink key={club.id} href={`/clubs/${club.id}/stats`}>
+              <StatsBanner key={club.id} href={`/clubs/${club.id}/stats`}>
                 {club.name} · {clubStatsWords.title}
-              </TextLink>
+              </StatsBanner>
             ))}
           </div>
         </div>

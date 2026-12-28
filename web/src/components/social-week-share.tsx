@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { weekShareWords as words } from "@/words/social-week-share";
 
 export function SocialWeekShare({ url }: { url: string }): ReactNode {
@@ -27,8 +27,14 @@ export function SocialWeekShare({ url }: { url: string }): ReactNode {
   }
 
   return (
-    <Button variant="secondary" className="mt-1 self-start" onClick={share} onBlur={() => setCopied(false)} aria-live="polite">
-      {copied ? words.copied : words.title}
-    </Button>
+    <IconButton
+      icon={copied ? "check" : "share"}
+      label={copied ? words.copied : words.title}
+      tone="accent"
+      className="bg-surface shadow-card"
+      onClick={share}
+      onBlur={() => setCopied(false)}
+      aria-live="polite"
+    />
   );
 }
