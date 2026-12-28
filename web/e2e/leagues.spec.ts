@@ -652,7 +652,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(vicPage.getByRole("list", { name: gameListWords.results.label }).getByRole("listitem")).toHaveText([
     new RegExp(`v ${una.name}${gameStatusWords.played}${league}${gameListWords.lost} 3–6`),
   ]);
-  await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText("Division 1 · 2nd of 2");
+  await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText(`${gameListWords.division(1)} · 2nd of 2`);
   await expect(vicPage.getByText("no scores owed")).toBeVisible();
   await vicPage.goto(ladderUrl);
   await vicPage

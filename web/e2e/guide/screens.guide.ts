@@ -374,7 +374,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const alexDays = [1, 3, 6, 8].map(ahead);
   const dayBox = (page: Page, day: string): Locator => page.getByRole("checkbox", { name: longDay(day), exact: true }).locator("xpath=..");
   await alex.goto("/");
-  await alex.getByRole("link", { name: "Your availability" }).click();
+  await alex.getByRole("link", { name: arrangeWords.yourAvailability }).click();
   await expect(alex.getByRole("heading", { name: "Your availability", level: 1 })).toBeVisible();
   for (const day of alexDays) await dayBox(alex, day).click();
   await expect(alex.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveCount(alexDays.length);

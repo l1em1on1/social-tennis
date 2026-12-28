@@ -186,8 +186,10 @@ test.describe("a member, with a child on the same login", () => {
       new RegExp(`^${gameListWords.withPartners(["Jo Bennett"])} v Nia Brooks & Ella Grant${gameStatusWords.pending}Thursday Foursomes$`),
     ]);
     // Each League's Division, with Alex's standing in it, as its ladder ranks it.
-    await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText("Division 2 · 3rd of 3");
-    await expect(page.getByRole("region", { name: "Thursday Foursomes", exact: true })).toContainText("Division 1 · 2nd of 4");
+    await expect(page.getByRole("region", { name: "Summer Ladder", exact: true })).toContainText(`${gameListWords.division(2)} · 3rd of 3`);
+    await expect(page.getByRole("region", { name: "Thursday Foursomes", exact: true })).toContainText(
+      `${gameListWords.division(1)} · 2nd of 4`,
+    );
     // Alex's next social: Friday Mornings, under way today, where Alex plays, and starts on court 1.
     const social = page.getByRole("region", { name: "Your next social" });
     await expect(social).toContainText("Friday Mornings");
