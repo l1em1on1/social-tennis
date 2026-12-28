@@ -82,13 +82,21 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await ivy.page.getByRole("region", { name: ivy.name }).getByRole("button", { name: "In", exact: true }).click();
   await expect(ivy.page.getByRole("status").filter({ hasText: `Got it! ${ivy.name} is in.` })).toBeVisible();
 
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: undefined });
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
   await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
-  await page.getByText(weekShareWords.title, { exact: true }).click();
-  const shared = await page.getByRole("textbox", { name: weekShareWords.vote }).inputValue();
-  expect(shared).toBe(new URL(`/socials/${socialId}/weeks/${date}#reply`, ivy.page.url()).href);
+  let shared = "";
+  page.once("dialog", async (dialog) => {
+    shared = dialog.defaultValue();
+    await dialog.dismiss();
+  });
+  await page.getByRole("button", { name: weekShareWords.title }).click();
+  expect(shared).toBe(new URL(`/socials/${socialId}/weeks/${date}`, ivy.page.url()).href);
 
   await ivy.page.goto(shared);
-  await expect(ivy.page.locator("#reply")).toBeInViewport();
+  await expect(ivy.page.getByRole("region", { name: ivy.name })).toBeVisible();
   await expect(ivy.page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
 
   // Ned, not invited, finds it nowhere, and its pages aren't there for him.

@@ -65,7 +65,6 @@ const WORDS_MOVED = [
   "src/components/shell/notification-bell.tsx",
   "src/components/social-week-stats.tsx",
   "src/components/social-week-share.tsx",
-  "src/components/social-share-link.tsx",
   "src/components/substitutes-card.tsx",
   "src/components/use-push-device.ts",
 ];

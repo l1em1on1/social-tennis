@@ -114,7 +114,7 @@ export function SocialDrawCard({
   const moves = whoMovesIfRedrawn(draw);
 
   return (
-    <Card id="draw" className="scroll-mt-28" title="The draw" aside={outOfDate ? <Badge tone="warning">Out of date</Badge> : undefined}>
+    <Card title="The draw" aside={outOfDate ? <Badge tone="warning">Out of date</Badge> : undefined}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1 text-sm">
           <p className="text-fg-muted">

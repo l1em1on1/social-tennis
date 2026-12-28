@@ -141,7 +141,7 @@ export function SocialReplies({
   const open = status === "Open" && !ended;
   const closed = ended ? "This social has ended, so replies are closed." : status === "Open" ? null : REPLIES_CLOSED[status];
   return (
-    <Card id="reply" className="scroll-mt-28" title={players.length === 1 ? "Your reply" : "Your replies"}>
+    <Card title={players.length === 1 ? "Your reply" : "Your replies"}>
       {closed && <p className="mb-4 text-sm text-fg-muted">{closed}</p>}
       <div className="flex flex-col divide-y divide-border">
         {players.map((player) => (
