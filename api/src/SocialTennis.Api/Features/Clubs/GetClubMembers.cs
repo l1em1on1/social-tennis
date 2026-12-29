@@ -50,13 +50,15 @@ public static class GetClubMembers
             return TypedResults.ValidationProblem(errors);
         }
 
-        if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
+        var matching = Matching(db, clubId, q?.Trim(), level, noLevel, gender);
+        // Distinguish a missing club from an empty page in the same read.
+        if (await db.Clubs.Where(c => c.Id == clubId)
+            .Select(c => (int?)matching.Count())
+            .SingleOrDefaultAsync(cancellationToken) is not { } total)
         {
             return TypedResults.NotFound();
         }
 
-        var matching = Matching(db, clubId, q?.Trim(), level, noLevel, gender);
-        var total = await matching.CountAsync(cancellationToken);
         var signedIn = SignedInUsers.In(db);
         // By name, with a login's Players together, where the first of them comes: a parent and their children are a family.
         var members = await matching
