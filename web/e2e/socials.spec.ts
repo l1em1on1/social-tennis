@@ -12,6 +12,8 @@ import { courtIdsOf, courtLabel } from "./support/courts";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
 import { guestWords } from "@/words/guest-results";
+import { pastWords } from "@/words/past-results";
+import { singlesWorkbook } from "./support/workbook";
 import { openMember } from "./support/members";
 import { mainNav } from "./support/nav";
 import { admin, suiteClub } from "./support/scenarios";
@@ -121,6 +123,42 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
   ).data!;
   return { socialId: id, date: firstDate };
 }
+
+test("an Admin checks, saves and removes past results for just one Social", async ({ page }, testInfo) => {
+  await (await admin()).signIn(page);
+  const name = uniqueName(testInfo, "Earlier games");
+  const { socialId } = await socialOf(name, 1);
+  const player = await memberOf(testInfo, "Past games");
+  const path = `/admin/clubs/${suiteClub()}/past-results`;
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(path);
+  await page.getByText(pastWords.destination()).click();
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(page).toHaveURL(path + "?socialId=" + socialId);
+  await expect(page.getByText(pastWords.empty(name))).toBeVisible();
+  await page.getByLabel("The club's spreadsheet").setInputFiles({
+    name: "results.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: singlesWorkbook([[new Date(Date.now() - 7 * 86400000), player.name, uniqueName(testInfo, "Visitor"), 6, 4]]),
+  });
+  await page.getByRole("button", { name: "Check the file" }).click();
+  await expect(page.getByText(pastWords.save({ name, replaces: false }))).toBeVisible();
+  await expectPhoneWidth(page, "Past results preview");
+  await expectNoSeriousA11yViolations(page);
+  await page.getByRole("button", { name: "Save these results" }).click();
+  await expect(page.getByText(/Results saved/)).toBeVisible();
+  await expect(page.getByText(pastWords.destination(name), { exact: true })).toBeVisible();
+  await page.goto(`/socials/${socialId}`);
+  await page.getByRole("link", { name: socialStatsWords.title }).click();
+  await expect(page.getByRole("row").filter({ hasText: player.name })).toContainText("6–4");
+  await page.goto(path + "?socialId=" + socialId);
+  await page.getByRole("button", { name: "Remove past results" }).click();
+  await page
+    .getByRole("dialog", { name: pastWords.remove(name) })
+    .getByRole("button", { name: "Remove past results" })
+    .click();
+  await expect(page.getByText(pastWords.empty(name))).toBeVisible();
+});
 
 test("an Admin can delete a social, and sees a message if another Admin got there first", async ({ page }, testInfo) => {
   await (await admin()).signIn(page);

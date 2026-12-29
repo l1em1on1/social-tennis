@@ -30,6 +30,7 @@ internal static class UnclaimedPlayers
     /// <summary>One claimed is a member, and stays.</summary>
     public static Task<int> RemoveAsync(TennisDbContext db, Guid clubId, IReadOnlyCollection<Guid> kept, CancellationToken cancellationToken) =>
         db.Players
-            .Where(p => p.Memberships.Any(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Unclaimed) && !kept.Contains(p.Id))
+            .Where(p => p.Memberships.Any(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Unclaimed) && !kept.Contains(p.Id)
+                && !db.PastResultPlayers.Any(b => b.PlayerId == p.Id))
             .ExecuteDeleteAsync(cancellationToken);
 }

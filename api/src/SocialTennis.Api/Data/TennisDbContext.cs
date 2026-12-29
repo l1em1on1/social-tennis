@@ -133,13 +133,16 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
     {
         modelBuilder.HasDbFunction(() => ClockIn("", default)).HasName("timezone").IsBuiltIn().HasStoreType("timestamp without time zone");
 
-        // A Club's Past results: one saved, which the nightly run counts, and one preview, at most, each. The lock that
+        // Each destination for past results: one saved, which the nightly run counts, and one preview, at most, each. The lock that
         // replaces them keeps it so (PastResultsLock); these indexes say it.
         modelBuilder.Entity<PastResultsUpload>(upload =>
         {
             upload.HasOne(u => u.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
-            upload.HasIndex(u => u.ClubId, "IX_PastResultsUploads_ClubId_Saved").IsUnique().HasFilter("\"SavedAt\" IS NOT NULL");
-            upload.HasIndex(u => u.ClubId, "IX_PastResultsUploads_ClubId_Preview").IsUnique().HasFilter("\"SavedAt\" IS NULL");
+            upload.HasOne<Social>().WithMany().HasForeignKey(u => u.SocialId).OnDelete(DeleteBehavior.Cascade);
+            upload.HasIndex(u => u.SocialId, "IX_PastResultsUploads_SocialId_Saved").IsUnique().HasFilter("\"SavedAt\" IS NOT NULL");
+            upload.HasIndex(u => u.SocialId, "IX_PastResultsUploads_SocialId_Preview").IsUnique().HasFilter("\"SavedAt\" IS NULL");
+            upload.HasIndex(u => u.ClubId, "IX_PastResultsUploads_ClubId_Saved").IsUnique().HasFilter("\"SocialId\" IS NULL AND \"SavedAt\" IS NOT NULL");
+            upload.HasIndex(u => u.ClubId, "IX_PastResultsUploads_ClubId_Preview").IsUnique().HasFilter("\"SocialId\" IS NULL AND \"SavedAt\" IS NULL");
         });
         // A list of names is Postgres's text[] (Npgsql docs, "Arrays").
         modelBuilder.Entity<PastResult>(result =>

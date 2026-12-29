@@ -81,6 +81,7 @@ public enum RefusalCode
     SessionNotStarted,
     SessionOff,
     SessionStarted,
+    PastResultsOverlap,
     SharedNameNotPicked,
     SideWithdrawn,
     SocialEnded,

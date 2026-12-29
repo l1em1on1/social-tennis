@@ -185,8 +185,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             instead. Each week of a social shows its list, its draw and its scores by name, guests included, to the club, and where it keeps
             scores, each player&apos;s rating in it, which gives a rough idea of their level. A social only those invited can see is shown
             to them, to whoever runs it, and to Admins. All approved club members can see club stats by player, including results from
-            invitation-only socials. These stats leave out event and guest names. For coaching, members see how many are in, not who, and
-            each coach&apos;s name, contact email and the few words about them.
+            invitation-only socials and past results added to a Social. Names from a spreadsheet stay private until matched to a member.
+            These stats leave out event and guest names. For coaching, members see how many are in, not who, and each coach&apos;s name,
+            contact email and the few words about them.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with

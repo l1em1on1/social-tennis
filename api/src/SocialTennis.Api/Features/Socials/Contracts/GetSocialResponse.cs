@@ -35,4 +35,5 @@ public record GetSocialResponse(
     IReadOnlyList<YourSocialRating> YourRatings,
     bool? NotificationsOn,
     bool CanManage,
-    bool RunsClub);
+    bool RunsClub,
+    bool HasPastResults);

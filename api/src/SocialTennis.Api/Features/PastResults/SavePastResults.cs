@@ -4,6 +4,8 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.PastResults.Contracts;
+using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Jobs;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.PastResults;
@@ -16,6 +18,7 @@ public static class SavePastResults
 {
     public static async Task<Results<NoContent, NotFound, ProblemHttpResult>> HandleAsync(
         Guid clubId,
+        Guid? socialId,
         Guid uploadId,
         SavePastResultsRequest request,
         TennisDbContext db,
@@ -23,9 +26,10 @@ public static class SavePastResults
         CancellationToken cancellationToken)
     {
         await using var transaction = await PastResultsLock.BeginAsync(db, clubId, cancellationToken);
+        await ClubRatingsLock.TakeAsync(db, clubId, cancellationToken);
         var upload = await db.PastResultsUploads
-            .Where(u => u.Id == uploadId && u.ClubId == clubId)
-            .Select(u => new { u.SavedAt, Results = u.Results.Select(r => new { r.Home, r.Away }).ToList() })
+            .Where(u => u.Id == uploadId && u.ClubId == clubId && u.SocialId == socialId)
+            .Select(u => new { u.SavedAt, Results = u.Results.ToList() })
             .SingleOrDefaultAsync(cancellationToken);
         if (upload is null)
         {
@@ -35,6 +39,20 @@ public static class SavePastResults
         if (upload.SavedAt is not null)
         {
             return TypedResults.NoContent();
+        }
+
+        // A matching score can come from any Social in the club. Keep the same lock order as
+        // account deletion and guest credit, from before the overlap check until the save commits.
+        var socials = await db.Socials.Where(s => s.ClubId == clubId).OrderBy(s => s.Id)
+            .Select(s => s.Id).ToListAsync(cancellationToken);
+        foreach (var id in socials)
+        {
+            await SocialLock.TakeAsync(db, id, cancellationToken);
+        }
+
+        if (await PastResultsOverlap.FoundAsync(db, clubId, socialId, upload.Results, cancellationToken))
+        {
+            return Refusals.Conflict(RefusalCode.PastResultsOverlap, "Check for games already recorded before saving.");
         }
 
         var players = await ClubMembers.Rated(db)
@@ -56,7 +74,7 @@ public static class SavePastResults
                     added.Add(name);
                     break;
                 case [var only]:
-                    if (unclaimed.Contains(only))
+                    if (socialId != null || unclaimed.Contains(only))
                     {
                         bound[name] = only;
                     }
@@ -73,7 +91,7 @@ public static class SavePastResults
             }
         }
 
-        await db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SavedAt != null).ExecuteDeleteAsync(cancellationToken);
+        await db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SocialId == socialId && u.SavedAt != null).ExecuteDeleteAsync(cancellationToken);
         await UnclaimedPlayers.RemoveAsync(db, clubId, [.. bound.Values], cancellationToken);
         var now = clock.GetUtcNow();
         foreach (var name in added)

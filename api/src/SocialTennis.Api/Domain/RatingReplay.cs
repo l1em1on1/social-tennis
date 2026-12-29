@@ -54,8 +54,8 @@ public static class RatingReplay
         games.Where(Counts).SelectMany(g => g.First.Concat(g.Second).Select(id => (id, g.On)));
 
     /// <summary>Each Side's games are one set's, so more games is a win, and level games a level score.</summary>
-    public static IEnumerable<RatingGame> PastGames(IEnumerable<PastResult> results, PastResultNames names) =>
-        results.Select(r => new RatingGame(
+    public static RatingGame PastGame(PastResult r, PastResultNames names) =>
+        new(
             r.PlayedOn,
             [.. r.Home.Select(names.IdOf)],
             [.. r.Away.Select(names.IdOf)],
@@ -63,7 +63,7 @@ public static class RatingReplay
             r.HomeGames,
             r.AwayGames,
             Retired: false,
-            PastResultWeight));
+            PastResultWeight);
 
     /// <summary>
     /// Moves each Player's first Level back to their first past game, if that came before it. A first Level says how

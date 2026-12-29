@@ -28,7 +28,7 @@ public static class PastResultsEndpoints
         group.MapPut("/{uploadId:guid}", SavePastResults.HandleAsync)
             .RequireAuthorization(Policies.Admin)
             .ValidatesBody<SavePastResultsRequest, SavePastResultsRequest.Validator>()
-            .ProducesRefusal(RefusalCode.SharedNameNotPicked)
+            .ProducesRefusal(RefusalCode.SharedNameNotPicked, RefusalCode.PastResultsOverlap)
             .WithName(nameof(SavePastResults));
 
         group.MapDelete("/{uploadId:guid}", RemovePastResults.HandleAsync)

@@ -7,12 +7,13 @@ using SocialTennis.Api.Features.PastResults.Contracts;
 namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
-/// Kept as the Club's preview, replacing any before: the nightly run counts nothing of it until it's saved.
+/// Kept as the destination's preview, replacing any before: the nightly run counts nothing of it until it's saved.
 /// </summary>
 public static class UploadPastResults
 {
     public static async Task<Results<Created<UploadPastResultsResponse>, ValidationProblem, NotFound>> HandleAsync(
         Guid clubId,
+        Guid? socialId,
         IFormFile file,
         TennisDbContext db,
         TimeProvider clock,
@@ -42,16 +43,23 @@ public static class UploadPastResults
         {
             Id = Guid.NewGuid(),
             ClubId = clubId,
+            SocialId = socialId,
             UploadedAt = clock.GetUtcNow(),
             Results = [.. read.Results],
             Refusals = [.. read.Refusals],
         };
         await using var transaction = await PastResultsLock.BeginAsync(db, clubId, cancellationToken);
-        await db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SavedAt == null).ExecuteDeleteAsync(cancellationToken);
+        if (socialId != null && !await db.Socials.AnyAsync(s => s.Id == socialId && s.ClubId == clubId, cancellationToken))
+        {
+            return TypedResults.NotFound();
+        }
+
+        await db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SocialId == socialId && u.SavedAt == null).ExecuteDeleteAsync(cancellationToken);
         db.PastResultsUploads.Add(upload);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return TypedResults.Created($"/clubs/{clubId}/past-results", new UploadPastResultsResponse(upload.Id));
+        var location = $"/clubs/{clubId}/past-results" + (socialId == null ? "" : $"?socialId={socialId}");
+        return TypedResults.Created(location, new UploadPastResultsResponse(upload.Id));
     }
 
     private static ValidationProblem FileRefused(string message) =>

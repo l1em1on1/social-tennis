@@ -1103,7 +1103,8 @@ type SocialFacts = Omit<
   "managers" | "yourRatings" | "notificationsOn" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
 >;
 
-const socialOf = (n: number, facts: Omit<SocialFacts, "id" | "clubId" | "clubName">): SocialFacts => ({
+const socialOf = (n: number, facts: Omit<SocialFacts, "hasPastResults" | "id" | "clubId" | "clubName">): SocialFacts => ({
+  hasPastResults: false,
   id: id("5", n),
   clubId: RIVERSIDE.id,
   clubName: RIVERSIDE.name,

@@ -3,6 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
+import { pastWords } from "@/words/past-results";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { PastResultsPreview, PastResultsSaved, PastResultsUploadForm } from "./past-results";
 
@@ -69,7 +70,7 @@ export const Preview: Story = {
 export const PreviewReplacing: Story = {
   args: { replaces: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/Saving replaces the results saved before/)).toBeVisible();
+    await expect(canvas.getByText(pastWords.replaceClub)).toBeVisible();
   },
 };
 
@@ -174,6 +175,25 @@ export const SavedIt: Story = {
       params: { path: { clubId: CLUB, uploadId: READ.id } },
       body: { levels: [{ name: "Dee Hart", level: 3 }], picks: [{ name: "Chris Taylor", playerId: CHRIS }] },
     });
+  },
+};
+
+const SOCIAL = { id: "00000000-0000-4000-8000-0000000000d1", name: "Friday mornings" };
+
+export const SocialOverlap: Story = {
+  args: { social: SOCIAL, replaces: true },
+  beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "past-results-overlap" } } }),
+  play: async (context) => {
+    await expect(context.canvas.getByText(pastWords.save({ name: SOCIAL.name, replaces: true }))).toBeVisible();
+    await decide(context);
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?socialId=${SOCIAL.id}&notice=past-results.past-results-overlap`));
+    await expect(apiCall).toHaveBeenCalledWith(
+      "PUT",
+      "/clubs/{clubId}/past-results/{uploadId}",
+      expect.objectContaining({
+        params: { path: { clubId: CLUB, uploadId: READ.id }, query: { socialId: SOCIAL.id } },
+      }),
+    );
   },
 };
 

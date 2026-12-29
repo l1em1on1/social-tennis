@@ -9,6 +9,10 @@ import { removePastResults, savePastResults, uploadPastResults } from "@/lib/act
 import { LEVELS } from "@/lib/club";
 import { formatDate } from "@/lib/dates";
 
+import { pastWords } from "@/words/past-results";
+
+type Destination = { clubId: string; social?: { id: string; name: string } };
+
 type Schemas = components["schemas"];
 type Summary = Schemas["PastResultsSummary"];
 
@@ -27,10 +31,11 @@ const SHEETS: Record<Schemas["PastResultSheet"], string> = { Doubles: "Doubles r
 
 const count = (n: number, one: string, many: string): string => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
-export function PastResultsUploadForm({ clubId }: { clubId: string }): ReactNode {
+export function PastResultsUploadForm({ clubId, social }: Destination): ReactNode {
   return (
     <form action={uploadPastResults} className="flex flex-col gap-3">
       <input type="hidden" name="clubId" value={clubId} />
+      {social && <input type="hidden" name="socialId" value={social.id} />}
       {/* Up to 1 MB: the API's limit, PastResultsWorkbook.MaxBytes. */}
       <Field
         id="past-results-file"
@@ -145,12 +150,18 @@ function NewNameLevels({ names }: { names: string[] }): ReactNode {
   );
 }
 
-export function PastResultsPreview({ clubId, preview, replaces }: { clubId: string; preview: Summary; replaces: boolean }): ReactNode {
+export function PastResultsPreview({
+  clubId,
+  social,
+  preview,
+  replaces,
+}: Destination & { preview: Summary; replaces: boolean }): ReactNode {
   return (
     <Card title="Check before saving">
       <WhatWasRead summary={preview} newNames="new: saving adds each as a player of the club" />
       <form action={savePastResults} className="mt-4 flex flex-col gap-4">
         <input type="hidden" name="clubId" value={clubId} />
+        {social && <input type="hidden" name="socialId" value={social.id} />}
         <input type="hidden" name="uploadId" value={preview.id} />
         {preview.sharedNames.length > 0 && (
           <>
@@ -160,9 +171,11 @@ export function PastResultsPreview({ clubId, preview, replaces }: { clubId: stri
         )}
         {preview.newNames.length > 0 && <NewNameLevels names={preview.newNames} />}
         <p className="text-sm text-fg-muted">
-          {replaces
-            ? "Saving replaces the results saved before, and the new players they added that these don't name. Tonight's ratings count these instead."
-            : "Once saved, tonight's ratings count these, in date order with the club's own games."}
+          {social
+            ? pastWords.save({ name: social.name, replaces })
+            : replaces
+              ? pastWords.replaceClub
+              : "Once saved, tonight's ratings count these, in date order with the club's own games."}
         </p>
         <SubmitButton pendingLabel="Saving…" className="md:self-start">
           Save these results
@@ -170,6 +183,7 @@ export function PastResultsPreview({ clubId, preview, replaces }: { clubId: stri
       </form>
       <form action={removePastResults} className="mt-3">
         <input type="hidden" name="clubId" value={clubId} />
+        {social && <input type="hidden" name="socialId" value={social.id} />}
         <input type="hidden" name="uploadId" value={preview.id} />
         <SubmitButton variant="secondary" pendingLabel="Discarding…">
           Discard
@@ -179,7 +193,7 @@ export function PastResultsPreview({ clubId, preview, replaces }: { clubId: stri
   );
 }
 
-export function PastResultsSaved({ clubId, saved }: { clubId: string; saved: Summary | null }): ReactNode {
+export function PastResultsSaved({ clubId, social, saved }: Destination & { saved: Summary | null }): ReactNode {
   return (
     <Card title="Saved results">
       {saved ? (
@@ -198,13 +212,14 @@ export function PastResultsSaved({ clubId, saved }: { clubId: string; saved: Sum
             </div>
           )}
           <div className="mt-4">
-            <Sheet title="Remove the past results?" trigger="Remove past results">
+            <Sheet title={social ? pastWords.remove(social.name) : "Remove the past results?"} trigger="Remove past results">
               <p className="text-fg-muted">
-                Tonight&apos;s ratings won&apos;t count them, and the players they added go too, unless a manager has given them to someone.
-                You can upload the file again any time.
+                Tonight&apos;s ratings won&apos;t count them. Players who have joined or still appear in another file stay. You can upload
+                the file again any time.
               </p>
               <form action={removePastResults}>
                 <input type="hidden" name="clubId" value={clubId} />
+                {social && <input type="hidden" name="socialId" value={social.id} />}
                 <input type="hidden" name="uploadId" value={saved.id} />
                 <input type="hidden" name="saved" value="true" />
                 <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
@@ -215,7 +230,9 @@ export function PastResultsSaved({ clubId, saved }: { clubId: string; saved: Sum
           </div>
         </>
       ) : (
-        <p className="text-sm text-fg-muted">None yet. Upload the club&apos;s spreadsheet to count results from before it used the app.</p>
+        <p className="text-sm text-fg-muted">
+          {social ? pastWords.empty(social.name) : "None yet. Upload the club's spreadsheet to count results from before it used the app."}
+        </p>
       )}
     </Card>
   );

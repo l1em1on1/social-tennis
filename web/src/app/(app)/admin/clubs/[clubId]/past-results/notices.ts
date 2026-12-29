@@ -3,6 +3,12 @@ import { notices } from "@/lib/writes/core";
 /** What became of a Club's Past results, above its cards: a file the API couldn't read, a save refused, or a save or a removal. */
 export const pastResultsNotices = notices("past-results", {
   refused: {
+    gone: { title: "Those results are no longer available", description: "Check the club and Social before uploading again." },
+    "past-results-overlap": {
+      title: "Some games look familiar",
+      description:
+        "Nothing was saved. Check for the same date, players and score in another file or a Social, then upload a file without those games.",
+    },
     file: {
       title: "That file didn't upload",
       // The API's limits: PastResultsWorkbook.MaxBytes, and MaxRows, which counts the rows it refuses too.
