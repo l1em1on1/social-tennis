@@ -1,3 +1,4 @@
+import { socialDrawWords } from "@/words/social-draw";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { SocialBoard } from "./social-board";
@@ -79,7 +80,7 @@ export const AnEmptyPlace: Story = {
   play: async ({ canvas }) => {
     const names = within(canvas.getByRole("table")).getAllByRole("rowheader");
     await expect(names).toHaveLength(8);
-    await expect(names[7]).toHaveTextContent("Empty place");
+    await expect(names[7]).toHaveTextContent(socialDrawWords.empty);
     await expect(rows(canvas)[7]).toBe("Empty place | Court 4 | Court 4");
   },
 };

@@ -5,6 +5,7 @@ import { gameListWords } from "@/words/game-lists";
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
 // nav off a long page's content. Otherwise identical to @playwright/test.
 import { navigationWords } from "@/words/navigation";
+import { socialDrawWords } from "@/words/social-draw";
 import { mainNav } from "./support/nav";
 import { expect, PICTURED, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
@@ -292,9 +293,9 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   // Its draw, round by round, a card a court: each name a toggle to swap, those not in it to give a place to.
   await expect(page.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Pat Visitor Guest, round 1, Court 3" })).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("list", { name: "Not in the draw" }).getByRole("button")).toHaveText(["Ella Grant", "Chris Lee"]);
-  await expect(page.getByRole("button", { name: "Make the draw again" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Take the draw away" })).toBeVisible();
+  await expect(page.getByRole("list", { name: socialDrawWords.waiting }).getByRole("button")).toHaveText(["Ella Grant", "Chris Lee"]);
+  await expect(page.getByRole("button", { name: socialDrawWords.remake })).toBeVisible();
+  await expect(page.getByRole("button", { name: socialDrawWords.remove })).toBeVisible();
   await expect(page.getByText("· in the draw, on 1 doubles court", { exact: true })).toBeVisible();
   await expect(page.getByText(/^The draw follows the list/)).toBeVisible();
   await expectButtonsApart(page, "an open week's page");
@@ -370,11 +371,11 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expect(page.getByText("Put each score in as the game ends: the next round comes once every court's in.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Alex Morgan, round 1, Court 1" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("6–4");
-  await expect(page.getByText("It has a score, so changes to the list leave it as it was played.")).toBeVisible();
+  await expect(page.getByText(socialDrawWords.scored)).toBeVisible();
   await expect(page.getByRole("button", { name: "Change, round 1, Court 1" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Score, round 2, Court 1" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add a game", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Make the draw again" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: socialDrawWords.remake })).toHaveCount(0);
   await expectButtonsApart(page, "a week under way, with its draw");
   await expectPhoneWidth(page, "a week under way, with its draw");
   await expectNoSeriousA11yViolations(page);
@@ -396,7 +397,7 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
   await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
-  await expect(page.getByRole("list", { name: "Not in the draw" })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: socialDrawWords.waiting })).toHaveCount(0);
   // The list's line is the draw's: all seven play, though the courts' cut would fill one court.
   await expect(page.getByText("7 playing")).toBeVisible();
   await expect(page.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
@@ -419,7 +420,7 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   await expect(page.getByText("Made again, Ella Grant and Chris Lee would wait.")).toBeVisible();
   // The singles court was court 6's: it has no court now.
   await expect(page.getByText("No court now · singles").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Make the draw again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: socialDrawWords.remake })).toBeVisible();
   // The list's line is still the draw's until it's made again: Ella and Chris play.
   await expect(page.getByText("6 playing")).toBeVisible();
   await expect(page.getByText("· in the draw, on 1 doubles court and a singles court")).toBeVisible();

@@ -1,3 +1,4 @@
+import { socialListWords as words } from "@/words/social-list";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/ui/section";
@@ -48,11 +49,11 @@ export function SocialList({
   const row = (entry: SocialListEntry, place: number | null): ReactNode => (
     <li key={entry.id} className="flex items-baseline justify-between gap-3 py-1.5">
       <p className="min-w-0 font-medium break-words">
-        {place !== null && <span className="text-fg-muted">{place}.</span>} {entry.name} {entry.guest && <Badge>Guest</Badge>}
+        {place !== null && <span className="text-fg-muted">{place}.</span>} {entry.name} {entry.guest && <Badge>{words.guest}</Badge>}
       </p>
       {entry.socialRating !== null && (
         <span className="shrink-0 text-sm text-fg-muted tabular-nums">
-          <span className="sr-only">rating </span>
+          <span className="sr-only">{words.rating}</span>
           {entry.socialRating}
         </span>
       )}
@@ -61,15 +62,13 @@ export function SocialList({
 
   return (
     <div className="flex flex-col gap-4">
-      {[...ins, ...maybes].some((entry) => entry.socialRating !== null) && (
-        <p className="text-sm text-fg-muted">The number by a name is their rating in this social, from its scores alone.</p>
-      )}
+      {[...ins, ...maybes].some((entry) => entry.socialRating !== null) && <p className="text-sm text-fg-muted">{words.guide}</p>}
       {off ? (
-        <Section id={`in-${date}`} title="In" count={ins.length} note="it's off, so nobody plays">
+        <Section id={`in-${date}`} title={words.joined} count={ins.length} note={words.off}>
           {ins.length === 0 ? (
-            <p className="text-sm text-fg-muted">Nobody&apos;s on the list.</p>
+            <p className="text-sm text-fg-muted">{words.nobody}</p>
           ) : (
-            <ol aria-label="In" className="divide-y divide-border">
+            <ol aria-label={words.joined} className="divide-y divide-border">
               {ins.map((entry, offset) => row(entry, offset + 1))}
             </ol>
           )}
@@ -78,40 +77,25 @@ export function SocialList({
         <>
           <Section
             id={`playing-${date}`}
-            title="Playing"
+            title={words.playing}
             count={playing.length}
-            note={
-              drawn
-                ? `in the draw, on ${describeCourtsFilled(places)}${empty > 0 ? `, ${empty === 1 ? "a place" : `${empty} places`} empty` : ""}`
-                : `${describeCourtsFilled(places)}, of ${courtCount(courts)}`
-            }
+            note={drawn ? words.drawn(describeCourtsFilled(places), empty) : words.courts(describeCourtsFilled(places), courtCount(courts))}
           >
             {playing.length === 0 ? (
               <p className="text-sm text-fg-muted">
-                {ins.length === 0
-                  ? over
-                    ? "Nobody's on the list."
-                    : "Nobody's in yet."
-                  : drawn
-                    ? "Everyone in the draw has left."
-                    : notEnoughIn(singles, over)}
+                {ins.length === 0 ? (over ? words.nobody : words.yet) : drawn ? words.left : notEnoughIn(singles, over)}
               </p>
             ) : (
-              <ol aria-label="Playing" className="divide-y divide-border">
+              <ol aria-label={words.playing} className="divide-y divide-border">
                 {playing.map((entry, offset) => row(entry, offset + 1))}
               </ol>
             )}
           </Section>
 
           {waiting.length > 0 && (
-            <Section
-              id={`waiting-${date}`}
-              title="Waiting"
-              count={waiting.length}
-              note={drawn ? "a manager fills any place that comes up" : "in order: the first moves up when someone leaves"}
-            >
+            <Section id={`waiting-${date}`} title={words.waiting} count={waiting.length} note={drawn ? words.manual : words.automatic}>
               {/* The line counts from its first, as a member's own place says it ("Waiting: 2nd"). */}
-              <ol aria-label="Waiting" className="divide-y divide-border">
+              <ol aria-label={words.waiting} className="divide-y divide-border">
                 {waiting.map((entry, offset) => row(entry, offset + 1))}
               </ol>
             </Section>
@@ -120,8 +104,8 @@ export function SocialList({
       )}
 
       {maybes.length > 0 && (
-        <Section id={`maybes-${date}`} title="Maybes" count={maybes.length} note="never given a place">
-          <ul aria-label="Maybes" className="divide-y divide-border">
+        <Section id={`maybes-${date}`} title={words.maybes} count={maybes.length} note={words.noPlace}>
+          <ul aria-label={words.maybes} className="divide-y divide-border">
             {maybes.map((entry) => row(entry, null))}
           </ul>
         </Section>

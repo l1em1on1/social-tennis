@@ -1,5 +1,6 @@
 "use client";
 
+import { socialDrawWords as words } from "@/words/social-draw";
 import { type ReactNode, useRef } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { FADE_AFTER, FADE_BEFORE, RING_FOR_ROW, useScrollEdges } from "@/components/ui/scroll-edges";
@@ -38,7 +39,7 @@ export function NightRow({ id, name, children }: { id: string; name: string; chi
   const arrow = (direction: -1 | 1, more: boolean): ReactNode => (
     <IconButton
       icon={direction < 0 ? "previous" : "next"}
-      label={`${name}'s ${direction < 0 ? "earlier" : "later"} rounds`}
+      label={direction < 0 ? words.earlier(name) : words.later(name)}
       aria-controls={cards}
       aria-disabled={!more}
       onClick={(event) => more && scroll(direction, event.timeStamp)}
@@ -49,7 +50,7 @@ export function NightRow({ id, name, children }: { id: string; name: string; chi
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <h3 id={id} className="text-xl font-black break-words">
-          {name}&apos;s night
+          {words.night(name)}
         </h3>
         {(edges.before || edges.after) && (
           <div className="-my-2 flex shrink-0 gap-1">

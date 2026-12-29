@@ -1,3 +1,4 @@
+import { socialDrawWords as words } from "@/words/social-draw";
 import type { ReactNode } from "react";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
 import type { components } from "@/lib/api/schema";
@@ -31,7 +32,7 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
     <li className="flex shrink-0 grow basis-[min(72%,14.5rem)] snap-start flex-col gap-2 rounded-md border-l-8 border-ball bg-court p-4 text-court-fg shadow-card">
       <p className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-3xl leading-none font-black">{hhmm(round.startTime)}</span>{" "}
-        <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">Round {round.round}</span>
+        <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">{words.round(round.round)}</span>
       </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold">
         <CourtMark />
@@ -39,14 +40,14 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
         {round.singles && (
           <>
             {" "}
-            <span className="rounded-full bg-ball px-2 text-xs text-ball-fg">singles</span>
+            <span className="rounded-full bg-ball px-2 text-xs text-ball-fg">{words.singles}</span>
           </>
         )}
       </p>
-      {round.partner && <p className="text-sm break-words">with {nameInDraw(round.partner)}</p>}
+      {round.partner && <p className="text-sm break-words">{words.partner(nameInDraw(round.partner))}</p>}
       <p className="text-sm break-words">
-        <span aria-hidden="true">v</span>
-        <span className="sr-only">against</span> {round.opponents.map(nameInDraw).join(" & ")}
+        <span aria-hidden="true">{words.versus}</span>
+        <span className="sr-only">{words.against}</span> {round.opponents.map(nameInDraw).join(" & ")}
       </p>
       {round.score && <p className="font-mono text-lg font-black">{resultFor(round.score, round.side)}</p>}
       {scoring && round.canScore && (

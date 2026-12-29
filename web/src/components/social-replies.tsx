@@ -1,5 +1,6 @@
 "use client";
 
+import { socialReplyWords as words, REPLIES_CLOSED, describeKeptOut, keptOutLabel, notEnoughIn } from "@/words/social-replies";
 import type { ReactNode } from "react";
 import { AnswerButtons } from "@/components/answer-buttons";
 import { Badge } from "@/components/ui/badge";
@@ -8,13 +9,9 @@ import { Checkbox } from "@/components/ui/field";
 import { replyToSocialWeek } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
 import {
-  REPLIES_CLOSED,
   SOCIAL_ANSWERS,
-  describeKeptOut,
   describePlace,
-  keptOutLabel,
   isOver,
-  notEnoughIn,
   placeOf,
   type SocialAnswer,
   type SocialCourt,
@@ -91,7 +88,7 @@ function PlayerReply({
       {kept && (
         <p className="text-sm">
           {describeKeptOut(kept, limits)}
-          {canDropOut && " If you drop out, only a manager can put you back."}
+          {canDropOut && words.drop}
         </p>
       )}
 
@@ -99,14 +96,9 @@ function PlayerReply({
         <form action={replyToSocialWeek} className="flex flex-col gap-3">
           <ReplyFields socialId={socialId} date={date} playerId={player.playerId} />
           {singles === "Allowed" && (
-            <Checkbox
-              name="happyToPlaySingles"
-              defaultChecked={player.happyToPlaySingles}
-              label="Happy to play singles"
-              hint="Two left over get a singles court if two or more tick this. Everyone who ticked takes turns on it. It saves with your In or Maybe."
-            />
+            <Checkbox name="happyToPlaySingles" defaultChecked={player.happyToPlaySingles} label={words.singles} hint={words.hint} />
           )}
-          <AnswerButtons question="Are you coming?" answers={answers} current={answer} />
+          <AnswerButtons question={words.question} answers={answers} current={answer} />
         </form>
       )}
     </section>
@@ -139,9 +131,9 @@ export function SocialReplies({
   players: YourPlayer[];
 }): ReactNode {
   const open = status === "Open" && !ended;
-  const closed = ended ? "This social has ended, so replies are closed." : status === "Open" ? null : REPLIES_CLOSED[status];
+  const closed = ended ? words.ended : status === "Open" ? null : REPLIES_CLOSED[status];
   return (
-    <Card title={players.length === 1 ? "Your reply" : "Your replies"}>
+    <Card title={words.title(players.length)}>
       {closed && <p className="mb-4 text-sm text-fg-muted">{closed}</p>}
       <div className="flex flex-col divide-y divide-border">
         {players.map((player) => (

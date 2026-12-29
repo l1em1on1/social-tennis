@@ -1,3 +1,4 @@
+import { socialDrawWords as words } from "@/words/social-draw";
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { ScrollRegion } from "@/components/ui/scroll-edges";
@@ -44,9 +45,10 @@ function boardOf(draw: SocialDraw): Row[] {
 /** "Numbers are courts. S is a singles court." */
 function boardKey(draw: SocialDraw): string {
   const cells = draw.rounds.flatMap((round) => round.games).map(cellOf);
-  const singles = cells.some((cell) => cell.singles) ? " S is a singles court." : "";
-  const none = cells.some((cell) => cell.courtNumber === null) ? " ? has no court now." : "";
-  return `Numbers are courts.${singles}${none}`;
+  return words.boardKey(
+    cells.some((cell) => cell.singles),
+    cells.some((cell) => cell.courtNumber === null),
+  );
 }
 
 /**
@@ -72,21 +74,21 @@ export function SocialBoard({
     <div className="flex flex-col gap-3 rounded-md bg-board p-4 text-board-fg shadow-card [&_:focus-visible]:outline-ball">
       {/* Seen as the board's title, above what scrolls so it stays put; heard as the caption, in one piece. */}
       <p aria-hidden="true" className="-mb-1 text-sm font-bold tracking-[0.3em] text-ball uppercase">
-        The board
+        {words.board}
       </p>
       <ScrollRegion labelledBy={caption} className="-mx-1 has-[>:focus-visible]:outline-ball" scrollerClassName="px-1">
         <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1 text-sm">
           <caption id={caption} className="sr-only">
-            The board: everyone&apos;s court, round by round
+            {words.caption}
           </caption>
           <thead>
             <tr>
               <th scope="col" className={cx(NAMES, "text-left text-xs font-semibold text-board-fg/70")}>
-                Name
+                {words.name}
               </th>
               {draw.rounds.map((round) => (
                 <th key={round.round} scope="col" className="text-center text-xs font-semibold whitespace-nowrap text-board-fg/70">
-                  <span className="sr-only">Round {round.round}, </span>
+                  <span className="sr-only">{words.round(round.round)}, </span>
                   {hhmm(round.startTime)}
                 </th>
               ))}
@@ -106,13 +108,13 @@ export function SocialBoard({
                     )}
                   >
                     {place.empty ? (
-                      "Empty place"
+                      words.empty
                     ) : (
                       <span className="inline-flex items-center gap-1.5">
                         {own && <BallMark className="size-3.5" />}
                         <span>
                           {place.name}
-                          {own && <span className="sr-only"> (yours)</span>}
+                          {own && <span className="sr-only">{words.yours}</span>}
                         </span>
                       </span>
                     )}
@@ -128,17 +130,17 @@ export function SocialBoard({
                         >
                           <span aria-hidden="true">
                             {cell.courtNumber ?? "?"}
-                            {cell.singles && <span className="text-[0.625rem]">S</span>}
+                            {cell.singles && <span className="text-[0.625rem]">{words.singlesMark}</span>}
                           </span>
                           <span className="sr-only">
                             {courtLabel(cell)}
-                            {cell.singles && ", singles"}
+                            {cell.singles && words.singlesLabel}
                           </span>
                         </span>
                       ) : (
                         <span className="text-board-fg/60">
                           <span aria-hidden="true">–</span>
-                          <span className="sr-only">Not playing</span>
+                          <span className="sr-only">{words.notPlaying}</span>
                         </span>
                       )}
                     </td>
