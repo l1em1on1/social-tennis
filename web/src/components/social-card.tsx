@@ -61,7 +61,7 @@ export function SocialCard({
           {week && (
             <ButtonLink
               href={`/socials/${social.id}/weeks/${week.date}`}
-              aria-label={words.weekLink(action, social.name, formatDayWithYear(week.date))}
+              aria-label={words.weekLink({ action, name: social.name, date: formatDayWithYear(week.date) })}
             >
               {action}
             </ButtonLink>

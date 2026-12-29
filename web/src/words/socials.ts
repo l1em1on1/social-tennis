@@ -14,7 +14,7 @@ export const socialWords = {
   noWeeks: "No weeks to come.",
   reply: "Reply",
   seeWeek: "See the week",
-  weekLink: (action: string, name: string, date: string) => `${action}: ${name}, ${date}`,
+  weekLink: ({ action, name, date }: { action: string; name: string; date: string }) => `${action}: ${name}, ${date}`,
   allWeeks: "All its weeks",
   allWeeksLink: (name: string): string => `${socialWords.allWeeks}: ${name}`,
   coming: "Coming up",

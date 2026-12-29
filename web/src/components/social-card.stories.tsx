@@ -23,7 +23,9 @@ export const Replied: Story = {
     await expect(replies[0]).toHaveTextContent("Alex MorganYou're playing");
     await expect(replies[1]).toHaveTextContent("Sam MorganMaybe");
     await expect(
-      canvas.getByRole("link", { name: socialWords.weekLink(socialWords.seeWeek, CLUB_NIGHT.name, "Thursday 26 November 2026") }),
+      canvas.getByRole("link", {
+        name: socialWords.weekLink({ action: socialWords.seeWeek, name: CLUB_NIGHT.name, date: "Thursday 26 November 2026" }),
+      }),
     ).toHaveAttribute("href", `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`);
     await expect(canvas.getByRole("link", { name: socialWords.allWeeksLink(CLUB_NIGHT.name) })).toHaveAttribute(
       "href",
@@ -37,7 +39,9 @@ export const ToReply: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No reply yet")).toBeVisible();
     await expect(
-      canvas.getByRole("link", { name: socialWords.weekLink(socialWords.reply, CLUB_NIGHT.name, "Thursday 26 November 2026") }),
+      canvas.getByRole("link", {
+        name: socialWords.weekLink({ action: socialWords.reply, name: CLUB_NIGHT.name, date: "Thursday 26 November 2026" }),
+      }),
     ).toBeVisible();
   },
 };
@@ -57,7 +61,9 @@ export const ForWomen: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("For women")).toBeVisible();
     await expect(
-      canvas.getByRole("link", { name: socialWords.weekLink(socialWords.seeWeek, FRIDAY_MORNINGS.name, "Friday 27 November 2026") }),
+      canvas.getByRole("link", {
+        name: socialWords.weekLink({ action: socialWords.seeWeek, name: FRIDAY_MORNINGS.name, date: "Friday 27 November 2026" }),
+      }),
     ).toBeVisible();
   },
 };
