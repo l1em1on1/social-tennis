@@ -1,3 +1,4 @@
+import { addAccountWords } from "@/words/add-account";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -341,11 +342,7 @@ function AddSomeone({ clubId }: { clubId: string }): ReactNode {
         <Field id="add-email" label="Their email address">
           {(control) => <Input {...control} name="email" type="email" required autoComplete="off" />}
         </Field>
-        <Field
-          id="add-name"
-          label="Name (optional)"
-          hint="With a name, that player is added now: use a parent's address for a child. Without one, they join with their own players once they sign in. Any players this address has already are let in too. We don't email them, so let them know."
-        >
+        <Field id="add-name" label="Name (optional)" hint={addAccountWords.nameHint}>
           {(control) => <Input {...control} name="name" maxLength={100} autoComplete="off" />}
         </Field>
         <SubmitButton variant="secondary" pendingLabel="Adding…">

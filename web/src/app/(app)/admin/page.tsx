@@ -1,3 +1,4 @@
+import { addAccountWords } from "@/words/add-account";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -71,9 +72,8 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
 
       <Card title="Users">
         <p className="mb-3 text-sm text-fg-muted">
-          A club&apos;s managers approve who joins it and run its leagues. Admins manage every club, and can do everything on this page. A
-          change takes effect straight away. Removing someone deletes their account; their players stay in results as &ldquo;Former
-          player&rdquo;.
+          {addAccountWords.help} Admins manage every club, and can do everything on this page. A change takes effect straight away. Removing
+          someone deletes their account; their players stay in results as &ldquo;Former player&rdquo;.
         </p>
         <div className="mb-3">
           {/* Keyed by what was asked for: a link to another view empties the form, which would keep what was typed in it. */}

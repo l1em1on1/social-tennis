@@ -68,7 +68,7 @@ export async function addToClub(formData: FormData): Promise<void> {
   if (name.trim() === "") {
     return write((api) => api.POST("/clubs/{clubId}/invites", { params: { path }, body: { email } }), {
       refused: badEmail,
-      land: addNotices.at(`${page}?email=${encodeURIComponent(email.trim())}`).done("invited"),
+      land: add.done("invited"),
     });
   }
   await write((api) => api.POST("/clubs/{clubId}/players", { params: { path }, body: { name, email } }), {

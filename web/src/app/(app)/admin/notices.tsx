@@ -1,6 +1,12 @@
+import { addAccountWords } from "@/words/add-account";
 import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { notices, type Query } from "@/lib/writes/core";
+
+export const admissionNotices = notices("admission", {
+  done: { admitted: addAccountWords.done },
+  refused: { invalid: addAccountWords.failed },
+});
 
 export const clubNotices = notices("clubs", {
   done: { ratings: "All set! Player and Social ratings recalculated." },
@@ -32,7 +38,7 @@ export const removalNotices = notices("removal", {
 });
 
 export function AdminNotice({ query }: { query: Query }): ReactNode {
-  for (const notice of [clubNotices.read(query), roleNotices.read(query), removalNotices.read(query)]) {
+  for (const notice of [admissionNotices.read(query), clubNotices.read(query), roleNotices.read(query), removalNotices.read(query)]) {
     if (notice) return notice.kind === "done" ? <DoneState tone="success">{notice.words}</DoneState> : <ErrorState {...notice.words} />;
   }
   return null;

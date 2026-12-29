@@ -1,10 +1,13 @@
+import { addAccountWords } from "@/words/add-account";
+import { Field } from "@/components/ui/field";
+import { Select } from "@/components/ui/select";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HiddenFields, type FormFields } from "@/components/ui/hidden-fields";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions/admin";
+import { addAccountToClub, deleteUser, grantAdmin, makeClubManager, removeClubManager, revokeAdmin } from "@/lib/actions/admin";
 import type { components } from "@/lib/api/schema";
 
 type User = components["schemas"]["UserSummary"];
@@ -53,7 +56,30 @@ export function UserRow({ user, you, clubs, view }: UserRowProps): ReactNode {
 function RolesSheet({ user, clubs, view }: Omit<UserRowProps, "you">): ReactNode {
   const who = user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : user.email;
   return (
-    <Sheet title={`Roles for ${who}`} triggerIcon="more" trigger={`Roles for ${user.email}`}>
+    <Sheet title={addAccountWords.menu(who)} triggerIcon="more" trigger={addAccountWords.menu(user.email)}>
+      {clubs.length > 0 && (
+        <form action={addAccountToClub} className="flex flex-col gap-3 border-b border-border pb-4">
+          <HiddenFields fields={view} />
+          <input type="hidden" name="email" value={user.email} />
+          <Field id={`join-club-${user.id}`} label={addAccountWords.club} hint={addAccountWords.confirm(user.email)}>
+            {(control) => (
+              <Select {...control} name="clubId" required defaultValue="">
+                <option value="" disabled>
+                  {addAccountWords.choose}
+                </option>
+                {clubs.map((club) => (
+                  <option key={club.id} value={club.id}>
+                    {club.name}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <SubmitButton variant="secondary" fullWidth pendingLabel={addAccountWords.adding}>
+            {addAccountWords.add}
+          </SubmitButton>
+        </form>
+      )}
       <p className="text-fg-muted">
         A club&apos;s managers approve who joins it and run its leagues. An Admin manages every club, can create clubs, and can change
         anyone&apos;s roles, including yours.

@@ -1,3 +1,4 @@
+import { addAccountWords } from "@/words/add-account";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -234,10 +235,8 @@ export const Invited: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Their email address"), "sam@example.test");
     await userEvent.click(canvas.getByRole("button", { name: "Add" }));
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      /^All set! sam@example\.test is pre-approved\. If they have a player/,
-    );
-    await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?email=sam%40example.test&notice=add.invited`);
+    await expect(await canvas.findByRole("status")).toHaveTextContent(addAccountWords.done);
+    await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=add.invited`);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/invites", {
       params: { path: { clubId: CLUB } },
       body: { email: "sam@example.test" },
