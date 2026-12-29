@@ -1,13 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
-using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
 
 public partial class ScoreTests
 {
-    private static async Task<GetClubStatsResponse> LeagueStatsAsync(HttpClient viewer, Guid leagueId) =>
-        (await viewer.GetFromJsonAsync<GetClubStatsResponse>($"/leagues/{leagueId}/stats"))!;
+    private static async Task<StatsResponse> LeagueStatsAsync(HttpClient viewer, Guid leagueId) =>
+        (await viewer.GetFromJsonAsync<StatsResponse>($"/leagues/{leagueId}/stats"))!;
 
     [Fact]
     public async Task League_stats_credit_a_doubles_substitute_without_granting_ladder_access()

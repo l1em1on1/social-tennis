@@ -6,13 +6,7 @@ import { withSocialTotals } from "@/lib/social-week-stats";
 import { clubStatsWords as words } from "@/words/club-stats";
 import { leagueStatsWords } from "@/words/league-stats";
 
-export function StatsSummary({
-  data,
-  league = false,
-}: {
-  data: components["schemas"]["GetClubStatsResponse"];
-  league?: boolean;
-}): ReactNode {
+export function StatsSummary({ data, league = false }: { data: components["schemas"]["StatsResponse"]; league?: boolean }): ReactNode {
   return (
     <>
       <div className="flex flex-col gap-2">

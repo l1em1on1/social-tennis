@@ -3,15 +3,16 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Clubs;
-using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Leagues.Queries;
 
 namespace SocialTennis.Api.Features.Leagues;
 
 public static class GetLeagueStats
 {
-    public static async Task<Results<Ok<GetClubStatsResponse>, NotFound>> HandleAsync(
+    public static async Task<Results<Ok<StatsResponse>, NotFound>> HandleAsync(
         Guid leagueId, ClaimsPrincipal user, TennisDbContext db, ManagerAccess access, CancellationToken cancellationToken)
     {
         var userId = user.UserId();

@@ -2,7 +2,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
 
-namespace SocialTennis.Api.Features.Leagues;
+namespace SocialTennis.Api.Features.Leagues.Queries;
 
 internal static class LeagueReaders
 {
