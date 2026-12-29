@@ -1,3 +1,4 @@
+import { leagueWords } from "@/words/leagues";
 import { withdrawalWords } from "@/words/league-withdrawal";
 import { standingsWords } from "@/words/standings";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -114,7 +115,7 @@ export const LongNames: Story = {
   args: { names: { ...names, t2: "OpponentWithAnUnusuallyLongUnbrokenName", t3: "Christopher Featherstone" } },
   decorators: [
     (Story) => (
-      <Card title="Division 2">
+      <Card title={leagueWords.division(2)}>
         <Story />
       </Card>
     ),

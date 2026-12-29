@@ -530,7 +530,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await submit(tom, nia, 6, 4, 10);
   await submit(tom, ella, 6, 5, 15, [7, 5]);
   await alex.goto(`/leagues/${leagueId}`);
-  await shot(alex, "member-24-standings", { top: alex.getByRole("heading", { name: "Division 2" }) });
+  await shot(alex, "member-24-standings", { top: alex.getByRole("heading", { name: leagueWords.division(2) }) });
 
   // ---- League manager: what is left, and closing the Stage.
   await jo.goto(leaguePath);

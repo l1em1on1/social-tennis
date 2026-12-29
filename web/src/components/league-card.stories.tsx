@@ -17,7 +17,7 @@ export const Playing: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region", { name: "Winter Singles" });
-    await expect(card).toHaveTextContent("Division 2");
+    await expect(card).toHaveTextContent(leagueWords.division(2));
     await expect(card).toHaveTextContent("You play Omar Ali by 31 Dec 2026.");
     const ladder = canvas.getByRole("link", { name: leagueWords.openLabel("Winter Singles") });
     const leave = canvas.getByRole("button", { name: withdrawalWords.ask });

@@ -240,7 +240,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a ladder, as a Player in it", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
     await expect(page.getByRole("status")).toContainText("You're in Division 2");
-    await expect(page.getByRole("region", { name: "How it's played" })).toContainText("Divisions of 3");
+    await expect(page.getByRole("region", { name: ladderWords.setup })).toContainText("Divisions of 3");
     await expectNoSeriousA11yViolations(page);
   });
 

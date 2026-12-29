@@ -1,3 +1,5 @@
+import { standingsWords } from "@/words/standings";
+import { leagueWords } from "@/words/leagues";
 import { socialWords } from "@/words/socials";
 import { guestWords } from "@/words/guest-results";
 import { gameListWords } from "@/words/game-lists";
@@ -541,10 +543,10 @@ test("an ended League's ladder, from fixed data", async ({ page }, testInfo) => 
   await page.goto(`/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
 
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
-  const division = page.getByRole("region", { name: "Division 1" });
+  const division = page.getByRole("region", { name: leagueWords.division(1) });
   // Chris and Jo both won once; Chris by more games. One Division, so nobody moves.
   const standings = division
-    .getByRole("table", { name: "Division 1 standings" })
+    .getByRole("table", { name: standingsWords.caption(1) })
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader") });
   await expect(standings).toHaveText([/^1Chris Lee110\+2stays$/, /^2Jo Bennett211-1stays$/, /^3Alex Morgan101-1stays$/]);
@@ -671,7 +673,7 @@ test.describe("on a desktop screen", () => {
     await logIn(page, testInfo, FIXTURE_MANAGER);
     await page.goto(`/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
 
-    await expect(page.getByRole("table", { name: "Division 1 standings" })).toBeVisible();
+    await expect(page.getByRole("table", { name: standingsWords.caption(1) })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

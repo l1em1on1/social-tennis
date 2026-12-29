@@ -1,3 +1,4 @@
+import { standingsWords } from "@/words/standings";
 import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import type { Page } from "@playwright/test";
@@ -152,7 +153,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expect(page.getByRole("region", { name: subWords.label })).toHaveCount(0);
   await page.getByRole("link", { name: gameWords.back.toLadder }).click();
   const standings = page
-    .getByRole("table", { name: "Division 1 standings" })
+    .getByRole("table", { name: standingsWords.caption(1) })
     .getByRole("row")
     .filter({ has: page.getByRole("rowheader") });
   await expect(standings).toHaveText([new RegExp(`^1${una.name}110\\+5stays$`), new RegExp(`^2${vic.name}101-5stays$`)]);

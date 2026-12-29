@@ -1,3 +1,4 @@
+import { tieWords } from "@/words/tie-mark";
 import { leagueWords } from "@/words/leagues";
 import { withdrawalWords } from "@/words/league-withdrawal";
 import { availabilityWords } from "@/words/availability";
@@ -547,7 +548,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await page.getByRole("link", { name: leagueWords.openLabel(league) }).click();
   await expect(page.getByRole("heading", { name: league, level: 1 })).toBeVisible();
   await expect(page.getByRole("status")).toContainText(`You're in Division 1. You play ${vic.name} and ${xan.name}`);
-  const divisionOne = page.getByRole("region", { name: "Division 1" });
+  const divisionOne = page.getByRole("region", { name: leagueWords.division(1) });
   await expect(divisionOne).toContainText("You");
   await expect(divisionOne.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     new RegExp(`${una.name} v ${vic.name}`),
@@ -1196,11 +1197,11 @@ test("Foursomes Players level for last say who goes down, and the close screen k
   const catPage = await catContext.newPage();
   await cat.signIn(catPage);
   await catPage.goto(ties.ladderPage);
-  const ask = catPage.getByRole("group", { name: "Who goes down from Division 1?" });
+  const ask = catPage.getByRole("group", { name: tieWords.legend({ direction: tieWords.down, division: 1 }) });
   await expect(ask).toContainText(`${bob.name}, ${cat.name} and ${dan.name} are level on games.`);
   await expectNoSeriousA11yViolations(catPage);
   await ask.getByRole("radio", { name: bob.name }).check();
-  await catPage.getByRole("button", { name: "Save" }).click();
+  await catPage.getByRole("button", { name: tieWords.save }).click();
   await expect(catPage.getByText(`${cat.name} said ${bob.name} goes down.`)).toBeVisible();
   const standings = catPage
     .getByRole("table", { name: standingsWords.caption(1) })

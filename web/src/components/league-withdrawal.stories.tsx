@@ -24,7 +24,7 @@ type Story = StoryObj<typeof meta>;
 export const CanAsk: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: withdrawalWords.ask }));
-    const sheet = within(canvas.getByRole("dialog", { name: "Leave Winter Singles?" }));
+    const sheet = within(canvas.getByRole("dialog", { name: withdrawalWords.title("Winter Singles") }));
     await expect(sheet.getByText(/keep your place on the ladder until Stage 1 closes/)).toBeVisible();
     await expect(sheet.getByRole("button", { name: withdrawalWords.askLabel("Winter Singles") })).toBeEnabled();
   },
