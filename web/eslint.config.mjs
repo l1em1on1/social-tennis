@@ -21,11 +21,12 @@ const SAME_IN_EVERY_ENVIRONMENT = [
 
 const WORDS_ELSEWHERE = 'What members read lives in src/words/ (docs/agents/clean-code.md, "The web").';
 
+// SVG path data (d) often starts with a capital M followed by coordinates.
 // A sentence starts with a capital and has a space: class names, codes and paths don't. An error's message is for the log.
 const NO_WORDS_IN_CODE = [
   { selector: "JSXText[value=/\\p{L}/u]", message: WORDS_ELSEWHERE },
-  { selector: "JSXAttribute[name.name!='value'] > Literal[value=/^\\p{Lu}/u]", message: WORDS_ELSEWHERE },
-  { selector: ":not(NewExpression) > Literal[value=/^\\p{Lu}\\S* \\S/u]", message: WORDS_ELSEWHERE },
+  { selector: "JSXAttribute[name.name!='value'][name.name!='d'] > Literal[value=/^\\p{Lu}/u]", message: WORDS_ELSEWHERE },
+  { selector: ":not(NewExpression):not(JSXAttribute[name.name='d']) > Literal[value=/^\\p{Lu}\\S* \\S/u]", message: WORDS_ELSEWHERE },
   { selector: ":not(NewExpression) > TemplateLiteral > TemplateElement[value.cooked=/^\\p{Lu}\\S* /u]", message: WORDS_ELSEWHERE },
   // After a value: "${name}'s clubs", "${name} is in".
   {
@@ -61,6 +62,8 @@ const WORDS_MOVED = [
   "src/components/push-*.tsx",
   "src/components/result-status-badge.tsx",
   "src/components/score-*.tsx",
+  "src/components/shell/bottom-nav.tsx",
+  "src/components/shell/player-switcher.tsx",
   "src/components/shell/footer-links.tsx",
   "src/components/shell/notification-bell.tsx",
   "src/components/social-week-stats.tsx",

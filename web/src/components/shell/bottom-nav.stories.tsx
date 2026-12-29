@@ -1,3 +1,4 @@
+import { navigationWords } from "@/words/navigation";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { BottomNav } from "./bottom-nav";
@@ -27,7 +28,7 @@ export const Player: Story = {};
 export const OnSocials: Story = {
   parameters: { nextjs: { navigation: { pathname: "/socials/00000000-0000-4000-8000-000000510001/weeks/2026-11-26" } } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("link", { name: "Socials" })).toHaveAttribute("aria-current", "page");
+    await expect(canvas.getByRole("link", { name: navigationWords.socials })).toHaveAttribute("aria-current", "page");
   },
 };
 
@@ -41,7 +42,14 @@ export const Admin: Story = {
   parameters: { nextjs: { navigation: { pathname: "/admin" } } },
   play: async ({ canvas }) => {
     const links = canvas.getAllByRole("link");
-    await expect(links.map((link) => link.textContent)).toEqual(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    await expect(links.map((link) => link.textContent)).toEqual([
+      navigationWords.home,
+      navigationWords.leagues,
+      navigationWords.socials,
+      navigationWords.profiles,
+      navigationWords.manage,
+      navigationWords.admin,
+    ]);
     for (const link of links) {
       await expect(link.getBoundingClientRect().width).toBeGreaterThanOrEqual(44);
     }

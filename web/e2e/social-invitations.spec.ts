@@ -3,6 +3,7 @@ import { clubStatsWords } from "@/words/club-stats";
 import { expect, test } from "./support/chromatic";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
+import { navigationWords } from "@/words/navigation";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf } from "./support/courts";
 import { mainNav } from "./support/nav";
@@ -75,7 +76,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await expect(told).not.toContainText(notificationWords.new);
 
   // Ivy finds it on the Socials tab and replies In, though she has no level for it: her invitation lets her.
-  await mainNav(ivy.page).getByRole("link", { name: "Socials" }).click();
+  await mainNav(ivy.page).getByRole("link", { name: navigationWords.socials }).click();
   const card = ivy.page.getByRole("region", { name: social });
   await expect(card).toContainText("Private");
   await card.getByRole("link", { name: /^Reply: / }).click();
@@ -100,7 +101,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await expect(ivy.page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
 
   // Ned, not invited, finds it nowhere, and its pages aren't there for him.
-  await mainNav(ned.page).getByRole("link", { name: "Socials" }).click();
+  await mainNav(ned.page).getByRole("link", { name: navigationWords.socials }).click();
   await expect(ned.page.getByRole("heading", { name: "Socials", level: 1 })).toBeVisible();
   await expect(ned.page.getByRole("region", { name: social })).toHaveCount(0);
   for (const path of [`/socials/${socialId}`, shared]) {

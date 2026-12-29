@@ -1,3 +1,5 @@
+import { navigationWords, switcherWords } from "@/words/navigation";
+import { mainNav } from "./support/nav";
 import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import { readFileSync } from "node:fs";
@@ -33,7 +35,7 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
 
   // The Player, signing in with the email the Manager used, finds it to join.
   await logIn(page, testInfo, email);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leagues" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.leagues }).click();
   await expect(page.getByRole("heading", { name: "Leagues", level: 1 })).toBeVisible();
   const joinable = page.getByRole("region", { name: "You can join" });
   await joinable.getByRole("button", { name: `Ask to join ${league}` }).click();
@@ -554,11 +556,11 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // Another Player on Una's login, not in this League: switching to them says so, rather than "not on the ladder".
   const ladderPage = page.url();
   const child = uniqueName(testInfo, "Una's Child");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Profiles" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
   await addAnotherPlayer(page, child);
   await page.goto(ladderPage);
-  await page.getByRole("button", { name: /switch player/ }).click();
-  await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: child }).click();
+  await page.getByRole("button", { name: switcherWords.switchPlayer }).click();
+  await page.getByRole("dialog", { name: switcherWords.title }).getByRole("button", { name: child }).click();
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", child);
   await expect(page.getByRole("status")).toContainText(`${child} isn't in this league.`);
   await expect(page.getByText("isn't on the ladder")).toHaveCount(0);

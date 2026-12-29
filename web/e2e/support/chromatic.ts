@@ -1,3 +1,4 @@
+import { navigationWords } from "@/words/navigation";
 import { expect, test as base } from "@chromatic-com/playwright";
 import type { Page } from "@playwright/test";
 
@@ -36,20 +37,21 @@ async function streamedContentShown(page: Page): Promise<void> {
  * where it is. It isn't put back: the test is over.
  */
 async function navInFlow(page: Page): Promise<void> {
-  await page.evaluate(() => {
+  await page.evaluate((label) => {
     if (document.documentElement.scrollHeight <= window.innerHeight) return;
     if (window.matchMedia("(width >= 48rem)").matches) return;
-    const nav = document.querySelector<HTMLElement>('nav[aria-label="Main"]');
+    const selector = `nav[aria-label="${CSS.escape(label)}"]`;
+    const nav = document.querySelector<HTMLElement>(selector);
     const shell = nav?.closest("header")?.parentElement;
     if (!nav || !shell) return;
     const style = document.createElement("style");
     // The page's Content-Security-Policy admits only styles with its nonce
     // (ADR-0004), so this one takes the nonce Next.js gave the page's scripts.
     style.nonce = document.querySelector<HTMLElement>("[nonce]")?.nonce ?? "";
-    style.textContent = 'nav[aria-label="Main"] { position: static !important; }';
+    style.textContent = `${selector} { position: static !important; }`;
     document.head.append(style);
     shell.append(nav);
-  });
+  }, navigationWords.main);
 }
 
 /**

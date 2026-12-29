@@ -2,6 +2,8 @@ import { gameListWords } from "@/words/game-lists";
 // Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project only;
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
 // nav off a long page's content. Otherwise identical to @playwright/test.
+import { navigationWords } from "@/words/navigation";
+import { mainNav } from "./support/nav";
 import { expect, PICTURED, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
 import {
@@ -157,10 +159,10 @@ test.describe("more than one Club", () => {
     await expect(page.getByRole("link", { name: /Asking to join$/ })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: /^Asking to join/ })).toHaveCount(0);
 
-    const mainNav = page.getByRole("navigation", { name: "Main" });
-    await mainNav.getByRole("link", { name: "Home" }).click();
+    const nav = mainNav(page);
+    await nav.getByRole("link", { name: navigationWords.home }).click();
     await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
-    await mainNav.getByRole("link", { name: "Manage" }).click();
+    await nav.getByRole("link", { name: navigationWords.manage }).click();
     await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
     await expect(page.getByRole("link", { name: RIVERSIDE.name })).toBeVisible();
   });

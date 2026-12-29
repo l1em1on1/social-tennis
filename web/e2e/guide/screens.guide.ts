@@ -1,3 +1,4 @@
+import { switcherWords } from "@/words/navigation";
 import { gameListWords } from "@/words/game-lists";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
@@ -1047,8 +1048,10 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-27-child", { ring: child.getByRole("button", { name: profileWords.players.add.submit }) });
   await child.getByRole("button", { name: profileWords.players.add.submit }).click();
   await expect(alex.getByRole("button", { name: profileWords.players.edit.title("Sam Carter") })).toBeVisible();
-  await alex.getByRole("button", { name: /switch player/ }).click();
-  await shot(alex, "member-28-switch", { ring: alex.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Carter" }) });
+  await alex.getByRole("button", { name: switcherWords.switchPlayer }).click();
+  await shot(alex, "member-28-switch", {
+    ring: alex.getByRole("dialog", { name: switcherWords.title }).getByRole("button", { name: "Sam Carter" }),
+  });
 
   // ---- Social manager: Morning Squad, invitation only. The club's manager creates it, which no guide shows, and
   // gives it to Nia, who makes it invitation only and invites members.
