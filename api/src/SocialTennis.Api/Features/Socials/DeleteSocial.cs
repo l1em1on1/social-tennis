@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.PastResults;
+using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -11,7 +12,7 @@ public static class DeleteSocial
         Guid clubId, Guid socialId, TennisDbContext db, CancellationToken cancellationToken)
     {
         await using var transaction = await PastResultsLock.BeginAsync(db, clubId, cancellationToken);
-        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.ClubRatings, clubId, cancellationToken);
+        await ClubRatingsLock.TakeAsync(db, clubId, cancellationToken);
         await SocialLock.TakeAsync(db, socialId, cancellationToken);
 
         var removed = await db.Socials

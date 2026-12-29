@@ -142,7 +142,7 @@ test("an Admin checks, saves and removes past results for just one Social", asyn
     buffer: singlesWorkbook([[new Date(Date.now() - 7 * 86400000), player.name, uniqueName(testInfo, "Visitor"), 6, 4]]),
   });
   await page.getByRole("button", { name: "Check the file" }).click();
-  await expect(page.getByText(pastWords.save(name, false))).toBeVisible();
+  await expect(page.getByText(pastWords.save({ name, replaces: false }))).toBeVisible();
   await expectPhoneWidth(page, "Past results preview");
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("button", { name: "Save these results" }).click();

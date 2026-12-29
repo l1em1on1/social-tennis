@@ -5,6 +5,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.PastResults.Contracts;
 using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Jobs;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.PastResults;
@@ -25,7 +26,7 @@ public static class SavePastResults
         CancellationToken cancellationToken)
     {
         await using var transaction = await PastResultsLock.BeginAsync(db, clubId, cancellationToken);
-        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.ClubRatings, clubId, cancellationToken);
+        await ClubRatingsLock.TakeAsync(db, clubId, cancellationToken);
         var upload = await db.PastResultsUploads
             .Where(u => u.Id == uploadId && u.ClubId == clubId && u.SocialId == socialId)
             .Select(u => new { u.SavedAt, Results = u.Results.ToList() })
@@ -40,7 +41,11 @@ public static class SavePastResults
             return TypedResults.NoContent();
         }
 
-        if (socialId is { } id)
+        // A matching score can come from any Social in the club. Keep the same lock order as
+        // account deletion and guest credit, from before the overlap check until the save commits.
+        var socials = await db.Socials.Where(s => s.ClubId == clubId).OrderBy(s => s.Id)
+            .Select(s => s.Id).ToListAsync(cancellationToken);
+        foreach (var id in socials)
         {
             await SocialLock.TakeAsync(db, id, cancellationToken);
         }

@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Contracts;
+using SocialTennis.Api.Data;
+using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.PastResults.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Jobs;
@@ -10,6 +14,95 @@ namespace SocialTennis.Api.IntegrationTests;
 
 public partial class SocialsTests
 {
+    private static TestWorkbook ReversedGame(string guest) => new TestWorkbook().Sheet(
+        "Doubles results", DoublesHeaders, Doubles(InWords(Today), "C", "B", guest, "A", 2, 6));
+
+    [Fact]
+    public async Task Past_results_replay_the_club_file_first_on_a_shared_date_even_when_a_Social_file_starts_earlier()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var pat = await MemberAsync(manager, clubId, "Pat Ash");
+        await MemberAsync(manager, clubId, "Sam Lee");
+        var social = (await CreatedAsync(manager, clubId, Settings())).Id;
+        var admin = await factory.AdminClientAsync();
+        var day = InWords(Today);
+        object?[] win = [day, "Pat Ash", "Sam Lee", 6, 0];
+        object?[] loss = [day, "Pat Ash", "Sam Lee", 0, 6];
+
+        async Task<int> Rating()
+        {
+            Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+            return Assert.IsType<int>((await WorkedOutAsync(manager, clubId))[pat.PlayerId]);
+        }
+
+        await SavedAsync(clubId, SinglesOnly(win, win, loss, loss));
+        var expected = await Rating();
+        await SavedAsync(clubId, SinglesOnly(win, win));
+        var file = SinglesOnly([InWords(Today.AddDays(-1)), "Other", "Guest", 6, 3], loss, loss);
+        for (var save = 0; save < 2; save++)
+        {
+            var upload = await SocialPreviewAsync(clubId, social, file);
+            (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{upload}?socialId={social}", NoChoices)).EnsureSuccessStatusCode();
+            Assert.Equal(expected, await Rating());
+        }
+    }
+
+    [Fact]
+    public async Task Past_results_reject_a_reversed_live_game_by_guest_or_credited_name_and_keep_the_previous_file()
+    {
+        var (clubId, manager, social, _) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var member = await MemberAsync(manager, clubId, "Lou Ash");
+        var game = await DrawnWithLouAsync(manager, social);
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, social, Today, game, 6, 2);
+        var previous = await SavedAsync(clubId, SinglesOnly([InWords(Today), "A", "B", 6, 1]));
+
+        async Task Refused(string name)
+        {
+            var upload = await PreviewAsync(clubId, ReversedGame(name));
+            var response = await SaveAsync(clubId, upload);
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Contains("past-results-overlap", await response.Content.ReadAsStringAsync());
+            Assert.Equal(previous, (await PastResultsAsync(clubId)).Saved!.Id);
+        }
+
+        await Refused("Lou Guest");
+        var path = $"/clubs/{clubId}/members/{member.PlayerId}/guest-results";
+        var guest = Assert.Single((await manager.GetFromJsonAsync<GetGuestResultsResponse>($"{path}?q=Lou"))!.Results);
+        (await manager.PutAsJsonAsync(path, new SetGuestCreditRequest(true, [new(game, guest.Place)]))).EnsureSuccessStatusCode();
+        await Refused("Lou Ash");
+        await Refused("Lou Guest");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Past_results_wait_for_an_in_flight_score_in_another_Social(bool eventFile)
+    {
+        var (clubId, manager, social, _) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var destination = (await CreatedAsync(manager, clubId, Settings("Second"))).Id;
+        var game = await DrawnWithLouAsync(manager, social);
+        factory.Clock.Now = London(Today, 19, 15);
+        var file = ReversedGame("Lou Guest");
+        var upload = eventFile ? await SocialPreviewAsync(clubId, destination, file) : await PreviewAsync(clubId, file);
+        var admin = await factory.AdminClientAsync();
+        var path = $"/clubs/{clubId}/past-results/{upload}" + (eventFile ? $"?socialId={destination}" : "");
+
+        // Queue the score first, then the upload, on the same Social lock.
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using var holding = await db.Database.BeginTransactionAsync();
+        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.Social, social, CancellationToken.None);
+        var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+        var scoring = ScoredAsync(manager, social, Today, game, 6, 2);
+        await factory.WaitingOnAsync(holder);
+        var saving = admin.PutAsJsonAsync(path, NoChoices);
+        await factory.WaitingOnAsync(holder, waiters: 2);
+        await holding.CommitAsync();
+        await scoring;
+        Assert.Equal(HttpStatusCode.Conflict, (await saving).StatusCode);
+    }
+
     [Fact]
     public async Task Social_past_results_keep_club_and_event_files_separate_and_count_only_saved_games()
     {

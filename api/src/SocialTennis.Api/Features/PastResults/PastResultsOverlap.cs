@@ -38,26 +38,57 @@ internal static class PastResultsOverlap
                 game.Side2Games,
                 Home = home,
                 Name = place.Player != null ? place.Player.Name : place.GuestName ?? "",
+                Credit = place.CreditedPlayer != null ? place.CreditedPlayer.Name : null,
             }).ToListAsync(cancellationToken);
 
         foreach (var court in live.GroupBy(p => p.Id))
         {
             var score = court.First();
-            var key = Key(new PastResult
-            {
-                PlayedOn = score.Date,
-                Home = [.. court.Where(p => p.Home).Select(p => p.Name)],
-                Away = [.. court.Where(p => !p.Home).Select(p => p.Name)],
-                HomeGames = score.Side1Games!.Value,
-                AwayGames = score.Side2Games!.Value,
-            });
-            if (incoming.Contains(key))
+            // A sheet can use either spelling independently for each credited guest.
+            // A court has at most four places, so at most sixteen combinations.
+            var home = Teams(court.Where(p => p.Home).Select(p => new Identity(p.Name, p.Credit)));
+            var away = Teams(court.Where(p => !p.Home).Select(p => new Identity(p.Name, p.Credit)));
+            var candidates =
+                from first in home
+                from second in away
+                select new PastResult
+                {
+                    PlayedOn = score.Date,
+                    Home = first,
+                    Away = second,
+                    HomeGames = score.Side1Games!.Value,
+                    AwayGames = score.Side2Games!.Value,
+                };
+            if (candidates.Any(row => incoming.Contains(Key(row))))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private sealed record Identity(string Name, string? Credit);
+
+    private static List<List<string>> Teams(IEnumerable<Identity> places)
+    {
+        List<List<string>> teams = [[]];
+        foreach (var (name, credit) in places)
+        {
+            var next = new List<List<string>>();
+            foreach (var team in teams)
+            {
+                next.Add([.. team, name]);
+                if (credit != null)
+                {
+                    next.Add([.. team, credit]);
+                }
+            }
+
+            teams = next;
+        }
+
+        return teams;
     }
 
     private static (DateOnly Date, string First, string Second) Key(PastResult row)

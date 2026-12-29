@@ -184,7 +184,7 @@ export const SocialOverlap: Story = {
   args: { social: SOCIAL, replaces: true },
   beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "past-results-overlap" } } }),
   play: async (context) => {
-    await expect(context.canvas.getByText(pastWords.save(SOCIAL.name, true))).toBeVisible();
+    await expect(context.canvas.getByText(pastWords.save({ name: SOCIAL.name, replaces: true }))).toBeVisible();
     await decide(context);
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?socialId=${SOCIAL.id}&notice=past-results.past-results-overlap`));
     await expect(apiCall).toHaveBeenCalledWith(

@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Jobs;
 /// A full replay each run, so a corrected Score changes the Ratings at the next one, with nothing to undo, and running
 /// it twice, or late, gives the same.
 /// Who played is what each Score kept: a guest whose name has since been taken off a week counts as someone new.
-/// Within a date Past results go first, by sheet and row, then League Games by id, then each Social's games by round
+/// Within a date Past results go first, by destination, sheet and row, then League Games by id, then each Social's games by round
 /// and court, so the same results always give the same Ratings. A Social that stopped keeping scores still counts its
 /// scored games, by the weight it kept.
 /// </summary>
@@ -130,19 +130,18 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             .Where(b => saved.Contains(b.UploadId))
             .Select(b => new { b.UploadId, b.Name, b.PlayerId })
             .ToListAsync(cancellationToken);
-        var results = await db.PastResults
-            .Where(r => saved.Contains(r.UploadId))
-            .OrderBy(r => r.PlayedOn)
-            .ThenBy(r => r.UploadId)
-            .ThenBy(r => r.Sheet)
-            .ThenBy(r => r.Row)
-            .ToListAsync(cancellationToken);
+        // The club file precedes the Social files. Replacing a file changes its upload ID,
+        // so use that only to find the bindings, never to break a tie on the same day.
+        var results = await (
+            from upload in db.PastResultsUploads
+            where upload.ClubId == clubId && upload.SavedAt != null
+            from row in upload.Results
+            orderby row.PlayedOn, upload.SocialId != null, upload.SocialId, row.Sheet, row.Row
+            select row).AsNoTracking().ToListAsync(cancellationToken);
         var names = bound.GroupBy(b => b.UploadId).ToDictionary(g => g.Key,
             g => new PastResultNames(players, g.Select(b => (b.Name, b.PlayerId))));
         var fallback = new PastResultNames(players, []);
-        return [.. results.GroupBy(r => r.UploadId)
-            .SelectMany(group => RatingReplay.PastGames(group, names.GetValueOrDefault(group.Key, fallback)))
-            .OrderBy(game => game.On)];
+        return [.. results.Select(row => RatingReplay.PastGame(row, names.GetValueOrDefault(row.UploadId, fallback)))];
     }
 
     private async Task<List<RatingGame>> LeagueGamesAsync(Guid clubId, CancellationToken cancellationToken)

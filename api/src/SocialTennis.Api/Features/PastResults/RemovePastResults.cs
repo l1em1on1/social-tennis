@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.Features.PastResults;
 
@@ -17,7 +18,7 @@ public static class RemovePastResults
         CancellationToken cancellationToken)
     {
         await using var transaction = await PastResultsLock.BeginAsync(db, clubId, cancellationToken);
-        await AdvisoryLocks.TakeAsync(db, AdvisoryLock.ClubRatings, clubId, cancellationToken);
+        await ClubRatingsLock.TakeAsync(db, clubId, cancellationToken);
         if (!await db.Clubs.AnyAsync(c => c.Id == clubId && (socialId == null || db.Socials.Any(s => s.ClubId == clubId && s.Id == socialId)), cancellationToken))
         {
             return TypedResults.NotFound();

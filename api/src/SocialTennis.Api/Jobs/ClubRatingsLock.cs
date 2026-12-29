@@ -11,4 +11,7 @@ public static class ClubRatingsLock
 {
     public static Task<IDbContextTransaction> BeginAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
         AdvisoryLocks.BeginAsync(db, AdvisoryLock.ClubRatings, clubId, cancellationToken);
+
+    public static Task TakeAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
+        AdvisoryLocks.TakeAsync(db, AdvisoryLock.ClubRatings, clubId, cancellationToken);
 }

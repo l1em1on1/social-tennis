@@ -172,7 +172,7 @@ export function PastResultsPreview({
         {preview.newNames.length > 0 && <NewNameLevels names={preview.newNames} />}
         <p className="text-sm text-fg-muted">
           {social
-            ? pastWords.save(social.name, replaces)
+            ? pastWords.save({ name: social.name, replaces })
             : replaces
               ? pastWords.replaceClub
               : "Once saved, tonight's ratings count these, in date order with the club's own games."}
