@@ -1,3 +1,4 @@
+import { socialWords } from "@/words/socials";
 import type { CoachingAudience } from "@/lib/coaching";
 import { formatShortDay } from "@/lib/dates";
 import { hhmm, type Weekday } from "@/lib/times";
@@ -25,7 +26,7 @@ export const coachingWords = {
     description: "When your club adds coaching for you, the days, times and coaches show up here.",
   },
   link: { title: "Coaching", description: "Days and times for adults and juniors, and how to reach the coaches" },
-  backToSocials: "Back to Socials",
+  backToSocials: socialWords.back,
   noSessions: "No days or times for you just now. Ask the coach what's on.",
   weeks: (session: string) => `Weeks of ${session}`,
   laterWeeks: "Later weeks",

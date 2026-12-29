@@ -1,5 +1,7 @@
+import { socialWords as words } from "@/words/socials";
 import { StatsBanner } from "@/components/stats-banner";
 import type { ReactNode } from "react";
+import { notificationWords } from "@/words/notifications";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialNotificationSwitch } from "@/components/notification-switch";
@@ -16,7 +18,7 @@ import { PageTitle } from "@/components/shell/page-title";
 import { socialStatsWords } from "@/words/social-week-stats";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Social" };
+export const metadata: Metadata = { title: words.title };
 
 /** Whoever runs it also has the way to its managers' page. */
 export default async function MemberSocialPage({ params }: PageProps<"/socials/[socialId]">): Promise<ReactNode> {
@@ -46,7 +48,7 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
 
   return (
     <>
-      <BackLink href="/socials">Back to Socials</BackLink>
+      <BackLink href="/socials">{words.back}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -59,17 +61,10 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialSettingsCard social={social} forMembers />
         <div className="flex flex-col gap-4">
-          {!ended && (
-            <SocialWeeks
-              basePath={basePath}
-              title="Coming up"
-              weeks={comingUp(toCome.sessions)}
-              empty="None: the social has no weeks left."
-            />
-          )}
+          {!ended && <SocialWeeks basePath={basePath} title={words.coming} weeks={comingUp(toCome.sessions)} empty={words.noFuture} />}
           <SocialRatingCard ratings={social.yourRatings} />
           {!ended && social.notificationsOn !== null && (
-            <Card title="Notifications">
+            <Card title={notificationWords.title}>
               <SocialNotificationSwitch socialId={socialId} on={social.notificationsOn} />
             </Card>
           )}
@@ -78,12 +73,12 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
 
       {played.page.total > 0 && (
         <ButtonLink href={`${basePath}/past-weeks`} variant="secondary" className="md:self-start">
-          Past weeks
+          {words.past}
         </ButtonLink>
       )}
       {social.canManage && (
         <ButtonLink href={`/manage/socials/${socialId}`} variant="secondary" className="md:self-start">
-          Run it on Manage
+          {words.manage}
         </ButtonLink>
       )}
     </>

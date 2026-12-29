@@ -1,3 +1,4 @@
+import { socialWords } from "@/words/socials";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialCard } from "./social-card";
@@ -18,14 +19,13 @@ export const Replied: Story = {
     await expect(canvas.getByText("Thursday 26 November 2026")).toBeVisible();
     await expect(canvas.getByRole("region")).toHaveTextContent("19:00–21:00 · 1 court");
     await expect(canvas.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
-    const replies = within(canvas.getByRole("list", { name: "Your replies to Thursday Club Night" })).getAllByRole("listitem");
+    const replies = within(canvas.getByRole("list", { name: socialWords.replies(CLUB_NIGHT.name) })).getAllByRole("listitem");
     await expect(replies[0]).toHaveTextContent("Alex MorganYou're playing");
     await expect(replies[1]).toHaveTextContent("Sam MorganMaybe");
-    await expect(canvas.getByRole("link", { name: "See the week: Thursday Club Night, Thursday 26 November 2026" })).toHaveAttribute(
-      "href",
-      `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`,
-    );
-    await expect(canvas.getByRole("link", { name: "All its weeks: Thursday Club Night" })).toHaveAttribute(
+    await expect(
+      canvas.getByRole("link", { name: socialWords.weekLink(socialWords.seeWeek, CLUB_NIGHT.name, "Thursday 26 November 2026") }),
+    ).toHaveAttribute("href", `/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26`);
+    await expect(canvas.getByRole("link", { name: socialWords.allWeeksLink(CLUB_NIGHT.name) })).toHaveAttribute(
       "href",
       `/socials/${CLUB_NIGHT_ID}`,
     );
@@ -36,7 +36,9 @@ export const ToReply: Story = {
   args: { week: weekOf({ yourPlayers: [yours(PLAYERS.alex, null)] }) },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("No reply yet")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /^Reply: Thursday Club Night/ })).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: socialWords.weekLink(socialWords.reply, CLUB_NIGHT.name, "Thursday 26 November 2026") }),
+    ).toBeVisible();
   },
 };
 
@@ -44,7 +46,7 @@ export const KeptOut: Story = {
   args: { social: FRIDAY_MORNINGS, week: FRIDAY_WEEK },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region")).toHaveTextContent("Fridays, 10:00–12:00 · Levels 2–4 · Women");
-    const replies = within(canvas.getByRole("list", { name: "Your replies to Friday Mornings" })).getAllByRole("listitem");
+    const replies = within(canvas.getByRole("list", { name: socialWords.replies(FRIDAY_MORNINGS.name) })).getAllByRole("listitem");
     await expect(replies[0]).toHaveTextContent("Alex MorganNo reply yet");
     await expect(replies[1]).toHaveTextContent("Sam MorganNeeds a level");
   },
@@ -54,7 +56,9 @@ export const ForWomen: Story = {
   args: { social: FRIDAY_MORNINGS, week: { ...FRIDAY_WEEK, yourPlayers: [yours(PLAYERS.jo, null, { keptOutBy: "Gender" })] } },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("For women")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: /^See the week: Friday Mornings/ })).toBeVisible();
+    await expect(
+      canvas.getByRole("link", { name: socialWords.weekLink(socialWords.seeWeek, FRIDAY_MORNINGS.name, "Friday 27 November 2026") }),
+    ).toBeVisible();
   },
 };
 
@@ -68,7 +72,7 @@ export const Private: Story = {
 export const NoWeeks: Story = {
   args: { week: null },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No weeks to come.")).toBeVisible();
+    await expect(canvas.getByText(socialWords.noWeeks)).toBeVisible();
     await expect(canvas.getAllByRole("link")).toHaveLength(1);
   },
 };

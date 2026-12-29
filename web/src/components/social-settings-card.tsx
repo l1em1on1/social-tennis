@@ -1,3 +1,4 @@
+import { socialWords as words, socialSettingsWords as labels } from "@/words/socials";
 import type { ReactNode } from "react";
 import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
@@ -54,45 +55,43 @@ export function SocialSettingsCard({
 }): ReactNode {
   const ended = social.endedAt !== null;
   return (
-    <Card title={forMembers ? "How it runs" : "Settings"} aside={ended ? <Badge>Ended</Badge> : undefined}>
+    <Card title={forMembers ? labels.how : labels.settings} aside={ended ? <Badge>{words.ended}</Badge> : undefined}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-fg-muted">When</dt>
+        <dt className="text-fg-muted">{labels.when}</dt>
         <dd>{describeWhen(social.weekday, social.startTime, social.endTime)}</dd>
-        <dt className="text-fg-muted">Rounds</dt>
-        <dd>{social.roundMinutes} minutes each</dd>
-        <dt className="text-fg-muted">Courts</dt>
+        <dt className="text-fg-muted">{labels.rounds}</dt>
+        <dd>{labels.minutes(social.roundMinutes)}</dd>
+        <dt className="text-fg-muted">{labels.courts}</dt>
         <dd>
           <CourtList courts={social.courts} />
         </dd>
-        <dt className="text-fg-muted">Draw</dt>
+        <dt className="text-fg-muted">{labels.draw}</dt>
         <dd>{describeFormat(social.format, social.riverStart)}</dd>
-        <dt className="text-fg-muted">Singles</dt>
+        <dt className="text-fg-muted">{labels.singles}</dt>
         <dd>{describeSingles(social.singles)}</dd>
-        <dt className="text-fg-muted">For</dt>
+        <dt className="text-fg-muted">{labels.for}</dt>
         <dd>{describeWhoFor(social, forMembers ? "member" : "manager")}</dd>
-        <dt className="text-fg-muted">Scores</dt>
-        <dd>{social.keepScores ? "Kept" : "Not kept"}</dd>
-        <dt className="text-fg-muted">First week</dt>
+        <dt className="text-fg-muted">{labels.scores}</dt>
+        <dd>{social.keepScores ? labels.kept : labels.notKept}</dd>
+        <dt className="text-fg-muted">{labels.first}</dt>
         <dd>{formatDate(social.firstDate)}</dd>
       </dl>
       {forMembers ? (
-        ended && <p className="mt-4 text-sm text-fg-muted">It&apos;s ended. Its past weeks are still here, with their lists.</p>
+        ended && <p className="mt-4 text-sm text-fg-muted">{labels.endedMember}</p>
       ) : ended ? (
-        <p className="mt-4 text-sm text-fg-muted">It&apos;s ended, so nothing about it changes now.</p>
+        <p className="mt-4 text-sm text-fg-muted">{labels.endedManager}</p>
       ) : (
         <div className="mt-4">
           <ButtonRow>
             <ButtonLink href={`/manage/socials/${social.id}/edit`} variant="secondary">
-              Change the settings
+              {labels.edit}
             </ButtonLink>
-            <Sheet title={`End ${social.name}?`} trigger="End the social">
-              <p className="text-fg-muted">
-                The weeks already played stay. Every week still to come goes, with its list, the open one too. There&apos;s no undoing it.
-              </p>
+            <Sheet title={labels.confirm(social.name)} trigger={labels.end}>
+              <p className="text-fg-muted">{labels.warning}</p>
               <form action={endSocial}>
                 <input type="hidden" name="socialId" value={social.id} />
-                <SubmitButton variant="danger" fullWidth pendingLabel="Ending…">
-                  End {social.name}
+                <SubmitButton variant="danger" fullWidth pendingLabel={labels.ending}>
+                  {labels.endNamed(social.name)}
                 </SubmitButton>
               </form>
             </Sheet>

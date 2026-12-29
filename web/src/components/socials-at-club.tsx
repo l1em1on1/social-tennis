@@ -1,3 +1,4 @@
+import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
 import { SocialCard } from "@/components/social-card";
 import { LinkRow } from "@/components/ui/link-row";
@@ -25,19 +26,15 @@ export function SocialsAtClub({
       {running.length === 0 ? (
         <div className="md:col-span-2">
           {/* With ended ones below, "yet" would read as wrong. */}
-          {ended.length > 0 ? (
-            <EmptyState title="No socials running" description={`When a new one starts at ${club.name}, it shows up here.`} />
-          ) : (
-            <EmptyState title="No socials yet" description={`When a social starts at ${club.name}, it shows up here.`} />
-          )}
+          {ended.length > 0 ? <EmptyState {...words.noneRunning(club.name)} /> : <EmptyState {...words.none(club.name)} />}
         </div>
       ) : (
         running.map(({ social, week }) => <SocialCard key={social.id} social={social} week={week} />)
       )}
       {ended.length > 0 && (
         <div className="flex flex-col gap-1 md:col-span-2">
-          <h3 className="text-sm font-semibold">Ended</h3>
-          <ul aria-label={`Ended socials at ${club.name}`} className="divide-y divide-border">
+          <h3 className="text-sm font-semibold">{words.ended}</h3>
+          <ul aria-label={words.endedAt(club.name)} className="divide-y divide-border">
             {ended.map(({ social }) => (
               <LinkRow key={social.id} href={`/socials/${social.id}`} title={social.name}>
                 <p>{describeWhen(social.weekday, social.startTime, social.endTime)}</p>

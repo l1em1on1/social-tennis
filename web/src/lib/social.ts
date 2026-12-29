@@ -1,3 +1,4 @@
+import { socialWords } from "@/words/socials";
 import type { components } from "@/lib/api/schema";
 import { describeLevels } from "@/lib/club";
 import { asDate, formatDayAndMonth } from "@/lib/dates";
@@ -166,11 +167,11 @@ export const courtLabel = (game: { courtNumber?: number | null }): string =>
   game.courtNumber === null || game.courtNumber === undefined ? NO_COURT : courtName(game.courtNumber);
 
 export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutral" | "success" | "warning" | "info" }> = {
-  Upcoming: { label: "Not open yet", tone: "neutral" },
-  Open: { label: "Open", tone: "success" },
-  Started: { label: "Under way", tone: "info" },
-  Ended: { label: "Played", tone: "neutral" },
-  Cancelled: { label: "Cancelled", tone: "warning" },
+  Upcoming: { label: socialWords.status.Upcoming, tone: "neutral" },
+  Open: { label: socialWords.status.Open, tone: "success" },
+  Started: { label: socialWords.status.Started, tone: "info" },
+  Ended: { label: socialWords.status.Ended, tone: "neutral" },
+  Cancelled: { label: socialWords.status.Cancelled, tone: "warning" },
 };
 
 /** As the API pages them by default (`GetSocialSessions.DefaultLimit`). */

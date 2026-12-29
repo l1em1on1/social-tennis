@@ -1,4 +1,6 @@
+import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
+import { navigationWords } from "@/words/navigation";
 import type { Metadata } from "next";
 import { SocialsAtClub } from "@/components/socials-at-club";
 import { LinkRow } from "@/components/ui/link-row";
@@ -11,9 +13,9 @@ import { PageTitle } from "@/components/shell/page-title";
 import { Card } from "@/components/ui/card";
 import { coachingWords } from "@/words/coaching";
 
-export const metadata: Metadata = { title: "Socials" };
+export const metadata: Metadata = { title: navigationWords.socials };
 
-const heading = <PageTitle>Socials</PageTitle>;
+const heading = <PageTitle>{navigationWords.socials}</PageTitle>;
 
 /**
  * Unlike Leagues, it's all the member's Players at once, as each week answers
@@ -26,7 +28,7 @@ export default async function SocialsPage(): Promise<ReactNode> {
     return (
       <>
         {heading}
-        <EmptyState title="Tell us your name first" description="Save it on Home, then join a club and its socials." />
+        <EmptyState {...words.noPlayer} />
       </>
     );
   }
@@ -35,10 +37,7 @@ export default async function SocialsPage(): Promise<ReactNode> {
     return (
       <>
         {heading}
-        <EmptyState
-          title="Join a club first"
-          description="Socials belong to a club. Ask your club's manager for its join link, or to add you."
-        />
+        <EmptyState {...words.noClub} />
       </>
     );
   }

@@ -1,3 +1,4 @@
+import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords } from "@/words/navigation";
 import { clubStatsWords } from "@/words/club-stats";
 import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
@@ -55,7 +56,7 @@ async function createSocial(
   await expect(page.getByRole("status").filter({ hasText: "is open for replies now" })).toBeVisible();
 
   const socialId = /\/manage\/socials\/([0-9a-f-]+)/.exec(page.url())![1];
-  const first = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").first();
+  const first = page.getByRole("list", { name: socialWords.future }).getByRole("listitem").first();
   await expect(first).toContainText("Open");
   const date = /\/weeks\/(\d{4}-\d{2}-\d{2})$/.exec((await first.getByRole("link").getAttribute("href"))!)![1];
   return { socialId, date };
@@ -189,7 +190,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   }
 
   // They change that week: one court, court 1, and a note.
-  await page.getByRole("list", { name: "Weeks to come" }).getByRole("link").first().click();
+  await page.getByRole("list", { name: socialWords.future }).getByRole("link").first().click();
   await expect(listed(page)).toHaveCount(3);
   await expect(page.getByText("Not enough in for a court yet: four make one.")).toBeVisible();
   await changeTheWeek(page);
@@ -292,13 +293,13 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await createSocial(manager, social);
   await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
   // They change its settings, a third court: every week to come follows.
-  await manager.getByRole("link", { name: "Change the settings" }).click();
+  await manager.getByRole("link", { name: socialSettingsWords.edit }).click();
   await expect(manager.getByRole("heading", { name: `Change ${social}`, level: 1 })).toBeVisible();
   await expect(manager.getByLabel("Day", { exact: true })).toHaveCount(0);
   await manager.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
   await manager.getByRole("button", { name: "Save the settings" }).click();
   await expect(manager.getByRole("status").filter({ hasText: "The weeks still to come follow the new settings" })).toBeVisible();
-  await expect(manager.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").first()).toContainText("3 courts");
+  await expect(manager.getByRole("list", { name: socialWords.future }).getByRole("listitem").first()).toContainText("3 courts");
 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
   const runnerRole = { params: { path: { clubId: suiteClub(), userId: await userIdOf(email) } } };
@@ -321,7 +322,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await page.reload();
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("link", { name: social }).click();
-  const second = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").nth(1);
+  const second = page.getByRole("list", { name: socialWords.future }).getByRole("listitem").nth(1);
   await expect(second).toContainText("Not open yet");
   await second.click();
   // Each under the week's "Change ⋯".
@@ -345,14 +346,14 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await expect(page.getByRole("link", { name: social })).toHaveCount(0);
 
   // Then they end it: the weeks to come go, and nothing about it changes now.
-  await manager.getByRole("button", { name: "End the social" }).click();
-  const ending = manager.getByRole("dialog", { name: `End ${social}?` });
-  await expect(ending).toContainText("There's no undoing it.");
+  await manager.getByRole("button", { name: socialSettingsWords.end }).click();
+  const ending = manager.getByRole("dialog", { name: socialSettingsWords.confirm(social) });
+  await expect(ending).toContainText(socialSettingsWords.warning);
   await expectNoSeriousA11yViolations(manager);
-  await ending.getByRole("button", { name: `End ${social}` }).click();
+  await ending.getByRole("button", { name: socialSettingsWords.endNamed(social) }).click();
   await expect(manager.getByRole("status").filter({ hasText: `${social} has ended` })).toBeVisible();
-  await expect(manager.getByRole("link", { name: "Change the settings" })).toHaveCount(0);
-  await expect(manager.getByRole("list", { name: "Weeks to come" })).toHaveCount(0);
+  await expect(manager.getByRole("link", { name: socialSettingsWords.edit })).toHaveCount(0);
+  await expect(manager.getByRole("list", { name: socialWords.future })).toHaveCount(0);
   await managerContext.close();
 });
 
@@ -1121,7 +1122,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("link", { name: social }).click();
-  await page.getByRole("list", { name: "Weeks to come" }).getByRole("link").first().click();
+  await page.getByRole("list", { name: socialWords.future }).getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/manage/socials/${socialId}/weeks/${date}$`));
   await expect(listed(page)).toHaveCount(6);
   await expect(waitingOn(page)).toHaveText([new RegExp(names[4]), new RegExp(names[5])]);

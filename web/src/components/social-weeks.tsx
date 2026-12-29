@@ -1,3 +1,4 @@
+import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -49,7 +50,7 @@ export function SocialWeeks({
                 <p>
                   <Phrases>{`${hhmm(week.startTime)}–${hhmm(week.endTime)} · ${courtCount(week.courts.length)}`}</Phrases>
                 </p>
-                {(week.changed || week.note) && <p>{week.changed ? (week.note ? "Changed, with a note" : "Changed") : "With a note"}</p>}
+                {(week.changed || week.note) && <p>{week.changed ? (week.note ? words.changedWithNote : words.changed) : words.note}</p>}
               </LinkRow>
             ))}
           </ul>
