@@ -10,7 +10,12 @@ export async function setGuestCredit(data: FormData): Promise<void> {
   if (!path) return;
   const mode = data.get("mode");
   const link = mode === "link";
-  const back = guestNotices.at(historyHref(path.clubId, path.playerId) + (link ? "" : "?linked=1"));
+  // After the last undo, even a stale submission can no longer open a former member's history.
+  const back = guestNotices.at(
+    mode === "undo" && data.get("former") === "1"
+      ? membersHref(path.clubId)
+      : historyHref(path.clubId, path.playerId) + (link ? "" : "?linked=1"),
+  );
   const invalid = back.on(400, "list-changed");
   if (!link && mode !== "undo") refuse(invalid);
   const results = data.getAll("result").map((value) => {
@@ -21,9 +26,6 @@ export async function setGuestCredit(data: FormData): Promise<void> {
   await write((api) => api.PUT("/clubs/{clubId}/members/{playerId}/guest-results", { params: { path }, body: { link, results } }), {
     refused: [invalid, back.on(404, "list-changed"), back.on(409, "list-changed")],
     refreshRefused: true,
-    land:
-      !link && data.get("former") === "1"
-        ? guestNotices.at(membersHref(path.clubId)).done("removed")
-        : back.done(link ? "linked" : "removed"),
+    land: back.done(link ? "linked" : "removed"),
   });
 }

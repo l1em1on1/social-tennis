@@ -87,6 +87,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
       {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <MembersNotice query={query} />}
 
+      {guestNotice?.kind === "refused" && <ErrorState {...guestNotice.words} />}
       {guestNotice?.kind === "done" && <DoneState tone="success">{guestNotice.words}</DoneState>}
       <Card title="In the club">
         {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
