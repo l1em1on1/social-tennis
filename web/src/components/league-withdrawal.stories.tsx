@@ -1,3 +1,4 @@
+import { withdrawalWords } from "@/words/league-withdrawal";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { RUNNING_LEAGUE as running } from "./league-story-data";
@@ -22,17 +23,17 @@ type Story = StoryObj<typeof meta>;
 
 export const CanAsk: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask to leave" }));
+    await userEvent.click(canvas.getByRole("button", { name: withdrawalWords.ask }));
     const sheet = within(canvas.getByRole("dialog", { name: "Leave Winter Singles?" }));
     await expect(sheet.getByText(/keep your place on the ladder until Stage 1 closes/)).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Ask to leave Winter Singles" })).toBeEnabled();
+    await expect(sheet.getByRole("button", { name: withdrawalWords.askLabel("Winter Singles") })).toBeEnabled();
   },
 };
 
 export const DoublesCanAsk: Story = {
   args: { league: { ...running, type: "DoublesMix", partnerName: "Sam Cole" } },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask to leave" }));
+    await userEvent.click(canvas.getByRole("button", { name: withdrawalWords.ask }));
     await expect(canvas.getByText(/you and Sam Cole keep your place/)).toBeVisible();
   },
 };
@@ -40,7 +41,7 @@ export const DoublesCanAsk: Story = {
 export const FoursomesCanAsk: Story = {
   args: { league: { ...running, type: "Foursomes" } },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask to leave" }));
+    await userEvent.click(canvas.getByRole("button", { name: withdrawalWords.ask }));
     await expect(canvas.getByText(/so the Division stays 4/)).toBeVisible();
   },
 };
@@ -48,10 +49,10 @@ export const FoursomesCanAsk: Story = {
 export const Pending: Story = {
   args: { league: { ...running, withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null } } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Asked to leave")).toBeVisible();
+    await expect(canvas.getByText(withdrawalWords.pending)).toBeVisible();
     await expect(canvas.getByText(/You asked on 10 Dec 2026\. A manager decides\./)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Take back the request to leave Winter Singles" })).toBeEnabled();
-    await expect(canvas.queryByRole("button", { name: "Ask to leave" })).toBeNull();
+    await expect(canvas.getByRole("button", { name: withdrawalWords.cancel("Winter Singles") })).toBeEnabled();
+    await expect(canvas.queryByRole("button", { name: withdrawalWords.ask })).toBeNull();
   },
 };
 
@@ -84,7 +85,7 @@ export const LeavingAtTheClose: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Leaving at the close")).toBeVisible();
+    await expect(canvas.getByText(withdrawalWords.leaving)).toBeVisible();
     await expect(canvas.getByText(/You leave this league when Stage 1 closes\. Until then, you and Sam Lee play on/)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
@@ -118,7 +119,7 @@ export const Declined: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/A manager kept you in on 11 Dec 2026/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Ask to leave" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: withdrawalWords.ask })).toBeEnabled();
   },
 };
 
@@ -127,7 +128,7 @@ export const Withdrawn: Story = {
     league: { ...running, withdrawal: { status: "Accepted", requestedAt: "2026-12-10T09:00:00Z", decidedAt: "2026-12-11T18:00:00Z" } },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Withdrawn")).toBeVisible();
+    await expect(canvas.getByText(withdrawalWords.withdrawn)).toBeVisible();
     await expect(
       canvas.getByText(/You left this league on 11 Dec 2026\. Your place stays on the ladder until Stage 1 closes/),
     ).toBeVisible();
@@ -162,14 +163,14 @@ export const WithdrawnAfterTheClose: Story = {
 export const NotStarted: Story = {
   args: { league: { ...running, stage: null, place: null } },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: "Ask to leave" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: withdrawalWords.ask })).toBeNull();
   },
 };
 
 export const Ended: Story = {
   args: { league: { ...running, ended: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("button", { name: "Ask to leave" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: withdrawalWords.ask })).toBeNull();
   },
 };
 

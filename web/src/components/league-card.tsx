@@ -1,3 +1,4 @@
+import { leagueWords as words } from "@/words/leagues";
 import type { ReactNode } from "react";
 import { NamedAsPartner } from "@/components/league-partner-request";
 import { hasWithdrawn, LeaveLeague, WithdrawalState } from "@/components/league-withdrawal";
@@ -14,39 +15,33 @@ type PlayerLeague = components["schemas"]["PlayerLeague"];
 
 /** Once they've withdrawn, the card says that itself. */
 function StatusBadge({ league }: { league: PlayerLeague }): ReactNode {
-  if (league.ended) return <Badge>Ended</Badge>;
+  if (league.ended) return <Badge>{words.ended}</Badge>;
   if (hasWithdrawn(league)) return null;
-  if (!league.stage) return <Badge tone="accent">Joined</Badge>;
-  if (!league.place) return <Badge>Not on the ladder</Badge>;
-  return <Badge tone="accent">Division {league.place.division}</Badge>;
+  if (!league.stage) return <Badge tone="accent">{words.joined}</Badge>;
+  if (!league.place) return <Badge>{words.missing}</Badge>;
+  return <Badge tone="accent">{words.division(league.place.division)}</Badge>;
 }
 
 function WhatsNext({ league }: { league: PlayerLeague }): ReactNode {
   const { stage, place } = league;
   if (league.ended) {
-    return (
-      <p className="text-sm">That&apos;s a wrap: the league&apos;s over{place ? `. You finished in Division ${place.division}.` : "."}</p>
-    );
+    return <p className="text-sm">{words.finished(place?.division)}</p>;
   }
   if (!stage) {
-    return (
-      <p className="text-sm">
-        {league.participantCount} {league.participantCount === 1 ? "player" : "players"} so far. The ladder shows up once the manager starts
-        the league.
-      </p>
-    );
+    return <p className="text-sm">{words.players(league.participantCount)}</p>;
   }
   if (!place) {
-    return (
-      <p className="text-sm">The league&apos;s started, but you&apos;re not on its ladder. If that&apos;s a mistake, ask the manager.</p>
-    );
+    return <p className="text-sm">{words.notPlaced}</p>;
   }
   const opponents = andList(place.opponents.map((opponent) => opponent.names.join(" & ")));
   return (
     <p className="text-sm">
-      {league.type === "Foursomes" ? "You play 3 games with and against " : "You play "}
-      <strong>{opponents}</strong>
-      {league.type !== "Foursomes" && place.opponents.length > 1 && ", once each,"} by <strong>{formatDate(stage.endDate)}</strong>.
+      {words.games({
+        opponents,
+        foursomes: league.type === "Foursomes",
+        multiple: place.opponents.length > 1,
+        end: formatDate(stage.endDate),
+      })}
     </p>
   );
 }
@@ -61,15 +56,7 @@ export function LeagueCard({ league, playerId }: { league: PlayerLeague; playerI
         {/* Once the Team has withdrawn, that's where the Player stands: nobody to play. */}
         {!hasWithdrawn(league) && <WhatsNext league={league} />}
         {isDoubles(league.type) && (league.partnerName || !league.ended) && (
-          <p className="text-sm">
-            {league.partnerName ? (
-              <>
-                Partner: <strong>{league.partnerName}</strong>
-              </>
-            ) : (
-              "No partner yet: the manager pairs you up."
-            )}
-          </p>
+          <p className="text-sm">{league.partnerName ? words.partner(league.partnerName) : words.noPartner}</p>
         )}
         <WithdrawalState league={league} playerId={playerId} />
         <div className="flex flex-wrap gap-2">
@@ -77,9 +64,9 @@ export function LeagueCard({ league, playerId }: { league: PlayerLeague; playerI
           <ButtonLink
             href={`/leagues/${league.id}`}
             variant={league.stage && !league.ended ? "primary" : "secondary"}
-            aria-label={league.stage ? `Open the ladder of ${league.name}` : `See the league: ${league.name}`}
+            aria-label={league.stage ? words.openLabel(league.name) : words.seeLabel(league.name)}
           >
-            {league.stage ? "Open the ladder" : "See the league"}
+            {league.stage ? words.open : words.see}
           </ButtonLink>
           <LeaveLeague league={league} playerId={playerId} />
         </div>

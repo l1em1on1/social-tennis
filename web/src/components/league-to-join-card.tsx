@@ -1,3 +1,4 @@
+import { leagueWords as words } from "@/words/leagues";
 import type { ReactNode } from "react";
 import { LeagueSetupLines } from "@/components/league-setup-lines";
 import { NamedAsPartner, TakeBackRequest } from "@/components/league-partner-request";
@@ -16,17 +17,16 @@ type PlayerLeague = components["schemas"]["PlayerLeague"];
 function JoinState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const partners = league.partnerCandidates;
   const request = league.joinRequest;
-  const asked = request?.partnerName ? ` with ${request.partnerName}` : "";
   if (request?.status === "Pending") {
     return (
       <div className="flex flex-col gap-2">
         <p className="text-sm">
-          <Badge tone="warning">Request sent</Badge>{" "}
+          <Badge tone="warning">{words.sent}</Badge>{" "}
           <span className="text-fg-muted">
-            You asked{asked} on {formatDayOf(request.requestedAt, league.timeZone)}. A manager decides.
+            {words.request({ partner: request.partnerName, date: formatDayOf(request.requestedAt, league.timeZone) })}
           </span>
         </p>
-        <TakeBackRequest league={league} askerId={playerId} label={`Take back the request to join ${league.name}`} />
+        <TakeBackRequest league={league} askerId={playerId} label={words.cancelJoin(league.name)} />
       </div>
     );
   }
@@ -34,10 +34,7 @@ function JoinState({ league, playerId }: { league: PlayerLeague; playerId: strin
     return (
       <div className="flex flex-col gap-2">
         <p className="text-sm">
-          <Badge tone="danger">Not accepted</Badge>{" "}
-          <span className="text-fg-muted">
-            A manager turned this one down. If you think that&apos;s a mistake, ask them: they can still add you.
-          </span>
+          <Badge tone="danger">{words.rejected}</Badge> <span className="text-fg-muted">{words.turnedDown}</span>
         </p>
         <NamedAsPartner league={league} />
       </div>
@@ -51,25 +48,21 @@ function JoinState({ league, playerId }: { league: PlayerLeague; playerId: strin
       <input type="hidden" name="leagueId" value={league.id} />
       <input type="hidden" name="playerId" value={playerId} />
       {partners && partners.length > 0 && (
-        <Field
-          id={`partner-${league.id}`}
-          label="Partner (optional)"
-          hint="Agreed to play with someone? Name them here. Leave it empty to join alone, and the manager pairs you up."
-        >
+        <Field id={`partner-${league.id}`} label={words.partnerLabel} hint={words.partnerHint}>
           {(control) => (
             <Combobox
               {...control}
               name="partnerId"
-              listLabel="Club members"
-              placeholder="Type a name…"
+              listLabel={words.members}
+              placeholder={words.placeholder}
               options={partners.map((partner) => ({ value: partner.playerId, label: partner.name }))}
             />
           )}
         </Field>
       )}
       <div>
-        <SubmitButton pendingLabel="Asking…" aria-label={`Ask to join ${league.name}`}>
-          Ask to join
+        <SubmitButton pendingLabel={words.asking} aria-label={words.askLabel(league.name)}>
+          {words.ask}
         </SubmitButton>
       </div>
     </form>
@@ -83,7 +76,7 @@ export function LeagueToJoinCard({ league, playerId }: { league: PlayerLeague; p
         <div className="text-sm text-fg-muted">
           <p>{typeLabel(league.type)}</p>
           <LeagueSetupLines setup={league} />
-          {league.stage && <p>Already started: if you join now, you wait for a place on the ladder.</p>}
+          {league.stage && <p>{words.started}</p>}
         </div>
         <JoinState league={league} playerId={playerId} />
       </div>

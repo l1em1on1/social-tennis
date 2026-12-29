@@ -1,4 +1,6 @@
 // For `AvailabilityForm` alone, so not an entry of its own ("use client").
+import { availabilityWords as words } from "@/words/availability";
+import { usualWeekWords } from "@/words/profiles";
 import type { ReactNode } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import type { components } from "@/lib/api/schema";
@@ -15,9 +17,9 @@ export interface DayEdit {
 }
 
 const CHOICES = [
-  { value: "Default", label: "Usual" },
-  { value: "AnyTime", label: "Any time" },
-  { value: "Window", label: "From – to" },
+  { value: "Default", label: words.defaultTime },
+  { value: "AnyTime", label: usualWeekWords.anyTime },
+  { value: "Window", label: usualWeekWords.window },
 ];
 
 const timesOf = (saved: SavedDay | undefined): DayEdit =>
@@ -28,8 +30,8 @@ const timesOf = (saved: SavedDay | undefined): DayEdit =>
 /** A window still being typed asks for its times. */
 function describeTimes({ choice, from, to }: DayEdit, usual: string): string {
   if (choice === "Default") return usual;
-  if (choice === "AnyTime") return "any time";
-  return from && to ? describeWindow(from, to) : "pick your times";
+  if (choice === "AnyTime") return words.any;
+  return from && to ? describeWindow(from, to) : words.pick;
 }
 
 function UsualOrChanged({ usual }: { usual: boolean }): ReactNode {
@@ -41,7 +43,7 @@ function UsualOrChanged({ usual }: { usual: boolean }): ReactNode {
           : "rounded-full bg-ball px-2 py-0.5 text-xs whitespace-nowrap text-ball-fg"
       }
     >
-      {usual ? "usual" : "changed"}
+      {usual ? words.usual : words.changed}
     </span>
   );
 }
@@ -80,10 +82,10 @@ export function AvailabilityDayRow({
           onClick={onExpand}
           aria-expanded={expanded}
           aria-controls={`times-${date}`}
-          aria-label={`${expanded ? "Done with" : "Change"} ${long}`}
+          aria-label={expanded ? words.doneDay(long) : words.editDay(long)}
           className="min-h-11 shrink-0 px-1 text-sm font-semibold text-accent underline"
         >
-          {expanded ? "Done" : "Change"}
+          {expanded ? words.done : words.change}
         </button>
       </div>
       {/* Folded away but still in the form: its fields are sent either way. */}

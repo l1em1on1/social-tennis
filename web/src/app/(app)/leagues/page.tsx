@@ -1,3 +1,5 @@
+import { joinNotices, leagueWords as words } from "@/words/leagues";
+import { navigationWords } from "@/words/navigation";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { LeagueCard } from "@/components/league-card";
@@ -6,9 +8,8 @@ import { PageTitle } from "@/components/shell/page-title";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { getViewer } from "@/lib/viewer";
-import { joinNotices } from "./notices";
 
-export const metadata: Metadata = { title: "Leagues" };
+export const metadata: Metadata = { title: navigationWords.leagues };
 
 export default async function LeaguesPage({ searchParams }: PageProps<"/leagues">): Promise<ReactNode> {
   const [viewer, api, query] = await Promise.all([getViewer(), apiWithSession(), searchParams]);
@@ -17,8 +18,8 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
   if (!actingPlayer) {
     return (
       <>
-        <PageTitle>Leagues</PageTitle>
-        <EmptyState title="Tell us your name first" description="Save it on Home, then join a club and its leagues." />
+        <PageTitle>{navigationWords.leagues}</PageTitle>
+        <EmptyState title={words.nameFirst} description={words.nameHint} />
       </>
     );
   }
@@ -35,16 +36,16 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
   return (
     <>
-      <PageTitle>Leagues</PageTitle>
+      <PageTitle>{navigationWords.leagues}</PageTitle>
 
       {refusal && <ErrorState {...refusal.words} />}
 
       <section aria-labelledby="mine" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         <h2 id="mine" className="text-base font-semibold md:col-span-2">
-          {actingPlayer.name}&apos;s leagues
+          {words.mine(actingPlayer.name)}
         </h2>
         {mine.length === 0 ? (
-          <EmptyState title="Not in a league yet" description="Ask to join one below, or a manager can add you." />
+          <EmptyState title={words.empty} description={words.emptyHint} />
         ) : (
           mine.map((league) => <LeagueCard key={league.id} league={league} playerId={actingPlayer.id} />)
         )}
@@ -52,25 +53,14 @@ export default async function LeaguesPage({ searchParams }: PageProps<"/leagues"
 
       <section aria-labelledby="joinable" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         <h2 id="joinable" className="text-base font-semibold md:col-span-2">
-          You can join
+          {words.joinable}
         </h2>
         {joinable.length === 0 ? (
-          <EmptyState
-            title={inAClub ? "Nothing else to join" : "Join a club first"}
-            description={
-              inAClub
-                ? "When a manager sets up a new league at your club, it shows up here."
-                : "Leagues belong to a club. Ask your club's manager for its join link, or to add you."
-            }
-          />
+          <EmptyState title={inAClub ? words.nothing : words.clubFirst} description={inAClub ? words.wait : words.clubHint} />
         ) : (
           joinable.map((league) => <LeagueToJoinCard key={league.id} league={league} playerId={actingPlayer.id} />)
         )}
-        {viewer.players.length > 1 && (
-          <p className="text-sm text-fg-muted">
-            You&apos;re looking as {actingPlayer.name}. To see someone else&apos;s leagues, switch player at the top.
-          </p>
-        )}
+        {viewer.players.length > 1 && <p className="text-sm text-fg-muted">{words.switchPlayer(actingPlayer.name)}</p>}
       </section>
     </>
   );

@@ -1,3 +1,5 @@
+import { leagueWords } from "@/words/leagues";
+import { withdrawalWords } from "@/words/league-withdrawal";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { LeagueCard } from "./league-card";
@@ -17,8 +19,8 @@ export const Playing: Story = {
     const card = canvas.getByRole("region", { name: "Winter Singles" });
     await expect(card).toHaveTextContent("Division 2");
     await expect(card).toHaveTextContent("You play Omar Ali by 31 Dec 2026.");
-    const ladder = canvas.getByRole("link", { name: "Open the ladder of Winter Singles" });
-    const leave = canvas.getByRole("button", { name: "Ask to leave" });
+    const ladder = canvas.getByRole("link", { name: leagueWords.openLabel("Winter Singles") });
+    const leave = canvas.getByRole("button", { name: withdrawalWords.ask });
     await expect(ladder.compareDocumentPosition(leave)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     // How it's played is on the ladder's page.
     await expect(card).not.toHaveTextContent("Divisional");
@@ -75,8 +77,8 @@ export const Foursomes: Story = {
 export const AskedToLeave: Story = {
   args: { league: { ...RUNNING_LEAGUE, withdrawal: { status: "Pending", requestedAt: "2026-12-10T09:00:00Z", decidedAt: null } } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Asked to leave")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Take back the request to leave Winter Singles" })).toBeVisible();
+    await expect(canvas.getByText(withdrawalWords.pending)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: withdrawalWords.cancel("Winter Singles") })).toBeVisible();
   },
 };
 
@@ -85,8 +87,8 @@ export const NotStarted: Story = {
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region");
     await expect(card).toHaveTextContent("Joined");
-    await expect(card).toHaveTextContent("8 players so far. The ladder shows up once the manager starts the league.");
-    await expect(canvas.getByRole("link", { name: "See the league: Winter Singles" })).toBeVisible();
+    await expect(card).toHaveTextContent(leagueWords.players(8));
+    await expect(canvas.getByRole("link", { name: leagueWords.seeLabel("Winter Singles") })).toBeVisible();
     await expect(canvas.queryByRole("link", { name: /ladder/ })).toBeNull();
   },
 };
@@ -102,17 +104,19 @@ export const NamedAsPartner: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region")).toHaveTextContent("No partner yet: the manager pairs you up.");
+    await expect(canvas.getByRole("region")).toHaveTextContent(leagueWords.noPartner);
     await expect(canvas.getByRole("region")).toHaveTextContent("Sam Cole asked to join with you as partners on 10 Dec 2026.");
-    await expect(canvas.getByRole("button", { name: "Take back Sam Cole's request to join Winter Doubles with you" })).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: leagueWords.cancelPartner({ name: "Sam Cole", league: "Winter Doubles" }) }),
+    ).toBeVisible();
   },
 };
 
 export const OffTheLadder: Story = {
   args: { league: { ...RUNNING_LEAGUE, place: null } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Not on the ladder")).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "Ask to leave" })).toBeNull();
+    await expect(canvas.getByText(leagueWords.missing)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: withdrawalWords.ask })).toBeNull();
   },
 };
 
@@ -120,9 +124,9 @@ export const Ended: Story = {
   args: { league: { ...RUNNING_LEAGUE, ended: true } },
   play: async ({ canvas }) => {
     const card = canvas.getByRole("region");
-    await expect(card).toHaveTextContent("That's a wrap: the league's over. You finished in Division 2.");
+    await expect(card).toHaveTextContent(leagueWords.finished(2));
     await expect(card).not.toHaveTextContent("You play");
-    await expect(canvas.getByRole("link", { name: "Open the ladder of Winter Singles" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: leagueWords.openLabel("Winter Singles") })).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

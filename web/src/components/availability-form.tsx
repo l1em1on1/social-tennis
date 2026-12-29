@@ -1,5 +1,7 @@
 "use client";
 
+import { availabilityWords as words } from "@/words/availability";
+import { usualWeekWords } from "@/words/profiles";
 import { useState, type ReactNode } from "react";
 import { AvailabilityCalendar, weekdayIndex } from "@/components/availability-calendar";
 import { AvailabilityDayRow, type DayEdit } from "@/components/availability-day";
@@ -67,7 +69,7 @@ export function AvailabilityForm({
 
   // A last Stage held up past the League's end has no day left to pick: nothing to tick, so nothing to save.
   if (firstShown > lastDay) {
-    return <p className="text-sm text-fg-muted">No days left to pick in this Stage.</p>;
+    return <p className="text-sm text-fg-muted">{words.none}</p>;
   }
 
   return (
@@ -79,12 +81,12 @@ export function AvailabilityForm({
 
       <section aria-labelledby="your-days" className="flex flex-col gap-2">
         <h2 id="your-days" className="text-lg font-semibold">
-          Your days ({listed.length})
+          {words.count(listed.length)}
         </h2>
         {listed.length === 0 ? (
-          <p className="text-sm text-fg-muted">None picked yet: tick the days you could play.</p>
+          <p className="text-sm text-fg-muted">{words.empty}</p>
         ) : (
-          <ul aria-label="Your days" className="flex flex-col divide-y divide-border">
+          <ul aria-label={words.days} className="flex flex-col divide-y divide-border">
             {listed.map((date) => (
               <AvailabilityDayRow
                 key={date}
@@ -101,8 +103,8 @@ export function AvailabilityForm({
         )}
       </section>
 
-      <SubmitButton fullWidth pendingLabel="Saving…">
-        Save my days
+      <SubmitButton fullWidth pendingLabel={usualWeekWords.pending}>
+        {words.save}
       </SubmitButton>
     </form>
   );

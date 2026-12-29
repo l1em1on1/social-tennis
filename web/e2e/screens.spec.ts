@@ -7,6 +7,10 @@ import { clubStatsWords } from "../src/words/club-stats";
 import { socialStatsWords, weekStatsWords } from "../src/words/social-week-stats";
 import { weekShareWords } from "../src/words/social-week-share";
 import type { Page, TestInfo, Locator } from "@playwright/test";
+import { leagueWords } from "@/words/leagues";
+import { availabilityWords } from "@/words/availability";
+import { standingsWords } from "@/words/standings";
+import { ladderWords } from "@/words/ladder";
 import {
   FIXTURE_ADMIN,
   FIXTURE_UNANSWERED,
@@ -245,7 +249,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("status")).toContainText("You play 3 games with and against Jo Bennett, Nia Brooks and Ella Grant");
     // Ranked by games banked; Alex's own Games name Alex and the partner first.
     const standings = page
-      .getByRole("table", { name: "Division 1 standings" })
+      .getByRole("table", { name: standingsWords.caption(1) })
       .getByRole("row")
       .filter({ has: page.getByRole("rowheader") });
     await expect(standings).toHaveText([
@@ -354,13 +358,13 @@ test.describe("a member, with a child on the same login", () => {
 
   test("Your availability, as a Player in the League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/availability`);
-    await expect(h1(page, "Your availability")).toBeVisible();
+    await expect(h1(page, availabilityWords.title)).toBeVisible();
     await expect(page.getByText("Mon–Fri 18:00–22:00 · Sat–Sun any time")).toBeVisible();
     // From today, 20 November, the first day shown: the days Alex picked, each with its time.
     await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("Friday 20 November");
     await expect(page.getByRole("checkbox", { name: "Thursday 19 November" })).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: "Tuesday 24 November" })).toBeChecked();
-    await expect(page.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("list", { name: availabilityWords.days }).getByRole("listitem")).toHaveText([
       /^Tue 24 Nov · 18:00–22:00 usual/,
       /^Thu 26 Nov · 10:00–12:00 changed/,
       /^Fri 27 Nov · any time changed/,
@@ -446,7 +450,7 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
     await playAsTheChild(page);
     await page.goto("/leagues");
-    await expect(page.getByText("Request sent")).toBeVisible();
+    await expect(page.getByText(leagueWords.sent)).toBeVisible();
   });
 
   test.describe("a write that conflicted, with no words for why", () => {
@@ -863,7 +867,7 @@ test.describe("a League manager who plays too", () => {
 
   test("a ladder held up, as a Player in it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}`);
-    await expect(page.getByRole("region", { name: "Stage held up" })).toBeVisible();
+    await expect(page.getByRole("region", { name: ladderWords.held })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

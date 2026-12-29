@@ -1,3 +1,4 @@
+import { tieWords as words } from "@/words/tie-mark";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { components } from "@/lib/api/schema";
@@ -43,8 +44,8 @@ export function TieMarkForm({
    */
   otherWay?: string;
 }): ReactNode {
-  const direction = tie.place === "Up" ? "up" : "down";
-  const legend = `Who goes ${direction} from Division ${division}?`;
+  const direction = tie.place === "Up" ? words.up : words.down;
+  const legend = words.legend({ direction, division });
   return (
     <form action={markTie} className="flex flex-col gap-3 rounded-md border border-accent bg-accent-muted p-3 text-sm">
       <input type="hidden" name="leagueId" value={leagueId} />
@@ -54,10 +55,7 @@ export function TieMarkForm({
       {gameId && <input type="hidden" name="gameId" value={gameId} />}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 font-semibold">{legend}</legend>
-        <p className="text-fg-muted">
-          {andList(tie.teamIds.map((teamId) => names[teamId] ?? ""))} are level on games. Settle it between you, with a coin toss or however
-          you like, and say who goes {direction}.
-        </p>
+        <p className="text-fg-muted">{words.choose({ names: andList(tie.teamIds.map((teamId) => names[teamId] ?? "")), direction })}</p>
         {tie.teamIds
           .filter((teamId) => teamId !== otherWay)
           .map((teamId) => (
@@ -74,14 +72,9 @@ export function TieMarkForm({
             </label>
           ))}
       </fieldset>
-      {tie.mark && (
-        <p>
-          {tie.mark.markedBy ?? "A player"} said <strong>{names[tie.mark.teamId] ?? ""}</strong> goes {direction}. Any of you can change it
-          until the Stage closes; the manager can too, at the close.
-        </p>
-      )}
+      {tie.mark && <p>{words.marked({ markedBy: tie.mark.markedBy, name: names[tie.mark.teamId] ?? "", direction })}</p>}
       <div>
-        <SubmitButton pendingLabel="Saving…">{tie.mark ? "Change" : "Save"}</SubmitButton>
+        <SubmitButton pendingLabel={words.saving}>{tie.mark ? words.change : words.save}</SubmitButton>
       </div>
     </form>
   );
@@ -89,8 +82,8 @@ export function TieMarkForm({
 
 /** For anyone not in that Division. */
 export function describePlayersTie(tie: PlayersTie, names: Record<string, string>): string {
-  const direction = tie.place === "Up" ? "up" : "down";
+  const direction = tie.place === "Up" ? words.up : words.down;
   return tie.mark
-    ? `${names[tie.mark.teamId] ?? ""} goes ${direction}: ${tie.mark.markedBy ?? "a player"} said so.`
-    : `${andList(tie.teamIds.map((teamId) => names[teamId] ?? ""))} are level on games: they'll say who goes ${direction}.`;
+    ? words.decided({ name: names[tie.mark.teamId] ?? "", direction, markedBy: tie.mark.markedBy })
+    : words.waiting({ names: andList(tie.teamIds.map((teamId) => names[teamId] ?? "")), direction });
 }

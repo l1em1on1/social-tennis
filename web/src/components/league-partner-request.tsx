@@ -1,3 +1,4 @@
+import { leagueWords as words } from "@/words/leagues";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { ButtonVariant } from "@/components/ui/button";
@@ -23,8 +24,8 @@ export function TakeBackRequest({
     <form action={takeBackLeagueJoinRequest}>
       <input type="hidden" name="leagueId" value={league.id} />
       <input type="hidden" name="playerId" value={askerId} />
-      <SubmitButton variant={variant} pendingLabel="Taking back…" aria-label={label}>
-        Take back
+      <SubmitButton variant={variant} pendingLabel={words.takingBack} aria-label={label}>
+        {words.takeBack}
       </SubmitButton>
     </form>
   );
@@ -40,17 +41,16 @@ export function NamedAsPartner({ league, takeBack }: { league: PlayerLeague; tak
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm">
-        <Badge tone="warning">Asked with you</Badge>{" "}
+        <Badge tone="warning">{words.named}</Badge>{" "}
         <span className="text-fg-muted">
-          {named.name} asked to join with you as partners on {formatDayOf(named.requestedAt, league.timeZone)}. A manager decides. Not
-          playing together? Take it back.
+          {words.namedRequest({ name: named.name, date: formatDayOf(named.requestedAt, league.timeZone) })}
         </span>
       </p>
       <TakeBackRequest
         variant={takeBack}
         league={league}
         askerId={named.playerId}
-        label={`Take back ${named.name}'s request to join ${league.name} with you`}
+        label={words.cancelPartner({ name: named.name, league: league.name })}
       />
     </div>
   );

@@ -1,3 +1,6 @@
+import { availabilityNotices, availabilityWords as words } from "@/words/availability";
+import { usualWeekWords } from "@/words/profiles";
+import { gameWords } from "@/words/game";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -10,12 +13,11 @@ import { isId } from "@/lib/ids";
 import { firstPickableDay } from "@/lib/league";
 import { summariseDefaults } from "@/lib/times";
 import { getViewer } from "@/lib/viewer";
-import { availabilityNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { TextLink } from "@/components/ui/text-link";
 
-export const metadata: Metadata = { title: "Your availability" };
+export const metadata: Metadata = { title: words.title };
 
 /**
  * Only theirs: nobody else sees this. A Player not in the League, or a League
@@ -51,23 +53,18 @@ export default async function AvailabilityPage({
   const daysLeft = firstPickableDay(data.today, stage.startDate) <= data.lastDay;
   return (
     <PageColumn>
-      <BackLink href={`/leagues/${leagueId}`}>Back to the ladder</BackLink>
+      <BackLink href={`/leagues/${leagueId}`}>{gameWords.back.toLadder}</BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>Your availability</PageTitle>
+        <PageTitle>{words.title}</PageTitle>
         <p className="text-fg-muted">
-          {acting.name} · Stage {stage.number}, {formatDates(stage.startDate, stage.endDate)}
+          {acting.name} · {gameWords.stage(stage.number)}, {formatDates(stage.startDate, stage.endDate)}
         </p>
       </div>
-      {daysLeft && (
-        <p className="text-sm">
-          Which days could you play? Tick them and we&apos;ll use your usual times. If a day&apos;s different, just change it. Only you can
-          see this.
-        </p>
-      )}
+      {daysLeft && <p className="text-sm">{words.intro}</p>}
       <div className="flex flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3 text-sm">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-semibold">Your usual week</span>
-          <TextLink href={`/profiles/${acting.id}/default-times?league=${leagueId}`}>Change</TextLink>
+          <span className="font-semibold">{usualWeekWords.title}</span>
+          <TextLink href={`/profiles/${acting.id}/default-times?league=${leagueId}`}>{words.change}</TextLink>
         </div>
         <p className="text-fg-muted">{summariseDefaults(week.data.days)}</p>
       </div>

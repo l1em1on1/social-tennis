@@ -1,3 +1,4 @@
+import { leagueWords } from "@/words/leagues";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { RUNNING_LEAGUE } from "./league-story-data";
@@ -17,14 +18,14 @@ type Story = StoryObj<typeof meta>;
 export const CanAsk: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("region", { name: "Winter Singles" })).toHaveTextContent("Divisions of 4");
-    await expect(canvas.getByRole("button", { name: "Ask to join Winter Singles" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: leagueWords.askLabel("Winter Singles") })).toBeEnabled();
   },
 };
 
 export const WithAPartner: Story = {
   args: { league: { ...DOUBLES, partnerCandidates: [{ playerId: "00000000-0000-4000-8000-000000000009", name: "Sam Cole" }] } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("combobox", { name: "Partner (optional)" })).toBeVisible();
+    await expect(canvas.getByRole("combobox", { name: leagueWords.partnerLabel })).toBeVisible();
   },
 };
 
@@ -44,7 +45,7 @@ export const Asked: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/You asked with Sam Cole on 10 Dec 2026/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Take back the request to join Winter Doubles" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: leagueWords.cancelJoin("Winter Doubles") })).toBeEnabled();
   },
 };
 
@@ -56,7 +57,7 @@ export const NotAccepted: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Not accepted")).toBeVisible();
+    await expect(canvas.getByText(leagueWords.rejected)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -70,6 +71,8 @@ export const NamedAsPartner: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/Sam Cole asked to join with you as partners/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Take back Sam Cole's request to join Winter Doubles with you" })).toBeEnabled();
+    await expect(
+      canvas.getByRole("button", { name: leagueWords.cancelPartner({ name: "Sam Cole", league: "Winter Doubles" }) }),
+    ).toBeEnabled();
   },
 };
