@@ -1,3 +1,4 @@
+import { socialWords } from "@/words/socials";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialsAtClub } from "./socials-at-club";
@@ -23,7 +24,7 @@ export const Socials: Story = {
     await expect(canvas.getByRole("heading", { name: "Riverside Tennis Club", level: 2 })).toBeVisible();
     await expect(canvas.getByRole("region", { name: "Thursday Club Night" })).toBeVisible();
     await expect(canvas.getByRole("region", { name: "Friday Mornings" })).toBeVisible();
-    const ended = within(canvas.getByRole("list", { name: "Ended socials at Riverside Tennis Club" }));
+    const ended = within(canvas.getByRole("list", { name: socialWords.endedAt("Riverside Tennis Club") }));
     await expect(ended.getByRole("link", { name: "Summer Evenings" })).toHaveAttribute("href", `/socials/${SUMMER_EVENINGS.id}`);
     await expect(canvas.queryByRole("region", { name: "Summer Evenings" })).toBeNull();
   },
@@ -32,9 +33,9 @@ export const Socials: Story = {
 export const AllEnded: Story = {
   args: { socials: [{ social: SUMMER_EVENINGS, week: null }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No socials running")).toBeVisible();
-    await expect(canvas.getByText("When a new one starts at Riverside Tennis Club, it shows up here.")).toBeVisible();
-    await expect(canvas.queryByText("No socials yet")).toBeNull();
+    await expect(canvas.getByText(socialWords.noneRunning("Riverside Tennis Club").title)).toBeVisible();
+    await expect(canvas.getByText(socialWords.noneRunning("Riverside Tennis Club").description)).toBeVisible();
+    await expect(canvas.queryByText(socialWords.none("Hillside Social Tennis").title)).toBeNull();
     await expect(canvas.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
   },
 };
@@ -42,7 +43,7 @@ export const AllEnded: Story = {
 export const NoneYet: Story = {
   args: { club: { id: "00000000-0000-4000-8000-0000000c0002", name: "Hillside Social Tennis" }, socials: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No socials yet")).toBeVisible();
-    await expect(canvas.getByText("When a social starts at Hillside Social Tennis, it shows up here.")).toBeVisible();
+    await expect(canvas.getByText(socialWords.none("Hillside Social Tennis").title)).toBeVisible();
+    await expect(canvas.getByText(socialWords.none("Hillside Social Tennis").description)).toBeVisible();
   },
 };

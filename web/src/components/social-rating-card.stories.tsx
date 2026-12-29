@@ -1,3 +1,4 @@
+import { socialWords } from "@/words/socials";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialRatingCard } from "./social-rating-card";
@@ -13,16 +14,18 @@ type Story = StoryObj<typeof meta>;
 
 export const One: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Your rating here" })).toBeVisible();
-    await expect(canvas.getByRole("listitem")).toHaveTextContent("Alex Morgan 1823 from 14 games");
+    await expect(canvas.getByRole("heading", { name: socialWords.rating })).toBeVisible();
+    await expect(canvas.getByRole("listitem")).toHaveTextContent(`Alex Morgan 1823 ${socialWords.fromGames(14)}`);
   },
 };
 
 export const Two: Story = {
   args: { ratings: [...meta.args.ratings, { playerId: PLAYERS.sam.id, name: PLAYERS.sam.name, rating: 988, games: 1 }] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Your ratings here" })).toBeVisible();
-    await expect(within(canvas.getByRole("list")).getAllByRole("listitem")[1]).toHaveTextContent("Sam Morgan 988 from 1 game");
+    await expect(canvas.getByRole("heading", { name: socialWords.ratings })).toBeVisible();
+    await expect(within(canvas.getByRole("list")).getAllByRole("listitem")[1]).toHaveTextContent(
+      `Sam Morgan 988 ${socialWords.fromGames(1)}`,
+    );
   },
 };
 

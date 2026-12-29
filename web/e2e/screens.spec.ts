@@ -1,3 +1,4 @@
+import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav, adminLinks } from "./support/nav";
 import { gameListWords } from "@/words/game-lists";
@@ -488,7 +489,7 @@ test.describe("a member, with a child on the same login", () => {
     const friday = page.getByRole("region", { name: "Friday Mornings" });
     await expect(friday).toContainText("Fridays, 10:00–12:00 · Levels 2–4 · Women");
     await expect(friday).toContainText("Under way");
-    await expect(page.getByRole("list", { name: `Ended socials at ${RIVERSIDE.name}` }).getByRole("link")).toHaveText("Summer Evenings");
+    await expect(page.getByRole("list", { name: socialWords.endedAt(RIVERSIDE.name) }).getByRole("link")).toHaveText("Summer Evenings");
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -550,9 +551,9 @@ test.describe("a member, with a child on the same login", () => {
   test("a social that keeps scores, as a member: their own ratings, and everyone's by name on its list", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
     await expect(page.getByRole("link", { name: socialStatsWords.title })).toBeInViewport();
-    await expect(page.getByRole("list", { name: "Your ratings here" }).getByRole("listitem")).toHaveText([
-      /Alex Morgan 1809 from 6 games/,
-      /Sam Morgan 991 from 6 games/,
+    await expect(page.getByRole("list", { name: socialWords.ratings }).getByRole("listitem")).toHaveText([
+      `Alex Morgan 1809 ${socialWords.fromGames(6)}`,
+      `Sam Morgan 991 ${socialWords.fromGames(6)}`,
     ]);
     await expectPhoneWidth(page, "a social that keeps scores");
     await expectNoSeriousA11yViolations(page);
@@ -673,22 +674,22 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Social's page, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}`);
-    await expect(page.getByRole("heading", { name: "How it runs" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: socialSettingsWords.how })).toBeVisible();
     // Coming up: the open week and the one after it, which is off, then the two its managers opened early.
-    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("list", { name: socialWords.coming }).getByRole("listitem")).toHaveText([
       /Thu 26 Nov 2026.*Open/,
       /Thu 3 Dec 2026.*Cancelled/,
       /Thu 10 Dec 2026.*Open/,
       /Thu 17 Dec 2026.*Open/,
     ]);
-    await expect(page.getByRole("list", { name: "Past weeks" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Run it on Manage" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: socialWords.past })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: socialWords.manage })).toHaveCount(0);
     await expectNoSeriousA11yViolations(page);
 
     // Past weeks are a tap away, with their lists, and their draws and scores.
-    await page.getByRole("link", { name: "Past weeks" }).click();
+    await page.getByRole("link", { name: socialWords.past }).click();
     await expect(page.getByRole("heading", { name: "Thursday Club Night", level: 1 })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Past weeks" }).getByRole("link").first()).toHaveAttribute(
+    await expect(page.getByRole("list", { name: socialWords.past }).getByRole("link").first()).toHaveAttribute(
       "href",
       `/socials/${FIXTURE_SOCIAL_ID}/weeks/2026-11-19`,
     );
@@ -699,19 +700,22 @@ test.describe("a member, with a child on the same login", () => {
   test("a Social's page on the night, as a member", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
     // Today's week, under way, and the next, opened early: not the three after, which aren't open yet.
-    await expect(page.getByRole("list", { name: "Coming up" }).getByRole("listitem")).toHaveText([
+    await expect(page.getByRole("list", { name: socialWords.coming }).getByRole("listitem")).toHaveText([
       /Fri 20 Nov 2026.*Under way/,
       /Fri 27 Nov 2026.*Open/,
     ]);
-    await expect(page.getByRole("heading", { name: "Coming up", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: socialWords.coming, exact: true })).toBeVisible();
   });
 
   test("an ended Social's page, as a member", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_ENDED_SOCIAL_ID}`);
     // Nothing coming up: only the way to the weeks it played.
     await expect(page.getByText("It's ended.")).toBeVisible();
-    await expect(page.getByRole("list", { name: "Coming up" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Past weeks" })).toHaveAttribute("href", `/socials/${FIXTURE_ENDED_SOCIAL_ID}/past-weeks`);
+    await expect(page.getByRole("list", { name: socialWords.coming })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: socialWords.past })).toHaveAttribute(
+      "href",
+      `/socials/${FIXTURE_ENDED_SOCIAL_ID}/past-weeks`,
+    );
   });
 
   test("Manage, which a Player can't open", async ({ page }, testInfo) => {

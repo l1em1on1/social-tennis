@@ -1,3 +1,4 @@
+import { socialWords as words } from "@/words/socials";
 import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -93,19 +94,19 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
         {!ended && (
           <SocialWeeks
             basePath={`/manage/socials/${social.id}`}
-            title="Weeks to come"
+            title={words.future}
             weeks={toCome.sessions}
             total={toCome.page.total}
-            empty="None: the social has no weeks left."
+            empty={words.noFuture}
           />
         )}
         <SocialWeeks
           basePath={`/manage/socials/${social.id}`}
-          title="Past weeks"
+          title={words.past}
           weeks={played.sessions}
           total={played.page.total}
           offset={past}
-          empty="None yet: its first week is still to come."
+          empty={words.noPast}
           {...pastWeeksPager(`/manage/socials/${social.id}`, past, played.page.total)}
         />
       </div>

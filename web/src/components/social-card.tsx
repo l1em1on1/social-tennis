@@ -1,3 +1,4 @@
+import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -19,6 +20,7 @@ export function SocialCard({
 }): ReactNode {
   const status = week ? WEEK_STATUS[week.status] : null;
   const toReply = week?.status === "Open" && week.yourPlayers.some((player) => !player.keptOutBy && !player.answer);
+  const action = toReply ? words.reply : words.seeWeek;
   return (
     <Card title={social.name} aria-label={social.name} aside={status && <Badge tone={status.tone}>{status.label}</Badge>}>
       <div className="flex flex-col gap-3">
@@ -35,7 +37,7 @@ export function SocialCard({
               {week.note && <p className="mt-1 break-words whitespace-pre-line">{week.note}</p>}
             </div>
             {week.yourPlayers.length > 0 && (
-              <ul aria-label={`Your replies to ${social.name}`} className="flex flex-col gap-1 text-sm">
+              <ul aria-label={words.replies(social.name)} className="flex flex-col gap-1 text-sm">
                 {week.yourPlayers.map((player) => {
                   const answer = player.answer ?? null;
                   const badge =
@@ -53,19 +55,19 @@ export function SocialCard({
             )}
           </div>
         ) : (
-          <p className="text-sm text-fg-muted">No weeks to come.</p>
+          <p className="text-sm text-fg-muted">{words.noWeeks}</p>
         )}
         <div className="flex flex-wrap gap-2">
           {week && (
             <ButtonLink
               href={`/socials/${social.id}/weeks/${week.date}`}
-              aria-label={`${toReply ? "Reply" : "See the week"}: ${social.name}, ${formatDayWithYear(week.date)}`}
+              aria-label={words.weekLink({ action, name: social.name, date: formatDayWithYear(week.date) })}
             >
-              {toReply ? "Reply" : "See the week"}
+              {action}
             </ButtonLink>
           )}
-          <ButtonLink href={`/socials/${social.id}`} variant={week ? "ghost" : "secondary"} aria-label={`All its weeks: ${social.name}`}>
-            All its weeks
+          <ButtonLink href={`/socials/${social.id}`} variant={week ? "ghost" : "secondary"} aria-label={words.allWeeksLink(social.name)}>
+            {words.allWeeks}
           </ButtonLink>
         </div>
       </div>

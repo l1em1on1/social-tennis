@@ -1,3 +1,4 @@
+import { socialWords, socialSettingsWords } from "@/words/socials";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -42,11 +43,11 @@ export const Running: Story = {
     await expect(canvas.getByText("Fridays, 10:00–12:00")).toBeVisible();
     await expect(canvas.getByText("Up and down the river, by level")).toBeVisible();
     await expect(canvas.getByText("Levels 2–4 · Women")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Change the settings" })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "End the social" }));
+    await expect(canvas.getByRole("link", { name: socialSettingsWords.edit })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: socialSettingsWords.end }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "End Friday Mornings?" });
-    await expect(sheet).toHaveTextContent("There's no undoing it.");
-    await expect(within(sheet).getByRole("button", { name: "End Friday Mornings" })).toBeVisible();
+    await expect(sheet).toHaveTextContent(socialSettingsWords.warning);
+    await expect(within(sheet).getByRole("button", { name: socialSettingsWords.endNamed("Friday Mornings") })).toBeVisible();
   },
 };
 
@@ -69,7 +70,7 @@ export const PrivateForMembers: Story = {
 export const ForMembers: Story = {
   args: { forMembers: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "How it runs" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: socialSettingsWords.how })).toBeVisible();
     await expect(canvas.getByText("Levels 2–4 · Women")).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(canvas.queryByRole("link")).toBeNull();
@@ -79,15 +80,15 @@ export const ForMembers: Story = {
 export const EndedForMembers: Story = {
   args: { forMembers: true, social: { ...SOCIAL, endedAt: "2026-11-27T12:00:00Z" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("It's ended. Its past weeks are still here, with their lists.")).toBeVisible();
+    await expect(canvas.getByText(socialSettingsWords.endedMember)).toBeVisible();
   },
 };
 
 export const Ended: Story = {
   args: { social: { ...SOCIAL, endedAt: "2026-11-27T12:00:00Z" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Ended")).toBeVisible();
-    await expect(canvas.getByText("It's ended, so nothing about it changes now.")).toBeVisible();
+    await expect(canvas.getByText(socialWords.ended)).toBeVisible();
+    await expect(canvas.getByText(socialSettingsWords.endedManager)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
     await expect(canvas.queryByRole("link")).toBeNull();
   },
@@ -111,9 +112,9 @@ export const EndIt: Story = {
   ),
   beforeEach: () => scriptApi({ "POST /socials/{socialId}/end": { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "End the social" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialSettingsWords.end }));
     const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "End Friday Mornings?" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "End Friday Mornings" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: socialSettingsWords.endNamed("Friday Mornings") }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
       /^Done! Friday Mornings has ended\. Its past weeks stay below\.$/,
     );

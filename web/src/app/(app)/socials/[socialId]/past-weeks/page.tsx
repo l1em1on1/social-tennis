@@ -1,4 +1,6 @@
+import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
+import { socialStatsWords } from "@/words/social-week-stats";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SocialWeeks } from "@/components/social-weeks";
@@ -8,7 +10,7 @@ import { WEEKS_A_PAGE, describeWhen, pastWeeksPager, weeksOffset } from "@/lib/s
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Past weeks" };
+export const metadata: Metadata = { title: words.past };
 
 export default async function SocialPastWeeksPage({
   params,
@@ -36,7 +38,7 @@ export default async function SocialPastWeeksPage({
 
   return (
     <>
-      <BackLink href={basePath}>Back to {social.name}</BackLink>
+      <BackLink href={basePath}>{socialStatsWords.back(social.name)}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">
@@ -48,11 +50,11 @@ export default async function SocialPastWeeksPage({
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialWeeks
           basePath={basePath}
-          title="Past weeks"
+          title={words.past}
           weeks={played.sessions}
           total={total}
           offset={offset}
-          empty="None yet: its first week is still to come."
+          empty={words.noPast}
           {...pastWeeksPager(`${basePath}/past-weeks`, offset, total)}
         />
       </div>
