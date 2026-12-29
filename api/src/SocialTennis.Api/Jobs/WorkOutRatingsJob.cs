@@ -181,7 +181,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         // Only a round with a score keeps its holders, and a place nobody held has none.
         var held = await db.SocialRoundPlaces
             .Where(k => socialIds.Contains(k.SocialId))
-            .Select(k => new { k.SocialId, k.Date, k.Round, k.Place, k.EntryId, k.PlayerId })
+            .Select(k => new { k.SocialId, k.Date, k.Round, k.Place, k.EntryId, PlayerId = k.PlayerId ?? k.CreditedPlayerId })
             .ToDictionaryAsync(
                 k => (k.SocialId, k.Date, k.Round, k.Place),
                 k => (Guid?)(SocialDrawing.HolderKey(k.EntryId, k.PlayerId) ?? Guid.NewGuid()),

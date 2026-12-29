@@ -26,9 +26,12 @@ internal static class SocialResults
             where first || place.Place == game.Side2First || place.Place == game.Side2Second
             select new Appearance(
                 game.Id, game.Date, game.Side1Second == null,
-                place.PlayerId, place.EntryId, place.Place,
-                place.Player != null ? place.Player.Name : place.GuestName ?? SocialReply.ForgottenGuestName,
-                place.Player != null && place.Player.UserId == userId,
+                place.PlayerId ?? place.CreditedPlayerId, place.EntryId, place.Place,
+                place.Player != null ? place.Player.Name
+                    : place.CreditedPlayer != null ? place.CreditedPlayer.Name
+                    : place.GuestName ?? SocialReply.ForgottenGuestName,
+                place.Player != null ? place.Player.UserId == userId
+                    : place.CreditedPlayer != null && place.CreditedPlayer.UserId == userId,
                 first ? game.Side1Games!.Value : game.Side2Games!.Value,
                 first ? game.Side2Games!.Value : game.Side1Games!.Value)).ToListAsync(cancellationToken);
 

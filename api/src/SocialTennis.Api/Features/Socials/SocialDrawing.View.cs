@@ -23,7 +23,7 @@ internal static partial class SocialDrawing
 
         SocialGamePlace PlaceOf(int round, int place) =>
             !kept.TryGetValue(round, out var played) ? Now(place)
-            : played.TryGetValue(place, out var held) ? new SocialGamePlace(place, held.EntryId, held.PlayerId, held.Name, held.Guest, Empty: false)
+            : played.TryGetValue(place, out var held) ? new SocialGamePlace(place, held.EntryId, held.PlayerId, held.Name, held.Guest, Empty: false, held.Credit)
             : Empty(place);
 
         IReadOnlyList<SocialGamePlace> Side(int round, int first, int? second) =>

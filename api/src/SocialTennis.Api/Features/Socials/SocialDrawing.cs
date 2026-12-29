@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -11,7 +12,7 @@ internal static partial class SocialDrawing
 {
     internal sealed record Stored(SocialDraw Draw, IReadOnlyList<SocialDrawPlace> Places, IReadOnlyList<SocialGame> Games, IReadOnlyList<Kept> KeptPlaces);
 
-    internal sealed record Kept(int Round, int Place, Guid? EntryId, Guid? PlayerId, string Name, bool Guest);
+    internal sealed record Kept(int Round, int Place, Guid? EntryId, Guid? PlayerId, string Name, bool Guest, SocialResultCredit? Credit);
 
     /// <summary>The weakest, and no tick for singles.</summary>
     private static readonly DrawEntrant Nobody = new(0, null, false);
@@ -51,6 +52,7 @@ internal static partial class SocialDrawing
                 k.PlayerId,
                 PlayerName = k.Player != null ? k.Player.Name : null,
                 k.GuestName,
+                Credit = k.CreditedPlayer == null ? null : new SocialResultCredit(k.CreditedPlayer.Id, k.CreditedPlayer.Name),
             })
             .ToListAsync(cancellationToken))
             .ToLookup(k => (k.SocialId, k.Date));
@@ -61,7 +63,7 @@ internal static partial class SocialDrawing
                 [.. places[(d.SocialId, d.Date)]],
                 [.. games[(d.SocialId, d.Date)]],
                 [.. kept[(d.SocialId, d.Date)].Select(k => new Kept(
-                    k.Round, k.Place, k.EntryId, k.PlayerId, k.PlayerName ?? k.GuestName ?? SocialReply.ForgottenGuestName, k.PlayerId is null))]));
+                    k.Round, k.Place, k.EntryId, k.PlayerId, k.PlayerName ?? k.GuestName ?? SocialReply.ForgottenGuestName, k.PlayerId is null, k.Credit))]));
     }
 
     public static async Task<List<DrawEntrant>> EntrantsAsync(TennisDbContext db, IReadOnlyList<Guid?> entryIds, CancellationToken cancellationToken)

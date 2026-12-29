@@ -1577,6 +1577,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<int>("Place")
                         .HasColumnType("integer");
 
+                    b.Property<Guid?>("CreditedPlayerId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("EntryId")
                         .HasColumnType("uuid");
 
@@ -1589,12 +1592,20 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasKey("SocialId", "Date", "Round", "Place");
 
+                    b.HasIndex("CreditedPlayerId");
+
                     b.HasIndex("EntryId");
 
                     b.HasIndex("PlayerId");
 
+                    b.HasIndex("SocialId", "Date", "Round", "CreditedPlayerId")
+                        .IsUnique()
+                        .HasFilter("\"CreditedPlayerId\" IS NOT NULL");
+
                     b.ToTable("SocialRoundPlaces", t =>
                         {
+                            t.HasCheckConstraint("CK_SocialRoundPlaces_Credit", "(\"PlayerId\" IS NULL OR \"CreditedPlayerId\" IS NULL)");
+
                             t.HasCheckConstraint("CK_SocialRoundPlaces_Guest", "(\"PlayerId\" IS NULL OR \"GuestName\" IS NULL)");
                         });
                 });
@@ -2624,6 +2635,11 @@ namespace SocialTennis.Api.Migrations
 
             modelBuilder.Entity("SocialTennis.Api.Domain.SocialRoundPlace", b =>
                 {
+                    b.HasOne("SocialTennis.Api.Domain.Player", "CreditedPlayer")
+                        .WithMany()
+                        .HasForeignKey("CreditedPlayerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("SocialTennis.Api.Domain.SocialReply", "Entry")
                         .WithMany()
                         .HasForeignKey("EntryId")
@@ -2639,6 +2655,8 @@ namespace SocialTennis.Api.Migrations
                         .HasForeignKey("SocialId", "Date")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("CreditedPlayer");
 
                     b.Navigation("Draw");
 

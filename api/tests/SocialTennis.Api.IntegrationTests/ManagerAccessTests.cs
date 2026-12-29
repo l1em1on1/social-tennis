@@ -53,6 +53,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /clubs/{clubId}/coaching-managers/{userId}"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/coaching-managers/{userId}"] = Policies.ClubManager,
         ["GET /clubs/{clubId}/members"] = Policies.ClubManager,
+        ["GET /clubs/{clubId}/members/{playerId}/guest-results"] = Policies.ClubManager,
+        ["PUT /clubs/{clubId}/members/{playerId}/guest-results"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/members/{playerId}/approval"] = Policies.ClubManager,
         ["DELETE /clubs/{clubId}/members/{playerId}"] = Policies.ClubManager,
         ["PUT /clubs/{clubId}/members/{playerId}/level"] = Policies.ClubManager,

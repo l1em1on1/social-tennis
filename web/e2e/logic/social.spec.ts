@@ -492,6 +492,15 @@ test.describe("Social stats for one week", () => {
     expect(socialWeekStats({ ...week, rounds })[0]).toMatchObject({ place: alex, played: 3, wins: 2, gamesFor: 16, gamesAgainst: 10 });
   });
 
+  test("a guest result credits the member once without changing the draw", () => {
+    const guest = { ...pat, name: "Visitor", playerId: null, guest: true, credit: { playerId: "player-Pat", name: "Pat" } };
+    const rounds = [round(1, [alex, guest], [jo, sam], [6, 2]), round(2, [alex, pat], [jo, sam], [4, 4])];
+    const rows = socialWeekStats({ ...week, rounds });
+    expect(rows).toHaveLength(4);
+    expect(rows.find((row) => row.place.name === "Pat")).toMatchObject({ played: 2, wins: 1, draws: 1, place: { guest: false } });
+    expect(guest).toMatchObject({ playerId: null, guest: true, name: "Visitor" });
+  });
+
   test("same-name guests stay separate and missing opponents and unscored games do not count", () => {
     const guest = { ...pat, playerId: null, guest: true };
     const other = { ...guest, entryId: "another", place: 2 };

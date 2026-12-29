@@ -79,6 +79,16 @@ public static class ClubsEndpoints
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(GetClubMembers));
 
+        group.MapGet("/{clubId:guid}/members/{playerId:guid}/guest-results", GetGuestResults.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(GetGuestResults));
+
+        group.MapPut("/{clubId:guid}/members/{playerId:guid}/guest-results", SetGuestCredit.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<SetGuestCreditRequest, SetGuestCreditRequest.Validator>()
+            .ProducesRefusal()
+            .WithName(nameof(SetGuestCredit));
+
         group.MapPut("/{clubId:guid}/members/{playerId:guid}/approval", ApproveClubMember.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .WithName(nameof(ApproveClubMember));

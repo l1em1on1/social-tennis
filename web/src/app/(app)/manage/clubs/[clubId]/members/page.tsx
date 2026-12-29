@@ -6,6 +6,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LevelButton, LevelSheet } from "@/components/level-sheet";
 import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
+import { guestWords } from "@/words/guest-results";
+import { historyHref } from "@/lib/guest-results";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -219,6 +221,14 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
                 {[member.level === null ? null : `Level ${member.level}`, member.gender].filter(Boolean).join(" · ") ||
                   "No level or gender yet"}
               </span>
+              <Link
+                prefetch={false}
+                className="flex min-h-11 w-fit items-center text-sm text-accent underline"
+                href={historyHref(clubId, member.playerId)}
+                aria-label={guestWords.open(member.name)}
+              >
+                {guestWords.title}
+              </Link>
             </p>
             <LevelButton member={{ ...member, clubId }} />
             <RemoveButton member={member} />

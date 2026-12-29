@@ -24,7 +24,8 @@ export function socialWeekStats(draw: SocialDraw): WeekStats[] {
   const rows = new Map<string, RecordOfPlay>();
 
   function count(side: DrawPlace[], scored: number, conceded: number): void {
-    for (const place of side) {
+    for (const recorded of side) {
+      const place = recorded.credit ? { ...recorded, ...recorded.credit, guest: false } : recorded;
       const key = drawPlaceKey(place);
       const row = rows.get(key) ?? { place, wins: 0, draws: 0, losses: 0, gamesFor: 0, gamesAgainst: 0 };
       if (scored > conceded) row.wins++;
