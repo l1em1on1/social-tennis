@@ -1,3 +1,5 @@
+const roundPrefix = "Round ";
+
 export const socialDrawWords = {
   night: (name: string) => `${name}'s night`,
   notPlaying: "Not playing",
@@ -7,7 +9,7 @@ export const socialDrawWords = {
   yours: " (yours)",
   singlesMark: "S",
   singlesLabel: ", singles",
-  boardKey: (singles: boolean, missing: boolean) =>
+  boardKey: ({ singles, missing }: { singles: boolean; missing: boolean }) =>
     `Numbers are courts.${singles ? " S is a singles court." : ""}${missing ? " ? has no court now." : ""}`,
   title: "The draw",
   making: "Making the draw…",
@@ -38,13 +40,14 @@ export const socialDrawWords = {
   empty: "Empty place",
   guest: "Guest",
   singles: "singles",
-  round: (n: number) => `Round ${n}`,
+  roundPrefix,
+  round: (n: number) => `${roundPrefix}${n}`,
   rounds: (n: number) => `${n} ${n === 1 ? "round" : "rounds"}`,
-  progress: (latest: number, total: number) => `round ${latest} of ${total}`,
+  progress: ({ latest, total }: { latest: number; total: number }) => `round ${latest} of ${total}`,
   swap: (scored: boolean) =>
     `Tap two names in a round to swap them, for that round only. Tap a name and someone not in the draw to give them that place, in every round${scored ? " without a score" : ""}.`,
   waitingName: (name: string) => `${name}, not in the draw`,
-  place: (name: string, round: number, court: string) => `${name}, round ${round}, ${court}`,
+  place: ({ name, round, court }: { name: string; round: number; court: string }) => `${name}, round ${round}, ${court}`,
   courts: (n: number) => `Round ${n}'s courts`,
   partner: (name: string) => `with ${name}`,
   earlier: (name: string) => `${name}'s earlier rounds`,
@@ -54,7 +57,15 @@ export const socialDrawWords = {
 };
 
 /** Nobody waiting takes one by themselves: a manager fills it. */
-export function emptyPlaces(empty: number, reader: "member" | "manager" | "over", someoneWaiting: boolean): string {
+export function emptyPlaces({
+  empty,
+  reader,
+  someoneWaiting,
+}: {
+  empty: number;
+  reader: "member" | "manager" | "over";
+  someoneWaiting: boolean;
+}): string {
   const which = `${empty === 1 ? "A place is" : `${empty} places are`} empty in every round`;
   const it = empty === 1 ? "it" : "them";
   if (reader === "over") return `${which}.`;

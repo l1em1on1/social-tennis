@@ -45,10 +45,7 @@ function boardOf(draw: SocialDraw): Row[] {
 /** "Numbers are courts. S is a singles court." */
 function boardKey(draw: SocialDraw): string {
   const cells = draw.rounds.flatMap((round) => round.games).map(cellOf);
-  return words.boardKey(
-    cells.some((cell) => cell.singles),
-    cells.some((cell) => cell.courtNumber === null),
-  );
+  return words.boardKey({ singles: cells.some((cell) => cell.singles), missing: cells.some((cell) => cell.courtNumber === null) });
 }
 
 /**

@@ -32,7 +32,10 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
     <li className="flex shrink-0 grow basis-[min(72%,14.5rem)] snap-start flex-col gap-2 rounded-md border-l-8 border-ball bg-court p-4 text-court-fg shadow-card">
       <p className="flex flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-3xl leading-none font-black">{hhmm(round.startTime)}</span>{" "}
-        <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">{words.round(round.round)}</span>
+        <span className="text-xs font-semibold tracking-wider text-court-muted uppercase">
+          {words.roundPrefix}
+          {round.round}
+        </span>
       </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold">
         <CourtMark />

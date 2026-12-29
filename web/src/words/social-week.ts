@@ -12,6 +12,6 @@ export const socialWeekWords = {
   notKept: "Not kept",
   changed: "This week has changed some of the social's settings for itself.",
   list: (count: number) => `The list (${count})`,
-  schedule: (start: string, end: string, rounds: number, minutes: number) =>
+  schedule: ({ start, end, rounds, minutes }: { start: string; end: string; rounds: number; minutes: number }) =>
     `${start}–${end}, ${rounds} ${rounds === 1 ? "round" : "rounds"} of ${minutes} minutes`,
 };

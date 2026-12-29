@@ -79,7 +79,11 @@ export function SocialList({
             id={`playing-${date}`}
             title={words.playing}
             count={playing.length}
-            note={drawn ? words.drawn(describeCourtsFilled(places), empty) : words.courts(describeCourtsFilled(places), courtCount(courts))}
+            note={
+              drawn
+                ? words.drawn({ filled: describeCourtsFilled(places), empty })
+                : words.courts({ filled: describeCourtsFilled(places), total: courtCount(courts) })
+            }
           >
             {playing.length === 0 ? (
               <p className="text-sm text-fg-muted">

@@ -104,7 +104,7 @@ export function SocialDrawCard({
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1 text-sm">
           <p className="text-fg-muted">
-            {describeFormat(draw.format, draw.riverStart)} · {river ? words.progress(latest, rounds) : words.rounds(rounds)} ·{" "}
+            {describeFormat(draw.format, draw.riverStart)} · {river ? words.progress({ latest, total: rounds }) : words.rounds(rounds)} ·{" "}
             {describeCourtsFilled({ doublesCourts: draw.doublesCourts, singlesCourts: draw.singlesCourts })}
           </p>
           {river && <p>{SOCIAL_FORMATS.find((format) => format.value === "UpAndDownTheRiver")?.rule}</p>}
@@ -114,7 +114,7 @@ export function SocialDrawCard({
 
         {empty > 0 && status !== "Cancelled" && (
           <Note tone="warning" compact>
-            <p>{emptyPlaces(empty, !changing ? "over" : manage ? "manager" : "member", waiting.length > 0)}</p>
+            <p>{emptyPlaces({ empty, reader: !changing ? "over" : manage ? "manager" : "member", someoneWaiting: waiting.length > 0 })}</p>
           </Note>
         )}
 

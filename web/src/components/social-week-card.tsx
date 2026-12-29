@@ -16,7 +16,7 @@ export function WeekDetails({ week }: { week: Week }): ReactNode {
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-fg-muted">{words.times}</dt>
-        <dd>{words.schedule(hhmm(week.startTime), hhmm(week.endTime), rounds, week.roundMinutes)}</dd>
+        <dd>{words.schedule({ start: hhmm(week.startTime), end: hhmm(week.endTime), rounds, minutes: week.roundMinutes })}</dd>
         <dt className="text-fg-muted">{words.courts}</dt>
         <dd>
           <CourtList courts={week.courts} />

@@ -69,7 +69,7 @@ function Place({
     <button
       type="button"
       id={taps.idOf(round, spot.place)}
-      aria-label={words.place(spoken(spot.empty ? null : spot.name, spot.guest, taps.hint), round, court)}
+      aria-label={words.place({ name: spoken(spot.empty ? null : spot.name, spot.guest, taps.hint), round, court })}
       aria-pressed={taps.isPicked(round, spot.place)}
       onClick={() => taps.tap(round, spot)}
       className={courtToggleClasses(spot.empty)}
