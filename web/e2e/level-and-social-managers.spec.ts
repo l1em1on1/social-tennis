@@ -1,6 +1,7 @@
+import { navigationWords } from "@/words/navigation";
+import { mainNav, managerLinks } from "./support/nav";
 import { memberSearchWords } from "@/words/member-search";
 import { expect, test } from "./support/chromatic";
-import type { Page, Locator } from "@playwright/test";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -9,8 +10,6 @@ import { openMember } from "./support/members";
 import { playerFormWords, profileWords } from "@/words/profiles";
 
 test.use({ disableAutoSnapshot: true });
-
-const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 test("a Club's manager gives a member a level, which the member sees but can't change", async ({ page, browser }, testInfo) => {
   test.slow();
@@ -52,7 +51,7 @@ test("a Club's manager gives a member a level, which the member sees but can't c
 
   // The member sees their level on Profiles, beside the club that gave it, and has no way to change it.
   await logIn(page, testInfo, email);
-  await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
   await expect(page.getByText(new RegExp(`^${profileWords.clubs.memberOf(".+")} · ${profileWords.clubs.level(4)}$`))).toBeVisible();
   await page.getByRole("button", { name: profileWords.players.edit.title(name) }).click();
   const edit = page.getByRole("dialog", { name: profileWords.players.edit.title(name) });
@@ -104,8 +103,8 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   // A Social manager alone has Manage, with the club's Socials to create and run, and no Leagues.
   await logIn(page, testInfo, email);
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByRole("heading", { name: "Socials (0)" })).toBeVisible();
   await expect(page.getByText("You don't run a social here yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "New social" })).toBeVisible();
@@ -135,5 +134,5 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await expect(roles).toContainText("League manager");
   await expect(manager.getByRole("button", { name: `Remove ${email} as league manager` })).toBeVisible();
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
 });

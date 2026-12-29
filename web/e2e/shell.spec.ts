@@ -1,13 +1,12 @@
+import { navigationWords, switcherWords } from "@/words/navigation";
+import { mainNav, adminLinks, managerLinks, playerLinks } from "./support/nav";
 import { expect, test } from "./support/chromatic";
-import type { Page, Locator } from "@playwright/test";
 import { api } from "./support/api";
 import { addAnotherPlayer, addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { expectButtonsApart } from "./support/spacing";
 import { notificationWords } from "@/words/notifications";
 import { profileWords } from "@/words/profiles";
-
-const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 test("the shell fits a 360px screen with 44px tap targets", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
@@ -36,9 +35,9 @@ test("the shell fits a 360px screen with 44px tap targets", async ({ page }, tes
   expect(acting.width, "the Player's name").toBeGreaterThanOrEqual(48);
 
   // With a second Player it's a button, and "Playing as" still has its one line.
-  await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
   await addAnotherPlayer(page, "Sam Smith");
-  const words = page.getByRole("banner").getByText("Playing as");
+  const words = page.getByRole("banner").getByText(switcherWords.playingAs);
   expect((await words.boundingBox())!.height, "one line of small text").toBeLessThanOrEqual(20);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
@@ -53,8 +52,8 @@ test.describe("on a desktop screen", () => {
     expect(overflow, "horizontal scroll at 1280px").toBeLessThanOrEqual(0);
 
     // In the header, at the top: no bar of tabs at the bottom.
-    const nav = page.getByRole("banner").getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    const nav = page.getByRole("banner").getByRole("navigation", { name: navigationWords.main });
+    await expect(nav.getByRole("link")).toHaveText(adminLinks);
     const header = (await page.getByRole("banner").boundingBox())!;
     const navBox = (await nav.boundingBox())!;
     expect(navBox.y + navBox.height).toBeLessThanOrEqual(header.y + header.height);
@@ -76,7 +75,7 @@ test.describe("at the narrow end of lg, where the labels show", () => {
     await addFirstPlayer(page, "Bartholomew Featherstonehaugh");
 
     const nav = mainNav(page);
-    await expect(nav.getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    await expect(nav.getByRole("link")).toHaveText(adminLinks);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 1024px").toBeLessThanOrEqual(0);
     // Each label shows, on one line, and the Player's name keeps room to be read.
@@ -93,13 +92,13 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
   test("the header fits six entries and two Players with a long name", async ({ page }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
     await addFirstPlayer(page, "Bartholomew Featherstonehaugh");
-    await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+    await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
     await addAnotherPlayer(page, "Bartholomew Featherstonehaugh Junior");
-    await mainNav(page).getByRole("link", { name: "Home" }).click();
+    await mainNav(page).getByRole("link", { name: navigationWords.home }).click();
     await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 
     // Icons only here, each still named by its label.
-    await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    await expect(mainNav(page).getByRole("link")).toHaveText(adminLinks);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, "horizontal scroll at 768px").toBeLessThanOrEqual(0);
     for (const link of await mainNav(page).getByRole("link").all()) {
@@ -113,7 +112,7 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
 test("a Player without roles sees no Manage or Admin entry, and can't open them", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
 
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(playerLinks);
   // No loading boundary has started the response (docs/architecture.md, "One shell"), so notFound() still sets its status.
   for (const path of ["/manage", "/admin"]) {
     const response = await page.goto(path);
@@ -124,43 +123,43 @@ test("a Player without roles sees no Manage or Admin entry, and can't open them"
 
 test("a Manager sees Manage; an Admin sees Manage and Admin", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
-  await expect(mainNav(page).getByRole("link", { name: "Manage" })).toHaveAttribute("aria-current", "page");
+  await expect(mainNav(page).getByRole("link", { name: navigationWords.manage })).toHaveAttribute("aria-current", "page");
 
   await page.context().clearCookies();
   await logIn(page, testInfo, personaEmail(testInfo, "admin"));
   // An Admin can do everything a Manager can.
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(adminLinks);
 });
 
 test("switching the acting Player survives navigation", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "parent"));
   await addFirstPlayer(page, "Pat Parent");
-  await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
   await addAnotherPlayer(page, "Alex Junior");
   await addAnotherPlayer(page, "Sam Junior");
   const acting = page.getByTestId("acting-player");
   await expect(acting).toHaveText("Pat");
   await expectButtonsApart(page, "Profiles");
 
-  await page.getByRole("button", { name: /switch player/ }).click();
-  const sheet = page.getByRole("dialog", { name: "Play as" });
+  await page.getByRole("button", { name: switcherWords.switchPlayer }).click();
+  const sheet = page.getByRole("dialog", { name: switcherWords.title });
   await expect(sheet).toBeVisible();
-  await expectButtonsApart(page, "Play as");
+  await expectButtonsApart(page, switcherWords.title);
   await expectNoSeriousA11yViolations(page);
   await sheet.getByRole("button", { name: "Alex Junior" }).click();
   await expect(acting).toHaveText("Alex");
 
-  await mainNav(page).getByRole("link", { name: "Leagues" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.leagues }).click();
   await expect(page.getByRole("heading", { name: "Leagues", level: 1 })).toBeVisible();
   await expect(acting).toHaveText("Alex");
 
   await page.reload();
   await expect(acting).toHaveText("Alex");
 
-  await mainNav(page).getByRole("link", { name: "Profiles" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Alex Junior" })).toContainText(profileWords.players.acting);
   await expectNoSeriousA11yViolations(page);
 });

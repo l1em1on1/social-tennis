@@ -1,3 +1,4 @@
+import { switcherWords } from "@/words/navigation";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import type { PlayerSummary, Viewer } from "@/lib/viewer";
@@ -40,12 +41,14 @@ export const SeveralPlayers: Story = {};
 export const SharedFirstName: Story = {
   args: { viewer: viewer([alex, { ...sam, name: "Alex Parent" }], alex) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /Playing as Alex Junior/ })).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: `${switcherWords.playingAs} Alex Junior ${switcherWords.switchPlayer}` }),
+    ).toBeVisible();
   },
 };
 
 export const SwitchOpen: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Playing as Alex/ }));
+    await userEvent.click(canvas.getByRole("button", { name: `${switcherWords.playingAs} Alex ${switcherWords.switchPlayer}` }));
   },
 };

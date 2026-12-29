@@ -1,6 +1,8 @@
 import { clubRatingsWords } from "@/words/club-ratings";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { randomBytes } from "node:crypto";
+import { navigationWords } from "@/words/navigation";
+import { mainNav, adminLinks, managerLinks, playerLinks } from "./support/nav";
 import { expect, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
 import { uniqueName } from "./support/auth";
@@ -8,8 +10,6 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
 import { admin, club, clubManager, clubPlayer, unstartedLeague, user } from "./support/scenarios";
 import { singlesWorkbook } from "./support/workbook";
-
-const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 
 /** The Users row for exactly this email: "admin@example.com" must not match "manager-admin@example.com". */
 const userRow = (page: Page, email: string): Locator => page.getByRole("listitem").filter({ has: page.getByText(email, { exact: true }) });
@@ -94,7 +94,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   const renamed = uniqueName(testInfo, "Zz Valley Tennis Club");
   await (await admin()).signIn(page);
   await page.goto("/");
-  await mainNav(page).getByRole("link", { name: "Admin" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.admin }).click();
   await expect(page.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -117,7 +117,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
 
   // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link", { name: renamed, exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
   const joinLink = page.getByRole("region", { name: "Join link" });
@@ -285,7 +285,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   const other = (await club("Zz Elsewhere Tennis Club")).name;
   await signIn(page);
   await page.goto("/");
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(playerLinks);
 
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
@@ -301,8 +301,8 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(row.getByText("Manager", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
   // Their Club alone, whatever others there are.
   await expect(page.getByRole("heading", { name: "Riverside Tennis Club", level: 2, exact: true })).toBeVisible();
@@ -333,14 +333,14 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   await expect(row.getByText("Admin", { exact: true })).toBeVisible();
 
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(adminLinks);
 
   await (await rolesOf(adminPage, email)).getByRole("button", { name: `Remove admin from ${email}` }).click();
   await expect(row.getByText("Admin", { exact: true })).toHaveCount(0);
   await adminContext.close();
 
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(playerLinks);
 });
 
 test("an Admin removes a User after confirming: their row goes, and their sign-in ends", async ({ page, browser }) => {

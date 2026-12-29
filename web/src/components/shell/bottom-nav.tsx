@@ -1,5 +1,6 @@
 "use client";
 
+import { navigationWords } from "@/words/navigation";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -9,23 +10,23 @@ import { cx } from "@/lib/cx";
 export type NavKey = "home" | "leagues" | "socials" | "profiles" | "manage" | "admin";
 
 const items: Record<NavKey, { href: string; label: string; icon: ReactNode }> = {
-  home: { href: "/", label: "Home", icon: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /> },
-  leagues: { href: "/leagues", label: "Leagues", icon: <path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10" /> },
+  home: { href: "/", label: navigationWords.home, icon: <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /> },
+  leagues: { href: "/leagues", label: navigationWords.leagues, icon: <path d="M7 3v18M17 3v18M7 7h10M7 12h10M7 17h10" /> },
   // Two people, one behind the other: a night out together. Profiles is one person on their own.
   socials: {
     href: "/socials",
-    label: "Socials",
+    label: navigationWords.socials,
     icon: <path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M15.5 3.3a4 4 0 0 1 0 7.4M18 14.2a7 7 0 0 1 4 6.8" />,
   },
   profiles: {
     href: "/profiles",
-    label: "Profiles",
+    label: navigationWords.profiles,
     icon: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" />,
   },
-  manage: { href: "/manage", label: "Manage", icon: <path d="M4 6h16M4 12h16M4 18h10M18 16l2 2 3-4" /> },
+  manage: { href: "/manage", label: navigationWords.manage, icon: <path d="M4 6h16M4 12h16M4 18h10M18 16l2 2 3-4" /> },
   admin: {
     href: "/admin",
-    label: "Admin",
+    label: navigationWords.admin,
     icon: <path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z" />,
   },
 };
@@ -43,7 +44,7 @@ export function BottomNav({ keys }: { keys: NavKey[] }): ReactNode {
 
   return (
     <nav
-      aria-label="Main"
+      aria-label={navigationWords.main}
       className={cx(
         "fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]",
         // From md it is in the header, on the court.

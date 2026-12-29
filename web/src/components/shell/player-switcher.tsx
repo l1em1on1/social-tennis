@@ -1,3 +1,4 @@
+import { switcherWords } from "@/words/navigation";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
@@ -25,7 +26,7 @@ export function PlayerSwitcher({ viewer }: { viewer: Viewer }): ReactNode {
   // The header is tight: a long name is cut short, in full on hover.
   const label = (
     <span className="flex max-w-full min-w-0 flex-col items-end leading-tight">
-      <span className="text-xs font-normal whitespace-nowrap text-fg-muted">Playing as </span>
+      <span className="text-xs font-normal whitespace-nowrap text-fg-muted">{switcherWords.playingAs} </span>
       <span data-testid="acting-player" title={actingPlayer.name} className="block max-w-full truncate md:max-w-40">
         {shortName(actingPlayer, players)}
       </span>
@@ -38,11 +39,11 @@ export function PlayerSwitcher({ viewer }: { viewer: Viewer }): ReactNode {
 
   return (
     <Sheet
-      title="Play as"
+      title={switcherWords.title}
       trigger={
         <>
           {label}
-          <span className="sr-only">, switch player</span>
+          <span className="sr-only">{switcherWords.switchPlayer}</span>
         </>
       }
       triggerVariant="ghost"
@@ -59,7 +60,7 @@ export function PlayerSwitcher({ viewer }: { viewer: Viewer }): ReactNode {
                 <input type="hidden" name="playerId" value={player.id} />
                 <SubmitButton aria-pressed={current} variant={current ? "primary" : "secondary"} fullWidth className="justify-between">
                   {player.name}
-                  {current && <Badge tone="accent">Current</Badge>}
+                  {current && <Badge tone="accent">{switcherWords.current}</Badge>}
                 </SubmitButton>
               </form>
             </li>

@@ -1,5 +1,7 @@
+import { navigationWords } from "@/words/navigation";
+import { mainNav, managerLinks, playerLinks } from "./support/nav";
 import { expect, test } from "./support/chromatic";
-import type { Page, Locator } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { uniqueName, userIdOf } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { createLeague } from "./support/league";
@@ -8,7 +10,6 @@ import { clubManager, clubPlayer, suiteClub, unstartedLeague, type Player } from
 
 test.use({ disableAutoSnapshot: true });
 
-const mainNav = (page: Page): Locator => page.getByRole("navigation", { name: "Main" });
 const pathOf = (page: Page): string => new URL(page.url()).pathname;
 
 test("a Club's manager makes a member a League manager, who creates a League and runs that alone", async ({ page, browser }, testInfo) => {
@@ -25,7 +26,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await robin.signIn(page);
   await page.goto("/");
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles"]);
+  await expect(mainNav(page).getByRole("link")).toHaveText(playerLinks);
 
   await openMember(manager, name);
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
@@ -37,8 +38,8 @@ test("a Club's manager makes a member a League manager, who creates a League and
 
   // Takes effect on their next page: the Club's Leagues they run, and a way to a new one. No members, no join link.
   await page.reload();
-  await expect(mainNav(page).getByRole("link")).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage"]);
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByText("You don't run a league here yet.")).toBeVisible();
   await expect(page.getByRole("heading", { name: /^(Join link|Asking to join|Managers)/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Members$/ })).toHaveCount(0);
@@ -225,7 +226,7 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
   await page.goto("/");
 
   // They manage something, so Manage is there; but they can't let anyone into a Club, themselves included.
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Manage" })).toBeVisible();
+  await expect(mainNav(page).getByRole("link", { name: navigationWords.manage })).toBeVisible();
   await expect(page.getByText(/Ask your club's manager for its join link/)).toBeVisible();
   await expect(page.getByText(/to your club on Manage/)).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Go to Manage" })).toHaveCount(0);

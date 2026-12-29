@@ -1,3 +1,5 @@
+import { navigationWords, switcherWords } from "@/words/navigation";
+import { mainNav, adminLinks } from "./support/nav";
 import { gameListWords } from "@/words/game-lists";
 import { expect, PICTURED, test } from "./support/chromatic";
 import { weekStatsWords } from "../src/words/social-week-stats";
@@ -420,13 +422,13 @@ test.describe("a member, with a child on the same login", () => {
 
   test("the Play as sheet", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/profiles");
-    await page.getByRole("button", { name: /switch player/ }).click();
-    await expect(page.getByRole("dialog", { name: "Play as" })).toBeVisible();
+    await page.getByRole("button", { name: switcherWords.switchPlayer }).click();
+    await expect(page.getByRole("dialog", { name: switcherWords.title })).toBeVisible();
   });
 
   async function playAsTheChild(page: Page): Promise<void> {
-    await page.getByRole("button", { name: /switch player/ }).click();
-    await page.getByRole("dialog", { name: "Play as" }).getByRole("button", { name: "Sam Morgan" }).click();
+    await page.getByRole("button", { name: switcherWords.switchPlayer }).click();
+    await page.getByRole("dialog", { name: switcherWords.title }).getByRole("button", { name: "Sam Morgan" }).click();
     await expect(page.getByTestId("acting-player")).toHaveAttribute("title", "Sam Morgan");
   }
 
@@ -470,10 +472,7 @@ test.describe("a member, with a child on the same login", () => {
   test("the Socials page: each Social's next week, with both Players' replies and places", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/socials");
     await expect(h1(page, "Socials")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Socials" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(mainNav(page).getByRole("link", { name: navigationWords.socials })).toHaveAttribute("aria-current", "page");
     const clubNight = page.getByRole("region", { name: "Thursday Club Night" });
     await expect(clubNight.getByRole("listitem")).toHaveText([/^Alex Morgan\s*You're playing$/, /^Sam Morgan\s*Maybe$/]);
     // For women at levels 2 to 4: Sam has no level, but Nia put Sam on today's list.
@@ -929,8 +928,8 @@ test.describe("an Admin", () => {
   test("the bar of tabs at 360px, with all six", async ({ page }, testInfo) => {
     // The most anyone has, Socials among them: each still a 44px target, and nothing wider than the phone.
     await as(page, testInfo, FIXTURE_ADMIN, "/socials");
-    const tabs = page.getByRole("navigation", { name: "Main" }).getByRole("link");
-    await expect(tabs).toHaveText(["Home", "Leagues", "Socials", "Profiles", "Manage", "Admin"]);
+    const tabs = mainNav(page).getByRole("link");
+    await expect(tabs).toHaveText(adminLinks);
     for (const tab of await tabs.all()) {
       expect((await tab.boundingBox())!.width).toBeGreaterThanOrEqual(44);
     }

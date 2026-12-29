@@ -1,3 +1,4 @@
+import { navigationWords } from "@/words/navigation";
 import { clubStatsWords } from "@/words/club-stats";
 import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
@@ -37,7 +38,7 @@ async function createSocial(
   name: string,
   courts = [courtLabel(1), courtLabel(2)],
 ): Promise<{ socialId: string; date: string }> {
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("link", { name: "New social" }).click();
   await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
@@ -264,7 +265,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expect(waitingOn(page)).toHaveText([/Dee Sudden/]);
 
   // Manage keeps to a phone's width, with the Social on it.
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByRole("link", { name: social })).toBeVisible();
   await expectPhoneWidth(page, "Manage");
 });
@@ -317,7 +318,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
 
   // They run it now: its second week, not open yet, they open early, cancel and bring back.
   await page.reload();
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("link", { name: social }).click();
   const second = page.getByRole("list", { name: "Weeks to come" }).getByRole("listitem").nth(1);
   await expect(second).toContainText("Not open yet");
@@ -339,7 +340,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await manager.getByRole("button", { name: `Remove ${runner} as a manager of ${social}` }).click();
   await manager.getByRole("dialog").getByRole("button", { name: "Remove as a manager" }).click();
   await expect(managers).toHaveCount(0);
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByRole("link", { name: social })).toHaveCount(0);
 
   // Then they end it: the weeks to come go, and nothing about it changes now.
@@ -441,7 +442,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
 
   // Dee finds it on the Socials tab, replies In, and is the fourth: the court is full, and she plays.
   const dee = await memberSignedIn(browser, testInfo, "Dee Keen", 3);
-  await mainNav(dee.page).getByRole("link", { name: "Socials" }).click();
+  await mainNav(dee.page).getByRole("link", { name: navigationWords.socials }).click();
   await expect(dee.page.getByRole("heading", { name: "Socials", level: 1 })).toBeVisible();
   const card = dee.page.getByRole("region", { name: social });
   await expect(card.getByRole("listitem")).toHaveText(new RegExp(`^${dee.name}\\s*No reply yet$`));
@@ -497,14 +498,14 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expect(reply(fay)).toContainText("You're playing");
   await expect(namesIn(fay.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(fay.name)]);
   // Home says so too: her next social, and her place.
-  await mainNav(fay.page).getByRole("link", { name: "Home" }).click();
+  await mainNav(fay.page).getByRole("link", { name: navigationWords.home }).click();
   const next = fay.page.getByRole("region", { name: "Your next social" });
   await expect(next).toContainText(social);
   await expect(next).toContainText("You're playing");
 
   // Gus has no level: he sees who it's for, and nothing to tap.
   const gus = await memberSignedIn(browser, testInfo, "Gus Unrated", null);
-  await mainNav(gus.page).getByRole("link", { name: "Socials" }).click();
+  await mainNav(gus.page).getByRole("link", { name: navigationWords.socials }).click();
   await expect(gus.page.getByRole("region", { name: social }).getByRole("listitem")).toHaveText(
     new RegExp(`^${gus.name}\\s*Needs a level$`),
   );
@@ -623,7 +624,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await expectNoSeriousA11yViolations(ben.page);
   await expectPhoneWidth(ben.page, "a week's page with its draw, as a member");
   // Home says where and when he starts.
-  await mainNav(ben.page).getByRole("link", { name: "Home" }).click();
+  await mainNav(ben.page).getByRole("link", { name: navigationWords.home }).click();
   await expect(ben.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 1 at 19:00.");
   await ben.close();
 });
@@ -668,7 +669,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expectNoSeriousA11yViolations(rae.page);
   await expectPhoneWidth(rae.page, "a week's page with a place empty, as a member");
   // Home says so too.
-  await mainNav(rae.page).getByRole("link", { name: "Home" }).click();
+  await mainNav(rae.page).getByRole("link", { name: navigationWords.home }).click();
   const next = rae.page.getByRole("region", { name: "Your next social" });
   await expect(next).toContainText("You're playing");
   await expect(next).toContainText(/First up: Court [12] at 19:00\./);
@@ -886,7 +887,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
       .first(),
   ).toBeVisible();
   await expect(gil.page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
-  await mainNav(gil.page).getByRole("link", { name: "Home" }).click();
+  await mainNav(gil.page).getByRole("link", { name: navigationWords.home }).click();
   await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 7 at 19:00.");
   await gil.close();
 });
@@ -911,7 +912,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   ).toBeVisible();
 
   // They add court 4 on Manage. A second court 4 is refused: each has its own number.
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("button", { name: `Add a court to ${clubName}` }).click();
   const adding = page.getByRole("dialog", { name: "Add a court", exact: true });
   await adding.getByLabel("Number").fill("4");
@@ -937,7 +938,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
 
   // Court 4 closes on the week's day. It stays the Social's, and the week still plays on it: its managers get a
   // heads-up, with the way to pick another.
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("button", { name: "Change Court 4" }).click();
   const four = page.getByRole("dialog", { name: "Court 4", exact: true });
   await expect(four.getByLabel("Number")).toHaveValue("4");
@@ -1013,7 +1014,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   // puts in styles of its own, with that nonce.
   await recordCspViolations(page);
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
-  await mainNav(page).getByRole("link", { name: "Manage" }).click();
+  await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("link", { name: social }).click();
   await page.getByRole("list", { name: "Weeks to come" }).getByRole("link").first().click();
   await expect(page).toHaveURL(new RegExp(`/manage/socials/${socialId}/weeks/${date}$`));
