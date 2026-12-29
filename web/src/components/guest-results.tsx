@@ -36,14 +36,12 @@ export function GuestResults({
   name,
   games,
   undo,
-  former,
 }: {
   clubId: string;
   playerId: string;
   name: string;
   games: Result[];
   undo: boolean;
-  former: boolean;
 }): ReactNode {
   const [selected, setSelected] = useState<string[]>([]);
   const chosen = games.filter((game) => selected.includes(keyOf(game)));
@@ -73,7 +71,6 @@ export function GuestResults({
             <input type="hidden" name="clubId" value={clubId} />
             <input type="hidden" name="playerId" value={playerId} />
             <input type="hidden" name="mode" value={undo ? "undo" : "link"} />
-            {former && <input type="hidden" name="former" value="1" />}
             {chosen.map((game) => (
               <div key={keyOf(game)}>
                 <input type="hidden" name="result" value={keyOf(game)} />

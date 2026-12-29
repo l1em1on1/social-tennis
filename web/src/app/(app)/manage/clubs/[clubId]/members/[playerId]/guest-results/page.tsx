@@ -67,7 +67,6 @@ export default async function GuestHistoryPage({
             name={data.playerName}
             games={data.results}
             undo={linked}
-            former={data.former}
           />
         ) : (
           <p>{linked ? words.none : words.empty}</p>

@@ -10,12 +10,8 @@ export async function setGuestCredit(data: FormData): Promise<void> {
   if (!path) return;
   const mode = data.get("mode");
   const link = mode === "link";
-  // After the last undo, even a stale submission can no longer open a former member's history.
-  const back = guestNotices.at(
-    mode === "undo" && data.get("former") === "1"
-      ? membersHref(path.clubId)
-      : historyHref(path.clubId, path.playerId) + (link ? "" : "?linked=1"),
-  );
+  // The player may leave while the form is open. Undoing their last link then removes their history page.
+  const back = guestNotices.at(link ? historyHref(path.clubId, path.playerId) : membersHref(path.clubId));
   const invalid = back.on(400, "list-changed");
   if (!link && mode !== "undo") refuse(invalid);
   const results = data.getAll("result").map((value) => {
