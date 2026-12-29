@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 
 namespace SocialTennis.Api.Features.Clubs;
@@ -26,6 +28,35 @@ internal sealed class ClubStats
             GamesFor = row.GamesFor + won,
             GamesAgainst = row.GamesAgainst + lost,
         };
+    }
+
+    public async Task AddMatchesAsync(IQueryable<GamePlayed> lineup, Guid userId, CancellationToken cancellationToken)
+    {
+        // GamesPlayed keeps the actual lineup, including substitutes and previous partners.
+        var played = await lineup
+            .Where(p => p.Game.VoidedAt == null && p.Game.Score != null)
+            .Select(p => new
+            {
+                p.GameId,
+                p.Game.Stage.League.ScoreFormat,
+                p.Game.Score!.Sets,
+                p.Game.Score.Winner,
+                p.Side,
+                p.PlayerId,
+                PlayerName = p.Player.Name,
+                Yours = p.Player.UserId == userId,
+            }).ToListAsync(cancellationToken);
+        foreach (var match in played.GroupBy(p => p.GameId))
+        {
+            var score = match.First();
+            var (first, second) = Standings.GamesOf(score.ScoreFormat, score.Sets);
+            CountResult(first, second);
+            foreach (var player in match)
+            {
+                var (won, lost) = player.Side == 1 ? (first, second) : (second, first);
+                Played(player.PlayerId, player.PlayerName, player.Yours, player.Side == score.Winner ? 1 : -1, won, lost);
+            }
+        }
     }
 
     public GetClubStatsResponse Summary(string name) => new(

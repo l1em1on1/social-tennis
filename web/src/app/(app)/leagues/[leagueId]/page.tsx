@@ -1,3 +1,5 @@
+import { StatsBanner } from "@/components/stats-banner";
+import { leagueStatsWords } from "@/words/league-stats";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -90,6 +92,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
     <>
       {back}
       {heading}
+      <StatsBanner href={`/leagues/${leagueId}/stats`}>{leagueStatsWords.title}</StatsBanner>
       <p className="text-sm">
         <strong>Stage {stage.number}</strong>{" "}
         <span className="text-fg-muted">

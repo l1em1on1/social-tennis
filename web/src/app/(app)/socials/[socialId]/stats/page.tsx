@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SocialStatsTable } from "@/components/social-week-stats";
+import { PlayerStatsTable } from "@/components/player-stats-table";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { StatsPeriod } from "@/components/stats-period";
@@ -37,7 +37,7 @@ export default async function SocialStatsPage({ params, searchParams }: PageProp
           <p className="text-xl font-bold">
             {words.weeks(data.weeks)} · {words.results(data.results)}
           </p>
-          <SocialStatsTable
+          <PlayerStatsTable
             title={words.title}
             rows={data.players.map((row) => withSocialTotals({ ...row, own: row.yours, guest: row.guestDate }))}
           />

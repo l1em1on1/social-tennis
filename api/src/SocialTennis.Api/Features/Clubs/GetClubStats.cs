@@ -46,32 +46,8 @@ public static class GetClubStats
             }
         }
 
-        // GamesPlayed keeps the actual lineup, including substitutes and previous partners.
-        var played = await db.GamesPlayed
-            .Where(p => p.Game.Stage.League.ClubId == clubId && p.Game.VoidedAt == null && p.Game.Score != null
-                && p.Game.Score.PlayedOn >= start && p.Game.Score.PlayedOn <= today)
-            .Select(p => new
-            {
-                p.GameId,
-                p.Game.Stage.League.ScoreFormat,
-                p.Game.Score!.Sets,
-                p.Game.Score.Winner,
-                p.Side,
-                p.PlayerId,
-                PlayerName = p.Player.Name,
-                Yours = p.Player.UserId == userId,
-            }).ToListAsync(cancellationToken);
-        foreach (var match in played.GroupBy(p => p.GameId))
-        {
-            var score = match.First();
-            var (first, second) = Standings.GamesOf(score.ScoreFormat, score.Sets);
-            stats.CountResult(first, second);
-            foreach (var player in match)
-            {
-                var (won, lost) = player.Side == 1 ? (first, second) : (second, first);
-                stats.Played(player.PlayerId, player.PlayerName, player.Yours, player.Side == score.Winner ? 1 : -1, won, lost);
-            }
-        }
+        await stats.AddMatchesAsync(db.GamesPlayed.Where(p => p.Game.Stage.League.ClubId == clubId
+            && p.Game.Score!.PlayedOn >= start && p.Game.Score.PlayedOn <= today), userId, cancellationToken);
 
         return TypedResults.Ok(stats.Summary(club.Name));
     }
