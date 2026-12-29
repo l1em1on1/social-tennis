@@ -54,7 +54,9 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         </p>
       </div>
 
-      {(social.keepScores || played.page.total > 0) && <StatsBanner href={`${basePath}/stats`}>{socialStatsWords.title}</StatsBanner>}
+      {(social.keepScores || social.hasPastResults || played.page.total > 0) && (
+        <StatsBanner href={`${basePath}/stats`}>{socialStatsWords.title}</StatsBanner>
+      )}
 
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
         <SocialSettingsCard social={social} forMembers />

@@ -31,6 +31,7 @@ public static class GetSocialStats
 
         // A guest entry belongs to one week. After removal, use the weekly table's name and place fallback.
         var players = courts.SelectMany(c => c)
+            .Where(r => r.GameId != null || r.PlayerId != null)
             .GroupBy(r => (r.PlayerId, GuestDate: r.PlayerId is null ? (DateOnly?)r.Date : null,
                 Entry: r.PlayerId is null ? r.EntryId : null,
                 Removed: r.PlayerId is null && r.EntryId is null ? (r.Name, r.Place) : default))

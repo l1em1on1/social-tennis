@@ -905,6 +905,9 @@ namespace SocialTennis.Api.Migrations
                     b.Property<DateTimeOffset?>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("SocialId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("UploadedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -912,9 +915,17 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasIndex(new[] { "ClubId" }, "IX_PastResultsUploads_ClubId_Preview")
                         .IsUnique()
-                        .HasFilter("\"SavedAt\" IS NULL");
+                        .HasFilter("\"SocialId\" IS NULL AND \"SavedAt\" IS NULL");
 
                     b.HasIndex(new[] { "ClubId" }, "IX_PastResultsUploads_ClubId_Saved")
+                        .IsUnique()
+                        .HasFilter("\"SocialId\" IS NULL AND \"SavedAt\" IS NOT NULL");
+
+                    b.HasIndex(new[] { "SocialId" }, "IX_PastResultsUploads_SocialId_Preview")
+                        .IsUnique()
+                        .HasFilter("\"SavedAt\" IS NULL");
+
+                    b.HasIndex(new[] { "SocialId" }, "IX_PastResultsUploads_SocialId_Saved")
                         .IsUnique()
                         .HasFilter("\"SavedAt\" IS NOT NULL");
 
@@ -2377,6 +2388,11 @@ namespace SocialTennis.Api.Migrations
                         .HasForeignKey("ClubId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.Social", null)
+                        .WithMany()
+                        .HasForeignKey("SocialId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Club");
                 });

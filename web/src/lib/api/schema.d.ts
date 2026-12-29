@@ -2725,6 +2725,7 @@ export interface components {
             notificationsOn: null | boolean;
             canManage: boolean;
             runsClub: boolean;
+            hasPastResults: boolean;
         };
         GetSocialSessionResponse: {
             /** Format: uuid */
@@ -3488,7 +3489,7 @@ export interface components {
             code: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "week-full";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "past-results-overlap" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "week-full";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -12035,7 +12036,9 @@ export interface operations {
     };
     GetPastResults: {
         parameters: {
-            query?: never;
+            query?: {
+                socialId?: string;
+            };
             header?: never;
             path: {
                 clubId: string;
@@ -12082,7 +12085,9 @@ export interface operations {
     };
     UploadPastResults: {
         parameters: {
-            query?: never;
+            query?: {
+                socialId?: string;
+            };
             header?: never;
             path: {
                 clubId: string;
@@ -12144,7 +12149,9 @@ export interface operations {
     };
     SavePastResults: {
         parameters: {
-            query?: never;
+            query?: {
+                socialId?: string;
+            };
             header?: never;
             path: {
                 clubId: string;
@@ -12199,7 +12206,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: shared-name-not-picked */
+            /** @description Conflict: shared-name-not-picked, past-results-overlap */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -12212,7 +12219,9 @@ export interface operations {
     };
     RemovePastResults: {
         parameters: {
-            query?: never;
+            query?: {
+                socialId?: string;
+            };
             header?: never;
             path: {
                 clubId: string;

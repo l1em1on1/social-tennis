@@ -64,7 +64,10 @@ A Player's number in one Social, worked out alongside the Player Rating from tha
 _Avoid_: Social score, Social ranking
 
 **Past results**:
-A Club's games from before it used the app, which its Ratings count: an Admin uploads the Club's own spreadsheet, looks over what was read and what was refused, and saves it. A name two of the Club's Players share is the Admin's to pick, and a name no one has makes an **unclaimed Player**, with a Level if the Admin gives one. A new upload replaces the last, keeping the unclaimed Players whose names it still has; removing it removes them, but not one a manager has given away. Nothing else is made from them: no League, Social or Game. Each night's run counts a name for the Player saving tied it to, and any other for the one member of the Club with that name; anyone not matched counts as someone new at 1,000. A member's first Level counts from their first past game, not from the day it was given. Each counts in full, as a League Game does, a level score as half a win each.
+A Club's games from before it used the app, which its Ratings count: an Admin uploads the Club's own spreadsheet, looks over what was read and what was refused, and saves it. A name two of the Club's Players share is the Admin's to pick, and a name no one has makes an **unclaimed Player**, with a Level if the Admin gives one. An Admin chooses club ratings only or one Social. Each holds its own preview and saved file. Replacing or removing a file keeps players claimed by a member or needed by another file. Deleting a Social removes its files too. A Social file counts in that Social’s stats and overall club stats by the dates played. Only matched players with accounts appear by name. No fixture, week or draw is created. PastResultsOverlap checks other files and scored Social games for the same date, sides and score.
+
+A Social file keeps the player choices made when saved. Club files also match unbound names to a single member of that name when ratings run. Each file’s choices stay separate. Each past game counts once at full weight for the club rating, a level score as half a win each. The Social’s own draw rating stays separate. A member's first Level counts from their first past game.
+
 _Avoid_: import, history (for a Club's earlier results)
 
 **Acting Player**:

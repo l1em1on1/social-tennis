@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// A preview until the Admin saves it. A Club has at most one of each: a new upload replaces the preview before it, and
+/// A preview until the Admin saves it. Each destination has at most one of each: a new upload replaces the preview before it, and
 /// saving replaces the one saved before.
 /// </summary>
 public class PastResultsUpload
@@ -9,6 +9,8 @@ public class PastResultsUpload
     public Guid Id { get; set; }
 
     public Guid ClubId { get; set; }
+
+    public Guid? SocialId { get; set; }
 
     public Club Club { get; set; } = null!;
 

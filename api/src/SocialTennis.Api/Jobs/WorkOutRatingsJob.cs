@@ -128,15 +128,21 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var saved = db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SavedAt != null).Select(u => u.Id);
         var bound = await db.PastResultPlayers
             .Where(b => saved.Contains(b.UploadId))
-            .Select(b => new { b.Name, b.PlayerId })
+            .Select(b => new { b.UploadId, b.Name, b.PlayerId })
             .ToListAsync(cancellationToken);
         var results = await db.PastResults
             .Where(r => saved.Contains(r.UploadId))
             .OrderBy(r => r.PlayedOn)
+            .ThenBy(r => r.UploadId)
             .ThenBy(r => r.Sheet)
             .ThenBy(r => r.Row)
             .ToListAsync(cancellationToken);
-        return [.. RatingReplay.PastGames(results, new PastResultNames(players, bound.Select(b => (b.Name, b.PlayerId))))];
+        var names = bound.GroupBy(b => b.UploadId).ToDictionary(g => g.Key,
+            g => new PastResultNames(players, g.Select(b => (b.Name, b.PlayerId))));
+        var fallback = new PastResultNames(players, []);
+        return [.. results.GroupBy(r => r.UploadId)
+            .SelectMany(group => RatingReplay.PastGames(group, names.GetValueOrDefault(group.Key, fallback)))
+            .OrderBy(game => game.On)];
     }
 
     private async Task<List<RatingGame>> LeagueGamesAsync(Guid clubId, CancellationToken cancellationToken)

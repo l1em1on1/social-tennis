@@ -22,4 +22,5 @@ export function adminHref({
   return query ? `/admin?${query}` : "/admin";
 }
 
-export const pastResultsHref = (clubId: string): string => `/admin/clubs/${clubId}/past-results`;
+export const pastResultsHref = (clubId: string, socialId?: string): string =>
+  `/admin/clubs/${clubId}/past-results` + (socialId ? `?socialId=${socialId}` : "");

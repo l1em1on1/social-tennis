@@ -12,17 +12,18 @@ public static class GetPastResults
 {
     public static async Task<Results<Ok<GetPastResultsResponse>, NotFound>> HandleAsync(
         Guid clubId,
+        Guid? socialId,
         TennisDbContext db,
         CancellationToken cancellationToken)
     {
-        if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
+        if (!await db.Clubs.AnyAsync(c => c.Id == clubId && (socialId == null || db.Socials.Any(s => s.ClubId == clubId && s.Id == socialId)), cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
         // Rows, refusals and bound names are siblings: one query each, rather than one multiplying the others.
         var uploads = await db.PastResultsUploads
-            .Where(u => u.ClubId == clubId)
+            .Where(u => u.ClubId == clubId && u.SocialId == socialId)
             .Select(u => new
             {
                 u.Id,

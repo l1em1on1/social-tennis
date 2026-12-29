@@ -89,6 +89,7 @@ public static class GetSocial
             ratings,
             notificationsOn,
             runs,
-            runsClub));
+            runsClub,
+            await db.PastResultsUploads.AnyAsync(u => u.SocialId == socialId && u.SavedAt != null, cancellationToken)));
     }
 }
