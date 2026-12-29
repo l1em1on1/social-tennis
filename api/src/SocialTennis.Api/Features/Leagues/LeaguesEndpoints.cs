@@ -9,7 +9,7 @@ public static class LeaguesEndpoints
 {
     /// <summary>
     /// A route with no policy asks in its handler: the User must hold the Player (or, to take a request back, the
-    /// partner it names) or, for the ladder, have one in the League or run it. Anyone else gets a 404.
+    /// partner it names) or, for the ladder and stats, have one in the League or run it. Anyone else gets a 404.
     /// </summary>
     public static IEndpointRouteBuilder MapLeaguesEndpoints(this IEndpointRouteBuilder app)
     {
@@ -115,6 +115,9 @@ public static class LeaguesEndpoints
             .ValidatesBody<MoveTeamRequest, MoveTeamRequest.Validator>()
             .ProducesRefusal()
             .WithName(nameof(MoveTeam));
+
+        league.MapGet("/stats", GetLeagueStats.HandleAsync)
+            .WithName(nameof(GetLeagueStats));
 
         league.MapGet("/ladder", GetLeagueLadder.HandleAsync)
             .WithName(nameof(GetLeagueLadder));

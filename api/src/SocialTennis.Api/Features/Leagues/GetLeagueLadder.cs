@@ -6,7 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues.Contracts;
-using SocialTennis.Api.Membership;
+using SocialTennis.Api.Features.Leagues.Queries;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -24,8 +24,7 @@ public static class GetLeagueLadder
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var userId = user.UserId();
-        var members = ClubMembers.Active(db);
+        var participants = LeagueReaders.Participants(db, user.UserId());
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new
@@ -36,8 +35,7 @@ public static class GetLeagueLadder
                 Setup = new LeagueSetup(
                     l.Structure, l.StartDate, l.EndDate, l.StageLength, l.StageRoll, l.ScoreFormat, l.DivisionSize, l.StandingsMode, l.ConfirmScores),
                 l.Club.TimeZone,
-                Yours = l.Participants
-                    .Where(p => p.Player.UserId == userId && members.Any(m => m.ClubId == l.ClubId && m.PlayerId == p.PlayerId))
+                Yours = participants.Where(p => p.LeagueId == l.Id)
                     .Select(p => p.PlayerId)
                     .ToList(),
                 Stage = l.Stages.OrderByDescending(s => s.Number).Select(s => new { s.Id, s.Number, s.StartDate, s.EndDate, Closed = s.ClosedAt != null }).FirstOrDefault(),

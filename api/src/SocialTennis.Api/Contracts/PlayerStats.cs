@@ -1,6 +1,6 @@
-namespace SocialTennis.Api.Features.Clubs.Contracts;
+namespace SocialTennis.Api.Contracts;
 
-public record ClubPlayerStats(
+public record PlayerStats(
     string Name,
     bool Yours,
     int Wins,

@@ -884,6 +884,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leagues/{leagueId}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetLeagueStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/leagues/{leagueId}/ladder": {
         parameters: {
             query?: never;
@@ -2159,20 +2175,6 @@ export interface components {
             workedOutRating: null | number;
             roles: components["schemas"]["ClubRoleKind"][];
         };
-        ClubPlayerStats: {
-            name: string;
-            yours: boolean;
-            /** Format: int32 */
-            wins: number;
-            /** Format: int32 */
-            draws: number;
-            /** Format: int32 */
-            losses: number;
-            /** Format: int32 */
-            gamesFor: number;
-            /** Format: int32 */
-            gamesAgainst: number;
-        };
         /** @enum {unknown} */
         ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager" | "CoachingManager";
         ClubRoleSummary: {
@@ -2490,14 +2492,6 @@ export interface components {
         GetClubsResponse: {
             clubs: components["schemas"]["ClubSummary"][];
             page: components["schemas"]["PageInfo"];
-        };
-        GetClubStatsResponse: {
-            name: string;
-            /** Format: int32 */
-            results: number;
-            /** Format: int32 */
-            games: number;
-            players: components["schemas"]["ClubPlayerStats"][];
         };
         GetCurrentUserResponse: {
             /** Format: uuid */
@@ -3368,6 +3362,20 @@ export interface components {
             playerId: string;
             turn: components["schemas"]["ScoreTurn"];
         };
+        PlayerStats: {
+            name: string;
+            yours: boolean;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            draws: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            gamesFor: number;
+            /** Format: int32 */
+            gamesAgainst: number;
+        };
         PlayerSummary: {
             /** Format: uuid */
             id: string;
@@ -3823,6 +3831,14 @@ export interface components {
             divisions: number[];
             leftOut: string[];
             removed: string[];
+        };
+        StatsResponse: {
+            name: string;
+            /** Format: int32 */
+            results: number;
+            /** Format: int32 */
+            games: number;
+            players: components["schemas"]["PlayerStats"][];
         };
         SubmitScoreRequest: {
             /** Format: date */
@@ -4341,7 +4357,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GetClubStatsResponse"];
+                    "application/json": components["schemas"]["StatsResponse"];
                 };
             };
             /** @description Unauthorized */
@@ -7728,6 +7744,44 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["RefusalProblem"];
                 };
+            };
+        };
+    };
+    GetLeagueStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                leagueId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
