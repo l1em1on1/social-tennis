@@ -1,4 +1,6 @@
 export const guestWords = {
+  former: "Linked games for former members",
+  formerHint: "This player has left the club. You can still undo a link if it was a mistake.",
   title: "Guest results",
   open: (name: string) => `Guest results for ${name}`,
   back: "Back to Members",
@@ -11,7 +13,7 @@ export const guestWords = {
   empty: "No matching guest games to link.",
   none: "No games linked yet.",
   forgotten: "Guest",
-  game: (round: number, court: number, place: number) => `Round ${round} · court ${court} · place ${place}`,
+  game: (round: number, court: string, place: number) => `Round ${round} · ${court} · place ${place}`,
   review: "Review selection",
   confirm: (name: string, undo: boolean) => (undo ? `Remove these games from ${name}’s stats?` : `Did ${name} play these games?`),
   link: "Link games",

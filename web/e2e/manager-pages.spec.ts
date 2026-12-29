@@ -110,6 +110,7 @@ test("a manager reviews guest results for the right player before confirming", a
   await page.getByRole("button", { name: guestWords.review }).click();
   const review = page.getByRole("dialog", { name: guestWords.confirm("Alex Morgan", false) });
   await expect(review).toContainText("Club night");
+  await expect(review).toContainText("Court 6");
   await expect(review.getByRole("button", { name: guestWords.link })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: guestWords.linked }).click();

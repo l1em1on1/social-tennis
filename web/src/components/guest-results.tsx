@@ -5,6 +5,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { setGuestCredit } from "@/lib/actions/guest-results";
 import type { components } from "@/lib/api/schema";
+import { courtLabel } from "@/lib/social";
 import { formatDate } from "@/lib/dates";
 import { guestWords as words } from "@/words/guest-results";
 
@@ -24,7 +25,7 @@ function Summary({ game }: { game: Result }): ReactNode {
       <span className="text-sm">
         {formatDate(game.date)} · {game.social}
       </span>
-      <span className="text-sm text-fg-muted">{words.game(game.round, game.court, game.place)}</span>
+      <span className="text-sm text-fg-muted">{words.game(game.round, courtLabel(game), game.place)}</span>
     </span>
   );
 }
@@ -35,12 +36,14 @@ export function GuestResults({
   name,
   games,
   undo,
+  former,
 }: {
   clubId: string;
   playerId: string;
   name: string;
   games: Result[];
   undo: boolean;
+  former: boolean;
 }): ReactNode {
   const [selected, setSelected] = useState<string[]>([]);
   const chosen = games.filter((game) => selected.includes(keyOf(game)));
@@ -70,6 +73,7 @@ export function GuestResults({
             <input type="hidden" name="clubId" value={clubId} />
             <input type="hidden" name="playerId" value={playerId} />
             <input type="hidden" name="mode" value={undo ? "undo" : "link"} />
+            {former && <input type="hidden" name="former" value="1" />}
             {chosen.map((game) => (
               <div key={keyOf(game)}>
                 <input type="hidden" name="result" value={keyOf(game)} />

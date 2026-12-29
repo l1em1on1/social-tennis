@@ -4,6 +4,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Clubs.Queries;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Membership;
 
@@ -30,7 +31,7 @@ public static class SetGuestCredit
             await SocialLock.TakeAsync(db, social, cancellationToken);
         }
 
-        if (!await ClubMembers.Active(db).AnyAsync(m => m.ClubId == clubId && m.PlayerId == playerId, cancellationToken))
+        if (request.Link && !await ClubMembers.Active(db).AnyAsync(m => m.ClubId == clubId && m.PlayerId == playerId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
@@ -45,7 +46,7 @@ public static class SetGuestCredit
         // A score correction keeps its recorded places. Never resolve a guest from the current list or by name.
         var held = await db.SocialRoundPlaces.Where(p => scoped.Any(g =>
             g.SocialId == p.SocialId && g.Date == p.Date && g.Round == p.Round)).ToListAsync(cancellationToken);
-        var first = GetGuestResults.EarliestName(clock);
+        var first = GuestCredits.EarliestName(clock);
         foreach (var key in request.Results)
         {
             var game = games[key.GameId];

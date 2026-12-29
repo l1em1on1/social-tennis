@@ -896,7 +896,7 @@ export const handlers = [
       ...member,
       roles: club.roles.filter(({ userId }) => userId === member.userId).map(({ role }) => role),
     }));
-    return response(200).json({ members, page: { total: matching.length, offset, limit } });
+    return response(200).json({ members, formerGuestPlayers: [], page: { total: matching.length, offset, limit } });
   }),
 
   http.get("/clubs/{clubId}/members/{playerId}/guest-results", ({ params, query, response }) => {
@@ -916,13 +916,13 @@ export const handlers = [
               social: "Club night",
               date: "2026-11-12",
               round: 2,
-              court: 1,
+              courtNumber: 6,
               gamesFor: 6,
               gamesAgainst: 2,
               linked,
             },
           ];
-    return response(200).json({ playerName: player.name, results, page: { total: results.length, offset: 0, limit: 50 } });
+    return response(200).json({ playerName: player.name, former: false, results, page: { total: results.length, offset: 0, limit: 50 } });
   }),
 
   http.get("/clubs/{clubId}/invites", ({ params, response }) => {

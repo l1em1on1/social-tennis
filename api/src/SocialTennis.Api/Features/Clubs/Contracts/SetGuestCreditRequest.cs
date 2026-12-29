@@ -1,8 +1,7 @@
 using FluentValidation;
+using SocialTennis.Api.Features.Clubs.Queries;
 
 namespace SocialTennis.Api.Features.Clubs.Contracts;
-
-public record GuestResultKey(Guid GameId, int Place);
 
 public record SetGuestCreditRequest(bool Link, IReadOnlyList<GuestResultKey> Results)
 {
@@ -12,7 +11,7 @@ public record SetGuestCreditRequest(bool Link, IReadOnlyList<GuestResultKey> Res
             RuleFor(request => request.Results)
                 .Cascade(CascadeMode.Stop)
                 .NotEmpty()
-                .Must(results => results.Count <= GetGuestResults.Limit
+                .Must(results => results.Count <= GuestCredits.Limit
                     && results.All(r => r is { Place: > 0 } && r.GameId != Guid.Empty)
                     && results.Distinct().Count() == results.Count)
                 .WithMessage("Choose each guest result once, from a single page.")

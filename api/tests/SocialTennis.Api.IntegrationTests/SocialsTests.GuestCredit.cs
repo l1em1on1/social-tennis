@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Jobs;
@@ -49,8 +50,9 @@ public partial class SocialsTests
             Assert.DoesNotContain(rows, p => p.GuestDate != null);
         }
 
-        var club = (await member.Client.GetFromJsonAsync<GetClubStatsResponse>($"/clubs/{clubId}/stats"))!;
-        Assert.Equal(1, Assert.Single(club.Players, p => p.Yours).Draws);
+        var club = await member.Client.GetFromJsonAsync<JsonElement>($"/clubs/{clubId}/stats");
+        var own = Assert.Single(club.GetProperty("players").EnumerateArray(), p => p.GetProperty("yours").GetBoolean());
+        Assert.Equal(1, own.GetProperty("draws").GetInt32());
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Single((await SocialAsync(member.Client, social)).YourRatings);
         Assert.NotNull((await WorkedOutAsync(manager, clubId))[member.PlayerId]);
@@ -111,5 +113,40 @@ public partial class SocialsTests
         (await later.PutAsJsonAsync(path, link with { Link = false })).EnsureSuccessStatusCode();
         Assert.Empty((await later.GetFromJsonAsync<GetGuestResultsResponse>(path))!.Results);
         Assert.Equal(HttpStatusCode.Conflict, (await later.PutAsJsonAsync(path, link)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Guest_credit_shows_the_weeks_court_and_only_allows_undo_after_leaving()
+    {
+        var (clubId, manager, social, _) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var member = await MemberAsync(manager, clubId, "Lou");
+        var (_, outside) = await ClubAsync();
+        var courts = await CourtIdsAsync(manager, clubId, 6, 8);
+        (await EditWeekAsync(manager, social, Today, With(WeekSettings(), ("courtIds", courts)))).EnsureSuccessStatusCode();
+        (await AddGuestAsync(manager, social, Today, new { name = "Lou" })).EnsureSuccessStatusCode();
+        await MadeDrawAsync(manager, social, Today);
+        factory.Clock.Now = London(Today, 19, 15);
+        var game = await GameIdAsync(manager, social, Today, 1, 1);
+        await ScoredAsync(manager, social, Today, game, 6, 2);
+        var members = $"/clubs/{clubId}/members";
+        var path = $"{members}/{member.PlayerId}/guest-results";
+        var guest = Assert.Single((await manager.GetFromJsonAsync<GetGuestResultsResponse>(path))!.Results);
+        Assert.Equal(6, guest.CourtNumber);
+        var link = new SetGuestCreditRequest(true, [new(game, guest.Place)]);
+        (await manager.PutAsJsonAsync(path, link)).EnsureSuccessStatusCode();
+        (await manager.DeleteAsync($"{members}/{member.PlayerId}")).EnsureSuccessStatusCode();
+
+        var former = Assert.Single((await manager.GetFromJsonAsync<GetClubMembersResponse>(members))!.FormerGuestPlayers);
+        Assert.Equal(member.PlayerId, former.PlayerId);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsJsonAsync(path, link)).StatusCode);
+        var linked = (await manager.GetFromJsonAsync<GetGuestResultsResponse>($"{path}?linked=true"))!;
+        Assert.True(linked.Former);
+        Assert.Equal(6, Assert.Single(linked.Results).CourtNumber);
+        var undo = link with { Link = false };
+        Assert.Equal(HttpStatusCode.NotFound, (await outside.PutAsJsonAsync(path, undo)).StatusCode);
+        (await manager.PutAsJsonAsync(path, undo)).EnsureSuccessStatusCode();
+        Assert.Empty((await manager.GetFromJsonAsync<GetClubMembersResponse>(members))!.FormerGuestPlayers);
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync($"{path}?linked=true")).StatusCode);
     }
 }

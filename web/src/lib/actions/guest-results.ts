@@ -1,6 +1,7 @@
 "use server";
 
 import { guestNotices, historyHref } from "@/lib/guest-results";
+import { membersHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { ids, refuse, write } from "@/lib/writes";
 
@@ -20,6 +21,9 @@ export async function setGuestCredit(data: FormData): Promise<void> {
   await write((api) => api.PUT("/clubs/{clubId}/members/{playerId}/guest-results", { params: { path }, body: { link, results } }), {
     refused: [invalid, back.on(404, "list-changed"), back.on(409, "list-changed")],
     refreshRefused: true,
-    land: back.done(link ? "linked" : "removed"),
+    land:
+      !link && data.get("former") === "1"
+        ? guestNotices.at(membersHref(path.clubId)).done("removed")
+        : back.done(link ? "linked" : "removed"),
   });
 }

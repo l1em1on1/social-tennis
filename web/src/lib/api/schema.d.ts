@@ -2364,6 +2364,11 @@ export interface components {
         DefaultTimes: {
             days: components["schemas"]["WeekdayTimes"][];
         };
+        FormerGuestPlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+        };
         GameAvailability: {
             shared: components["schemas"]["SharedTime"][];
             notGiven: string[];
@@ -2480,6 +2485,7 @@ export interface components {
         GetClubMembersResponse: {
             members: components["schemas"]["ClubMember"][];
             page: components["schemas"]["PageInfo"];
+            formerGuestPlayers: components["schemas"]["FormerGuestPlayer"][];
         };
         GetClubRatingsResponse: {
             name: string;
@@ -2562,6 +2568,7 @@ export interface components {
         };
         GetGuestResultsResponse: {
             playerName: string;
+            former: boolean;
             results: components["schemas"]["GuestResult"][];
             page: components["schemas"]["PageInfo"];
         };
@@ -2809,7 +2816,7 @@ export interface components {
             /** Format: int32 */
             round: number;
             /** Format: int32 */
-            court: number;
+            courtNumber: null | number;
             /** Format: int32 */
             gamesFor: number;
             /** Format: int32 */

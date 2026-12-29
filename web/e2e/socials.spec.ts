@@ -11,6 +11,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf, courtLabel } from "./support/courts";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
+import { guestWords } from "@/words/guest-results";
 import { openMember } from "./support/members";
 import { mainNav } from "./support/nav";
 import { admin, suiteClub } from "./support/scenarios";
@@ -711,8 +712,8 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
 
   // Four for its one court, Kim among them, signed in first: the clock is read once they're ready.
   const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
-  const others = [];
-  for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  const lee = await memberOf(testInfo, "Lee Two");
+  const formerGuest = await memberOf(testInfo, "Mo Three");
   const courtIds = await courtIdsOf(1);
   const now = londonNow();
   const start = now.minutes + 2;
@@ -741,7 +742,14 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   ).data!;
 
   // On its list, and its Admin makes the draw, before the start.
-  for (const player of [kim, ...others]) {
+  for (const name of [formerGuest.name, formerGuest.name + " Junior"]) {
+    const added = await asAdmin().POST("/socials/{socialId}/sessions/{date}/list/guests", {
+      params: { path: { socialId, date } },
+      body: { name },
+    });
+    expect(added.response.ok).toBe(true);
+  }
+  for (const player of [kim, lee]) {
     await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
       params: { path: { socialId, date, playerId: player.playerId } },
     });
@@ -826,6 +834,27 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await expect(clubRow).toContainText(/6–5|5–6/);
   await expect(kim.page.getByRole("table")).toHaveCount(1);
   await expect(kim.page.getByText(scoreNight, { exact: true })).toHaveCount(0);
+  // Two guests match the suggested name. Submit one through the real form, then undo it.
+  await openMember(page, formerGuest.name);
+  await page.getByRole("link", { name: guestWords.open(formerGuest.name) }).click();
+  const choices = page.getByRole("checkbox");
+  await expect(choices).toHaveCount(2);
+  const chosen = choices.first();
+  const original = await chosen.locator("..").textContent();
+  await chosen.check();
+  await page.getByRole("button", { name: guestWords.review }).click();
+  await page.getByRole("dialog").getByRole("button", { name: guestWords.link, exact: true }).click();
+  await expect(page.getByText(guestWords.saved)).toBeVisible();
+  await page.getByRole("link", { name: guestWords.linked }).click();
+  await expect(choices).toHaveCount(1);
+  await expect(choices.locator("..")).toHaveText(original!);
+  await choices.check();
+  await page.getByRole("button", { name: guestWords.review }).click();
+  await page.getByRole("dialog").getByRole("button", { name: guestWords.undo }).click();
+  await expect(page.getByText(guestWords.none)).toBeVisible();
+  await page.getByRole("link", { name: guestWords.find }).click();
+  await expect(choices).toHaveCount(2);
+  await expect(choices.first().locator("..")).toHaveText(original!);
   await kim.close();
 });
 

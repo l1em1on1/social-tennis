@@ -41,7 +41,7 @@ export default async function GuestHistoryPage({
     <>
       <BackLink href={membersHref(clubId)}>{words.back}</BackLink>
       <PageTitle>{data ? words.open(data.playerName) : words.title}</PageTitle>
-      <p>{words.explain}</p>
+      <p>{data?.former ? words.formerHint : words.explain}</p>
       {notice?.kind === "done" && <DoneState tone="success">{notice.words}</DoneState>}
       {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       <Card title={linked ? words.linked : words.find}>
@@ -56,7 +56,7 @@ export default async function GuestHistoryPage({
             defaultValue={q || data?.playerName}
           />
         )}
-        <TextLink href={linked ? path : path + "?linked=1"}>{linked ? words.find : words.linked}</TextLink>
+        {!data?.former && <TextLink href={linked ? path : path + "?linked=1"}>{linked ? words.find : words.linked}</TextLink>}
         {!data ? (
           <ErrorState {...words.searchError} />
         ) : data.results.length ? (
@@ -67,6 +67,7 @@ export default async function GuestHistoryPage({
             name={data.playerName}
             games={data.results}
             undo={linked}
+            former={data.former}
           />
         ) : (
           <p>{linked ? words.none : words.empty}</p>
