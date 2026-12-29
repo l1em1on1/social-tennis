@@ -40,7 +40,9 @@ export function NextSocialCard({
             {hhmm(first.startTime)}.
           </p>
         )}
-        {place.kind === "filling" && <p className="text-sm text-fg-muted">{notEnoughIn(week.singles, isOver(week.status))}</p>}
+        {place.kind === "filling" && (
+          <p className="text-sm text-fg-muted">{notEnoughIn({ singles: week.singles, over: isOver(week.status) })}</p>
+        )}
         {week.note && <p className="text-sm break-words whitespace-pre-line">{week.note}</p>}
         <div>
           <ButtonLink href={`/socials/${week.socialId}/weeks/${week.date}`} variant="secondary">

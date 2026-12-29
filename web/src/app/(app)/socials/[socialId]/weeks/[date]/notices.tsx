@@ -16,5 +16,5 @@ export function ReplyNotice({
   const player = players.find((each) => each.playerId === query.player);
   if (notice.kind === "refused") return <ErrorState {...notice.words(player?.name)} />;
   if (!player?.answer) return null;
-  return <DoneState>{notice.words(player.name, player.answer)}</DoneState>;
+  return <DoneState>{notice.words({ name: player.name, answer: player.answer })}</DoneState>;
 }

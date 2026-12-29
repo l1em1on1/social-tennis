@@ -29,7 +29,7 @@ export const replyNotices = notices("reply", {
     changed: didntSave("Things moved while you were replying. Have a look and try again."),
   },
   done: {
-    saved: (name: string, answer: SocialAnswer) => (
+    saved: ({ name, answer }: { name: string; answer: SocialAnswer }) => (
       <>
         Got it! <strong>{name}</strong> {REPLIED[answer]}.
       </>

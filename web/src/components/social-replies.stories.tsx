@@ -58,7 +58,7 @@ export const Open: Story = {
     const alex = reply(canvas, "Alex Morgan");
     await expect(alex.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(alex.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
-    await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(alex.getByRole("checkbox", { name: socialReplyWords.singles })).not.toBeChecked();
     await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { selector: "span" })).toBeVisible();
 
     await userEvent.click(alex.getByRole("button", { name: "Maybe" }));
@@ -73,7 +73,7 @@ export const Waiting: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: socialReplyWords.title(1) })).toBeVisible();
     await expect(canvas.getByText(socialReplyWords.waiting(1))).toBeVisible();
-    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: socialReplyWords.singles })).toBeChecked();
   },
 };
 
@@ -116,7 +116,7 @@ export const KeptOutButIn: Story = {
     await expect(
       canvas.getByText("This one's for women at levels 2 to 4. If you drop out, only a manager can put you back."),
     ).toBeVisible();
-    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: socialReplyWords.singles })).not.toBeChecked();
     await expect(canvas.getAllByRole("button").map((button) => button.textContent)).toEqual([`In${replyWords.now}`, "Out"]);
   },
 };
@@ -271,7 +271,7 @@ export const Replied: Story = {
   beforeEach: repliedWith({ status: 204 }),
   play: async ({ canvas, userEvent }) => {
     const alex = reply(canvas, "Alex Morgan");
-    await userEvent.click(alex.getByRole("checkbox", { name: /Happy to play singles/ }));
+    await userEvent.click(alex.getByRole("checkbox", { name: socialReplyWords.singles }));
     await userEvent.click(alex.getByRole("button", { name: "Maybe" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Got it! Alex Morgan is a maybe\.$/);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${PLAYERS.alex.id}&notice=reply.saved`);

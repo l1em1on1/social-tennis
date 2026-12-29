@@ -22,7 +22,7 @@ export const socialReplyWords = {
  * Too few in to fill a free court. "Yet" while the week can still change: not
  * once it's under way or played (`over`).
  */
-export const notEnoughIn = (singles: SocialSingles, over = false): string =>
+export const notEnoughIn = ({ singles, over = false }: { singles: SocialSingles; over?: boolean }): string =>
   `Not enough in for a court${over ? "" : " yet"}: ${singles === "Only" ? "two" : "four"} make one.`;
 
 type Limits = { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
@@ -34,13 +34,13 @@ function forWhom(social: Limits): string {
   return gender && levels ? `${gender} at ${levels}` : (gender ?? levels ?? "anyone");
 }
 
-export function keptOutLabel(limit: SocialLimit, gender: SocialGender | null): string {
+export function keptOutLabel({ limit, gender }: { limit: SocialLimit; gender: SocialGender | null }): string {
   if (limit === "NotInvited") return "Private";
   if (limit === "Gender") return gender === "Male" ? "For men" : "For women";
   return limit === "NoLevel" ? "Needs a level" : "Not your level";
 }
 
-export function describeKeptOut(limit: SocialLimit, social: Limits): string {
+export function describeKeptOut({ limit, social }: { limit: SocialLimit; social: Limits }): string {
   if (limit === "NotInvited") return "A private social, for invited members only. Its managers send the invitations.";
   const who = forWhom(social);
   return limit === "NoLevel"

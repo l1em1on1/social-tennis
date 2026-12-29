@@ -67,7 +67,9 @@ function PlayerReply({
   const kept = player.keptOutBy ?? null;
   const place = placeOf({ list, courts, draw }, { ...player, answer });
   const badge =
-    kept && answer === null ? { label: keptOutLabel(kept, limits.gender), tone: "neutral" as const } : describePlace(place, status);
+    kept && answer === null
+      ? { label: keptOutLabel({ limit: kept, gender: limits.gender }), tone: "neutral" as const }
+      : describePlace(place, status);
   const canDropOut = open && kept !== null && (answer === "In" || answer === "Maybe");
   // What they may say: all three, or, kept out, the answer they have and Out (the limits refuse a new In or Maybe).
   const answers: SocialAnswer[] = !kept ? SOCIAL_ANSWERS : canDropOut && answer ? [answer, "Out"] : [];
@@ -83,11 +85,11 @@ function PlayerReply({
       </div>
       {/* Only while it's on: a week played or off says so in the badge. */}
       {place.kind === "filling" && (status === "Open" || status === "Started") && (
-        <p className="text-sm text-fg-muted">{notEnoughIn(singles, isOver(status))}</p>
+        <p className="text-sm text-fg-muted">{notEnoughIn({ singles, over: isOver(status) })}</p>
       )}
       {kept && (
         <p className="text-sm">
-          {describeKeptOut(kept, limits)}
+          {describeKeptOut({ limit: kept, social: limits })}
           {canDropOut && words.drop}
         </p>
       )}

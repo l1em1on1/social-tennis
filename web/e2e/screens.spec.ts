@@ -501,7 +501,7 @@ test.describe("a member, with a child on the same login", () => {
     const alex = page.getByRole("region", { name: "Alex Morgan" });
     await expect(alex.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(alex.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
-    await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(alex.getByRole("checkbox", { name: socialReplyWords.singles })).not.toBeChecked();
     await expect(page.getByRole("region", { name: "Sam Morgan" }).getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
     // The list by name, the guest's too, and no Level, gender or Rating.
     await expect(page.getByRole("list", { name: "Playing" }).getByRole("listitem")).toHaveText([
@@ -519,7 +519,7 @@ test.describe("a member, with a child on the same login", () => {
     for (const words of ["19:00", socialDrawWords.round(1), "Court 3", "with Pat Visitor", "Jo Bennett & Nia Brooks"]) {
       await expect(night.first()).toContainText(words);
     }
-    const board = page.getByRole("table", { name: /^The board/ });
+    const board = page.getByRole("table", { name: socialDrawWords.caption });
     await expect(board.getByRole("columnheader", { name: "Round 4, 20:30" })).toBeVisible();
     await expect(board.getByRole("rowheader", { name: "Alex Morgan (yours)" })).toBeVisible();
     await expect(board.getByRole("rowheader", { name: "Pat Visitor" })).toBeVisible();
@@ -732,7 +732,7 @@ test.describe("other members, on Socials (#15)", () => {
     await as(page, testInfo, "ella.grant@example.com", `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
     const ella = page.getByRole("region", { name: "Ella Grant" });
     await expect(ella.getByText(socialReplyWords.waiting(1))).toBeVisible();
-    await expect(ella.getByRole("checkbox", { name: /Happy to play singles/ })).toBeChecked();
+    await expect(ella.getByRole("checkbox", { name: socialReplyWords.singles })).toBeChecked();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -749,12 +749,9 @@ test.describe("other members, on Socials (#15)", () => {
     }
     await expect(page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
     // The board's last row is the empty place, muted.
-    await expect(
-      page
-        .getByRole("table", { name: /^The board/ })
-        .getByRole("rowheader")
-        .last(),
-    ).toHaveText(socialDrawWords.empty);
+    await expect(page.getByRole("table", { name: socialDrawWords.caption }).getByRole("rowheader").last()).toHaveText(
+      socialDrawWords.empty,
+    );
     // The list says the same: seven playing, by the draw, and nobody waiting.
     await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
     await expect(page.getByRole("list", { name: "Waiting" })).toHaveCount(0);

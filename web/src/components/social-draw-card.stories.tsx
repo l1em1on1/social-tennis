@@ -93,7 +93,7 @@ export const ForMembers: Story = {
     await expect(canvas.getByText("Full redraw · 4 rounds · 1 doubles court")).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(4);
     await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
-    const board = canvas.getByRole("table", { name: /^The board/ });
+    const board = canvas.getByRole("table", { name: socialDrawWords.caption });
     await expect(
       within(board)
         .getAllByRole("rowheader")
@@ -109,7 +109,7 @@ export const ForMembersNotInIt: Story = {
   args: { manage: false, week: weekOf({ draw: CLUB_NIGHT_DRAW, yourPlayers: [yours(PLAYERS.ella, "In", { singles: true })] }) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("heading", { name: /night$/ })).toBeNull();
-    await expect(canvas.getByRole("table", { name: /^The board/ })).toBeVisible();
+    await expect(canvas.getByRole("table", { name: socialDrawWords.caption })).toBeVisible();
   },
 };
 
@@ -129,7 +129,7 @@ export const RiverForMembers: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(1);
-    await expect(within(canvas.getByRole("table", { name: /^The board/ })).getAllByRole("columnheader")).toHaveLength(2);
+    await expect(within(canvas.getByRole("table", { name: socialDrawWords.caption })).getAllByRole("columnheader")).toHaveLength(2);
     await expect(within(canvas.getByRole("region", { name: "Full draw" })).getByRole("list")).toHaveAccessibleName("Round 1's courts");
   },
 };
@@ -337,7 +337,8 @@ export const RiverUnderWay: Story = {
     await expect(canvas.queryByRole("heading", { name: /Round 2/ })).toBeNull();
     await expect(game(canvas, 1)).toBe("Alex Morgan & Sam Morgan v Nia Brooks & Ella Grant");
     await expect(canvas.getByRole("button", { name: "Alex Morgan, round 1, Court 1" })).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /Make the draw again|Take the draw away/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: socialDrawWords.remake })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: socialDrawWords.remove })).toBeNull();
   },
 };
 

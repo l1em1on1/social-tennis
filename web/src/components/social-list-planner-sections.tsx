@@ -53,7 +53,7 @@ export function WhoPlays({
     const empty = drawn.empty === 0 ? "" : `, ${drawn.empty === 1 ? "a place" : `${drawn.empty} places`} empty`;
     return <HowMany count={playing} what="playing" note={`in the draw, on ${describeCourtsFilled(places)}${empty}`} />;
   }
-  if (playing === 0) return <p className="text-sm">{notEnoughIn(singles, over)}</p>;
+  if (playing === 0) return <p className="text-sm">{notEnoughIn({ singles, over })}</p>;
   return <HowMany count={playing} what="playing" note={`${describeCourtsFilled(places)}, of ${courtCount(courts)}`} />;
 }
 

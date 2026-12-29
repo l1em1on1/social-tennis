@@ -659,7 +659,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   for (const words of ["19:00", socialDrawWords.round(1), "Court 1", `with ${partner}`, `${opponents[0]} & ${opponents[1]}`]) {
     await expect(night.first()).toContainText(words);
   }
-  const board = ben.page.getByRole("table", { name: /^The board/ });
+  const board = ben.page.getByRole("table", { name: socialDrawWords.caption });
   await expect(board.getByRole("rowheader", { name: `${ben.name} (yours)` })).toBeVisible();
   await expect(board.getByRole("rowheader")).toHaveCount(4);
   await expect(ben.page.getByRole("main").getByRole("button", { name: /round \d/ })).toHaveCount(0);
@@ -707,7 +707,9 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expect(namesIn(rae.page, "Playing")).toHaveCount(7);
   await expect(rae.page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
   await expect(rae.page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
-  await expect(rae.page.getByRole("table", { name: /^The board/ }).getByRole("rowheader", { name: socialDrawWords.empty })).toHaveCount(1);
+  await expect(
+    rae.page.getByRole("table", { name: socialDrawWords.caption }).getByRole("rowheader", { name: socialDrawWords.empty }),
+  ).toHaveCount(1);
   await expectNoSeriousA11yViolations(rae.page);
   await expectPhoneWidth(rae.page, "a week's page with a place empty, as a member");
   // Home says so too.
@@ -1026,12 +1028,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
       .getByRole("listitem")
       .first(),
   ).toContainText("Court 7");
-  await expect(
-    gil.page
-      .getByRole("table", { name: /^The board/ })
-      .getByRole("cell", { name: "Court 7" })
-      .first(),
-  ).toBeVisible();
+  await expect(gil.page.getByRole("table", { name: socialDrawWords.caption }).getByRole("cell", { name: "Court 7" }).first()).toBeVisible();
   await expect(gil.page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
   await mainNav(gil.page).getByRole("link", { name: navigationWords.home }).click();
   await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 7 at 19:00.");

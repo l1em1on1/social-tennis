@@ -43,7 +43,7 @@ const rows = (canvas: Canvas): string[] =>
 
 export const OneCourt: Story = {
   play: async ({ canvas }) => {
-    const table = canvas.getByRole("table", { name: "The board: everyone's court, round by round" });
+    const table = canvas.getByRole("table", { name: socialDrawWords.caption });
     await expect(
       within(table)
         .getAllByRole("columnheader")
@@ -56,7 +56,7 @@ export const OneCourt: Story = {
     ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
     await expect(rows(canvas)[1]).toBe("Jo Bennett | Court 3 | Court 3 | Court 3 | Court 3");
     await expect(canvas.getByText("Numbers are courts.")).toBeVisible();
-    await expect(canvas.getByRole("region", { name: "The board: everyone's court, round by round" })).toHaveAttribute("tabindex", "0");
+    await expect(canvas.getByRole("region", { name: socialDrawWords.caption })).toHaveAttribute("tabindex", "0");
   },
 };
 
@@ -114,7 +114,7 @@ export const ManyRoundsAndLongNames: Story = {
 
     const name = canvas.getByRole("rowheader", { name: "Bartholomew Featherstonehaugh-Cholmondeley" });
     const left = name.getBoundingClientRect().left;
-    const region = canvas.getByRole("region", { name: /^The board/ });
+    const region = canvas.getByRole("region", { name: socialDrawWords.caption });
     region.scrollLeft = region.scrollWidth;
     await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
     await expect(name.getBoundingClientRect().left).toBeCloseTo(left, 0);

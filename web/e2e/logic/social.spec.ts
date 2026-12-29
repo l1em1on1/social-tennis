@@ -185,18 +185,20 @@ test("a Social's format and who it's for are said in a few words", () => {
 test("a Player kept out of a Social reads who it's for, and who gives a level", () => {
   const social = { minLevel: 2, maxLevel: 4, gender: "Female" as const };
 
-  expect(describeKeptOut("Levels", social)).toBe("This one's for women at levels 2 to 4.");
-  expect(describeKeptOut("NotInvited", social)).toBe("A private social, for invited members only. Its managers send the invitations.");
-  expect(describeKeptOut("Gender", { ...social, minLevel: null, maxLevel: null })).toBe("This one's for women.");
-  expect(describeKeptOut("Levels", { minLevel: 3, maxLevel: 3, gender: null })).toBe("This one's for level 3.");
-  expect(describeKeptOut("NoLevel", { minLevel: 2, maxLevel: 4, gender: null })).toBe(
+  expect(describeKeptOut({ limit: "Levels", social })).toBe("This one's for women at levels 2 to 4.");
+  expect(describeKeptOut({ limit: "NotInvited", social })).toBe(
+    "A private social, for invited members only. Its managers send the invitations.",
+  );
+  expect(describeKeptOut({ limit: "Gender", social: { ...social, minLevel: null, maxLevel: null } })).toBe("This one's for women.");
+  expect(describeKeptOut({ limit: "Levels", social: { minLevel: 3, maxLevel: 3, gender: null } })).toBe("This one's for level 3.");
+  expect(describeKeptOut({ limit: "NoLevel", social: { minLevel: 2, maxLevel: 4, gender: null } })).toBe(
     "This one's for levels 2 to 4, and you haven't got a level yet. A club manager sets levels.",
   );
-  expect(keptOutLabel("Gender", "Male")).toBe("For men");
-  expect(keptOutLabel("Gender", "Female")).toBe("For women");
-  expect(keptOutLabel("NoLevel", null)).toBe("Needs a level");
-  expect(keptOutLabel("Levels", "Female")).toBe("Not your level");
-  expect(keptOutLabel("NotInvited", null)).toBe("Private");
+  expect(keptOutLabel({ limit: "Gender", gender: "Male" })).toBe("For men");
+  expect(keptOutLabel({ limit: "Gender", gender: "Female" })).toBe("For women");
+  expect(keptOutLabel({ limit: "NoLevel", gender: null })).toBe("Needs a level");
+  expect(keptOutLabel({ limit: "Levels", gender: "Female" })).toBe("Not your level");
+  expect(keptOutLabel({ limit: "NotInvited", gender: null })).toBe("Private");
 });
 
 test("a week is named in a path by its date, and a page of past weeks by a whole offset", () => {
