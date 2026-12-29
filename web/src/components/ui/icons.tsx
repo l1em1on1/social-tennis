@@ -6,6 +6,10 @@ import { cx } from "@/lib/cx";
  * names it in words or an `aria-label`.
  */
 const paths = {
+  share: "M12 15V3m-4 4 4-4 4 4M7 10H4v11h16V10h-3",
+  check: "M4 12l5 5L20 6",
+  stats: "M4 20h16M6 16v-4m6 4V4m6 12V8",
+
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   up: "M6 15l6-6 6 6",

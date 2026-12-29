@@ -1,6 +1,8 @@
 import { gameListWords } from "@/words/game-lists";
 import { expect, PICTURED, test } from "./support/chromatic";
-import { weekStatsWords } from "../src/words/social-week-stats";
+import { clubStatsWords } from "../src/words/club-stats";
+import { socialStatsWords, weekStatsWords } from "../src/words/social-week-stats";
+import { weekShareWords } from "../src/words/social-week-share";
 import type { Page, TestInfo, Locator } from "@playwright/test";
 import {
   FIXTURE_ADMIN,
@@ -71,6 +73,12 @@ async function as(page: Page, testInfo: TestInfo, email: string, path: string): 
 }
 
 test.describe("signed out", () => {
+  test("a signed-out visitor following a week link still needs to sign in", async ({ page }) => {
+    await page.goto(`/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The draw" })).toHaveCount(0);
+  });
+
   test("the login page", PICTURED, async ({ page }) => {
     await page.goto("/login");
     await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
@@ -166,6 +174,7 @@ test.describe("a list page whose read fails", () => {
 test.describe("a member, with a child on the same login", () => {
   test("Home with games to score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
+    await expect(page.getByRole("link", { name: clubStatsWords.title }).first()).toBeInViewport();
     // Alex's Games in both Leagues: one to play, one still to arrange, and those played.
     await expect(page.getByRole("list", { name: gameListWords.play.label }).getByRole("listitem")).toHaveText([
       new RegExp(`^v Chris Lee${gameStatusWords.pending}Summer Ladder${arrangeWords.agreedFor("Thu 19 Nov, 18:30 · 6 - astro")}$`),
@@ -541,6 +550,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a social that keeps scores, as a member: their own ratings, and everyone's by name on its list", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
+    await expect(page.getByRole("link", { name: socialStatsWords.title })).toBeInViewport();
     await expect(page.getByRole("list", { name: "Your ratings here" }).getByRole("listitem")).toHaveText([
       /Alex Morgan 1809 from 6 games/,
       /Sam Morgan 991 from 6 games/,
@@ -557,6 +567,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a week's page, cancelled, as a member", async ({ page }, testInfo) => {
     // Called off with Alex in a place: the list is kept, but nobody's playing on a week that's off.
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_PAST_CANCELLED_WEEK}`);
+    await expect(page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
     await expect(page.getByText("It's off this week, so replies are closed.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText("It's off");
     await expect(page.getByRole("region", { name: "Alex Morgan" })).not.toContainText("You're playing");
@@ -866,6 +877,74 @@ test.describe("a League manager who plays too", () => {
 });
 
 test.describe("a Club's manager", () => {
+  test("Share week copies the member link when there is no share menu", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", { value: undefined });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            document.documentElement.dataset.copied = text;
+          },
+        },
+      });
+    });
+    const path = `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`;
+    await as(page, testInfo, FIXTURE_MANAGER, "/manage" + path);
+    const share = page.getByRole("button", { name: weekShareWords.title });
+    const back = page.getByRole("link", { name: "Back to Thursday Club Night" });
+    const button = (await share.boundingBox())!;
+    const link = (await back.boundingBox())!;
+    const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(link.x + link.width).toBeLessThanOrEqual(button.x);
+    expect(link.y + link.height / 2).toBeCloseTo(button.y + button.height / 2, 0);
+    expect(button.y + button.height).toBeLessThanOrEqual(heading.y);
+    await share.click();
+    await expect(page.locator("html")).toHaveAttribute("data-copied", new URL(path, page.url()).href);
+    await expect(page.getByRole("button", { name: weekShareWords.copied })).toBeVisible();
+    await expectPhoneWidth(page, "sharing a week");
+  });
+
+  test("dismissing Share week leaves the clipboard alone", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async () => {
+          document.documentElement.dataset.dismissed = "true";
+          throw new DOMException("Dismissed", "AbortError");
+        },
+      });
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          writeText: async (text: string) => {
+            document.documentElement.dataset.copied = text;
+          },
+        },
+      });
+    });
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
+    await page.getByRole("button", { name: weekShareWords.title }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-dismissed", "true");
+    expect(await page.locator("html").getAttribute("data-copied")).toBeNull();
+  });
+
+  test("Share week opens the menu with just the member URL during play", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", {
+        value: async (data: ShareData) => {
+          document.documentElement.dataset.shared = JSON.stringify(data);
+        },
+      });
+    });
+    const path = `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`;
+    await as(page, testInfo, FIXTURE_MANAGER, "/manage" + path + "?notice=draw.session-started");
+    await page.getByRole("button", { name: weekShareWords.title }).click();
+    const url = new URL(path, page.url()).href;
+    await expect(page.locator("html")).toHaveAttribute("data-shared", JSON.stringify({ url }));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(url);
+    await expect(page.getByRole("heading", { name: "The draw", exact: true })).toBeVisible();
+    await expect(page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
+  });
+
   test("a held-up League's page", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}`);
     await expect(page.getByRole("list", { name: "Ties that decide who moves" })).toBeVisible();
