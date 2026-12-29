@@ -1,3 +1,4 @@
+import { addAccountWords } from "@/words/add-account";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
@@ -18,12 +19,7 @@ export const addNotices = notices("add", {
         Done! <strong>{name}</strong> is in the club.
       </>
     ),
-    invited: (email: string) => (
-      <>
-        All set! <strong>{email}</strong> is pre-approved. If they have a player already, they&apos;re in the club now. If not, they&apos;re
-        in as soon as they sign in with that address and save their name. We don&apos;t email them, so let them know.
-      </>
-    ),
+    invited: addAccountWords.done,
   },
 });
 
@@ -74,9 +70,9 @@ export function ClubNotice({ query }: { query: Query }): ReactNode {
   if (courts?.kind === "refused") return <ErrorState {...courts.words} />;
   if (closures?.kind === "refused") return <ErrorState {...closures.words} />;
 
-  const { name, email, court } = query;
+  const { name, court } = query;
   if (add?.code === "added" && typeof name === "string") return <DoneState>{add.words(name)}</DoneState>;
-  if (add?.code === "invited" && typeof email === "string") return <DoneState>{add.words(email)}</DoneState>;
+  if (add?.code === "invited") return <DoneState>{add.words}</DoneState>;
   const number = typeof court === "string" && /^\d{1,2}$/.test(court) ? Number(court) : null;
   if (courts && number !== null) return <DoneState>{courts.words(number)}</DoneState>;
   if (closures && number !== null) return <DoneState>{closures.words(number)}</DoneState>;

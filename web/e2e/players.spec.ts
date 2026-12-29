@@ -256,7 +256,8 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await expect(manager.getByRole("heading", { name: "Add someone" })).toBeInViewport();
   await manager.getByLabel("Their email address").fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);
+  await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
+  expect(new URL(manager.url()).search).toBe("?notice=add.invited");
   await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
   const invite = manager.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem").filter({ hasText: email });
   await expect(invite).toBeVisible();
@@ -271,6 +272,11 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   // Letting Ivy in used the invite up.
   await manager.reload();
   await expect(invite).toHaveCount(0);
+  await manager.getByRole("link", { name: addAccountWords.shortcut }).click();
+  await manager.getByLabel("Their email address").fill(email);
+  await manager.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
+  expect(new URL(manager.url()).search).toBe("?notice=add.invited");
   await managerContext.close();
 });
 
@@ -307,7 +313,8 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   await manager.getByRole("link", { name: "Back to Manage" }).click();
   await manager.getByLabel("Their email address").fill(email);
   await manager.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(manager.getByRole("status")).toContainText(`${email} is pre-approved`);
+  await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
+  expect(new URL(manager.url()).search).toBe("?notice=add.invited");
   await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
   await manager.getByRole("button", { name: `Withdraw pre-approval for ${email}` }).click();
   await expect(manager.getByRole("list", { name: "Pre-approved addresses" }).getByText(email)).toHaveCount(0);
