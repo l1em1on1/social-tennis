@@ -1,3 +1,4 @@
+import { socialDrawWords as words } from "@/words/social-draw";
 import { Fragment, type ReactNode } from "react";
 import type { Round } from "@/components/social-draw-change";
 import { Name, spoken } from "@/components/social-draw-name";
@@ -68,7 +69,7 @@ function Place({
     <button
       type="button"
       id={taps.idOf(round, spot.place)}
-      aria-label={`${spoken(spot.empty ? null : spot.name, spot.guest, taps.hint)}, round ${round}, ${court}`}
+      aria-label={words.place({ name: spoken(spot.empty ? null : spot.name, spot.guest, taps.hint), round, court })}
       aria-pressed={taps.isPicked(round, spot.place)}
       onClick={() => taps.tap(round, spot)}
       className={courtToggleClasses(spot.empty)}
@@ -99,11 +100,11 @@ function Side({
     <div className={cx(MATCH_SIDE, "flex flex-col gap-4")}>
       {places.map((spot, index) => (
         <Fragment key={index}>
-          {index > 0 && <span className="sr-only">and</span>}
+          {index > 0 && <span className="sr-only">{words.together}</span>}
           <Place round={round} court={court} spot={spot} taps={taps} won={won} />
         </Fragment>
       ))}
-      {won && <span className="sr-only"> won</span>}
+      {won && <span className="sr-only">{words.won}</span>}
     </div>
   );
 }
@@ -128,8 +129,8 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
       </p>
       <Side round={round} court={label} places={game.side1} taps={taps} won={showWinner && score.side1 > score.side2} />
       <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
-        <span aria-hidden="true">v</span>
-        <span className="sr-only">against</span>
+        <span aria-hidden="true">{words.versus}</span>
+        <span className="sr-only">{words.against}</span>
       </p>
       <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />
       {score && <p className={cx(WHOLE_ROW, "text-center font-mono text-4xl leading-none font-black")}>{scoreText(score)}</p>}
@@ -160,18 +161,16 @@ export function SocialDrawRound({ round, ...drawn }: { round: Round } & Drawn): 
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-2">
       <Heading id={heading} className="flex items-center justify-between gap-2">
-        <span className="text-xl font-black">Round {n}</span>{" "}
+        <span className="text-xl font-black">{words.round(n)}</span>{" "}
         <span className="rounded-full bg-ball px-3 py-0.5 text-sm font-bold text-ball-fg">
           <span className="sr-only">· </span>
           {hhmm(round.startTime)}
         </span>
       </Heading>
-      {round.scored && drawn.manager?.taps && (
-        <p className="text-sm text-fg-muted">It has a score, so changes to the list leave it as it was played.</p>
-      )}
+      {round.scored && drawn.manager?.taps && <p className="text-sm text-fg-muted">{words.scored}</p>}
       {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill the row
           they're on. */}
-      <ol aria-label={`Round ${n}'s courts`} className="flex flex-wrap gap-2">
+      <ol aria-label={words.courts(n)} className="flex flex-wrap gap-2">
         {round.games.map((game) => (
           <Court key={game.court} round={n} game={game} {...drawn} />
         ))}

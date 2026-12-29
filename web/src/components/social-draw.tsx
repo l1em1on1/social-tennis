@@ -1,5 +1,6 @@
 "use client";
 
+import { socialDrawWords as words } from "@/words/social-draw";
 import type { ReactNode } from "react";
 import type { Entry } from "@/components/social-draw-change";
 import { Name, spoken } from "@/components/social-draw-name";
@@ -17,15 +18,15 @@ const waitingToggleClasses = cx(
 
 function NotInTheDraw({ date, waiting, taps }: { date: string; waiting: Entry[]; taps: WaitingTaps }): ReactNode {
   return (
-    <Section id={`not-drawn-${date}`} title="Not in the draw" count={waiting.length} note="in list order">
-      <ul aria-label="Not in the draw" className="grid grid-cols-2 gap-x-2 gap-y-4">
+    <Section id={`not-drawn-${date}`} title={words.waiting} count={waiting.length} note={words.order}>
+      <ul aria-label={words.waiting} className="grid grid-cols-2 gap-x-2 gap-y-4">
         {waiting.map((entry, index) => (
           // Keyed by its spot in the line, so focus stays there when the name in it changes.
           <li key={index}>
             <button
               type="button"
               id={taps.idOf(entry.id)}
-              aria-label={`${spoken(entry.name, entry.guest)}, not in the draw`}
+              aria-label={words.waitingName(spoken(entry.name, entry.guest))}
               aria-pressed={taps.isPicked(entry.id)}
               onClick={() => taps.tap(entry)}
               className={waitingToggleClasses}

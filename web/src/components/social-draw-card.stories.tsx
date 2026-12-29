@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { socialDrawWords } from "@/words/social-draw";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -64,18 +65,18 @@ function court(canvas: Canvas, round: number, n = 1): { row: DOMRect; card: DOMR
 export const NoDrawYet: Story = {
   args: { week: weekOf() },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("heading", { name: "The draw" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: socialDrawWords.title })).toBeVisible();
     await expect(canvas.getByText(/it draws who's playing, from the top/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Make the draw" }));
-    await expect(canvas.getByRole("button", { name: "Making the draw…" })).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(canvas.getByRole("button", { name: socialDrawWords.make }));
+    await expect(canvas.getByRole("button", { name: socialDrawWords.making })).toHaveAttribute("aria-busy", "true");
   },
 };
 
 export const TooFewToDraw: Story = {
   args: { socialId: FRIDAY_ID, week: FRIDAY_WEEK },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("There aren't enough in for a court yet, so there's nothing to draw.")).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Make the draw" })).toBeDisabled();
+    await expect(canvas.getByText(socialDrawWords.tooFew)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: socialDrawWords.make })).toBeDisabled();
   },
 };
 
@@ -92,7 +93,7 @@ export const ForMembers: Story = {
     await expect(canvas.getByText("Full redraw · 4 rounds · 1 doubles court")).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(4);
     await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
-    const board = canvas.getByRole("table", { name: /^The board/ });
+    const board = canvas.getByRole("table", { name: socialDrawWords.caption });
     await expect(
       within(board)
         .getAllByRole("rowheader")
@@ -108,7 +109,7 @@ export const ForMembersNotInIt: Story = {
   args: { manage: false, week: weekOf({ draw: CLUB_NIGHT_DRAW, yourPlayers: [yours(PLAYERS.ella, "In", { singles: true })] }) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("heading", { name: /night$/ })).toBeNull();
-    await expect(canvas.getByRole("table", { name: /^The board/ })).toBeVisible();
+    await expect(canvas.getByRole("table", { name: socialDrawWords.caption })).toBeVisible();
   },
 };
 
@@ -128,7 +129,7 @@ export const RiverForMembers: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("We draw round 1. Then winners go up a court, losers go down, and pairs split.")).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(1);
-    await expect(within(canvas.getByRole("table", { name: /^The board/ })).getAllByRole("columnheader")).toHaveLength(2);
+    await expect(within(canvas.getByRole("table", { name: socialDrawWords.caption })).getAllByRole("columnheader")).toHaveLength(2);
     await expect(within(canvas.getByRole("region", { name: "Full draw" })).getByRole("list")).toHaveAccessibleName("Round 1's courts");
   },
 };
@@ -211,7 +212,7 @@ export const SwapByKeyboard: Story = {
 
 export const GiveAPlace: Story = {
   play: async ({ canvas, userEvent }) => {
-    const waiting = (): HTMLElement[] => within(canvas.getByRole("list", { name: "Not in the draw" })).getAllByRole("button");
+    const waiting = (): HTMLElement[] => within(canvas.getByRole("list", { name: socialDrawWords.waiting })).getAllByRole("button");
     await expect(waiting().map((button) => button.getAttribute("aria-label"))).toEqual([
       "Ella Grant, not in the draw",
       "Chris Lee, not in the draw",
@@ -243,7 +244,7 @@ export const EmptyPlace: Story = {
     ).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
     await expect(game(canvas, 1, 2)).toBe("Alex Morgan & Empty place nobody's waiting v Chris Lee & Ella Grant");
-    await expect(canvas.queryByRole("list", { name: "Not in the draw" })).toBeNull();
+    await expect(canvas.queryByRole("list", { name: socialDrawWords.waiting })).toBeNull();
   },
 };
 
@@ -272,7 +273,7 @@ export const EmptyPlaceForMembers: Story = {
   args: { ...EmptyPlace.args, manage: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
-    await expect(canvas.getByRole("rowheader", { name: "Empty place" })).toBeVisible();
+    await expect(canvas.getByRole("rowheader", { name: socialDrawWords.empty })).toBeVisible();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };
@@ -281,24 +282,24 @@ export const OutOfDate: Story = {
   args: { week: weekOf({ courts: OUT_OF_DATE_COURTS, endTime: "20:00:00", list: OUT_OF_DATE_LIST, draw: OUT_OF_DATE_DRAW }) },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByText("Out of date")).toBeVisible();
-    await expect(canvas.getByText("The draw's out of date")).toBeVisible();
+    await expect(canvas.getByText(socialDrawWords.staleTitle)).toBeVisible();
     await expect(canvas.getByText("It's on 1 doubles court and a singles court, and the list fills 1 doubles court now.")).toBeVisible();
     await expect(canvas.getByText("Made again, Ella Grant and Chris Lee would wait.")).toBeVisible();
     await expect(canvas.getAllByText("No court now · singles")).toHaveLength(2);
     await expect(game(canvas, 1, 2)).toBe("Ella Grant v Chris Lee");
-    await userEvent.click(canvas.getByRole("button", { name: "Make the draw again" }));
-    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Make the draw again?" });
+    await userEvent.click(canvas.getByRole("button", { name: socialDrawWords.remake }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: socialDrawWords.remakeTitle });
     await expect(sheet).toHaveTextContent("Any names you swapped in the draw go back.");
-    await expect(within(sheet).getByRole("button", { name: "Make it again" })).toBeVisible();
+    await expect(within(sheet).getByRole("button", { name: socialDrawWords.confirmRemake })).toBeVisible();
   },
 };
 
 export const OutOfDateUnderWay: Story = {
   args: { week: { ...OutOfDate.args!.week!, status: "Started" } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("The draw's out of date")).toBeVisible();
-    await expect(canvas.getByText("It's under way, so it stays as it is: swap names to change it.")).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "Make the draw again" })).toBeNull();
+    await expect(canvas.getByText(socialDrawWords.staleTitle)).toBeVisible();
+    await expect(canvas.getByText(socialDrawWords.underway)).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: socialDrawWords.remake })).toBeNull();
     await expect(canvas.getByRole("button", { name: "Ella Grant, round 1, No court now" })).toBeVisible();
   },
 };
@@ -306,7 +307,7 @@ export const OutOfDateUnderWay: Story = {
 export const CancelledForManagers: Story = {
   args: { week: weekOf({ status: "Cancelled", draw: CLUB_NIGHT_DRAW }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("It's off, so its draw stays as it is, and comes back with the week.")).toBeVisible();
+    await expect(canvas.getByText(socialDrawWords.off)).toBeVisible();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };
@@ -320,10 +321,10 @@ export const CancelledForMembers: Story = {
 
 export const TakeAway: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Take the draw away" }));
-    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take the draw away?" });
+    await userEvent.click(canvas.getByRole("button", { name: socialDrawWords.remove }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: socialDrawWords.removeTitle });
     await expect(sheet).toHaveTextContent("The list stays as it is");
-    await expect(within(sheet).getByRole("button", { name: "Take it away" })).toBeVisible();
+    await expect(within(sheet).getByRole("button", { name: socialDrawWords.confirmRemove })).toBeVisible();
   },
 };
 
@@ -336,7 +337,8 @@ export const RiverUnderWay: Story = {
     await expect(canvas.queryByRole("heading", { name: /Round 2/ })).toBeNull();
     await expect(game(canvas, 1)).toBe("Alex Morgan & Sam Morgan v Nia Brooks & Ella Grant");
     await expect(canvas.getByRole("button", { name: "Alex Morgan, round 1, Court 1" })).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: /Make the draw again|Take the draw away/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: socialDrawWords.remake })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: socialDrawWords.remove })).toBeNull();
   },
 };
 
@@ -372,7 +374,7 @@ export const ScoresForManagers: Story = {
     await expect(canvas.getByText("Put each score in as the game ends: the next round comes once every court's in.")).toBeVisible();
     await expect(game(canvas, 1)).toBe("Alex Morgan & Sam Morgan v Nia Brooks & Ella Grant");
     await expect(within(canvas.getByRole("list", { name: "Round 1's courts" })).getByText("6–4")).toBeVisible();
-    await expect(canvas.getByText("It has a score, so changes to the list leave it as it was played.")).toBeVisible();
+    await expect(canvas.getByText(socialDrawWords.scored)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Change, round 1, Court 1" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Score, round 2, Court 1" }));
@@ -422,7 +424,7 @@ export const KeptRound: Story = {
     await expect(game(canvas, 1)).toBe("Pat Visitor Guest & Alex Morgan v Jo Bennett & Nia Brooks");
     await expect(game(canvas, 2)).toBe("Ella Grant & Nia Brooks v Jo Bennett & Alex Morgan");
     await expect(canvas.getByText(/to give them that place, in every round without a score\./)).toBeVisible();
-    await expect(canvas.getAllByText("It has a score, so changes to the list leave it as it was played.")).toHaveLength(1);
+    await expect(canvas.getAllByText(socialDrawWords.scored)).toHaveLength(1);
   },
 };
 
@@ -497,9 +499,11 @@ async function pressInSheet({ canvas, canvasElement, userEvent }: Play, opens: s
 }
 
 type Press = (context: Play) => Promise<void>;
-const makeIt: Press = ({ canvas, userEvent }) => userEvent.click(canvas.getByRole("button", { name: "Make the draw" }));
-const makeItAgain: Press = (context) => pressInSheet(context, "Make the draw again", "Make the draw again?", "Make it again");
-const takeItAway: Press = (context) => pressInSheet(context, "Take the draw away", "Take the draw away?", "Take it away");
+const makeIt: Press = ({ canvas, userEvent }) => userEvent.click(canvas.getByRole("button", { name: socialDrawWords.make }));
+const makeItAgain: Press = (context) =>
+  pressInSheet(context, socialDrawWords.remake, socialDrawWords.remakeTitle, socialDrawWords.confirmRemake);
+const takeItAway: Press = (context) =>
+  pressInSheet(context, socialDrawWords.remove, socialDrawWords.removeTitle, socialDrawWords.confirmRemove);
 
 const drawDone = (args: Story["args"], press: Press, script: ApiScript, notice: string, says: RegExp): Story => ({
   args,

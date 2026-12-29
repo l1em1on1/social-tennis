@@ -2,9 +2,11 @@ import { socialWords } from "@/words/socials";
 import type { components } from "@/lib/api/schema";
 import { describeLevels } from "@/lib/club";
 import { asDate, formatDayAndMonth } from "@/lib/dates";
-import { ordinal } from "@/lib/ordinal";
 import { hhmm, type Weekday } from "@/lib/times";
 import { andList } from "@/lib/list";
+import { socialReplyWords as words } from "@/words/social-replies";
+
+export { describeKeptOut, keptOutLabel, notEnoughIn } from "@/words/social-replies";
 
 type Schemas = components["schemas"];
 
@@ -392,64 +394,27 @@ type PlaceTone = "neutral" | "accent" | "success" | "warning" | "info";
 export function describePlace(place: SocialPlace, status: SocialWeekStatus): { label: string; tone: PlaceTone } {
   const played = status === "Ended";
   if (status === "Cancelled" && (place.kind === "playing" || place.kind === "waiting" || place.kind === "filling")) {
-    return { label: "It's off", tone: "neutral" };
+    return { label: words.off, tone: "neutral" };
   }
   switch (place.kind) {
     case "playing":
-      return played ? { label: "You played", tone: "success" } : { label: "You're playing", tone: "success" };
+      return played ? { label: words.played, tone: "success" } : { label: words.playing, tone: "success" };
     case "waiting":
-      if (played && place.played) return { label: "You played", tone: "success" };
-      return played ? { label: "Didn't get a place", tone: "neutral" } : { label: `Waiting: ${ordinal(place.line)}`, tone: "warning" };
+      if (played && place.played) return { label: words.played, tone: "success" };
+      return played ? { label: words.missed, tone: "neutral" } : { label: words.waiting(place.line), tone: "warning" };
     case "filling":
-      return played ? { label: "Didn't get a place", tone: "neutral" } : { label: "You're in", tone: "accent" };
+      return played ? { label: words.missed, tone: "neutral" } : { label: words.filling, tone: "accent" };
     case "maybe":
-      return { label: "Maybe", tone: "info" };
+      return { label: words.maybe, tone: "info" };
     case "out":
-      return { label: "Out", tone: "neutral" };
+      return { label: words.out, tone: "neutral" };
     case "none":
-      return { label: status === "Open" || status === "Upcoming" ? "No reply yet" : "No reply", tone: "neutral" };
+      return { label: status === "Open" || status === "Upcoming" ? words.yet : words.none, tone: "neutral" };
   }
 }
-
-/**
- * Too few in to fill a free court. "Yet" while the week can still change: not
- * once it's under way or played (`over`).
- */
-export const notEnoughIn = (singles: SocialSingles, over = false): string =>
-  `Not enough in for a court${over ? "" : " yet"}: ${singles === "Only" ? "two" : "four"} make one.`;
 
 /**
  * Replies are closed, so nothing on its list is "yet", though its managers may
  * still change it under way.
  */
 export const isOver = (status: SocialWeekStatus): boolean => status === "Started" || status === "Ended";
-
-type Limits = { minLevel: number | null; maxLevel: number | null; gender: SocialGender | null };
-
-function forWhom(social: Limits): string {
-  const { minLevel: min, maxLevel: max } = social;
-  const levels = min === null || max === null ? null : min === max ? `level ${min}` : `levels ${min} to ${max}`;
-  const gender = social.gender === "Female" ? "women" : social.gender === "Male" ? "men" : null;
-  return gender && levels ? `${gender} at ${levels}` : (gender ?? levels ?? "anyone");
-}
-
-export function keptOutLabel(limit: SocialLimit, gender: SocialGender | null): string {
-  if (limit === "NotInvited") return "Private";
-  if (limit === "Gender") return gender === "Male" ? "For men" : "For women";
-  return limit === "NoLevel" ? "Needs a level" : "Not your level";
-}
-
-export function describeKeptOut(limit: SocialLimit, social: Limits): string {
-  if (limit === "NotInvited") return "A private social, for invited members only. Its managers send the invitations.";
-  const who = forWhom(social);
-  return limit === "NoLevel"
-    ? `This one's for ${who}, and you haven't got a level yet. A club manager sets levels.`
-    : `This one's for ${who}.`;
-}
-
-export const REPLIES_CLOSED: Record<Exclude<SocialWeekStatus, "Open">, string> = {
-  Upcoming: "It opens for replies when the week before it ends.",
-  Started: "It's under way, so replies are closed.",
-  Ended: "It's been played.",
-  Cancelled: "It's off this week, so replies are closed.",
-};

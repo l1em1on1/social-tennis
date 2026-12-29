@@ -42,7 +42,7 @@ export function SocialCard({
                   const answer = player.answer ?? null;
                   const badge =
                     player.keptOutBy && answer === null
-                      ? { label: keptOutLabel(player.keptOutBy, social.gender), tone: "neutral" as const }
+                      ? { label: keptOutLabel({ limit: player.keptOutBy, gender: social.gender }), tone: "neutral" as const }
                       : describePlace(placeOf(week, { ...player, answer }), week.status);
                   return (
                     <li key={player.playerId} className="flex min-h-8 flex-wrap items-center justify-between gap-x-2">

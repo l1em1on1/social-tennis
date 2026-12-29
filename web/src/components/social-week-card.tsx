@@ -1,3 +1,4 @@
+import { socialWeekWords as words } from "@/words/social-week";
 import type { ReactNode } from "react";
 import { CourtList } from "@/components/court-list";
 import { Badge } from "@/components/ui/badge";
@@ -14,22 +15,20 @@ export function WeekDetails({ week }: { week: Week }): ReactNode {
   return (
     <div className="flex flex-col gap-3">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-fg-muted">Times</dt>
-        <dd>
-          {hhmm(week.startTime)}–{hhmm(week.endTime)}, {rounds} {rounds === 1 ? "round" : "rounds"} of {week.roundMinutes} minutes
-        </dd>
-        <dt className="text-fg-muted">Courts</dt>
+        <dt className="text-fg-muted">{words.times}</dt>
+        <dd>{words.schedule({ start: hhmm(week.startTime), end: hhmm(week.endTime), rounds, minutes: week.roundMinutes })}</dd>
+        <dt className="text-fg-muted">{words.courts}</dt>
         <dd>
           <CourtList courts={week.courts} />
         </dd>
-        <dt className="text-fg-muted">Draw</dt>
+        <dt className="text-fg-muted">{words.draw}</dt>
         <dd>{describeFormat(week.format, week.riverStart)}</dd>
-        <dt className="text-fg-muted">Singles</dt>
+        <dt className="text-fg-muted">{words.singles}</dt>
         <dd>{describeSingles(week.singles)}</dd>
-        <dt className="text-fg-muted">Scores</dt>
-        <dd>{week.keepScores ? "Kept" : "Not kept"}</dd>
+        <dt className="text-fg-muted">{words.scores}</dt>
+        <dd>{week.keepScores ? words.kept : words.notKept}</dd>
       </dl>
-      {week.changed && <p className="text-sm">This week has changed some of the social&apos;s settings for itself.</p>}
+      {week.changed && <p className="text-sm">{words.changed}</p>}
     </div>
   );
 }
@@ -37,7 +36,7 @@ export function WeekDetails({ week }: { week: Week }): ReactNode {
 export function WeekNote({ note }: { note: string }): ReactNode {
   return (
     <Note compact>
-      <p className="font-semibold">Note</p>
+      <p className="font-semibold">{words.note}</p>
       <p className="whitespace-pre-line">{note}</p>
     </Note>
   );
@@ -47,7 +46,7 @@ export function WeekNote({ note }: { note: string }): ReactNode {
 export function SocialWeekCard({ week }: { week: Week }): ReactNode {
   const status = WEEK_STATUS[week.status];
   return (
-    <Card title="This week" aside={<Badge tone={status.tone}>{status.label}</Badge>}>
+    <Card title={words.title} aside={<Badge tone={status.tone}>{status.label}</Badge>}>
       <div className="flex flex-col gap-3">
         <WeekDetails week={week} />
         {week.note && <WeekNote note={week.note} />}

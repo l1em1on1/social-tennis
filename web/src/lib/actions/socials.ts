@@ -17,7 +17,7 @@ import {
   listNotices,
   socialWeekNotices,
 } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
-import { replyNotices } from "@/app/(app)/socials/[socialId]/weeks/[date]/notices";
+import { replyNotices } from "@/words/social-reply-notices";
 import { socialFormRefusal } from "@/components/social-form-refusals";
 import { socialGameNotices, socialScoreNotices } from "@/components/social-score-notices";
 

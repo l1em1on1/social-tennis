@@ -1,3 +1,5 @@
+import { socialStatsWords } from "@/words/social-week-stats";
+import { socialWeekWords as words } from "@/words/social-week";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -17,7 +19,7 @@ import { ReplyNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "A week of a social" };
+export const metadata: Metadata = { title: words.page };
 
 /** Once there's a draw, it says who plays, not the list. */
 export default async function MemberWeekPage({ params, searchParams }: PageProps<"/socials/[socialId]/weeks/[date]">): Promise<ReactNode> {
@@ -42,7 +44,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
 
   return (
     <>
-      <BackLink href={`/socials/${socialId}`}>Back to {week.socialName}</BackLink>
+      <BackLink href={`/socials/${socialId}`}>{socialStatsWords.back(week.socialName)}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
         <p className="text-fg-muted">
@@ -77,7 +79,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
         <div className="flex flex-col gap-4">
           <SocialWeekCard week={week} />
 
-          <Card title={`The list (${ins.length})`}>
+          <Card title={words.list(ins.length)}>
             <SocialList
               date={week.date}
               courts={week.courts.length}
@@ -105,7 +107,7 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
 
       {week.canManage && (
         <ButtonLink href={`/manage/socials/${socialId}/weeks/${week.date}`} variant="secondary" className="md:self-start">
-          Run this week
+          {words.run}
         </ButtonLink>
       )}
     </>

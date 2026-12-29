@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { socialListWords } from "@/words/social-list";
 import { expect, within } from "storybook/test";
 import { SocialList, type SocialListEntry } from "./social-list";
 
@@ -71,7 +72,7 @@ export const WithRatings: Story = {
     maybes: [player(7, "Sam Morgan", false, 1012)],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("The number by a name is their rating in this social, from its scores alone.")).toBeVisible();
+    await expect(canvas.getByText(socialListWords.guide)).toBeVisible();
     const said = (list: string): string[] =>
       within(canvas.getByRole("list", { name: list }))
         .getAllByRole("listitem")
@@ -85,7 +86,7 @@ export const WithRatings: Story = {
 export const Off: Story = {
   args: { ins: [JO, NIA, ALEX, PAT, ELLA], off: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: /^In \(5\)/ })).toHaveTextContent("it's off, so nobody plays");
+    await expect(canvas.getByRole("heading", { name: /^In \(5\)/ })).toHaveTextContent(socialListWords.off);
     await expect(names(canvas, "In")).toEqual([
       "1. Jo Bennett",
       "2. Nia Brooks",
@@ -103,7 +104,7 @@ export const Off: Story = {
 export const DrawnAndEveryoneLeft: Story = {
   args: { ins: [ALEX, ELLA, CHRIS], maybes: [], drawn: { places: 2, empty: 2, doublesCourts: 0, singlesCourts: 1 } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Everyone in the draw has left.")).toBeVisible();
+    await expect(canvas.getByText(socialListWords.left)).toBeVisible();
     await expect(canvas.queryByText(/Not enough in/)).toBeNull();
     await expect(names(canvas, "Waiting")).toHaveLength(3);
   },
@@ -120,7 +121,7 @@ export const PlayedTooFew: Story = {
 export const PlayedEmpty: Story = {
   args: { ins: [], maybes: [], cut: { playing: 0, doublesCourts: 0, singlesCourts: 0 }, over: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Nobody's on the list.")).toBeVisible();
+    await expect(canvas.getByText(socialListWords.nobody)).toBeVisible();
   },
 };
 
@@ -145,13 +146,13 @@ export const DrawnWithAnEmptyPlaceAndSomeoneWaiting: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: /Playing \(3\)/ })).toHaveTextContent("a place empty");
     await expect(names(canvas, "Waiting")).toHaveLength(2);
-    await expect(canvas.getByRole("heading", { name: /Waiting \(2\)/ })).toHaveTextContent("a manager fills any place that comes up");
+    await expect(canvas.getByRole("heading", { name: /Waiting \(2\)/ })).toHaveTextContent(socialListWords.manual);
   },
 };
 
 export const Empty: Story = {
   args: { ins: [], maybes: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Nobody's in yet.")).toBeVisible();
+    await expect(canvas.getByText(socialListWords.yet)).toBeVisible();
   },
 };

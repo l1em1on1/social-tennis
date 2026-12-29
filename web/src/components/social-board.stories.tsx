@@ -1,3 +1,4 @@
+import { socialDrawWords } from "@/words/social-draw";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { SocialBoard } from "./social-board";
@@ -42,7 +43,7 @@ const rows = (canvas: Canvas): string[] =>
 
 export const OneCourt: Story = {
   play: async ({ canvas }) => {
-    const table = canvas.getByRole("table", { name: "The board: everyone's court, round by round" });
+    const table = canvas.getByRole("table", { name: socialDrawWords.caption });
     await expect(
       within(table)
         .getAllByRole("columnheader")
@@ -55,7 +56,7 @@ export const OneCourt: Story = {
     ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
     await expect(rows(canvas)[1]).toBe("Jo Bennett | Court 3 | Court 3 | Court 3 | Court 3");
     await expect(canvas.getByText("Numbers are courts.")).toBeVisible();
-    await expect(canvas.getByRole("region", { name: "The board: everyone's court, round by round" })).toHaveAttribute("tabindex", "0");
+    await expect(canvas.getByRole("region", { name: socialDrawWords.caption })).toHaveAttribute("tabindex", "0");
   },
 };
 
@@ -79,7 +80,7 @@ export const AnEmptyPlace: Story = {
   play: async ({ canvas }) => {
     const names = within(canvas.getByRole("table")).getAllByRole("rowheader");
     await expect(names).toHaveLength(8);
-    await expect(names[7]).toHaveTextContent("Empty place");
+    await expect(names[7]).toHaveTextContent(socialDrawWords.empty);
     await expect(rows(canvas)[7]).toBe("Empty place | Court 4 | Court 4");
   },
 };
@@ -113,7 +114,7 @@ export const ManyRoundsAndLongNames: Story = {
 
     const name = canvas.getByRole("rowheader", { name: "Bartholomew Featherstonehaugh-Cholmondeley" });
     const left = name.getBoundingClientRect().left;
-    const region = canvas.getByRole("region", { name: /^The board/ });
+    const region = canvas.getByRole("region", { name: socialDrawWords.caption });
     region.scrollLeft = region.scrollWidth;
     await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
     await expect(name.getBoundingClientRect().left).toBeCloseTo(left, 0);

@@ -1,4 +1,5 @@
 import { replyWords } from "@/words/replies";
+import { socialReplyWords } from "@/words/social-replies";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -24,6 +25,7 @@ import {
   yours,
 } from "./social-story-data";
 
+const singlesName = `${socialReplyWords.singles} ${socialReplyWords.hint}`;
 const ANYONE = { minLevel: null, maxLevel: null, gender: null };
 const WOMEN_2_TO_4 = { minLevel: 2, maxLevel: 4, gender: "Female" as const };
 
@@ -53,11 +55,11 @@ const reply = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"], name
 export const Open: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("heading", { name: "Your replies" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: socialReplyWords.title(2) })).toBeVisible();
     const alex = reply(canvas, "Alex Morgan");
-    await expect(alex.getByText("You're playing")).toBeVisible();
+    await expect(alex.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(alex.getByRole("button", { name: `In${replyWords.now}` })).toBeVisible();
-    await expect(alex.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(alex.getByRole("checkbox", { name: singlesName })).not.toBeChecked();
     await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { selector: "span" })).toBeVisible();
 
     await userEvent.click(alex.getByRole("button", { name: "Maybe" }));
@@ -70,9 +72,9 @@ export const Open: Story = {
 export const Waiting: Story = {
   args: { players: [yours(PLAYERS.ella, "In", { singles: true })] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Your reply" })).toBeVisible();
-    await expect(canvas.getByText("Waiting: 1st")).toBeVisible();
-    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).toBeChecked();
+    await expect(canvas.getByRole("heading", { name: socialReplyWords.title(1) })).toBeVisible();
+    await expect(canvas.getByText(socialReplyWords.waiting(1))).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: singlesName })).toBeChecked();
   },
 };
 
@@ -87,7 +89,7 @@ export const NotEnoughYet: Story = {
     players: [yours(PLAYERS.nia, "In")],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("You're in")).toBeVisible();
+    await expect(canvas.getByText(socialReplyWords.filling)).toBeVisible();
     await expect(canvas.getByText("Not enough in for a court yet: four make one.")).toBeVisible();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
   },
@@ -98,7 +100,7 @@ export const KeptOut: Story = {
   args: { ...NotEnoughYet.args, players: FRIDAY_WEEK.yourPlayers },
   play: async ({ canvas }) => {
     const alex = reply(canvas, "Alex Morgan");
-    await expect(alex.getByText("No reply yet")).toBeVisible();
+    await expect(alex.getByText(socialReplyWords.yet)).toBeVisible();
     await expect(alex.getAllByRole("button")).toHaveLength(3);
     const sam = reply(canvas, "Sam Morgan");
     await expect(sam.getByText("Needs a level")).toBeVisible();
@@ -115,7 +117,7 @@ export const KeptOutButIn: Story = {
     await expect(
       canvas.getByText("This one's for women at levels 2 to 4. If you drop out, only a manager can put you back."),
     ).toBeVisible();
-    await expect(canvas.getByRole("checkbox", { name: /Happy to play singles/ })).not.toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: singlesName })).not.toBeChecked();
     await expect(canvas.getAllByRole("button").map((button) => button.textContent)).toEqual([`In${replyWords.now}`, "Out"]);
   },
 };
@@ -135,7 +137,7 @@ export const UnderWay: Story = {
   args: { status: "Started" },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("It's under way, so replies are closed.")).toBeVisible();
-    await expect(canvas.getByText("You're playing")).toBeVisible();
+    await expect(canvas.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -147,8 +149,8 @@ export const Played: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("It's been played.")).toBeVisible();
-    await expect(reply(canvas, "Alex Morgan").getByText("You played")).toBeVisible();
-    await expect(reply(canvas, "Ella Grant").getByText("Didn't get a place")).toBeVisible();
+    await expect(reply(canvas, "Alex Morgan").getByText(socialReplyWords.played)).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText(socialReplyWords.missed)).toBeVisible();
     await expect(reply(canvas, "Sam Morgan").getByText("No reply", { exact: true })).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
@@ -161,8 +163,8 @@ export const Cancelled: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("It's off this week, so replies are closed.")).toBeVisible();
-    await expect(reply(canvas, "Alex Morgan").getByText("It's off", { exact: true })).toBeVisible();
-    await expect(reply(canvas, "Ella Grant").getByText("It's off", { exact: true })).toBeVisible();
+    await expect(reply(canvas, "Alex Morgan").getByText(socialReplyWords.off, { exact: true })).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText(socialReplyWords.off, { exact: true })).toBeVisible();
     await expect(reply(canvas, "Sam Morgan").getByText("Maybe", { exact: true })).toBeVisible();
     await expect(canvas.queryByText(/You're playing|Waiting:|Not enough in/)).toBeNull();
     await expect(canvas.queryByRole("button")).toBeNull();
@@ -179,10 +181,10 @@ export const Drawn: Story = {
   },
   play: async ({ canvas }) => {
     const alex = reply(canvas, "Alex Morgan");
-    await expect(alex.getByText("You're playing")).toBeVisible();
+    await expect(alex.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(alex.queryByRole("list")).toBeNull();
     await expect(alex.queryByText(/Round 1/)).toBeNull();
-    await expect(reply(canvas, "Ella Grant").getByText("Waiting: 1st")).toBeVisible();
+    await expect(reply(canvas, "Ella Grant").getByText(socialReplyWords.waiting(1))).toBeVisible();
   },
 };
 
@@ -195,7 +197,7 @@ export const DrawnAfterADropOut: Story = {
   },
   play: async ({ canvas }) => {
     const ella = reply(canvas, "Ella Grant");
-    await expect(ella.getByText("You're playing")).toBeVisible();
+    await expect(ella.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(ella.queryByText(/Waiting/)).toBeNull();
   },
 };
@@ -210,7 +212,7 @@ export const DrawnInTheRiver: Story = {
   },
   play: async ({ canvas }) => {
     const alex = reply(canvas, "Alex Morgan");
-    await expect(alex.getByText("You're playing")).toBeVisible();
+    await expect(alex.getByText(socialReplyWords.playing)).toBeVisible();
     await expect(alex.queryByRole("button")).toBeNull();
   },
 };
@@ -219,7 +221,7 @@ export const NotOpenYet: Story = {
   args: { status: "Upcoming", players: [yours(PLAYERS.alex, null)] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("It opens for replies when the week before it ends.")).toBeVisible();
-    await expect(canvas.getByText("No reply yet")).toBeVisible();
+    await expect(canvas.getByText(socialReplyWords.yet)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -270,7 +272,7 @@ export const Replied: Story = {
   beforeEach: repliedWith({ status: 204 }),
   play: async ({ canvas, userEvent }) => {
     const alex = reply(canvas, "Alex Morgan");
-    await userEvent.click(alex.getByRole("checkbox", { name: /Happy to play singles/ }));
+    await userEvent.click(alex.getByRole("checkbox", { name: singlesName }));
     await userEvent.click(alex.getByRole("button", { name: "Maybe" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Got it! Alex Morgan is a maybe\.$/);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${PLAYERS.alex.id}&notice=reply.saved`);

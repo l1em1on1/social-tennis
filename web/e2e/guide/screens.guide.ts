@@ -7,6 +7,8 @@ import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 import { playerFormWords, profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
+import { socialDrawWords } from "@/words/social-draw";
+import { socialReplyWords } from "@/words/social-replies";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
 
@@ -870,7 +872,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(alex, "member-32-socials", { top: clubNightCard, ring: replyLink });
   await replyLink.click();
   const alexReply = alex.getByRole("region", { name: people.alex.name });
-  await alexReply.getByText("Happy to play singles", { exact: true }).click();
+  await alexReply.getByText(socialReplyWords.singles, { exact: true }).click();
   await expect(alexReply.getByRole("checkbox")).toBeChecked();
   const replyIn = alexReply.getByRole("button", { name: "In", exact: true });
   await shot(alex, "member-33-reply", { top: card(alex, "Your reply"), ring: replyIn });
@@ -919,8 +921,8 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Social manager: Club Night's draw, a swap, and a place given to someone waiting.
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
-  const makeDraw = niaPage.getByRole("button", { name: "Make the draw" });
-  await shot(niaPage, "social-13-make-draw", { top: card(niaPage, "The draw"), ring: makeDraw });
+  const makeDraw = niaPage.getByRole("button", { name: socialDrawWords.make });
+  await shot(niaPage, "social-13-make-draw", { top: card(niaPage, socialDrawWords.title), ring: makeDraw });
   await makeDraw.click();
   await expect(niaPage.getByRole("status").filter({ hasText: "The draw's made, and members can see their rounds now." })).toBeVisible();
   const roundTwo = niaPage.getByRole("list", { name: "Round 2's courts" }).getByRole("button");
@@ -974,16 +976,19 @@ test("the guides' screenshots", async ({ browser }) => {
   await weekCourts.getByRole("checkbox", { name: courtLabel(courts[2]), exact: true }).uncheck();
   await niaPage.getByRole("button", { name: "Save this week" }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
-  await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, "The draw") });
+  await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, socialDrawWords.title) });
   await niaPage.goto(`${clubNightPath}/weeks/${night}/edit`);
   await weekCourts.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true }).check();
   await niaPage.getByRole("button", { name: "Save this week" }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   // Out of date still, the draw's made again from the list as it is now.
-  if (await niaPage.getByText("The draw's out of date").isVisible()) {
-    await niaPage.getByRole("button", { name: "Make the draw again" }).click();
-    await niaPage.getByRole("dialog", { name: "Make the draw again?" }).getByRole("button", { name: "Make it again" }).click();
-    await expect(niaPage.getByText("The draw's out of date")).toHaveCount(0);
+  if (await niaPage.getByText(socialDrawWords.staleTitle).isVisible()) {
+    await niaPage.getByRole("button", { name: socialDrawWords.remake }).click();
+    await niaPage
+      .getByRole("dialog", { name: socialDrawWords.remakeTitle })
+      .getByRole("button", { name: socialDrawWords.confirmRemake })
+      .click();
+    await expect(niaPage.getByText(socialDrawWords.staleTitle)).toHaveCount(0);
   }
 
   // ---- Club manager: court 3's lights are fixed early, so its closure goes.
@@ -994,7 +999,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Member: Alex's evening at Club Night.
   await alex.goto(`/socials/${clubNightId}/weeks/${night}`);
   await expect(alex.getByRole("list", { name: `${people.alex.name}'s night` }).getByRole("listitem")).toHaveCount(4);
-  await shot(alex, "member-35-night", { top: card(alex, "The draw") });
+  await shot(alex, "member-35-night", { top: card(alex, socialDrawWords.title) });
 
   // ---- River Night: once it's under way, scores go in, and round 2 follows from round 1's.
   const riverWeek = async (): Promise<components["schemas"]["GetSocialSessionResponse"]> =>
@@ -1021,12 +1026,12 @@ test("the guides' screenshots", async ({ browser }) => {
   });
   await alex.reload();
   await expect(alex.getByRole("list", { name: `${people.alex.name}'s night` }).getByRole("listitem")).toHaveCount(2);
-  await shot(alex, "member-38-social-scored", { top: card(alex, "The draw") });
+  await shot(alex, "member-38-social-scored", { top: card(alex, socialDrawWords.title) });
 
   // ---- Social manager: the river, its scores, and adding a game played otherwise.
   await niaPage.goto(`/manage/socials/${river.id}/weeks/${river.firstDate}`);
   await expect(niaPage.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
-  await shot(niaPage, "social-20-river", { top: card(niaPage, "The draw") });
+  await shot(niaPage, "social-20-river", { top: card(niaPage, socialDrawWords.title) });
   await niaPage.getByRole("button", { name: "Add a game" }).click();
   const addGame = niaPage.getByRole("dialog", { name: "Add a game" });
   const oneSide = addGame.getByRole("group", { name: "One side" });
