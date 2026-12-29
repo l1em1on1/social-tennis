@@ -1,3 +1,4 @@
+import { withdrawalWords } from "@/words/league-withdrawal";
 import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import type { Browser, BrowserContext, Page, TestInfo } from "@playwright/test";
@@ -137,9 +138,9 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   // Bob asks to leave; the Manager keeps the Team with Gus instead.
   await logIn(page, testInfo, bob.email);
   await page.goto("/leagues");
-  await page.getByRole("region", { name: league }).getByRole("button", { name: "Ask to leave" }).click();
-  await page.getByRole("button", { name: `Ask to leave ${league}` }).click();
-  await expect(page.getByRole("region", { name: league }).getByText("Asked to leave")).toBeVisible();
+  await page.getByRole("region", { name: league }).getByRole("button", { name: withdrawalWords.ask }).click();
+  await page.getByRole("button", { name: withdrawalWords.askLabel(league) }).click();
+  await expect(page.getByRole("region", { name: league }).getByText(withdrawalWords.pending)).toBeVisible();
   await manager.goto(leagueUrl);
   // Approve, Decline and Keep the team on one request.
   await fitsAPhone(manager);

@@ -1,3 +1,5 @@
+import { standingsWords as words } from "@/words/standings";
+import { withdrawalWords } from "@/words/league-withdrawal";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
@@ -12,13 +14,13 @@ function Move({ standing, results }: { standing: Standing; results: boolean }): 
   if (!results) return null;
   switch (standing.move) {
     case "Up":
-      return <span className="font-semibold whitespace-nowrap text-success">▲ up</span>;
+      return <span className="font-semibold whitespace-nowrap text-success">{words.up}</span>;
     case "Down":
-      return <span className="font-semibold whitespace-nowrap text-danger">▼ down</span>;
+      return <span className="font-semibold whitespace-nowrap text-danger">{words.down}</span>;
     case "Stays":
-      return <span className="whitespace-nowrap text-fg-muted">stays</span>;
+      return <span className="whitespace-nowrap text-fg-muted">{words.stays}</span>;
     default:
-      return <span className="font-semibold whitespace-nowrap text-warning">tied</span>;
+      return <span className="font-semibold whitespace-nowrap text-warning">{words.tied}</span>;
   }
 }
 
@@ -53,48 +55,48 @@ export function StandingsTable({
   const points = standings.some((standing) => standing.points != null);
   const rule = foursomes
     ? foursomes.gameNotPlayed
-      ? "A game wasn't played, so the Manager decides who moves."
-      : "Ranked by games banked: the games your side won in each game. Players level for a place that moves say who goes, and the Manager can change it at the close. The middle two stay."
+      ? words.missing
+      : words.banking
     : STANDINGS_MODES.find((mode) => mode.value === (points ? "BonusPoints" : "Standard"))!.rule;
   return (
     <div className="flex flex-col gap-2">
       <table className="w-full border-collapse text-left text-sm">
-        <caption className="sr-only">Division {number} standings</caption>
+        <caption className="sr-only">{words.caption(number)}</caption>
         <thead className="text-xs text-fg-muted">
           <tr>
             <th scope="col" className="w-6 py-1 font-medium">
-              <span className="sr-only">Place</span>
+              <span className="sr-only">{words.place}</span>
             </th>
             <th scope="col" className="py-1 font-medium">
-              {foursomes ? "Player" : "Team"}
+              {foursomes ? words.player : words.team}
             </th>
             <th scope="col" className="w-5 py-1 text-center font-medium">
-              <abbr title="Played">P</abbr>
+              <abbr title={words.played}>{words.playedShort}</abbr>
             </th>
             {foursomes ? (
               <th scope="col" className="w-14 py-1 text-center font-medium">
-                <abbr title="Games banked">Games</abbr>
+                <abbr title={words.banked}>{words.bankedShort}</abbr>
               </th>
             ) : (
               <>
                 <th scope="col" className="w-5 py-1 text-center font-medium">
-                  <abbr title="Won">W</abbr>
+                  <abbr title={words.won}>{words.wonShort}</abbr>
                 </th>
                 <th scope="col" className="w-5 py-1 text-center font-medium">
-                  <abbr title="Lost">L</abbr>
+                  <abbr title={words.lost}>{words.lostShort}</abbr>
                 </th>
                 <th scope="col" className="w-7 py-1 text-center font-medium">
-                  <abbr title="Games difference">±</abbr>
+                  <abbr title={words.difference}>±</abbr>
                 </th>
               </>
             )}
             {points && (
               <th scope="col" className="w-7 py-1 text-center font-medium">
-                <abbr title="Points">Pts</abbr>
+                <abbr title={words.points}>{words.pointsShort}</abbr>
               </th>
             )}
             <th scope="col" className="w-12 py-1 text-right font-medium">
-              <span className="sr-only">If the Stage closed now</span>
+              <span className="sr-only">{words.move}</span>
             </th>
           </tr>
         </thead>
@@ -110,7 +112,7 @@ export function StandingsTable({
                 {withdrawn.includes(standing.teamId) && (
                   <>
                     {" "}
-                    <Badge>Withdrawn</Badge>
+                    <Badge>{withdrawalWords.withdrawn}</Badge>
                   </>
                 )}
               </th>
@@ -132,9 +134,7 @@ export function StandingsTable({
           ))}
         </tbody>
       </table>
-      <p className="text-xs text-fg-muted">
-        {results ? `${rule} Arrows show who would move if the Stage closed now.` : "No scores yet: the table fills in as games are played."}
-      </p>
+      <p className="text-xs text-fg-muted">{results ? words.rule(rule) : words.empty}</p>
     </div>
   );
 }

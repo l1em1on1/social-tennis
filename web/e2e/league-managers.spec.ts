@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { navigationWords } from "@/words/navigation";
 import { mainNav, managerLinks, playerLinks } from "./support/nav";
 import { expect, test } from "./support/chromatic";
@@ -106,13 +107,13 @@ test("a League given to a member names them to its Players, is theirs to run, an
   await page.goto(given.ladderPage);
   await expect(page.getByText(`Run by ${runner.name}`)).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("@");
-  await expect(page.getByRole("link", { name: "Manage this league" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: ladderWords.manage })).toHaveCount(0);
 
   // It is theirs: the ladder has a way to the Manager's page.
   const runnerPage = await (await browser.newContext()).newPage();
   await runner.signIn(runnerPage);
   await runnerPage.goto(given.ladderPage);
-  await runnerPage.getByRole("link", { name: "Manage this league" }).click();
+  await runnerPage.getByRole("link", { name: ladderWords.manage }).click();
   await expect(runnerPage.getByRole("heading", { name: given.name, level: 1 })).toBeVisible();
   // A league counts only with the role, so it came with it: they may create one too.
   await runnerPage.goto("/manage");

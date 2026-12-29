@@ -3,7 +3,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
-import { joinNotices } from "@/app/(app)/leagues/notices";
+import { joinNotices, leagueWords } from "@/words/leagues";
 import { confirmScoresNotices, LeagueRefusal, moveNotices, subsNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
@@ -453,60 +453,41 @@ const AskWithBob = (): ReactNode => (
       <input type="hidden" name="leagueId" value={LEAGUE} />
       <input type="hidden" name="playerId" value={ANN} />
       <input type="hidden" name="partnerId" value={BOB} />
-      <SubmitButton pendingLabel="Asking…" aria-label="Ask to join Winter Doubles">
-        Ask to join
+      <SubmitButton pendingLabel={leagueWords.asking} aria-label={leagueWords.askLabel("Winter Doubles")}>
+        {leagueWords.ask}
       </SubmitButton>
     </form>
   </div>
 );
 
-const askRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
+const askRefused = (reply: { status: number; body?: unknown }, notice: keyof typeof joinNotices.words.refused): Story => ({
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: reply }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask to join Winter Doubles" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await userEvent.click(canvas.getByRole("button", { name: leagueWords.askLabel("Winter Doubles") }));
+    const { title, description } = joinNotices.words.refused[notice];
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(title + description);
     await expect(redirect).toHaveBeenCalledWith(`/leagues?notice=join.${notice}`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 });
 
-export const PartnerInATeam = askRefused(
-  { status: 409, body: { type: "partner-in-a-team" } },
-  "partner-in-a-team",
-  /^That request didn't go throughThat partner's got a partner in this league already\. Pick someone else, or ask alone\.$/,
-);
+export const PartnerInATeam = askRefused({ status: 409, body: { type: "partner-in-a-team" } }, "partner-in-a-team");
 
-export const PartnerInARequest = askRefused(
-  { status: 409, body: { type: "partner-in-a-request" } },
-  "partner-in-a-request",
-  /^That request didn't go throughThat partner's in a request to join this league already/,
-);
+export const PartnerInARequest = askRefused({ status: 409, body: { type: "partner-in-a-request" } }, "partner-in-a-request");
 
-export const NamedAsPartner = askRefused(
-  { status: 409, body: { type: "named-as-partner" } },
-  "named-as-partner",
-  /^That request didn't go throughSomeone's already asked to join this league with you\./,
-);
+export const NamedAsPartner = askRefused({ status: 409, body: { type: "named-as-partner" } }, "named-as-partner");
 
-export const LeagueEnded = askRefused(
-  { status: 409, body: { type: "league-ended" } },
-  "league-ended",
-  /^That request didn't go throughThat league has finished, so there's nothing left to join\. Look out for the next one\.$/,
-);
+export const LeagueEnded = askRefused({ status: 409, body: { type: "league-ended" } }, "league-ended");
 
-export const PartnerGone = askRefused(
-  { status: 404 },
-  "partner-gone",
-  /^That request didn't go throughThat partner isn't a member of the club any more\. Pick someone else\.$/,
-);
+export const PartnerGone = askRefused({ status: 404 }, "partner-gone");
 
 /** Asked already (another tab), which the Leagues page has no words for. Asking lands nowhere, so nothing is said. */
 export const AskedAlready: Story = {
   render: () => <AskWithBob />,
   beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, [ASK]: { status: 409, body: { type: "already-asked" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Ask to join Winter Doubles" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueWords.askLabel("Winter Doubles") }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
     await expect(apiCall).toHaveBeenCalledWith("POST", "/leagues/{leagueId}/join-requests/{playerId}", {
       params: { path: { leagueId: LEAGUE, playerId: ANN } },

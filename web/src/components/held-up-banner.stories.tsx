@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { HeldUpBanner } from "./held-up-banner";
@@ -20,7 +21,7 @@ type Story = StoryObj<typeof meta>;
 
 export const WaitingOnTheManager: Story = {
   play: async ({ canvas }) => {
-    const banner = canvas.getByRole("region", { name: "Stage held up" });
+    const banner = canvas.getByRole("region", { name: ladderWords.held });
     await expect(banner).toHaveTextContent("Stage 1 ended on 30 Nov 2026 and is held up");
     await expect(
       within(banner)
@@ -33,7 +34,7 @@ export const WaitingOnTheManager: Story = {
 export const WaitingOnANewPartner: Story = {
   args: { unscored: [], ties: [], partnersLeaving: [{ teamId: "t3", name: "Ann Lee & Bob Ray" }] },
   play: async ({ canvas }) => {
-    const banner = canvas.getByRole("region", { name: "Stage held up" });
+    const banner = canvas.getByRole("region", { name: ladderWords.held });
     await expect(banner).toHaveTextContent("Stage 1 ended on 30 Nov 2026 and is held up");
     await expect(within(banner).getByRole("listitem")).toHaveTextContent("A new partner for Ann Lee & Bob Ray");
   },
@@ -49,9 +50,7 @@ export const WaitingOnAQueriedScore: Story = {
 export const ReadyToClose: Story = {
   args: { unscored: [], ties: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Stage held up" })).toHaveTextContent(
-      "Everything is settled: the manager closes it next.",
-    );
+    await expect(canvas.getByRole("region", { name: ladderWords.held })).toHaveTextContent(ladderWords.settled);
   },
 };
 
@@ -64,7 +63,7 @@ export const TwoTiesInOneDivision: Story = {
     ],
   },
   play: async ({ canvas }) => {
-    const banner = canvas.getByRole("region", { name: "Stage held up" });
+    const banner = canvas.getByRole("region", { name: ladderWords.held });
     await expect(
       within(banner)
         .getAllByRole("listitem")

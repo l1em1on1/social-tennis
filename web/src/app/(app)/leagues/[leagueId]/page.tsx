@@ -1,3 +1,5 @@
+import { ladderWords as words } from "@/words/ladder";
+import { gameWords } from "@/words/game";
 import { StatsBanner } from "@/components/stats-banner";
 import { leagueStatsWords } from "@/words/league-stats";
 import type { ReactNode } from "react";
@@ -6,7 +8,7 @@ import { notFound } from "next/navigation";
 import { formatDate, formatDates } from "@/lib/dates";
 import { LeagueSetupLines } from "@/components/league-setup-lines";
 import { HeldUpBanner } from "@/components/held-up-banner";
-import { tieNotices } from "@/components/tie-mark-notices";
+import { tieNotices } from "@/words/tie-mark";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -21,7 +23,7 @@ import { DivisionCard } from "./division-card";
 import { teamName } from "./teams";
 import { YourPlace } from "./your-place";
 
-export const metadata: Metadata = { title: "Ladder" };
+export const metadata: Metadata = { title: words.title };
 
 /** Only the League's Players and managers see it: anyone else gets a 404. */
 export default async function LadderPage({ params, searchParams }: PageProps<"/leagues/[leagueId]">): Promise<ReactNode> {
@@ -39,7 +41,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
     throw new Error(`GET /leagues/${leagueId}/ladder failed with ${response.status}`);
   }
 
-  const back = <BackLink href="/leagues">Back to Leagues</BackLink>;
+  const back = <BackLink href="/leagues">{words.back}</BackLink>;
   const heading = (
     <div className="flex flex-col gap-1">
       <PageTitle>{ladder.name}</PageTitle>
@@ -50,7 +52,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       {ladder.canManage && (
         <div className="mt-1">
           <ButtonLink href={`/manage/leagues/${ladder.id}`} variant="secondary">
-            Manage this league
+            {words.manage}
           </ButtonLink>
         </div>
       )}
@@ -58,7 +60,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
   );
 
   const setup = ladder.setup && (
-    <Card title="How it's played" aria-label="How it's played">
+    <Card title={words.setup} aria-label={words.setup}>
       <div className="text-sm text-fg-muted">
         <LeagueSetupLines setup={ladder.setup} />
       </div>
@@ -71,10 +73,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       <>
         {back}
         {heading}
-        <EmptyState
-          title="Not started yet"
-          description="The manager's still adding players. The ladder shows up once they start the league."
-        />
+        <EmptyState title={words.waiting} description={words.waitHint} />
         {setup}
       </>
     );
@@ -94,21 +93,16 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
       {heading}
       <StatsBanner href={`/leagues/${leagueId}/stats`}>{leagueStatsWords.title}</StatsBanner>
       <p className="text-sm">
-        <strong>Stage {stage.number}</strong>{" "}
+        <strong>{gameWords.stage(stage.number)}</strong>{" "}
         <span className="text-fg-muted">
           {formatDates(stage.startDate, stage.endDate)}.
-          {!ladder.ended &&
-            ` ${
-              ladder.type === "Foursomes"
-                ? "Each Division plays 3 games, everyone partnering each of the others once, by"
-                : "Everyone in a Division plays everyone else in it once, by"
-            } ${formatDate(stage.endDate)}.`}
+          {!ladder.ended && words.playBy({ foursomes: ladder.type === "Foursomes", end: formatDate(stage.endDate) })}
         </span>
       </p>
 
       {ladder.ended && (
         <Note>
-          <p>That&apos;s a wrap: the league&apos;s over, and this is how its last Stage finished.</p>
+          <p>{words.ended}</p>
         </Note>
       )}
       {ladder.heldUp && (
@@ -130,7 +124,7 @@ export default async function LadderPage({ params, searchParams }: PageProps<"/l
 
       <YourPlace ladder={ladder} stageEnd={stage.endDate} player={viewer.actingPlayer} />
 
-      <ol aria-label="Ladder" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+      <ol aria-label={words.title} className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
         {ladder.divisions.map((division) => (
           <li key={division.number}>
             <DivisionCard ladder={ladder} division={division} playerId={viewer.actingPlayer?.id} />

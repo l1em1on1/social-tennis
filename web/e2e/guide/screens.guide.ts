@@ -1,3 +1,6 @@
+import { withdrawalWords } from "@/words/league-withdrawal";
+import { leagueWords } from "@/words/leagues";
+import { availabilityWords } from "@/words/availability";
 import { switcherWords } from "@/words/navigation";
 import { gameListWords } from "@/words/game-lists";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -320,10 +323,10 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Member: asking to join it.
   await alex.goto("/leagues");
-  const askLeague = alex.getByRole("button", { name: /Ask to join/ });
-  await shot(alex, "member-08-join-league", { top: alex.getByRole("heading", { name: "You can join" }), ring: askLeague });
+  const askLeague = alex.getByRole("button", { name: leagueWords.askLabel(LEAGUE) });
+  await shot(alex, "member-08-join-league", { top: alex.getByRole("heading", { name: leagueWords.joinable }), ring: askLeague });
   await askLeague.click();
-  await expect(alex.getByRole("button", { name: /Ask to join/ })).toHaveCount(0);
+  await expect(alex.getByRole("button", { name: leagueWords.askLabel(LEAGUE) })).toHaveCount(0);
 
   // ---- League manager: who is asking, and starting it.
   await jo.goto(leaguePath);
@@ -378,16 +381,16 @@ test("the guides' screenshots", async ({ browser }) => {
   const dayBox = (page: Page, day: string): Locator => page.getByRole("checkbox", { name: longDay(day), exact: true }).locator("xpath=..");
   await alex.goto("/");
   await alex.getByRole("link", { name: arrangeWords.yourAvailability }).click();
-  await expect(alex.getByRole("heading", { name: "Your availability", level: 1 })).toBeVisible();
+  await expect(alex.getByRole("heading", { name: availabilityWords.title, level: 1 })).toBeVisible();
   for (const day of alexDays) await dayBox(alex, day).click();
-  await expect(alex.getByRole("list", { name: "Your days" }).getByRole("listitem")).toHaveCount(alexDays.length);
+  await expect(alex.getByRole("list", { name: availabilityWords.days }).getByRole("listitem")).toHaveCount(alexDays.length);
   await shot(alex, "member-12-availability", { ring: alexDays.map((day) => dayBox(alex, day)) });
   const ownDay = longDay(alexDays[3]);
   await alex.getByRole("button", { name: `Change ${ownDay}` }).click();
   await alex.getByRole("group", { name: ownDay }).getByText("From – to").click();
   await alex.getByLabel(`${ownDay}, from`).fill("17:00");
   await alex.getByLabel(`${ownDay}, to`).fill("21:00");
-  const saveDays = alex.getByRole("button", { name: "Save my days" });
+  const saveDays = alex.getByRole("button", { name: availabilityWords.save });
   await saveDays.click();
   await expect(alex.getByRole("status").filter({ hasText: "Got it!" })).toBeVisible();
 
@@ -529,7 +532,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await submit(tom, nia, 6, 4, 10);
   await submit(tom, ella, 6, 5, 15, [7, 5]);
   await alex.goto(`/leagues/${leagueId}`);
-  await shot(alex, "member-24-standings", { top: alex.getByRole("heading", { name: "Division 2" }) });
+  await shot(alex, "member-24-standings", { top: alex.getByRole("heading", { name: leagueWords.division(2) }) });
 
   // ---- League manager: what is left, and closing the Stage.
   await jo.goto(leaguePath);
@@ -650,14 +653,14 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Member: asking to leave a league, and taking it back.
   await alex.goto("/leagues");
   const alexDoubles = alex.getByRole("region", { name: DOUBLES });
-  await alexDoubles.getByRole("button", { name: "Ask to leave", exact: true }).click();
-  const leaving = alex.getByRole("dialog", { name: `Leave ${DOUBLES}?` });
-  await shot(alex, "member-29-ask-to-leave", { ring: leaving.getByRole("button", { name: `Ask to leave ${DOUBLES}` }) });
-  await leaving.getByRole("button", { name: `Ask to leave ${DOUBLES}` }).click();
-  const takeBack = alexDoubles.getByRole("button", { name: `Take back the request to leave ${DOUBLES}` });
+  await alexDoubles.getByRole("button", { name: withdrawalWords.ask, exact: true }).click();
+  const leaving = alex.getByRole("dialog", { name: withdrawalWords.title(DOUBLES) });
+  await shot(alex, "member-29-ask-to-leave", { ring: leaving.getByRole("button", { name: withdrawalWords.askLabel(DOUBLES) }) });
+  await leaving.getByRole("button", { name: withdrawalWords.askLabel(DOUBLES) }).click();
+  const takeBack = alexDoubles.getByRole("button", { name: withdrawalWords.cancel(DOUBLES) });
   await expect(takeBack).toBeVisible();
   await takeBack.click();
-  await expect(alexDoubles.getByRole("button", { name: "Ask to leave", exact: true })).toBeVisible();
+  await expect(alexDoubles.getByRole("button", { name: withdrawalWords.ask, exact: true })).toBeVisible();
 
   // Chris and Ben ask to leave it too, which no guide shows twice.
   for (const name of [chris, ben]) {
@@ -718,7 +721,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Member: what Alex sees of it.
   await alex.goto("/leagues");
-  await expect(alexDoubles).toContainText("Leaving at the close");
+  await expect(alexDoubles).toContainText(withdrawalWords.leaving);
   await shot(alex, "member-31-partner-leaving", { top: alexDoubles });
 
   // ---- League manager: naming Alex's new partner, from To do.

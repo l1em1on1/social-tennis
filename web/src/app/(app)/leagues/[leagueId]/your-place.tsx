@@ -1,3 +1,4 @@
+import { ladderWords as words } from "@/words/ladder";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { DoneState } from "@/components/ui/states";
@@ -32,15 +33,12 @@ export function YourPlace({
   // The API lets in a login with any of its Players in the League, and says which; the Acting Player may be another of
   // them (a parent switched to a child who isn't in it), or a Manager is looking.
   return ladder.yourPlayerIds.includes(player.id) ? (
-    <DoneState>
-      {player.name} {ladder.ended ? "wasn't on the ladder for the last Stage" : "isn't on the ladder this Stage"}. If that&apos;s a mistake,
-      ask the manager.
-    </DoneState>
+    <DoneState>{words.missing({ name: player.name, ended: ladder.ended })}</DoneState>
   ) : (
     <DoneState>
-      {player.name} isn&apos;t in this league.{" "}
+      {words.notJoined(player.name)}{" "}
       <Link href="/leagues" className="font-medium text-accent underline">
-        See {player.name}&apos;s leagues
+        {words.seeLeagues(player.name)}
       </Link>
     </DoneState>
   );
@@ -52,15 +50,9 @@ function Finished({ division, playerId }: { division: Division; playerId: string
   const standing = division.standings.some(({ played }) => played > 0)
     ? division.standings.find(({ teamId }) => myTeams.includes(teamId))
     : undefined;
-  return standing ? (
-    <>
-      You finished <strong>{describeStanding({ ...standing, of: division.standings.length })}</strong> in Division {division.number}.
-    </>
-  ) : (
-    <>
-      You were in <strong>Division {division.number}</strong>.
-    </>
-  );
+  return standing
+    ? words.finished({ place: describeStanding({ ...standing, of: division.standings.length }), division: division.number })
+    : words.was(division.number);
 }
 
 function Opponents({
@@ -76,19 +68,5 @@ function Opponents({
 }): ReactNode {
   const myTeams = teamsOf(division.competitors, playerId);
   const opponents = andList(division.competitors.filter(({ teamId }) => !myTeams.includes(teamId)).map(names));
-  return (
-    <>
-      You&apos;re in <strong>Division {division.number}</strong>.{" "}
-      {foursomes ? (
-        <>
-          You play 3 games with and against <strong>{opponents}</strong> by {formatDate(stageEnd)}: arrange each game between the four of
-          you.
-        </>
-      ) : (
-        <>
-          You play <strong>{opponents}</strong> by {formatDate(stageEnd)}: arrange each game between you.
-        </>
-      )}
-    </>
-  );
+  return words.play({ division: division.number, foursomes, opponents, end: formatDate(stageEnd) });
 }

@@ -1,3 +1,5 @@
+import { availabilityWords } from "@/words/availability";
+import { usualWeekWords } from "@/words/profiles";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { AvailabilityForm } from "./availability-form";
@@ -36,7 +38,7 @@ export const PickedDays: Story = {
     // The calendar starts today, under its weekday: the days before it, which can't be picked, aren't shown.
     await expect(canvas.getAllByRole("checkbox")[0]).toHaveAccessibleName("Friday 20 November");
     await expect(canvas.queryByRole("checkbox", { name: "Thursday 19 November" })).toBeNull();
-    const list = canvas.getByRole("list", { name: "Your days" });
+    const list = canvas.getByRole("list", { name: availabilityWords.days });
     await expect(
       within(list)
         .getAllByRole("listitem")
@@ -53,15 +55,17 @@ export const PickedDays: Story = {
 export const TickingAndChanging: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
-    const list = canvas.getByRole("list", { name: "Your days" });
+    const list = canvas.getByRole("list", { name: availabilityWords.days });
     await expect(within(list).getByText("Wed 25 Nov")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Change Wednesday 25 November" }));
-    await userEvent.click(within(canvas.getByRole("group", { name: "Wednesday 25 November" })).getByRole("radio", { name: "From – to" }));
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.editDay("Wednesday 25 November") }));
+    await userEvent.click(
+      within(canvas.getByRole("group", { name: "Wednesday 25 November" })).getByRole("radio", { name: usualWeekWords.window }),
+    );
     await expect(canvas.getByLabelText("Wednesday 25 November, from")).toBeVisible();
     // Its times not given yet: the summary asks for them, in the app's words.
     await expect(within(list).getByText("Wed 25 Nov").closest("p")).toHaveTextContent("Wed 25 Nov · pick your times changed");
     // A row folded away keeps its fields in the form, so its own time is still sent.
-    await userEvent.click(canvas.getByRole("button", { name: "Done with Wednesday 25 November" }));
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.doneDay("Wednesday 25 November") }));
     await expect(canvas.getByLabelText("Wednesday 25 November, from")).not.toBeVisible();
     await expect(canvas.getByLabelText("Thursday 26 November, from")).toHaveValue("10:00");
     await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
@@ -74,36 +78,40 @@ export const TwoMonths: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("group", { name: "November 2026" })).toBeVisible();
     await expect(canvas.getByRole("group", { name: "December 2026" })).toBeVisible();
-    await expect(canvas.getByText("None picked yet: tick the days you could play.")).toBeVisible();
+    await expect(canvas.getByText(availabilityWords.empty)).toBeVisible();
   },
 };
 
 export const SummaryMatchesTheChoice: Story = {
   play: async ({ canvas, userEvent }) => {
-    const list = canvas.getByRole("list", { name: "Your days" });
+    const list = canvas.getByRole("list", { name: availabilityWords.days });
     const tuesday = (): HTMLParagraphElement => within(list).getByText("Tue 24 Nov").closest("p")!;
     // Times typed for Thursday's own window show once its row is folded away.
-    await userEvent.click(canvas.getByRole("button", { name: "Change Thursday 26 November" }));
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.editDay("Thursday 26 November") }));
     await userEvent.clear(canvas.getByLabelText("Thursday 26 November, to"));
     await userEvent.type(canvas.getByLabelText("Thursday 26 November, to"), "13:00");
-    await userEvent.click(canvas.getByRole("button", { name: "Done with Thursday 26 November" }));
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.doneDay("Thursday 26 November") }));
     await expect(within(list).getByText("Thu 26 Nov").closest("p")).toHaveTextContent("Thu 26 Nov · 10:00–13:00 changed");
     // Tuesday set to any time, then unticked and ticked again: back to its default, in the summary and the choice.
-    await userEvent.click(canvas.getByRole("button", { name: "Change Tuesday 24 November" }));
-    await userEvent.click(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Any time" }));
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.editDay("Tuesday 24 November") }));
+    await userEvent.click(
+      within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: usualWeekWords.anyTime }),
+    );
     await expect(tuesday()).toHaveTextContent("Tue 24 Nov · any time changed");
     await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
     await userEvent.click(canvas.getByRole("checkbox", { name: "Tuesday 24 November" }));
     await expect(tuesday()).toHaveTextContent("Tue 24 Nov · 18:00–22:00 usual");
-    await expect(within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: "Usual" })).toBeChecked();
+    await expect(
+      within(canvas.getByRole("group", { name: "Tuesday 24 November" })).getByRole("radio", { name: availabilityWords.defaultTime }),
+    ).toBeChecked();
   },
 };
 
 export const NoDaysLeft: Story = {
   args: { today: "2026-12-02", lastDay: "2026-11-30", days: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No days left to pick in this Stage.")).toBeVisible();
+    await expect(canvas.getByText(availabilityWords.none)).toBeVisible();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: "Save my days" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: availabilityWords.save })).toBeNull();
   },
 };

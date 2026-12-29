@@ -5,7 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/game-notice";
 import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
-import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
+import { availabilityNotices, availabilityWords } from "@/words/availability";
 import { usualWeekWords, weekNotices } from "@/words/profiles";
 import { AvailabilityForm } from "@/components/availability-form";
 import { DefaultTimesForm } from "@/components/default-times-form";
@@ -580,7 +580,7 @@ const availability = (reply: Reply, to = "14:00:00"): Pick<RoundTrip, "form" | "
       days={[{ date: "2026-11-24", times: "Window", from: "12:00:00", to }]}
     />
   ),
-  press: "Save my days",
+  press: availabilityWords.save,
   script: { "PUT /leagues/{leagueId}/players/{playerId}/availability": reply },
   shows: (query) => {
     const notice = availabilityNotices.read(query);
@@ -592,7 +592,7 @@ export const DaysSaved = sends(
   wentThrough({
     ...availability({ status: 204 }),
     landed: `/leagues/${LEAGUE}/availability?notice=availability.saved`,
-    says: "Got it! Your games now show the days that work for everyone.",
+    says: availabilityNotices.words.done.saved,
   }),
   "PUT",
   "/leagues/{leagueId}/players/{playerId}/availability",
@@ -605,13 +605,13 @@ export const DaysSaved = sends(
 export const DayEndsBeforeItStarts = refused({
   ...availability({ status: 204 }, "10:00:00"),
   landed: `/leagues/${LEAGUE}/availability?notice=availability.invalid`,
-  says: "That didn't saveOne of your times is missing or ends before it starts. Fix it and try again.",
+  says: `${availabilityNotices.words.refused.invalid.title}${availabilityNotices.words.refused.invalid.description}`,
 });
 
 export const DaysMoved = refused({
   ...availability({ status: 409, body: { type: "stage-closed" } }),
   landed: `/leagues/${LEAGUE}/availability?notice=availability.changed`,
-  says: "That didn't saveThings moved while you were picking. Have a look and save again.",
+  says: `${availabilityNotices.words.refused.changed.title}${availabilityNotices.words.refused.changed.description}`,
 });
 
 const week = (reply: Reply, to = "22:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({

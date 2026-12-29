@@ -1,3 +1,5 @@
+import { withdrawalWords as words } from "@/words/league-withdrawal";
+import { leagueWords } from "@/words/leagues";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
@@ -14,18 +16,15 @@ export function hasWithdrawn(league: PlayerLeague): boolean {
 
 export function WithdrawalState({ league, playerId }: { league: PlayerLeague; playerId: string }): ReactNode {
   const { withdrawal, stage, place, partnerName, ended } = league;
-  const who = partnerName ? `You and ${partnerName}` : "You";
   const day = (instant: string | null | undefined): string => (instant ? formatDayOf(instant, league.timeZone) : "");
 
   if (withdrawal?.status === "Accepted") {
     return (
       <p className="text-sm">
-        <Badge>Withdrawn</Badge>{" "}
+        <Badge>{words.withdrawn}</Badge>{" "}
         <span className="text-fg-muted">
-          {who} left this league on {day(withdrawal.decidedAt)}.{" "}
-          {stage && place && !ended
-            ? `Your place stays on the ladder until Stage ${stage.number} closes, but games without a score won't be played: a manager marks them not played. Results you've played stay.`
-            : "Results you've played stay."}
+          {words.left({ partnerName, date: day(withdrawal.decidedAt) })}{" "}
+          {stage && place && !ended ? words.until(stage.number) : words.results}
         </span>
       </p>
     );
@@ -37,11 +36,9 @@ export function WithdrawalState({ league, playerId }: { league: PlayerLeague; pl
     const you = withdrawal.playerId === playerId;
     return (
       <p className="text-sm">
-        <Badge tone="warning">Leaving at the close</Badge>{" "}
+        <Badge tone="warning">{words.leaving}</Badge>{" "}
         <span className="text-fg-muted">
-          {you
-            ? `You leave this league when Stage ${stage.number} closes. Until then, ${partnerName ? `you and ${partnerName}` : "you"} play on, with subs when you need them. If plans change, ask a manager.`
-            : `${partnerName ?? "Your partner"} leaves this league when Stage ${stage.number} closes, and a manager names your new partner by then. Until then, you play on, with subs when you need them.`}
+          {you ? words.youLeave({ partnerName, stage: stage.number }) : words.partnerLeaves({ partnerName, stage: stage.number })}
         </span>
       </p>
     );
@@ -50,10 +47,10 @@ export function WithdrawalState({ league, playerId }: { league: PlayerLeague; pl
   if (withdrawal?.status === "Pending") {
     return (
       <p className="text-sm">
-        <Badge tone="warning">Asked to leave</Badge>{" "}
+        <Badge tone="warning">{words.pending}</Badge>{" "}
         <span className="text-fg-muted">
           {/* The Team's request: either partner may have asked. */}
-          {partnerName ? `You or ${partnerName}` : "You"} asked on {day(withdrawal.requestedAt)}. A manager decides.
+          {words.requested({ partnerName, date: day(withdrawal.requestedAt) })}
         </span>
       </p>
     );
@@ -61,10 +58,7 @@ export function WithdrawalState({ league, playerId }: { league: PlayerLeague; pl
   if (withdrawal?.status === "Declined") {
     return (
       <p className="text-sm">
-        <Badge tone="danger">Not accepted</Badge>{" "}
-        <span className="text-fg-muted">
-          A manager kept you in on {day(withdrawal.decidedAt)}. If you think that&apos;s a mistake, ask them.
-        </span>
+        <Badge tone="danger">{leagueWords.rejected}</Badge> <span className="text-fg-muted">{words.kept(day(withdrawal.decidedAt))}</span>
       </p>
     );
   }
@@ -83,27 +77,21 @@ export function LeaveLeague({ league, playerId }: { league: PlayerLeague; player
       <form action={cancelWithdrawal}>
         <input type="hidden" name="leagueId" value={league.id} />
         <input type="hidden" name="playerId" value={playerId} />
-        <SubmitButton variant="ghost" pendingLabel="Taking back…" aria-label={`Take back the request to leave ${league.name}`}>
-          Take back
+        <SubmitButton variant="ghost" pendingLabel={leagueWords.takingBack} aria-label={words.cancel(league.name)}>
+          {leagueWords.takeBack}
         </SubmitButton>
       </form>
     );
   }
   return (
-    <Sheet title={`Leave ${league.name}?`} trigger="Ask to leave" triggerVariant="ghost">
-      <p className="text-fg-muted">
-        A manager decides. If they say yes, {partnerName ? `you and ${partnerName} keep your` : "you keep your"} place on the ladder until
-        Stage {stage.number} closes, then leave it. Games without a score by then won&apos;t be played: a manager marks them not played.
-        Results you&apos;ve played stay.
-      </p>
-      {league.type === "Foursomes" && (
-        <p className="text-fg-muted">At the close, the manager names a player to take your place, so the Division stays 4.</p>
-      )}
+    <Sheet title={words.title(league.name)} trigger={words.ask} triggerVariant="ghost">
+      <p className="text-fg-muted">{words.confirm({ partnerName, stage: stage.number })}</p>
+      {league.type === "Foursomes" && <p className="text-fg-muted">{words.replacement}</p>}
       <form action={askToWithdraw}>
         <input type="hidden" name="leagueId" value={league.id} />
         <input type="hidden" name="playerId" value={playerId} />
-        <SubmitButton fullWidth pendingLabel="Asking…" aria-label={`Ask to leave ${league.name}`}>
-          Ask to leave
+        <SubmitButton fullWidth pendingLabel={leagueWords.asking} aria-label={words.askLabel(league.name)}>
+          {words.ask}
         </SubmitButton>
       </form>
     </Sheet>

@@ -1,3 +1,4 @@
+import { tieWords, tieNotices } from "@/words/tie-mark";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -8,7 +9,6 @@ import { queryOf } from "@/lib/__mocks__/landed";
 import { markTie } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { TieMarkForm } from "./tie-mark-form";
-import { tieNotices } from "./tie-mark-notices";
 
 const names = { t1: "Bob Hart", t2: "Cat Shaw", t3: "Dan Moss" };
 
@@ -28,10 +28,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Unmarked: Story = {
   play: async ({ canvas }) => {
-    const group = canvas.getByRole("group", { name: "Who goes down from Division 1?" });
+    const group = canvas.getByRole("group", { name: tieWords.legend({ division: 1, direction: tieWords.down }) });
     await expect(group).toHaveTextContent("Bob Hart, Cat Shaw and Dan Moss are level on games.");
     await expect(canvas.getAllByRole("radio")).toHaveLength(3);
-    await expect(canvas.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: tieWords.save })).toBeVisible();
   },
 };
 
@@ -40,7 +40,7 @@ export const Marked: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("radio", { name: "Cat Shaw" })).toBeChecked();
     await expect(canvas.getByText(/^Bob Hart said/)).toHaveTextContent("Bob Hart said Cat Shaw goes up.");
-    await expect(canvas.getByRole("button", { name: "Change" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: tieWords.change })).toBeVisible();
   },
 };
 
@@ -104,7 +104,7 @@ export const TieMarked: Story = {
   beforeEach: signedInAsBob({ status: 204 }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Cat Shaw" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.click(canvas.getByRole("button", { name: tieWords.save }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/games/${GAME}`));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/players/{playerId}/tie-marks", {
       params: { path: { leagueId: LEAGUE, playerId: BOB } },
@@ -114,36 +114,25 @@ export const TieMarked: Story = {
   },
 };
 
-const tieRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
+const tieRefused = (reply: { status: number; body?: unknown }, notice: keyof typeof tieNotices.words.refused): Story => ({
   args: level,
   render: landing,
   beforeEach: signedInAsBob(reply),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Cat Shaw" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await userEvent.click(canvas.getByRole("button", { name: tieWords.save }));
+    const { title, description } = tieNotices.words.refused[notice];
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(title + description);
     await expect(redirect).toHaveBeenCalledWith(`/leagues/${LEAGUE}?notice=tie.${notice}`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 });
 
-export const TieRefused = tieRefused(
-  { status: 400, body: { errors: { teamId: ["Bob Hart is marked to go up."] } } },
-  "invalid",
-  /^That didn't savePick one of the players who are level, and not one already going the other way\.$/,
-);
+export const TieRefused = tieRefused({ status: 400, body: { errors: { teamId: ["Bob Hart is marked to go up."] } } }, "invalid");
 
-export const TieChanged = tieRefused(
-  { status: 409, body: { type: "no-tie-to-mark" } },
-  "changed",
-  /^That didn't saveThings moved while you were picking: the tie changed, or the Stage closed\./,
-);
+export const TieChanged = tieRefused({ status: 409, body: { type: "no-tie-to-mark" } }, "changed");
 
-export const NotInTheDivisionNow = tieRefused(
-  { status: 403, body: { type: "not-in-division" } },
-  "changed",
-  /^That didn't saveThings moved while you were picking: the tie changed, or the Stage closed\./,
-);
+export const NotInTheDivisionNow = tieRefused({ status: 403, body: { type: "not-in-division" } }, "changed");
 
 export const PickWhoGoes: Story = {
   args: level,
@@ -155,9 +144,6 @@ export const PickWhoGoes: Story = {
     const landed = `/leagues/${LEAGUE}?notice=tie.pick`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalledWith("PUT", expect.anything(), expect.anything());
-    await expect(tieNotices.read(queryOf(landed))?.words).toEqual({
-      title: "That didn't save",
-      description: "Pick who goes, then save again.",
-    });
+    await expect(tieNotices.read(queryOf(landed))?.words).toEqual(tieNotices.words.refused.pick);
   },
 };

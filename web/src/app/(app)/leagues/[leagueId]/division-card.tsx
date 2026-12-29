@@ -1,3 +1,5 @@
+import { ladderWords as words } from "@/words/ladder";
+import { leagueWords } from "@/words/leagues";
 import type { ReactNode } from "react";
 import { DivisionGames } from "@/components/division-games";
 import { StandingsTable } from "@/components/standings-table";
@@ -27,9 +29,9 @@ export function DivisionCard({
   const divisionNames = Object.fromEntries(division.competitors.map(({ teamId }) => [teamId, nameOf(teamId)]));
   return (
     <Card
-      title={`Division ${division.number}`}
-      aria-label={`Division ${division.number}`}
-      aside={ours ? <Badge tone="accent">You</Badge> : undefined}
+      title={leagueWords.division(division.number)}
+      aria-label={leagueWords.division(division.number)}
+      aside={ours ? <Badge tone="accent">{words.you}</Badge> : undefined}
       className={cx(ours && "border-2 border-accent")}
     >
       <StandingsTable

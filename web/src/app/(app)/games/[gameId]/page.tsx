@@ -5,7 +5,7 @@ import { GameArrangement, describeArrangement } from "@/components/game-arrangem
 import { ScoreHistory } from "@/components/score-history";
 import { SubstitutesCard } from "@/components/substitutes-card";
 import { TieMarkForm, markedOtherWay } from "@/components/tie-mark-form";
-import { tieNotices } from "@/components/tie-mark-notices";
+import { tieNotices } from "@/words/tie-mark";
 import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/ui/states";
 import { Card } from "@/components/ui/card";

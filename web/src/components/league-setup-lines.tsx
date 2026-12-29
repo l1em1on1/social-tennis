@@ -1,3 +1,4 @@
+import { ladderWords as words } from "@/words/ladder";
 import type { ReactNode } from "react";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
@@ -11,7 +12,7 @@ export function LeagueSetupLines({ setup }: { setup: components["schemas"]["Leag
       <p>
         <Phrases>{describeStructure(setup)}</Phrases>
       </p>
-      {setup.confirmScores && <p>The other side confirms each score</p>}
+      {setup.confirmScores && <p>{words.confirm}</p>}
       <p>{formatDates(setup.startDate, setup.endDate)}</p>
     </>
   );

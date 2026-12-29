@@ -8,8 +8,8 @@ import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUn
 import { windowOf } from "@/lib/times";
 import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
 import type { Landing } from "@/lib/writes/core";
-import { availabilityNotices } from "@/app/(app)/leagues/[leagueId]/availability/notices";
-import { joinNotices } from "@/app/(app)/leagues/notices";
+import { availabilityNotices } from "@/words/availability";
+import { joinNotices } from "@/words/leagues";
 import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
 import {
   entryNotices,
@@ -24,7 +24,7 @@ import {
 } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
 import { partnerNotices } from "@/components/partner-messages";
-import { tieNotices } from "@/components/tie-mark-notices";
+import { tieNotices } from "@/words/tie-mark";
 
 type Schemas = components["schemas"];
 

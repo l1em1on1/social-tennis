@@ -1,3 +1,6 @@
+import { leagueWords } from "@/words/leagues";
+import { withdrawalWords } from "@/words/league-withdrawal";
+import { standingsWords } from "@/words/standings";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
@@ -48,7 +51,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const rows = (canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"]): HTMLElement[] =>
-  within(canvas.getByRole("table", { name: "Division 2 standings" }))
+  within(canvas.getByRole("table", { name: standingsWords.caption(2) }))
     .getAllByRole("row")
     .slice(1);
 
@@ -81,7 +84,7 @@ export const TiedForFirst: Story = {
   play: async ({ canvas }) => {
     const [first, second] = rows(canvas);
     await expect(first).toHaveTextContent("=1Omar Ali");
-    await expect(first).toHaveTextContent("tied");
+    await expect(first).toHaveTextContent(standingsWords.tied);
     await expect(second).toHaveTextContent("=1Josh Lee");
   },
 };
@@ -90,7 +93,7 @@ export const NoScoresYet: Story = {
   args: { standings: ids.map((teamId) => row(teamId, 1, 0, 0, 0, 0, null, true)) },
   play: async ({ canvas }) => {
     await expect(rows(canvas)[0]).toHaveTextContent("–Tom Reid0000");
-    await expect(canvas.getByText("No scores yet: the table fills in as games are played.")).toBeVisible();
+    await expect(canvas.getByText(standingsWords.empty)).toBeVisible();
   },
 };
 
@@ -112,7 +115,7 @@ export const LongNames: Story = {
   args: { names: { ...names, t2: "OpponentWithAnUnusuallyLongUnbrokenName", t3: "Christopher Featherstone" } },
   decorators: [
     (Story) => (
-      <Card title="Division 2">
+      <Card title={leagueWords.division(2)}>
         <Story />
       </Card>
     ),
@@ -120,7 +123,7 @@ export const LongNames: Story = {
   play: async ({ canvas }) => {
     // Measured in the page's own font: the fallback's letters are narrower.
     await document.fonts.ready;
-    const table = canvas.getByRole("table", { name: "Division 2 standings" });
+    const table = canvas.getByRole("table", { name: standingsWords.caption(2) });
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth);
     // The Acting Player's own row, in bold: the widest these words get.
     const mine = canvas.getByRole("rowheader", { name: "Christopher Featherstone" });
@@ -147,12 +150,12 @@ export const BonusPoints: Story = {
   decorators: LongNames.decorators,
   play: async ({ canvas }) => {
     const [first, second] = rows(canvas);
-    await expect(canvas.getByRole("columnheader", { name: "Pts" })).toBeVisible();
+    await expect(canvas.getByRole("columnheader", { name: standingsWords.pointsShort })).toBeVisible();
     await expect(first).toHaveTextContent("1Omar Ali321+66▲ up");
     await expect(second).toHaveTextContent("2Christopher Featherstone312-45stays");
     await expect(canvas.getByText(/^A point a win, a point a game played and one more for playing them all/)).toBeVisible();
     await document.fonts.ready;
-    const table = canvas.getByRole("table", { name: "Division 2 standings" });
+    const table = canvas.getByRole("table", { name: standingsWords.caption(2) });
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth);
     const mine = canvas.getByRole("rowheader", { name: "Christopher Featherstone" });
     await expect(onOneLine(mine, "Christopher")).toBe(true);
@@ -172,8 +175,8 @@ export const Foursomes: Story = {
   },
   play: async ({ canvas }) => {
     const [first, , , last] = rows(canvas);
-    await expect(canvas.getByRole("columnheader", { name: "Player" })).toBeVisible();
-    await expect(canvas.getByRole("columnheader", { name: "Games" })).toBeVisible();
+    await expect(canvas.getByRole("columnheader", { name: standingsWords.player })).toBeVisible();
+    await expect(canvas.getByRole("columnheader", { name: standingsWords.bankedShort })).toBeVisible();
     await expect(canvas.queryByRole("columnheader", { name: "±" })).toBeNull();
     await expect(first).toHaveTextContent("1Omar Ali218▲ up");
     await expect(last).toHaveTextContent("4Ravi Rao211▼ down");
@@ -201,6 +204,6 @@ export const Withdrawn: Story = {
   args: { withdrawn: ["t4"] },
   play: async ({ canvas }) => {
     await expect(rows(canvas)[3]).toHaveTextContent("4Ravi Rao Withdrawn");
-    await expect(within(rows(canvas)[3]).getByText("Withdrawn")).toBeVisible();
+    await expect(within(rows(canvas)[3]).getByText(withdrawalWords.withdrawn)).toBeVisible();
   },
 };

@@ -1,3 +1,4 @@
+import { ladderWords as words } from "@/words/ladder";
 import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { Note } from "@/components/ui/note";
@@ -21,33 +22,28 @@ export function HeldUpBanner({
 }): ReactNode {
   const waiting = unscored.length > 0 || ties.length > 0 || partnersLeaving.length > 0 || queried.length > 0;
   return (
-    <Note tone="warning" label="Stage held up">
-      <p className="font-semibold">
-        Stage {stageNumber} ended on {formatDate(endDate)}
-        {waiting ? " and is held up" : " and is waiting to close"}
-      </p>
+    <Note tone="warning" label={words.held}>
+      <p className="font-semibold">{words.closed({ stage: stageNumber, date: formatDate(endDate), waiting })}</p>
       {waiting ? (
         <>
           <ul className="list-disc pl-5">
             {unscored.map((game) => (
-              <li key={game.gameId}>No score yet: {game.label}</li>
+              <li key={game.gameId}>{words.unscored(game.label)}</li>
             ))}
             {queried.map((game) => (
-              <li key={game.gameId}>Score not agreed: {game.label}</li>
+              <li key={game.gameId}>{words.queried(game.label)}</li>
             ))}
             {ties.map((tie) => (
-              <li key={`${tie.division}:${tie.teamIds.join()}`}>
-                A tie in Division {tie.division}: {tie.names.join(", ")}
-              </li>
+              <li key={`${tie.division}:${tie.teamIds.join()}`}>{words.tie({ division: tie.division, names: tie.names })}</li>
             ))}
             {partnersLeaving.map((team) => (
-              <li key={team.teamId}>A new partner for {team.name}</li>
+              <li key={team.teamId}>{words.partner(team.name)}</li>
             ))}
           </ul>
-          <p className="text-fg-muted">The manager sorts these out, then closes the Stage. Nobody moves until then.</p>
+          <p className="text-fg-muted">{words.decide}</p>
         </>
       ) : (
-        <p className="text-fg-muted">Everything is settled: the manager closes it next.</p>
+        <p className="text-fg-muted">{words.settled}</p>
       )}
     </Note>
   );

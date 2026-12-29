@@ -1,10 +1,10 @@
 // For `AvailabilityForm` alone, so not an entry of its own ("use client").
+import { availabilityWords as words } from "@/words/availability";
 import type { ReactNode } from "react";
 import { asDate, formatDay, formatMonth } from "@/lib/dates";
 import { WEEKDAYS } from "@/lib/times";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 
 interface Month {
   name: string;
@@ -40,7 +40,7 @@ function MonthDays({
     <fieldset className="flex min-w-0 flex-col gap-1">
       <legend className="mb-2 font-semibold">{month.name}</legend>
       <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center text-xs text-fg-muted">
-        {LETTERS.map((letter, index) => (
+        {words.initials.map((letter, index) => (
           <abbr key={WEEKDAYS[index]} title={WEEKDAYS[index]} className="no-underline">
             {letter}
           </abbr>
