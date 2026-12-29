@@ -890,7 +890,15 @@ test.describe("a Club's manager", () => {
     });
     const path = `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`;
     await as(page, testInfo, FIXTURE_MANAGER, "/manage" + path);
-    await page.getByRole("button", { name: weekShareWords.title }).click();
+    const share = page.getByRole("button", { name: weekShareWords.title });
+    const back = page.getByRole("link", { name: "Back to Thursday Club Night" });
+    const button = (await share.boundingBox())!;
+    const link = (await back.boundingBox())!;
+    const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+    expect(link.x + link.width).toBeLessThanOrEqual(button.x);
+    expect(link.y + link.height / 2).toBeCloseTo(button.y + button.height / 2, 0);
+    expect(button.y + button.height).toBeLessThanOrEqual(heading.y);
+    await share.click();
     await expect(page.locator("html")).toHaveAttribute("data-copied", new URL(path, page.url()).href);
     await expect(page.getByRole("button", { name: weekShareWords.copied })).toBeVisible();
     await expectPhoneWidth(page, "sharing a week");

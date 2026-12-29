@@ -59,13 +59,15 @@ export default async function SocialWeekPage({
 
   return (
     <>
-      <BackLink href={`/manage/socials/${socialId}`}>Back to {week.socialName}</BackLink>
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex items-start justify-between gap-2">
-          <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
-          <SocialWeekShare key={week.date} url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)} />
+      <div className="-my-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 py-2">
+          <BackLink href={`/manage/socials/${socialId}`}>Back to {week.socialName}</BackLink>
         </div>
-        <p className="text-fg-muted">
+        <SocialWeekShare key={week.date} url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)} />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
+        <p className="wrap-anywhere text-fg-muted">
           {week.socialName} · {hhmm(week.startTime)}–{hhmm(week.endTime)}
         </p>
       </div>
