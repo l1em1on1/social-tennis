@@ -217,11 +217,12 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           for is forgotten when you turn them off or sign out there, or when its notification service tells us it&apos;s gone. An account
           with no sign-in for 24 months is deleted, in the way described below: we record when you last signed in for that. An account you
           have never signed in to is kept, as when a manager adds you and records your scores. A guest&apos;s name is kept with their
-          social&apos;s week for up to 24 months, then shown as &ldquo;Guest&rdquo;. A club&apos;s results from before it used the app are
-          kept until an Admin removes them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a
-          social is kept as long as the social is, and an invitation counts only while that player is a member of the club. Replies to a
-          week of coaching go after 30 days, and a coach&apos;s details when the club takes them off. Backups of the database are kept for
-          up to three weeks.
+          social&apos;s week for up to 24 months, then shown as &ldquo;Guest&rdquo;. Club managers and Admins can link a guest’s games to
+          the member who played them, or undo a link. The link counts towards that player’s stats and ratings even after the guest name is
+          forgotten. It doesn’t give access to the social. A club&apos;s results from before it used the app are kept until an Admin removes
+          them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a social is kept as long as the
+          social is, and an invitation counts only while that player is a member of the club. Replies to a week of coaching go after 30
+          days, and a coach&apos;s details when the club takes them off. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 

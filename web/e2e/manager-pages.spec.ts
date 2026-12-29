@@ -1,3 +1,4 @@
+import { guestWords } from "@/words/guest-results";
 import { gameListWords } from "@/words/game-lists";
 // Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project only;
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
@@ -96,6 +97,24 @@ test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
 
   await page.getByRole("link", { name: "Back to Manage" }).click();
   await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
+});
+
+test("a manager reviews guest results for the right player before confirming", async ({ page }, testInfo) => {
+  await logIn(page, testInfo, FIXTURE_MANAGER);
+  await page.goto("/manage");
+  await page.getByRole("link", { name: "6 Members" }).click();
+  await page.getByRole("link", { name: guestWords.open("Alex Morgan") }).click();
+  await expect(page.getByLabel(guestWords.label)).toHaveValue("Alex Morgan");
+  await expect(page.getByRole("button", { name: guestWords.review })).toHaveCount(0);
+  await page.getByRole("checkbox", { name: /Alex Morgan.*6–2/ }).check();
+  await page.getByRole("button", { name: guestWords.review }).click();
+  const review = page.getByRole("dialog", { name: guestWords.confirm("Alex Morgan", false) });
+  await expect(review).toContainText("Club night");
+  await expect(review).toContainText("Court 6");
+  await expect(review.getByRole("button", { name: guestWords.link })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: guestWords.linked }).click();
+  await expect(page.getByText(guestWords.none)).toBeVisible();
 });
 
 test("a Club's members, from fixed data", async ({ page }, testInfo) => {

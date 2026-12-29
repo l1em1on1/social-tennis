@@ -263,6 +263,11 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // Players are never deleted: a deleted User's become Former players.
             kept.HasOne(k => k.Player).WithMany().HasForeignKey(k => k.PlayerId).OnDelete(DeleteBehavior.Cascade);
             kept.HasIndex(k => k.PlayerId);
+            kept.HasOne(k => k.CreditedPlayer).WithMany().HasForeignKey(k => k.CreditedPlayerId).OnDelete(DeleteBehavior.SetNull);
+            kept.HasIndex(k => new { k.SocialId, k.Date, k.Round, k.CreditedPlayerId })
+                .IsUnique().HasFilter("\"CreditedPlayerId\" IS NOT NULL");
+            kept.ToTable(table => table.HasCheckConstraint(
+                "CK_SocialRoundPlaces_Credit", """("PlayerId" IS NULL OR "CreditedPlayerId" IS NULL)"""));
             kept.Property(k => k.GuestName).HasMaxLength(SocialReply.GuestNameMaxLength);
             kept.ToTable(table => table.HasCheckConstraint("CK_SocialRoundPlaces_Guest", """("PlayerId" IS NULL OR "GuestName" IS NULL)"""));
         });

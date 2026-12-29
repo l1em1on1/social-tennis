@@ -6,6 +6,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
+using SocialTennis.Api.Features.Clubs.Queries;
 using SocialTennis.Api.Membership;
 using SocialTennis.Api.Validation;
 
@@ -49,13 +50,15 @@ public static class GetClubMembers
             return TypedResults.ValidationProblem(errors);
         }
 
-        if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
+        var matching = Matching(db, clubId, q?.Trim(), level, noLevel, gender);
+        // Distinguish a missing club from an empty page in the same read.
+        if (await db.Clubs.Where(c => c.Id == clubId)
+            .Select(c => (int?)matching.Count())
+            .SingleOrDefaultAsync(cancellationToken) is not { } total)
         {
             return TypedResults.NotFound();
         }
 
-        var matching = Matching(db, clubId, q?.Trim(), level, noLevel, gender);
-        var total = await matching.CountAsync(cancellationToken);
         var signedIn = SignedInUsers.In(db);
         // By name, with a login's Players together, where the first of them comes: a parent and their children are a family.
         var members = await matching
@@ -82,7 +85,13 @@ public static class GetClubMembers
                     .ToList()))
             .ToListAsync(cancellationToken);
 
-        return TypedResults.Ok(new GetClubMembersResponse(members, new PageInfo(total, offset, limit)));
+        var active = ClubMembers.Active(db).Where(m => m.ClubId == clubId);
+        var former = await GuestCredits.Places(db, clubId)
+            .Where(p => p.CreditedPlayerId != null && !active.Any(m => m.PlayerId == p.CreditedPlayerId))
+            .Select(p => new { Id = p.CreditedPlayerId!.Value, p.CreditedPlayer!.Name })
+            .Distinct().OrderBy(p => p.Name).ThenBy(p => p.Id)
+            .Select(p => new FormerGuestPlayer(p.Id, p.Name)).ToListAsync(cancellationToken);
+        return TypedResults.Ok(new GetClubMembersResponse(members, new PageInfo(total, offset, limit), former));
     }
 
     private static IQueryable<ClubMembership> Matching(

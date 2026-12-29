@@ -11,6 +11,7 @@ import { expectNoSeriousA11yViolations } from "./support/axe";
 import { courtIdsOf, courtLabel } from "./support/courts";
 import { cspViolations, recordCspViolations } from "./support/csp";
 import { addClubPlayer } from "./support/league";
+import { guestWords } from "@/words/guest-results";
 import { openMember } from "./support/members";
 import { mainNav } from "./support/nav";
 import { admin, suiteClub } from "./support/scenarios";
@@ -711,8 +712,8 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
 
   // Four for its one court, Kim among them, signed in first: the clock is read once they're ready.
   const kim = await memberSignedIn(browser, testInfo, "Kim Scores", 3);
-  const others = [];
-  for (const base of ["Lee Two", "Mo Three", "Ned Four"]) others.push(await memberOf(testInfo, base));
+  const lee = await memberOf(testInfo, "Lee Two");
+  const formerGuest = await memberOf(testInfo, "Mo Three");
   const courtIds = await courtIdsOf(1);
   const now = londonNow();
   const start = now.minutes + 2;
@@ -741,7 +742,14 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   ).data!;
 
   // On its list, and its Admin makes the draw, before the start.
-  for (const player of [kim, ...others]) {
+  for (const name of [formerGuest.name, formerGuest.name + " Junior"]) {
+    const added = await asAdmin().POST("/socials/{socialId}/sessions/{date}/list/guests", {
+      params: { path: { socialId, date } },
+      body: { name },
+    });
+    expect(added.response.ok).toBe(true);
+  }
+  for (const player of [kim, lee]) {
     await asAdmin().PUT("/socials/{socialId}/sessions/{date}/list/players/{playerId}", {
       params: { path: { socialId, date, playerId: player.playerId } },
     });
@@ -826,6 +834,103 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await expect(clubRow).toContainText(/6–5|5–6/);
   await expect(kim.page.getByRole("table")).toHaveCount(1);
   await expect(kim.page.getByText(scoreNight, { exact: true })).toHaveCount(0);
+  // Two guests match the suggested name. Submit one through the real form, then undo it.
+  await openMember(page, formerGuest.name);
+  await page.getByRole("link", { name: guestWords.open(formerGuest.name) }).click();
+  const choices = page.getByRole("checkbox");
+  await expect(choices).toHaveCount(2);
+  const chosen = choices.first();
+  const original = await chosen.locator("..").textContent();
+  const reviewLink = async (): Promise<Locator> => {
+    await chosen.check();
+    await page.getByRole("button", { name: guestWords.review }).click();
+    const link = page.getByRole("dialog").getByRole("button", { name: guestWords.link, exact: true });
+    await expect(link).toBeVisible();
+    return link;
+  };
+  const linkFirst = async (): Promise<void> => {
+    const link = await reviewLink();
+    await link.click();
+    await expect(page.getByText(guestWords.saved)).toBeVisible();
+  };
+  const reviewUndo = async (tab: Page): Promise<Locator> => {
+    const game = tab.getByRole("checkbox");
+    await expect(game).toHaveCount(1);
+    await expect(game.locator("..")).toHaveText(original!);
+    await game.check();
+    await tab.getByRole("button", { name: guestWords.review }).click();
+    const undo = tab.getByRole("dialog").getByRole("button", { name: guestWords.undo });
+    await expect(undo).toBeVisible();
+    return undo;
+  };
+  await linkFirst();
+  await page.getByRole("link", { name: guestWords.linked }).click();
+  const activeUndo = await reviewUndo(page);
+  const clubId = suiteClub();
+  const members = `/manage/clubs/${clubId}/members`;
+  const confirmUndo = async (undo: Locator): Promise<void> => {
+    await undo.click();
+    await expect(page).toHaveURL(members + "?notice=guest-credit.removed");
+    await expect(page.getByText(guestWords.removed)).toBeVisible();
+  };
+  const removeMember = async (playerId: string): Promise<void> => {
+    const removal = await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { clubId, playerId } } });
+    expect(removal.response.ok).toBe(true);
+  };
+  await confirmUndo(activeUndo);
+  await openMember(page, formerGuest.name);
+  const entry = page.getByRole("link", { name: guestWords.open(formerGuest.name) });
+  await entry.click();
+  await expect(choices).toHaveCount(2);
+  await expect(choices.first().locator("..")).toHaveText(original!);
+
+  // Both tabs have the last link open when one removes it.
+  await linkFirst();
+  await removeMember(formerGuest.playerId);
+  await page.goto(members);
+  await expect(page.getByRole("heading", { name: guestWords.former })).toBeVisible();
+  await entry.click();
+  await expect(page.getByText(guestWords.formerHint)).toBeVisible();
+  await expect(page.getByRole("link", { name: guestWords.find })).toHaveCount(0);
+  const stale = await page.context().newPage();
+  await stale.goto(page.url());
+  const staleUndo = await reviewUndo(stale);
+  const formerUndo = await reviewUndo(page);
+  await confirmUndo(formerUndo);
+  await expect(entry).toHaveCount(0);
+  await staleUndo.click();
+  await expect(stale).toHaveURL(members + "?notice=guest-credit.list-changed");
+  await expect(stale.getByText(guestWords.refused.title)).toBeVisible();
+  await stale.close();
+
+  const findGuestGames = async (name: string): Promise<Locator> => {
+    await openMember(page, name);
+    const memberEntry = page.getByRole("link", { name: guestWords.open(name) });
+    await memberEntry.click();
+    await page.getByLabel(guestWords.label).fill(formerGuest.name);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(choices).toHaveCount(2);
+    return memberEntry;
+  };
+
+  // Leaving during confirmation prevents a new link but still allows an undo.
+  const unlinked = await memberOf(testInfo, "Alex Leaving");
+  const unlinkedEntry = await findGuestGames(unlinked.name);
+  const pendingLink = await reviewLink();
+  await removeMember(unlinked.playerId);
+  await pendingLink.click();
+  await expect(page).toHaveURL(members + "?notice=guest-credit.list-changed");
+  await expect(page.getByText(guestWords.refused.title)).toBeVisible();
+  await expect(unlinkedEntry).toHaveCount(0);
+
+  const leaving = await memberOf(testInfo, "Pat Leaving");
+  const leavingEntry = await findGuestGames(leaving.name);
+  await linkFirst();
+  await page.getByRole("link", { name: guestWords.linked }).click();
+  const pendingUndo = await reviewUndo(page);
+  await removeMember(leaving.playerId);
+  await confirmUndo(pendingUndo);
+  await expect(leavingEntry).toHaveCount(0);
   await kim.close();
 });
 

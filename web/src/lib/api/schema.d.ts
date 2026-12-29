@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/members/{playerId}/guest-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetGuestResults"];
+        put: operations["SetGuestCredit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/members/{playerId}/approval": {
         parameters: {
             query?: never;
@@ -2350,6 +2366,11 @@ export interface components {
         DefaultTimes: {
             days: components["schemas"]["WeekdayTimes"][];
         };
+        FormerGuestPlayer: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+        };
         GameAvailability: {
             shared: components["schemas"]["SharedTime"][];
             notGiven: string[];
@@ -2466,6 +2487,7 @@ export interface components {
         GetClubMembersResponse: {
             members: components["schemas"]["ClubMember"][];
             page: components["schemas"]["PageInfo"];
+            formerGuestPlayers: components["schemas"]["FormerGuestPlayer"][];
         };
         GetClubRatingsResponse: {
             name: string;
@@ -2537,6 +2559,12 @@ export interface components {
             court: null | string;
             dateSetBy: null | string;
             availability: null | components["schemas"]["GameAvailability"];
+        };
+        GetGuestResultsResponse: {
+            playerName: string;
+            former: boolean;
+            results: components["schemas"]["GuestResult"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetJoinLinkClubRequest: {
             code: string;
@@ -2769,6 +2797,31 @@ export interface components {
         GiveSocialDrawPlaceRequest: {
             /** Format: uuid */
             entryId: string;
+        };
+        GuestResult: {
+            /** Format: uuid */
+            gameId: string;
+            /** Format: int32 */
+            place: number;
+            guestName: null | string;
+            social: string;
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            round: number;
+            /** Format: int32 */
+            courtNumber: null | number;
+            /** Format: int32 */
+            gamesFor: number;
+            /** Format: int32 */
+            gamesAgainst: number;
+            linked: boolean;
+        };
+        GuestResultKey: {
+            /** Format: uuid */
+            gameId: string;
+            /** Format: int32 */
+            place: number;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -3529,6 +3582,10 @@ export interface components {
         SetDefaultTimesRequest: {
             days: components["schemas"]["WeekdayTimes"][];
         };
+        SetGuestCreditRequest: {
+            link: boolean;
+            results: components["schemas"]["GuestResultKey"][];
+        };
         SetNotificationGroupRequest: {
             on: null | boolean;
         };
@@ -3639,6 +3696,7 @@ export interface components {
             name: null | string;
             guest: boolean;
             empty: boolean;
+            credit?: null | components["schemas"]["SocialResultCredit"];
         };
         SocialGameScore: {
             /** Format: int32 */
@@ -3709,6 +3767,11 @@ export interface components {
          * @enum {unknown}
          */
         SocialRatingWeight: "Full" | "Half" | "None";
+        SocialResultCredit: {
+            /** Format: uuid */
+            playerId: string;
+            name: string;
+        };
         SocialSessionDraw: {
             format: components["schemas"]["SocialFormat"];
             riverStart: null | components["schemas"]["RiverStart"];
@@ -4878,6 +4941,135 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetGuestResults: {
+        parameters: {
+            query?: {
+                q?: string;
+                linked?: boolean;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                clubId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetGuestResultsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetGuestCredit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetGuestCreditRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
             };
         };
     };

@@ -27,6 +27,11 @@ public class SocialRoundPlace
 
     public Player? Player { get; set; }
 
+    /// <summary>Statistics and rating credit only. Never changes the recorded holder or permission to score.</summary>
+    public Guid? CreditedPlayerId { get; set; }
+
+    public Player? CreditedPlayer { get; set; }
+
     /// <summary>Null for a Player, and once it's forgotten.</summary>
     public string? GuestName { get; set; }
 }

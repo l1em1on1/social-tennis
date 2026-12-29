@@ -6,6 +6,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LevelButton, LevelSheet } from "@/components/level-sheet";
 import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
+import { guestWords } from "@/words/guest-results";
+import { guestNotices, historyHref } from "@/lib/guest-results";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -13,7 +15,7 @@ import { SubmitIconButton } from "@/components/ui/icon-button";
 import { Pager, pageRange } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { Select } from "@/components/ui/select";
-import { ErrorState } from "@/components/ui/states";
+import { DoneState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { claimUnclaimedPlayer, withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
@@ -44,6 +46,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
   if (!isId(clubId)) {
     notFound();
   }
+  const guestNotice = guestNotices.read(query);
   const view = membersView(query);
   const { search, level, gender, offset } = view;
   // Read before the viewer and their Clubs say whether to show them: the API refuses them to anyone they aren't for.
@@ -84,12 +87,28 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
       {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <MembersNotice query={query} />}
 
+      {guestNotice?.kind === "refused" && <ErrorState {...guestNotice.words} />}
+      {guestNotice?.kind === "done" && <DoneState tone="success">{guestNotice.words}</DoneState>}
       <Card title="In the club">
         {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
         <MemberSearch key={membersQuery({ ...view, offset: 0 })} club={club} view={view} />
         {memberList && <MemberResults club={club} view={view} members={memberList.members} total={memberList.page.total} />}
       </Card>
 
+      {!!memberList?.formerGuestPlayers?.length && (
+        <Card title={guestWords.former}>
+          {memberList.formerGuestPlayers.map(({ playerId, name }) => (
+            <Link
+              key={playerId}
+              prefetch={false}
+              className="flex min-h-11 items-center wrap-anywhere text-accent underline"
+              href={historyHref(clubId, playerId) + "?linked=1"}
+            >
+              {guestWords.open(name)}
+            </Link>
+          ))}
+        </Card>
+      )}
       {unclaimedList.players.length > 0 && <FromPastResults clubId={club.id} players={unclaimedList.players} />}
 
       {inviteList.invites.length > 0 && <PreApproved clubId={club.id} invites={inviteList.invites} />}
@@ -219,6 +238,14 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
                 {[member.level === null ? null : `Level ${member.level}`, member.gender].filter(Boolean).join(" · ") ||
                   "No level or gender yet"}
               </span>
+              <Link
+                prefetch={false}
+                className="flex min-h-11 w-fit items-center text-sm text-accent underline"
+                href={historyHref(clubId, member.playerId)}
+                aria-label={guestWords.open(member.name)}
+              >
+                {guestWords.title}
+              </Link>
             </p>
             <LevelButton member={{ ...member, clubId }} />
             <RemoveButton member={member} />

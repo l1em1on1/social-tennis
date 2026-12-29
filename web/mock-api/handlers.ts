@@ -896,7 +896,33 @@ export const handlers = [
       ...member,
       roles: club.roles.filter(({ userId }) => userId === member.userId).map(({ role }) => role),
     }));
-    return response(200).json({ members, page: { total: matching.length, offset, limit } });
+    return response(200).json({ members, formerGuestPlayers: [], page: { total: matching.length, offset, limit } });
+  }),
+
+  http.get("/clubs/{clubId}/members/{playerId}/guest-results", ({ params, query, response }) => {
+    const player = fixtureMembers[params.clubId]?.members.find((member) => member.playerId === params.playerId);
+    if (!player) return response(404).empty();
+    const linked = query.get("linked") === "true";
+    const guestName = "Alex Morgan";
+    const search = query.get("q") || player.name;
+    const results =
+      linked || !guestName.toLowerCase().includes(search.toLowerCase())
+        ? []
+        : [
+            {
+              gameId: "11111111-1111-4111-8111-111111111111",
+              place: 4,
+              guestName,
+              social: "Club night",
+              date: "2026-11-12",
+              round: 2,
+              courtNumber: 6,
+              gamesFor: 6,
+              gamesAgainst: 2,
+              linked,
+            },
+          ];
+    return response(200).json({ playerName: player.name, former: false, results, page: { total: results.length, offset: 0, limit: 50 } });
   }),
 
   http.get("/clubs/{clubId}/invites", ({ params, response }) => {
