@@ -1,5 +1,9 @@
 using System.Net;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Leagues.Contracts;
 
 namespace SocialTennis.Api.IntegrationTests;
@@ -121,5 +125,31 @@ public partial class ScoreTests
         var standings = (await LadderOfAsync(game.Una.Client, game.LeagueId)).Divisions.Single().Standings;
         Assert.All(standings, s => Assert.Null(s.Points));
         Assert.Equal(StandingsMode.Standard, (await LeagueAsync(game.Manager, game.LeagueId)).StandingsMode);
+    }
+
+    [Fact]
+    public async Task Home_reads_several_ladders_at_once_each_as_it_reads_on_its_own()
+    {
+        var (_, foursomesId, players, teams, _) = await LevelForLastAsync();
+        (await MarkAsync(players[1], foursomesId, 1, "Down", teams[1])).EnsureSuccessStatusCode();
+        var queried = await QueriedAsync();
+        var doubles = await SwapDoublesAsync();
+        (await LeavingAtCloseAsync(doubles.Manager, doubles.LeagueId, doubles.AnnBob, doubles.Players["Bob"].PlayerId)).EnsureSuccessStatusCode();
+        var (_, bonusPointsId, _) = await PointsAgainstWinsAsync("Manual");
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        Guid[] leagueIds = [foursomesId, queried.LeagueId, doubles.LeagueId, bonusPointsId];
+        var stageIds = db.Stages.Where(s => leagueIds.Contains(s.LeagueId)).Select(s => s.Id).ToList();
+        var together = await StageLadder.BuildAsync(db, stageIds, factory.Clock.Now, CancellationToken.None);
+
+        Assert.Equal(leagueIds.Length, together.Count);
+        foreach (var stageId in stageIds)
+        {
+            var alone = (await StageLadder.BuildAsync(db, stageId, factory.Clock.Now, CancellationToken.None))!;
+            Assert.Equal(Read(alone), Read(together[stageId]));
+        }
+
+        static string Read(StageLadder.Ladder ladder) => JsonSerializer.Serialize(new { ladder.Divisions, ladder.Awaiting });
     }
 }
