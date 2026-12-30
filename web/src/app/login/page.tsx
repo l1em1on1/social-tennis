@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/app";
+import { signInWords } from "@/words/sign-in";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -13,7 +15,7 @@ import { type CodeState, type Problem, SignInForm, type SignInState } from "./si
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Log in" };
+export const metadata: Metadata = { title: signInWords.title };
 
 async function requestMagicLink(_: SignInState, formData: FormData): Promise<SignInState> {
   "use server";
@@ -88,26 +90,26 @@ async function signInWithCode(_: CodeState, formData: FormData): Promise<CodeSta
  * a later try has got past. Only a link that failed arrives by address (`?error=invalid-link`, from /auth/verify).
  */
 const errors = {
-  "invalid-email": { title: "That email didn't work", description: "Check it for typos, then try again." },
+  "invalid-email": { title: signInWords.invalidEmail, description: signInWords.checkEmail },
   "try-later": {
-    title: "That's a lot of sign-in links",
-    description: "Give it a minute, then try again.",
+    title: signInWords.limit,
+    description: signInWords.wait,
   },
   "send-failed": {
-    title: "The email didn't go",
-    description: "Nothing was sent. Try again in a moment.",
+    title: signInWords.failed,
+    description: signInWords.retry,
   },
   unexpected: {
-    title: "Something went wrong",
-    description: "That's on us, not you. Try again in a moment.",
+    title: signInWords.unexpected,
+    description: signInWords.tryAgain,
   },
   "invalid-code": {
-    title: "That code didn't work",
-    description: "Check it against the newest email. After a few tries or a few minutes it stops working, so ask for a new one.",
+    title: signInWords.badCode,
+    description: signInWords.checkCode,
   },
   "invalid-link": {
-    title: "That link didn't work",
-    description: "It may be used already, too old, or cut short. Get a fresh one below.",
+    title: signInWords.badLink,
+    description: signInWords.freshLink,
   },
 } satisfies Record<string, Problem>;
 
@@ -122,7 +124,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">): 
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">
       <h1 className="flex items-center gap-3 font-display text-4xl leading-none font-black text-accent uppercase">
         <BallMark className="size-9" />
-        Hits & Giggles
+        {APP_NAME}
       </h1>
 
       <SignInForm action={requestMagicLink} codeAction={signInWithCode} awaitingCode={awaitingCode} join={join} problem={problem} />

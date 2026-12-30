@@ -1,4 +1,5 @@
 "use client";
+import { signInWords } from "@/words/sign-in";
 
 import { useActionState, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
@@ -56,25 +57,16 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
 
   if (state.sentTo || (awaitingCode && !state.again && !state.problem)) {
     return (
-      <Card title="Check your email">
-        <p role="status" className="text-fg-muted">
-          We&apos;ve sent a sign-in link
-          {state.sentTo && (
+      <Card title={signInWords.checkInbox}>
+        <p role="status" className="text-fg-muted">{signInWords.sent}{state.sentTo && (
             <>
-              {" "}
-              to <strong className="text-fg">{state.sentTo}</strong>
+              {" "}{signInWords.to}<strong className="text-fg">{state.sentTo}</strong>
             </>
-          )}
-          . It works once, and only for a few minutes.
-        </p>
+          )}{signInWords.once}</p>
         <CodeForm action={codeAction} join={join} />
-        <p className="mt-4 text-fg-muted">
-          Can&apos;t see it? Look in your junk or spam folder. If it&apos;s there, mark it as not junk, so the next one is easier to find.
-        </p>
+        <p className="mt-4 text-fg-muted">{signInWords.spam}</p>
         <form action={formAction} className="mt-4">
-          <SubmitButton name="again" value="yes" variant="secondary" fullWidth>
-            Ask for a new email
-          </SubmitButton>
+          <SubmitButton name="again" value="yes" variant="secondary" fullWidth>{signInWords.again}</SubmitButton>
         </form>
       </Card>
     );
@@ -88,21 +80,17 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
         {join && (
           <>
             <input type="hidden" name="join" value={join} />
-            <p className="text-fg-muted">Sign in first, then you can ask to join the club.</p>
+            <p className="text-fg-muted">{signInWords.join}</p>
           </>
         )}
-        <Field id="email" label="Email address" hint="We'll email you a link to sign in. No password needed.">
-          {(control) => <Input {...control} name="email" type="email" required autoComplete="email" placeholder="you@example.com" />}
+        <Field id="email" label={signInWords.email} hint={signInWords.emailHint}>
+          {(control) => <Input {...control} name="email" type="email" required autoComplete="email" placeholder={signInWords.example} />}
         </Field>
-        <SubmitButton fullWidth pendingLabel="Sending…">
-          Email me a sign-in link
-        </SubmitButton>
+        <SubmitButton fullWidth pendingLabel={signInWords.sending}>{signInWords.request}</SubmitButton>
       </form>
       {awaitingCode && (
         <form action={formAction}>
-          <SubmitButton name="have-code" value="yes" variant="secondary" fullWidth>
-            I have a code
-          </SubmitButton>
+          <SubmitButton name="have-code" value="yes" variant="secondary" fullWidth>{signInWords.haveCode}</SubmitButton>
         </form>
       )}
     </>
@@ -123,12 +111,10 @@ function CodeForm({ action, join }: CodeFormProps): ReactNode {
     <form action={formAction} className="mt-4 flex flex-col gap-4">
       {problem && <ErrorState title={problem.title} description={problem.description} />}
       {join && <input type="hidden" name="join" value={join} />}
-      <Field id="code" label="Code from the email" hint="Tap the link in the email, or type its code here.">
+      <Field id="code" label={signInWords.code} hint={signInWords.codeHint}>
         {(control) => <Input {...control} name="code" required inputMode="numeric" autoComplete="one-time-code" />}
       </Field>
-      <SubmitButton fullWidth pendingLabel="Signing in…">
-        Sign in
-      </SubmitButton>
+      <SubmitButton fullWidth pendingLabel={signInWords.signingIn}>{signInWords.signIn}</SubmitButton>
     </form>
   );
 }

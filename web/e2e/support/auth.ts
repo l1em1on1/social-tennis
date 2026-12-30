@@ -1,3 +1,5 @@
+import { homeWords } from "@/words/home";
+import { signInWords } from "@/words/sign-in";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { api, asAdmin } from "./api";
@@ -27,9 +29,9 @@ export function personaEmail(testInfo: TestInfo, persona: string): string {
  */
 export async function requestSignInLink(page: Page, testInfo: TestInfo, email: string): Promise<string> {
   await page.goto("/login");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel(signInWords.email).fill(email);
+  await page.getByRole("button", { name: signInWords.request }).click();
+  await expect(page.getByRole("heading", { name: signInWords.checkInbox })).toBeVisible();
 
   return emailedLinkFor(testInfo, email);
 }
@@ -54,7 +56,7 @@ export async function emailedLinkFor(testInfo: TestInfo, email: string, join?: s
  */
 export async function logIn(page: Page, testInfo: TestInfo, email: string): Promise<void> {
   await page.goto(await requestSignInLink(page, testInfo, email));
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
   if (testInfo.project.name !== "mock" && (await grantRolesNamedInEmail(email))) {
     await page.reload();
@@ -71,8 +73,8 @@ export function uniqueName(testInfo: TestInfo, base: string): string {
 }
 
 export async function addFirstPlayer(page: Page, name: string): Promise<void> {
-  await page.getByLabel("Your name").fill(name);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByLabel(homeWords.name).fill(name);
+  await page.getByRole("button", { name: homeWords.save, exact: true }).click();
   await expect(page.getByTestId("acting-player")).toHaveAttribute("title", name);
 }
 

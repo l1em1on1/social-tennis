@@ -1,3 +1,5 @@
+import { homeWords } from "@/words/home";
+import { signInWords } from "@/words/sign-in";
 import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES } from "@/words/club-roles";
@@ -103,11 +105,11 @@ async function newPage(browser: Browser): Promise<Page> {
 
 async function signIn(page: Page, email: string): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel(signInWords.email).fill(email);
+  await page.getByRole("button", { name: signInWords.request }).click();
+  await expect(page.getByRole("heading", { name: signInWords.checkInbox })).toBeVisible();
   await page.goto(`/auth/verify?token=${encodeURIComponent(await takeNewestMagicLink(email))}`);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
   await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
 }
 
@@ -193,8 +195,8 @@ test("the guides' screenshots", async ({ browser }) => {
   const clubPath = { path: { clubId: club.id } };
   const morgan = await newPage(browser);
   await signIn(morgan, people.morgan.email);
-  await morgan.getByLabel("Your name").fill(people.morgan.name);
-  await morgan.getByRole("button", { name: "Save", exact: true }).click();
+  await morgan.getByLabel(homeWords.name).fill(people.morgan.name);
+  await morgan.getByRole("button", { name: homeWords.save, exact: true }).click();
   await expect(morgan.getByTestId("acting-player")).toHaveAttribute("title", people.morgan.name);
   const userId = async (email: string): Promise<string> =>
     (await admin.GET("/users", { params: { query: { q: email } } })).data!.users.find((user) => user.email === email)!.id;
@@ -216,25 +218,25 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Member: from the club's link to being in.
   const alex = await newPage(browser);
   await alex.goto(joinPath);
-  await expect(alex.getByText("Sign in first, then you can ask to join the club.")).toBeVisible();
-  await alex.getByLabel("Email address").fill(people.alex.email);
-  await shot(alex, "member-01-sign-in", { ring: alex.getByRole("button", { name: "Email me a sign-in link" }) });
-  await alex.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(alex.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(alex.getByText(signInWords.join)).toBeVisible();
+  await alex.getByLabel(signInWords.email).fill(people.alex.email);
+  await shot(alex, "member-01-sign-in", { ring: alex.getByRole("button", { name: signInWords.request }) });
+  await alex.getByRole("button", { name: signInWords.request }).click();
+  await expect(alex.getByRole("heading", { name: signInWords.checkInbox })).toBeVisible();
   await shot(alex, "member-02-check-email");
   const code = joinPath.split("/").at(-1);
   await alex.goto(`/auth/verify?token=${encodeURIComponent(await takeNewestMagicLink(people.alex.email))}&join=${code}`);
-  const finish = alex.getByRole("button", { name: "Sign in", exact: true });
+  const finish = alex.getByRole("button", { name: signInWords.signIn, exact: true });
   await shot(alex, "member-03-finish", { ring: finish });
   await finish.click();
-  await alex.getByLabel("Your name").fill(people.alex.name);
-  await shot(alex, "member-04-name", { ring: alex.getByRole("button", { name: "Save", exact: true }) });
-  await alex.getByRole("button", { name: "Save", exact: true }).click();
-  const ask = alex.getByRole("button", { name: `Ask to join ${CLUB}` });
+  await alex.getByLabel(homeWords.name).fill(people.alex.name);
+  await shot(alex, "member-04-name", { ring: alex.getByRole("button", { name: homeWords.save, exact: true }) });
+  await alex.getByRole("button", { name: homeWords.save, exact: true }).click();
+  const ask = alex.getByRole("button", { name: homeWords.submit(CLUB) });
   await expect(ask).toBeVisible();
   await shot(alex, "member-05-ask", { ring: ask });
   await ask.click();
-  await expect(alex.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
+  await expect(alex.getByRole("heading", { name: homeWords.approval })).toBeVisible();
   await shot(alex, "member-06-waiting");
 
   // ---- Club manager: who is asking, adding someone, and the members.
@@ -504,8 +506,8 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Member: a sub. Dana, let in ahead of time, signs in and is in the club at once; she's in no league.
   const dana = await newPage(browser);
   await signIn(dana, people.dana.email);
-  await dana.getByLabel("Your name").fill(people.dana.name);
-  await dana.getByRole("button", { name: "Save", exact: true }).click();
+  await dana.getByLabel(homeWords.name).fill(people.dana.name);
+  await dana.getByRole("button", { name: homeWords.save, exact: true }).click();
   await expect(dana.getByText("No games yet")).toBeVisible();
   // Alex can't make the game against Ben, and picks Dana to play it.
   const benGame = gameOf(people.alex.name, ben);

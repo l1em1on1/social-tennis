@@ -1,3 +1,4 @@
+import { pageErrorWords } from "@/words/page-errors";
 // For the error boundaries alone, which are client components: so not an entry of its own ("use client").
 import { useTransition, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,8 +14,6 @@ export function RetryButton({ retry }: { retry: () => void }): ReactNode {
 
   return (
     <Button variant="secondary" disabled={retrying} aria-busy={retrying || undefined} onClick={() => startRetry(() => retry())}>
-      {retrying && <Spinner />}
-      Try again
-    </Button>
+      {retrying && <Spinner />}{pageErrorWords.retry}</Button>
   );
 }

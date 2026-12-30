@@ -1,3 +1,4 @@
+import { pageErrorWords } from "@/words/page-errors";
 import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
 import { leagueWords } from "@/words/leagues";
@@ -1081,7 +1082,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
 test("a Player can't open a Manager's League pages", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await page.goto("/manage/leagues/new");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 });
 
 test("a Manager starts a Foursomes League in Divisions of 4, and each Player banks their pair's games", async ({ page }, testInfo) => {

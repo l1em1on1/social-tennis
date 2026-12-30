@@ -1,3 +1,4 @@
+import { pageErrorWords } from "@/words/page-errors";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav, adminLinks, managerLinks, playerLinks } from "./support/nav";
 import { expect, test } from "./support/chromatic";
@@ -117,7 +118,7 @@ test("a Player without roles sees no Manage or Admin entry, and can't open them"
   for (const path of ["/manage", "/admin"]) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
   }
 });
 

@@ -1,3 +1,4 @@
+import { homeWords } from "@/words/home";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { PlayerForm } from "@/components/player-form";
@@ -13,7 +14,7 @@ import { PageColumn } from "@/components/shell/page-column";
 import { welcomeNotices } from "@/app/(app)/notices";
 import { PageTitle } from "@/components/shell/page-title";
 
-export const metadata: Metadata = { title: "Join a club" };
+export const metadata: Metadata = { title: homeWords.join };
 
 /**
  * Opening the link changes nothing, since chat apps fetch links for their
@@ -32,12 +33,10 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
   if (!club) {
     return (
       <PageColumn>
-        <PageTitle>Join a club</PageTitle>
-        <Card title="This link doesn't work any more">
-          <p className="text-fg-muted">Ask your club&apos;s manager for a new one.</p>
-          <ButtonLink href="/" variant="secondary" className="mt-4">
-            Go to Home
-          </ButtonLink>
+        <PageTitle>{homeWords.join}</PageTitle>
+        <Card title={homeWords.expired}>
+          <p className="text-fg-muted">{homeWords.askManager}</p>
+          <ButtonLink href="/" variant="secondary" className="mt-4">{homeWords.home}</ButtonLink>
         </Card>
       </PageColumn>
     );
@@ -47,10 +46,10 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
   const membership = actingPlayer?.clubs.find((candidate) => candidate.id === club.clubId);
   return (
     <PageColumn>
-      <PageTitle>Join {club.clubName}</PageTitle>
+      <PageTitle>{homeWords.joinClub(club.clubName)}</PageTitle>
 
       {!actingPlayer ? (
-        <Card title="Welcome! Who's playing?">
+        <Card title={homeWords.welcome}>
           {welcome && (
             <div className="mb-4">
               <ErrorState {...welcome.words} />
@@ -58,42 +57,33 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
           )}
           <PlayerForm
             id="welcome-name"
-            label="Your name"
-            hint="It's the name other players see on ladders and scores."
-            submitLabel="Save"
+            label={homeWords.name}
+            hint={homeWords.hint}
+            submitLabel={homeWords.save}
             from={joinPath(code)}
           />
         </Card>
       ) : membership?.approved ? (
-        <Card title="You're all set">
+        <Card title={homeWords.member}>
           <p className="text-fg-muted">
-            {actingPlayer.name} is a member of {club.clubName} already. Your leagues and games are on Home.
-          </p>
-          <ButtonLink href="/" variant="secondary" className="mt-4">
-            Go to Home
-          </ButtonLink>
+            {homeWords.already({name:actingPlayer.name,club:club.clubName})}</p>
+          <ButtonLink href="/" variant="secondary" className="mt-4">{homeWords.home}</ButtonLink>
         </Card>
       ) : membership ? (
-        <Card title="Waiting for approval">
-          <p className="text-fg-muted">
-            We&apos;ve passed {actingPlayer.name}&apos;s request to {club.clubName}&apos;s manager. Once they let you in, your leagues and
-            games show up on Home.
-          </p>
+        <Card title={homeWords.approval}>
+          <p className="text-fg-muted">{homeWords.passed({name:actingPlayer.name,club:club.clubName})}</p>
         </Card>
       ) : (
-        <Card title="Ask to join">
-          <p className="text-fg-muted">Ask, and one of the club&apos;s managers will take a look.</p>
+        <Card title={homeWords.ask}>
+          <p className="text-fg-muted">{homeWords.askHint}</p>
           <form action={askToJoinClub} className="mt-4">
             <input type="hidden" name="code" value={code} />
             <input type="hidden" name="playerId" value={actingPlayer.id} />
-            <SubmitButton fullWidth pendingLabel="Asking…">
-              Ask to join {club.clubName}
+            <SubmitButton fullWidth pendingLabel={homeWords.asking}>{homeWords.submit(club.clubName)}
             </SubmitButton>
           </form>
           {viewer.players.length > 1 && (
-            <p className="mt-3 text-sm text-fg-muted">
-              You&apos;re asking as {actingPlayer.name}. To ask for someone else, switch player at the top.
-            </p>
+            <p className="mt-3 text-sm text-fg-muted">{homeWords.acting(actingPlayer.name)}</p>
           )}
         </Card>
       )}
