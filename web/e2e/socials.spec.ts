@@ -1,3 +1,6 @@
+import { clubEventWords } from "@/words/club-events";
+import { grantRole, ROLE_NAMES } from "@/words/club-roles";
+import { courtName } from "@/words/manage-notices";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords } from "@/words/navigation";
 import { clubStatsWords } from "@/words/club-stats";
@@ -45,8 +48,8 @@ async function createSocial(
   courts = [courtLabel(1), courtLabel(2)],
 ): Promise<{ socialId: string; date: string }> {
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await page.getByRole("link", { name: "New social" }).click();
-  await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: clubEventWords.newSocial }).click();
+  await expect(page.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("Day", { exact: true }).selectOption(weekdayAhead());
@@ -211,9 +214,9 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   await manager
     .getByRole("dialog", { name: `Role for ${runner}` })
-    .getByRole("button", { name: /^Make social manager/ })
+    .getByRole("button", { name: grantRole("SocialManager") })
     .click();
-  await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
+  await expect(manager.getByText(ROLE_NAMES.SocialManager, { exact: true })).toBeVisible();
   await managerContext.close();
 
   // They create a Social from Manage: its first week is open at once.
@@ -1049,7 +1052,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   // No courts yet: a new social's form says where they come from.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { name: "Courts (0)", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "New social" }).click();
+  await page.getByRole("link", { name: clubEventWords.newSocial }).click();
   await expect(
     page.getByText("This club has no courts yet. Its managers add them on Manage, and then you can pick them here."),
   ).toBeVisible();
@@ -1063,7 +1066,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await adding.getByRole("checkbox", { name: /^Lights/ }).check();
   await expectNoSeriousA11yViolations(page);
   await adding.getByRole("button", { name: "Add the court" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: courtName(4) })).toBeVisible();
   await expect(page.getByRole("region", { name: "Courts (1)", exact: true })).toContainText("Court 4 · Acrylic · Lights");
   await page.getByRole("button", { name: `Add a court to ${clubName}` }).click();
   await adding.getByLabel("Number").fill("4");
@@ -1090,7 +1093,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await closing.getByLabel("Last day").fill(date);
   await expectNoSeriousA11yViolations(page);
   await closing.getByRole("button", { name: "Close Court 4" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4's closure is saved." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: courtName(4) })).toBeVisible();
   // Each court's closures are in its sheet, so the one seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (2)", exact: true });
   await expect(courts.getByText(/^Closed /).filter({ visible: true })).toHaveCount(1);

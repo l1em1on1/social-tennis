@@ -1,0 +1,20 @@
+export const clubEventWords = {
+  back: "Back to Manage",
+  noLeagues: "No leagues yet.",
+  noActiveLeagues: "None running or still to start.",
+  noLeaguesToRun: "You don't run a league here yet.",
+  newLeague: "New league",
+  started: "Started",
+  asking: (count: number) => `${count} asking`,
+  playersIn: (count: number) => `${count} in`,
+  endedLeagues: "Ended leagues",
+  noEndedLeagues: "None has ended yet.",
+  left: "Left the club, still in a league",
+  leftHint:
+    "They're not in the club any more, but their team keeps its place. On the league's page, withdraw the team or, in doubles, swap in a new partner.",
+  noSocials: "No socials yet.",
+  noSocialsToRun: "You don't run a social here yet.",
+  newSocial: "New social",
+  firstWeek: "A social runs every week on its day, until you end it. Its first week is open for replies as soon as it's created.",
+  next: ({ date, courts }: { date: string; courts: string }) => `Next: ${date} · ${courts}`,
+};

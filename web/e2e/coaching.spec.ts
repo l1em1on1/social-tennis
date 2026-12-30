@@ -1,3 +1,4 @@
+import { grantRole, ROLE_NAMES } from "@/words/club-roles";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
 import { asAdmin } from "./support/api";
@@ -40,9 +41,9 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await manager.getByRole("button", { name: `Role for ${coachEmail}` }).click();
   await manager
     .getByRole("dialog", { name: `Role for ${coachName}` })
-    .getByRole("button", { name: /^Make coaching manager/ })
+    .getByRole("button", { name: grantRole("CoachingManager") })
     .click();
-  await expect(manager.getByText("Coaching manager", { exact: true })).toBeVisible();
+  await expect(manager.getByText(ROLE_NAMES.CoachingManager, { exact: true })).toBeVisible();
 
   const coach = await (await browser.newContext()).newPage();
   await logIn(coach, testInfo, coachEmail);

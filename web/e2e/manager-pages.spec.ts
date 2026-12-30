@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
 import { leagueWords } from "@/words/leagues";
@@ -65,12 +66,12 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await expect(page.getByRole("heading", { name: `${manageWords.asking} (2)` })).toBeInViewport();
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
   // Its Leagues still to end: Autumn Singles has ended, so it's behind the link.
-  await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${navigationWords.leagues} (6)` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Autumn Singles" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` })).toBeVisible();
   await expect(page.getByRole("button", { name: manageWords.approve("Priya Shah") })).toBeVisible();
   // A Club's manager runs every Social, the ended one too.
-  await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${navigationWords.socials} (3)` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
   // Its courts, each by number, surface and lights, court 6 closed for a week while it's resurfaced. Each court's
   // closures are in its sheet, so the one seen is the badge.
@@ -89,19 +90,19 @@ test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "Ended leagues (1)" }).click();
+  await page.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` }).click();
 
-  await expect(page.getByRole("heading", { name: "Ended leagues", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ended (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: clubEventWords.endedLeagues, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${leagueWords.ended} (1)` })).toBeVisible();
   // Its last Stage has closed: "Ended" on it, not "Started".
   const autumn = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Autumn Singles" }) });
-  await expect(autumn.getByText("Ended", { exact: true })).toBeVisible();
-  await expect(autumn.getByText("Started")).toHaveCount(0);
-  await expectPhoneWidth(page, "Ended leagues");
+  await expect(autumn.getByText(leagueWords.ended, { exact: true })).toBeVisible();
+  await expect(autumn.getByText(clubEventWords.started)).toHaveCount(0);
+  await expectPhoneWidth(page, clubEventWords.endedLeagues);
   await expectNoSeriousA11yViolations(page);
 
-  await page.getByRole("link", { name: "Back to Manage" }).click();
-  await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
+  await page.getByRole("link", { name: clubEventWords.back }).click();
+  await expect(page.getByRole("heading", { name: `${navigationWords.leagues} (6)` })).toBeVisible();
 });
 
 test("a manager reviews guest results for the right player before confirming", async ({ page }, testInfo) => {
@@ -198,10 +199,10 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await page.goto("/manage");
 
   // Nia runs Friday Mornings, and sees nothing of the Club's Leagues or members.
-  await expect(page.getByRole("heading", { name: "Socials (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${navigationWords.socials} (1)` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /^Leagues/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: navigationWords.leagues })).toHaveCount(0);
   await expect(page.getByRole("link", { name: manageWords.members })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Courts/ })).toHaveCount(0);
   await expectPhoneWidth(page, "Manage, as a Social manager");
@@ -213,7 +214,7 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
   await page.goto(`/manage/socials/new?club=${RIVERSIDE.id}`);
 
-  await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);

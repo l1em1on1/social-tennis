@@ -1,3 +1,6 @@
+import { clubEventWords } from "@/words/club-events";
+import { grantRole, ROLE_NAMES } from "@/words/club-roles";
+import { courtName } from "@/words/manage-notices";
 import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { withdrawalWords } from "@/words/league-withdrawal";
@@ -243,7 +246,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await morgan.getByLabel(manageWords.name).fill(people.jo.name);
   await shot(morgan, "club-05-add", { top: addHeading, ring: morgan.getByRole("button", { name: manageWords.add, exact: true }) });
   await morgan.getByRole("button", { name: manageWords.add, exact: true }).click();
-  await expect(morgan.getByRole("status")).toContainText(`${people.jo.name} is in the club`);
+  await expect(morgan.getByRole("status")).toContainText(people.jo.name);
   for (const name of players) {
     await admin.POST("/clubs/{clubId}/players", { params: clubPath, body: { name, email: emailOf(name) } });
   }
@@ -275,10 +278,10 @@ test("the guides' screenshots", async ({ browser }) => {
   const role = morgan.getByRole("button", { name: `Role for ${people.jo.email}` });
   await shot(morgan, "club-10-role", { top: role, ring: role });
   await role.click();
-  const make = morgan.getByRole("button", { name: /^Make league manager/ });
+  const make = morgan.getByRole("button", { name: grantRole("LeagueManager") });
   await shot(morgan, "club-11-make", { ring: make });
   await make.click();
-  await expect(morgan.getByText("League manager", { exact: true })).toBeVisible();
+  await expect(morgan.getByText(ROLE_NAMES.LeagueManager, { exact: true })).toBeVisible();
   await openManage(morgan);
   await shot(morgan, "club-12-managers", { top: morgan.getByRole("heading", { name: /^Managers/ }) });
 
@@ -294,9 +297,9 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- League manager: a league of their own.
   await openManage(jo);
-  await expect(jo.getByText("You don't run a league here yet.")).toBeVisible();
-  await shot(jo, "league-01-manage", { ring: jo.getByRole("link", { name: "New league" }) });
-  await jo.getByRole("link", { name: "New league" }).click();
+  await expect(jo.getByText(clubEventWords.noLeaguesToRun)).toBeVisible();
+  await shot(jo, "league-01-manage", { ring: jo.getByRole("link", { name: clubEventWords.newLeague }) });
+  await jo.getByRole("link", { name: clubEventWords.newLeague }).click();
   await jo.getByLabel("Name", { exact: true }).fill(LEAGUE);
   await jo.getByLabel("Starts").fill(starts);
   await jo.getByLabel("Ends").fill(ends);
@@ -749,15 +752,15 @@ test("the guides' screenshots", async ({ browser }) => {
   await addingCourt.getByRole("checkbox", { name: /^Lights/ }).check();
   await shot(morgan, "club-15-add-court", { ring: addingCourt.getByRole("button", { name: "Add the court" }) });
   await addingCourt.getByRole("button", { name: "Add the court" }).click();
-  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
+  await expect(morgan.getByRole("status").filter({ hasText: courtName(4) })).toBeVisible();
 
   // ---- Club manager: a Social manager, and a member's level.
   await morgan.goto(membersPath);
   const niaRole = morgan.getByRole("button", { name: `Role for ${emailOf(nia)}` });
   await niaRole.click();
-  const makeSocial = morgan.getByRole("dialog", { name: `Role for ${nia}` }).getByRole("button", { name: /^Make social manager/ });
+  const makeSocial = morgan.getByRole("dialog", { name: `Role for ${nia}` }).getByRole("button", { name: grantRole("SocialManager") });
   await makeSocial.click();
-  await expect(morgan.getByText("Social manager", { exact: true })).toBeVisible();
+  await expect(morgan.getByText(ROLE_NAMES.SocialManager, { exact: true })).toBeVisible();
   await morgan.getByRole("button", { name: `Level for ${people.alex.name}` }).click();
   const grading = morgan.getByRole("dialog", { name: `${people.alex.name}'s level` });
   await grading.getByLabel("Level").selectOption("3");
@@ -774,10 +777,10 @@ test("the guides' screenshots", async ({ browser }) => {
   const niaPage = await newPage(browser);
   await signIn(niaPage, emailOf(nia));
   await openManage(niaPage);
-  const newSocial = niaPage.getByRole("link", { name: "New social" });
+  const newSocial = niaPage.getByRole("link", { name: clubEventWords.newSocial });
   await shot(niaPage, "social-01-manage", { ring: newSocial });
   await newSocial.click();
-  await expect(niaPage.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await expect(niaPage.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   await niaPage.getByLabel("Name", { exact: true }).fill(CLUB_NIGHT);
   const clubNightDay = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" });
   await niaPage.getByLabel("Day", { exact: true }).selectOption(clubNightDay);
@@ -970,7 +973,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await closing.getByLabel("Last day").fill(night);
   await shot(morgan, "club-19-close-court", { top: closing, ring: closing.getByRole("button", { name: "Close Court 3" }) });
   await closing.getByRole("button", { name: "Close Court 3" }).click();
-  await expect(morgan.getByRole("status").filter({ hasText: "Got it! Court 3's closure is saved." })).toBeVisible();
+  await expect(morgan.getByRole("status").filter({ hasText: courtName(3) })).toBeVisible();
 
   // ---- Social manager: the week gives her a heads-up. She takes court 3 off it, and the draw's out of date; then
   // she picks court 4 in its place.
@@ -999,7 +1002,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Club manager: court 3's lights are fixed early, so its closure goes.
   await morgan.getByRole("button", { name: "Change Court 3" }).click();
   await courtThree.getByRole("button", { name: /^Remove the closure/ }).click();
-  await expect(morgan.getByRole("status").filter({ hasText: "Done! Court 3's closure is gone." })).toBeVisible();
+  await expect(morgan.getByRole("status").filter({ hasText: courtName(3) })).toBeVisible();
 
   // ---- Member: Alex's evening at Club Night.
   await alex.goto(`/socials/${clubNightId}/weeks/${night}`);

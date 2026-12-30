@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,7 +12,7 @@ import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 
-export const metadata: Metadata = { title: "New social" };
+export const metadata: Metadata = { title: clubEventWords.newSocial };
 
 export default async function NewSocialPage({ searchParams }: PageProps<"/manage/socials/new">): Promise<ReactNode> {
   const [api, { club: clubId }] = await Promise.all([apiWithSession(), searchParams]);
@@ -37,14 +38,12 @@ export default async function NewSocialPage({ searchParams }: PageProps<"/manage
 
   return (
     <PageColumn>
-      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
+      <BackLink href={clubHref(club.id)}>{clubEventWords.back}</BackLink>
       <div>
-        <PageTitle>New social</PageTitle>
+        <PageTitle>{clubEventWords.newSocial}</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
-      <p className="text-sm">
-        A social runs every week on its day, until you end it. Its first week is open for replies as soon as it&apos;s created.
-      </p>
+      <p className="text-sm">{clubEventWords.firstWeek}</p>
       <SocialForm mode="create" clubId={club.id} clubCourts={courtList.courts} />
     </PageColumn>
   );

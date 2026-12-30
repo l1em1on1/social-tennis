@@ -1,5 +1,7 @@
 import { addAccountWords } from "@/words/add-account";
 import { notices } from "@/lib/writes/core";
+export const courtName = (number: number): string => `Court ${number}`;
+
 export const addNotices = notices("add", {
   refused: {
     email: { title: "That email address didn't work", description: "Check it for typos, then try again." },
@@ -29,7 +31,7 @@ export const courtNotices = notices("courts", {
   done: {
     saved: (number: number) => (
       <>
-        Got it! <strong>Court {number}</strong> is saved.
+        Got it! <strong>{courtName(number)}</strong> is saved.
       </>
     ),
   },
@@ -42,12 +44,12 @@ export const closureNotices = notices("closures", {
   done: {
     saved: (number: number) => (
       <>
-        Got it! <strong>Court {number}</strong>&apos;s closure is saved.
+        Got it! <strong>{courtName(number)}</strong>&apos;s closure is saved.
       </>
     ),
     removed: (number: number) => (
       <>
-        Done! <strong>Court {number}</strong>&apos;s closure is gone.
+        Done! <strong>{courtName(number)}</strong>&apos;s closure is gone.
       </>
     ),
   },

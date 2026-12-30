@@ -6,7 +6,7 @@ import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { grantCoachingManagerRole, grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
-import { ROLE_NAMES } from "@/words/club-roles";
+import { grantRole, roleAccount } from "@/words/club-roles";
 
 type Schemas = components["schemas"];
 type Club = Pick<Schemas["ClubSummary"], "id" | "name">;
@@ -65,12 +65,7 @@ export function RemoveButton({ member }: { member: Member }): ReactNode {
 }
 
 function RoleForms({ club, login: { email, userId, roles } }: { club: Club; login: Login }): ReactNode {
-  const ofWhom = (
-    <span className="sr-only">
-      {" "}
-      of {club.name} ({email})
-    </span>
-  );
+  const ofWhom = <span className="sr-only"> {roleAccount({ club: club.name, email })}</span>;
   return (
     <>
       <p className="text-fg-muted">
@@ -82,7 +77,7 @@ function RoleForms({ club, login: { email, userId, roles } }: { club: Club; logi
           <input type="hidden" name="clubId" value={club.id} />
           <input type="hidden" name="userId" value={userId} />
           <SubmitButton variant={index === 0 ? "primary" : "secondary"} fullWidth pendingLabel="Saving…">
-            Make {ROLE_NAMES[role].toLowerCase()}
+            {grantRole(role)}
             {ofWhom}
           </SubmitButton>
         </form>

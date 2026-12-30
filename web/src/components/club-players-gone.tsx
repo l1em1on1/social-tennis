@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import type { ReactNode } from "react";
 import { LinkRow } from "@/components/ui/link-row";
 import { Section } from "@/components/ui/section";
@@ -11,11 +12,8 @@ type LeagueWithPlayersGone = components["schemas"]["LeagueWithPlayersGone"];
  */
 export function ClubPlayersGone({ leagues }: { leagues: LeagueWithPlayersGone[] }): ReactNode {
   return (
-    <Section id="players-gone" title="Left the club, still in a league">
-      <p className="text-sm text-fg-muted">
-        They&apos;re not in the club any more, but their team keeps its place. On the league&apos;s page, withdraw the team or, in doubles,
-        swap in a new partner.
-      </p>
+    <Section id="players-gone" title={clubEventWords.left}>
+      <p className="text-sm text-fg-muted">{clubEventWords.leftHint}</p>
       <ul className="divide-y divide-border">
         {leagues.map((league) => (
           <LinkRow key={league.id} href={`/manage/leagues/${league.id}`} title={league.name}>

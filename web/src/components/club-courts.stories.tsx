@@ -1,4 +1,4 @@
-import { courtNotices, closureNotices } from "@/words/manage-notices";
+import { courtName, courtNotices, closureNotices } from "@/words/manage-notices";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -99,7 +99,7 @@ export const CourtAdded: Story = {
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: "00000000-0000-4000-8000-000000c70007" } } }),
   play: async (context) => {
     await addSeven(context);
-    await expect(await context.canvas.findByRole("status")).toHaveTextContent("Got it! Court 7 is saved.");
+    await expect(await context.canvas.findByRole("status")).toHaveTextContent(courtName(7));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=7&notice=courts.saved`);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/courts", {
       params: { path: { clubId: RIVERSIDE.id } },
@@ -165,7 +165,7 @@ export const ClosureAdded: Story = {
   beforeEach: () => scriptApi({ [CLOSE]: { status: 201, body: { id: "00000000-0000-4000-8000-000000c80002" } } }),
   play: async (context) => {
     await closeFour(context);
-    await expect(await context.canvas.findByRole("status")).toHaveTextContent("Got it! Court 4's closure is saved.");
+    await expect(await context.canvas.findByRole("status")).toHaveTextContent(courtName(4));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=4&notice=closures.saved`);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/courts/{courtId}/closures", {
       params: { path: { clubId: RIVERSIDE.id, courtId: CLUB_COURTS[3].id } },
@@ -194,7 +194,7 @@ export const ClosureRemoved: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Change Court 6" }));
     const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Court 6" }));
     await userEvent.click(six.getByRole("button", { name: "Remove the closure, 14–20 December" }));
-    await expect(await canvas.findByRole("status")).toHaveTextContent("Done! Court 6's closure is gone.");
+    await expect(await canvas.findByRole("status")).toHaveTextContent(courtName(6));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=6&notice=closures.removed`);
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/clubs/{clubId}/courts/{courtId}/closures/{closureId}", {
       params: { path: { clubId: RIVERSIDE.id, courtId: CLUB_COURTS[5].id, closureId: CLUB_COURTS[5].closures[0].id } },

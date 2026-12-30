@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,7 +10,7 @@ import { managedClubs } from "@/lib/managed-clubs";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 
-export const metadata: Metadata = { title: "New league" };
+export const metadata: Metadata = { title: clubEventWords.newLeague };
 
 export default async function NewLeaguePage({ searchParams }: PageProps<"/manage/leagues/new">): Promise<ReactNode> {
   const [viewer, clubs, { club: clubId }] = await Promise.all([getViewer(), managedClubs(), searchParams]);
@@ -25,9 +26,9 @@ export default async function NewLeaguePage({ searchParams }: PageProps<"/manage
 
   return (
     <PageColumn>
-      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
+      <BackLink href={clubHref(club.id)}>{clubEventWords.back}</BackLink>
       <div>
-        <PageTitle>New league</PageTitle>
+        <PageTitle>{clubEventWords.newLeague}</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
       {/* Today where the Club is, as the API says (ADR-0016): its zone and clock, not this server's. */}

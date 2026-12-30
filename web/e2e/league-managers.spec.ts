@@ -1,5 +1,6 @@
+import { clubEventWords } from "@/words/club-events";
+import { grantRole, ROLE_NAMES } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
-import { ROLE_NAMES } from "@/words/club-roles";
 import { ladderWords } from "@/words/ladder";
 import { navigationWords } from "@/words/navigation";
 import { mainNav, managerLinks, playerLinks } from "./support/nav";
@@ -36,14 +37,14 @@ test("a Club's manager makes a member a League manager, who creates a League and
   const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
   await expect(sheet).toContainText("None of them manages the club or its members.");
   await expectNoSeriousA11yViolations(manager);
-  await sheet.getByRole("button", { name: /^Make league manager/ }).click();
-  await expect(manager.getByText("League manager", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: grantRole("LeagueManager") }).click();
+  await expect(manager.getByText(ROLE_NAMES.LeagueManager, { exact: true })).toBeVisible();
 
   // Takes effect on their next page: the Club's Leagues they run, and a way to a new one. No members, no join link.
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await expect(page.getByText("You don't run a league here yet.")).toBeVisible();
+  await expect(page.getByText(clubEventWords.noLeaguesToRun)).toBeVisible();
   for (const heading of [manageWords.link, manageWords.asking, manageWords.managers]) {
     await expect(page.getByRole("heading", { name: heading })).toHaveCount(0);
   }
@@ -107,7 +108,7 @@ test("a League given to a member names them to its Players, is theirs to run, an
   await manager.goto(given.managePage);
   await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
   await manager.getByLabel("Give this league to").selectOption({ label: `${runner.name} (${runner.email})` });
-  await manager.getByRole("button", { name: "Make league manager" }).click();
+  await manager.getByRole("button", { name: grantRole("LeagueManager") }).click();
   await expect(manager.getByRole("list", { name: "Managers of this league" })).toContainText(runner.name);
   await expectNoSeriousA11yViolations(manager);
 
@@ -127,7 +128,7 @@ test("a League given to a member names them to its Players, is theirs to run, an
   // A league counts only with the role, so it came with it: they may create one too.
   await runnerPage.goto("/manage");
   await expect(runnerPage.getByRole("link", { name: given.name })).toBeVisible();
-  await expect(runnerPage.getByRole("link", { name: "New league" })).toBeVisible();
+  await expect(runnerPage.getByRole("link", { name: clubEventWords.newLeague })).toBeVisible();
   await manager.goto("/manage");
   await expect(
     manager.getByRole("button", { name: manageWords.remove({ email: runner.email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }),
@@ -195,7 +196,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   };
   await takeOut(lena);
 
-  await page.getByRole("button", { name: "Make league manager" }).click();
+  await page.getByRole("button", { name: grantRole("LeagueManager") }).click();
   await expect(page.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText(
     "Only someone with a player in the club can run one of its leagues",
   );
@@ -206,7 +207,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
     const who = await clubPlayer(contested.manager, name);
     await page.goto(contested.managePage);
     await page.getByLabel("Give this league to").selectOption({ label: `${who.name} (${who.email})` });
-    await page.getByRole("button", { name: "Make league manager" }).click();
+    await page.getByRole("button", { name: grantRole("LeagueManager") }).click();
     await expect(page.getByRole("button", { name: `Remove ${who.name} as a manager of ${league}` })).toBeVisible();
     await takeOut(who);
     return who;
@@ -245,5 +246,5 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
 
   // Manage has the Club whose role they hold, and no League of theirs in it yet.
   await page.goto("/manage");
-  await expect(page.getByText("You don't run a league here yet.")).toBeVisible();
+  await expect(page.getByText(clubEventWords.noLeaguesToRun)).toBeVisible();
 });
