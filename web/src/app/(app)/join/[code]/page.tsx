@@ -36,7 +36,9 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
         <PageTitle>{homeWords.join}</PageTitle>
         <Card title={homeWords.expired}>
           <p className="text-fg-muted">{homeWords.askManager}</p>
-          <ButtonLink href="/" variant="secondary" className="mt-4">{homeWords.home}</ButtonLink>
+          <ButtonLink href="/" variant="secondary" className="mt-4">
+            {homeWords.home}
+          </ButtonLink>
         </Card>
       </PageColumn>
     );
@@ -55,23 +57,18 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
               <ErrorState {...welcome.words} />
             </div>
           )}
-          <PlayerForm
-            id="welcome-name"
-            label={homeWords.name}
-            hint={homeWords.hint}
-            submitLabel={homeWords.save}
-            from={joinPath(code)}
-          />
+          <PlayerForm id="welcome-name" label={homeWords.name} hint={homeWords.hint} submitLabel={homeWords.save} from={joinPath(code)} />
         </Card>
       ) : membership?.approved ? (
         <Card title={homeWords.member}>
-          <p className="text-fg-muted">
-            {homeWords.already({name:actingPlayer.name,club:club.clubName})}</p>
-          <ButtonLink href="/" variant="secondary" className="mt-4">{homeWords.home}</ButtonLink>
+          <p className="text-fg-muted">{homeWords.already({ name: actingPlayer.name, club: club.clubName })}</p>
+          <ButtonLink href="/" variant="secondary" className="mt-4">
+            {homeWords.home}
+          </ButtonLink>
         </Card>
       ) : membership ? (
         <Card title={homeWords.approval}>
-          <p className="text-fg-muted">{homeWords.passed({name:actingPlayer.name,club:club.clubName})}</p>
+          <p className="text-fg-muted">{homeWords.passed({ name: actingPlayer.name, club: club.clubName })}</p>
         </Card>
       ) : (
         <Card title={homeWords.ask}>
@@ -79,12 +76,11 @@ export default async function JoinPage({ params, searchParams }: PageProps<"/joi
           <form action={askToJoinClub} className="mt-4">
             <input type="hidden" name="code" value={code} />
             <input type="hidden" name="playerId" value={actingPlayer.id} />
-            <SubmitButton fullWidth pendingLabel={homeWords.asking}>{homeWords.submit(club.clubName)}
+            <SubmitButton fullWidth pendingLabel={homeWords.asking}>
+              {homeWords.submit(club.clubName)}
             </SubmitButton>
           </form>
-          {viewer.players.length > 1 && (
-            <p className="mt-3 text-sm text-fg-muted">{homeWords.acting(actingPlayer.name)}</p>
-          )}
+          {viewer.players.length > 1 && <p className="mt-3 text-sm text-fg-muted">{homeWords.acting(actingPlayer.name)}</p>}
         </Card>
       )}
     </PageColumn>

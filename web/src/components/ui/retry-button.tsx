@@ -14,6 +14,8 @@ export function RetryButton({ retry }: { retry: () => void }): ReactNode {
 
   return (
     <Button variant="secondary" disabled={retrying} aria-busy={retrying || undefined} onClick={() => startRetry(() => retry())}>
-      {retrying && <Spinner />}{pageErrorWords.retry}</Button>
+      {retrying && <Spinner />}
+      {pageErrorWords.retry}
+    </Button>
   );
 }

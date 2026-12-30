@@ -58,15 +58,23 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
   if (state.sentTo || (awaitingCode && !state.again && !state.problem)) {
     return (
       <Card title={signInWords.checkInbox}>
-        <p role="status" className="text-fg-muted">{signInWords.sent}{state.sentTo && (
+        <p role="status" className="text-fg-muted">
+          {signInWords.sent}
+          {state.sentTo && (
             <>
-              {" "}{signInWords.to}<strong className="text-fg">{state.sentTo}</strong>
+              {" "}
+              {signInWords.to}
+              <strong className="text-fg">{state.sentTo}</strong>
             </>
-          )}{signInWords.once}</p>
+          )}
+          {signInWords.once}
+        </p>
         <CodeForm action={codeAction} join={join} />
         <p className="mt-4 text-fg-muted">{signInWords.spam}</p>
         <form action={formAction} className="mt-4">
-          <SubmitButton name="again" value="yes" variant="secondary" fullWidth>{signInWords.again}</SubmitButton>
+          <SubmitButton name="again" value="yes" variant="secondary" fullWidth>
+            {signInWords.again}
+          </SubmitButton>
         </form>
       </Card>
     );
@@ -86,11 +94,15 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
         <Field id="email" label={signInWords.email} hint={signInWords.emailHint}>
           {(control) => <Input {...control} name="email" type="email" required autoComplete="email" placeholder={signInWords.example} />}
         </Field>
-        <SubmitButton fullWidth pendingLabel={signInWords.sending}>{signInWords.request}</SubmitButton>
+        <SubmitButton fullWidth pendingLabel={signInWords.sending}>
+          {signInWords.request}
+        </SubmitButton>
       </form>
       {awaitingCode && (
         <form action={formAction}>
-          <SubmitButton name="have-code" value="yes" variant="secondary" fullWidth>{signInWords.haveCode}</SubmitButton>
+          <SubmitButton name="have-code" value="yes" variant="secondary" fullWidth>
+            {signInWords.haveCode}
+          </SubmitButton>
         </form>
       )}
     </>
@@ -114,7 +126,9 @@ function CodeForm({ action, join }: CodeFormProps): ReactNode {
       <Field id="code" label={signInWords.code} hint={signInWords.codeHint}>
         {(control) => <Input {...control} name="code" required inputMode="numeric" autoComplete="one-time-code" />}
       </Field>
-      <SubmitButton fullWidth pendingLabel={signInWords.signingIn}>{signInWords.signIn}</SubmitButton>
+      <SubmitButton fullWidth pendingLabel={signInWords.signingIn}>
+        {signInWords.signIn}
+      </SubmitButton>
     </form>
   );
 }

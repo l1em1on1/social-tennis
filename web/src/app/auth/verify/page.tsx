@@ -61,7 +61,9 @@ export default async function VerifyPage({ searchParams }: PageProps<"/auth/veri
         <form action={signIn} className="mt-4">
           <input type="hidden" name="token" value={token} />
           {isJoinCode(join) && <input type="hidden" name="join" value={join} />}
-          <SubmitButton fullWidth pendingLabel={signInWords.signingIn}>{signInWords.signIn}</SubmitButton>
+          <SubmitButton fullWidth pendingLabel={signInWords.signingIn}>
+            {signInWords.signIn}
+          </SubmitButton>
         </form>
       </Card>
     </main>

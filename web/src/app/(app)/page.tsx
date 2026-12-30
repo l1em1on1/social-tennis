@@ -94,13 +94,7 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
               <ErrorState {...welcome.words} />
             </div>
           )}
-          <PlayerForm
-            id="welcome-name"
-            label={homeWords.name}
-            hint={homeWords.hint}
-            submitLabel={homeWords.save}
-            from="/"
-          />
+          <PlayerForm id="welcome-name" label={homeWords.name} hint={homeWords.hint} submitLabel={homeWords.save} from="/" />
         </Card>
       )}
 
@@ -108,13 +102,15 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
         <Card title={waitingOn.length > 0 ? homeWords.waiting : homeWords.findClub}>
           <p className="text-fg-muted">
             {waitingOn.length > 0
-              ? homeWords.pending({name:actingPlayer.name,waitingOn})
+              ? homeWords.pending({ name: actingPlayer.name, waitingOn })
               : viewer.managesClub
-                ? homeWords.addSelf({name:actingPlayer.name,email:viewer.email})
+                ? homeWords.addSelf({ name: actingPlayer.name, email: viewer.email })
                 : homeWords.askLink(viewer.email)}
           </p>
           {waitingOn.length === 0 && viewer.managesClub && (
-            <ButtonLink href="/manage" variant="secondary" className="mt-4">{homeWords.manage}</ButtonLink>
+            <ButtonLink href="/manage" variant="secondary" className="mt-4">
+              {homeWords.manage}
+            </ButtonLink>
           )}
         </Card>
       )}
@@ -145,7 +141,9 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
             title={homeWords.noGames}
             description={homeWords.gamesHint(actingPlayer.name)}
             action={
-              <ButtonLink href="/leagues" variant="secondary">{homeWords.seeLeagues}</ButtonLink>
+              <ButtonLink href="/leagues" variant="secondary">
+                {homeWords.seeLeagues}
+              </ButtonLink>
             }
           />
         ) : (
@@ -169,7 +167,10 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
           </>
         ))}
 
-      <p className="text-sm text-fg-muted">{homeWords.signedIn}{viewer.email}</p>
+      <p className="text-sm text-fg-muted">
+        {homeWords.signedIn}
+        {viewer.email}
+      </p>
     </>
   );
 }
