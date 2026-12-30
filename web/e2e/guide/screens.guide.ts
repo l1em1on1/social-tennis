@@ -5,7 +5,7 @@ import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { withdrawalWords } from "@/words/league-withdrawal";
 import { leagueWords } from "@/words/leagues";
-import { levelWords, saveLevelLabel } from "@/words/members";
+import { memberWords, levelWords, saveLevelLabel } from "@/words/members";
 import { memberSearchWords } from "@/words/member-search";
 import { availabilityWords } from "@/words/availability";
 import { switcherWords } from "@/words/navigation";
@@ -271,7 +271,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   const membersPath = `/manage/clubs/${club.id}/members`;
   await morgan.goto(membersPath);
-  await shot(morgan, "club-07-members", { top: card(morgan, "In the club") });
+  await shot(morgan, "club-07-members", { top: card(morgan, memberWords.current) });
   await morgan.getByRole("button", { name: `Remove ${players[6]}` }).click();
   await shot(morgan, "club-08-remove", { ring: morgan.getByRole("button", { name: "Remove from club" }) });
   await morgan.keyboard.press("Escape");

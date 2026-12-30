@@ -315,7 +315,7 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
 
   // An invite nobody has used can be taken back.
   const email = personaEmail(testInfo, "withdrawn");
-  await manager.getByRole("link", { name: "Back to Manage" }).click();
+  await manager.getByRole("link", { name: memberWords.back }).click();
   await manager.getByLabel(manageWords.email).fill(email);
   await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
