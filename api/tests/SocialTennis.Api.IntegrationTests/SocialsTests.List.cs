@@ -87,6 +87,14 @@ public partial class SocialsTests
 
         await RepliedAsync(ann, created.Id, Today, "Maybe");
         Assert.Empty((await OthersAsync(manager, created.Id, Today)).NoReply);
+
+        // Still waited for on the night, until it ends.
+        var cat = await MemberAsync(manager, clubId, "Cat");
+        await InvitedAsync(manager, created.Id, cat.PlayerId);
+        factory.Clock.Now = London(Today, 19, 30);
+        Assert.Equal(["Cat"], (await OthersAsync(manager, created.Id, Today)).NoReply);
+        factory.Clock.Now = London(Today, 21, 0);
+        Assert.Empty((await OthersAsync(manager, created.Id, Today)).NoReply);
     }
 
     [Fact]
