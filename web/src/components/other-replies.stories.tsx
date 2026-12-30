@@ -27,6 +27,6 @@ export const EveryoneSaid: Story = {
   args: { noReply: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(words.out(1))).toBeVisible();
-    await expect(canvas.queryByText(/No reply/)).toBeNull();
+    await expect(canvas.queryByText(words.noReply(0))).toBeNull();
   },
 };
