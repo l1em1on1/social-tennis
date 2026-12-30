@@ -4,7 +4,6 @@ export const RIVERSIDE_ID = "00000000-0000-4000-8000-0000000000c1";
 export const ALEX = { id: "00000000-0000-4000-8000-0000000000a1", name: "Alex Morgan" };
 export const SAM = { id: "00000000-0000-4000-8000-0000000000a2", name: "Sam Morgan" };
 export const JO = { id: "00000000-0000-4000-8000-0000000000a3", name: "Jo Bennett" };
-export const NIA = { id: "00000000-0000-4000-8000-0000000000a4", name: "Nia Brooks" };
 
 export const COACH = {
   id: "00000000-0000-4000-8000-0000000000d1",

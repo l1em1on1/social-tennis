@@ -4,7 +4,7 @@ import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { manageCoachingWords as words } from "@/words/coaching";
 import { otherReplyWords } from "@/words/replies";
-import { ALEX, COACH, JO, MANAGED_IMPROVERS, NIA, RIVERSIDE_ID, SAM } from "./coaching-story-data";
+import { ALEX, COACH, JO, MANAGED_IMPROVERS, RIVERSIDE_ID, SAM } from "./coaching-story-data";
 import { CoachingTimetable, ManagedCoaches } from "./managed-coaching";
 import { ManagedCoachingWeeks } from "./managed-coaching-weeks";
 
@@ -15,7 +15,7 @@ const SESSION_PAGE = `/manage/clubs/${RIVERSIDE_ID}/coaching/sessions/${MANAGED_
 const meta = {
   title: "Manage/Coaching",
   component: ManagedCoachingWeeks,
-  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS, others: [{ date: LAST.date, outs: [JO], noReply: [NIA] }] },
+  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS, others: [{ date: LAST.date, outs: [JO] }] },
 } satisfies Meta<typeof ManagedCoachingWeeks>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -30,7 +30,6 @@ export const WhosComing: Story = {
     await expect(
       canvas.getByRole("list", { name: `${otherReplyWords.out(1)}${words.session.onDay(LAST.date)}`, hidden: true }),
     ).toHaveTextContent(JO.name);
-    await expect(canvas.getAllByText(otherReplyWords.noReply(1))).toHaveLength(1);
   },
 };
 

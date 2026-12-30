@@ -26,7 +26,7 @@ public static class GetSocialOtherReplies
             .ThenBy(r => r.PlayerId)
             .Select(r => new NamedPlayer(r.Player!.Id, r.Player.Name))
             .ToListAsync(cancellationToken);
-        if (week.Status is not (SocialSessionStatus.Open or SocialSessionStatus.Started))
+        if (!schedule.Social.InvitationOnly || week.Status is not (SocialSessionStatus.Open or SocialSessionStatus.Started))
         {
             return TypedResults.Ok(new GetSocialOtherRepliesResponse(outs, []));
         }

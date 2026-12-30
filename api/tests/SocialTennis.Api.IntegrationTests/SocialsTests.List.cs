@@ -52,31 +52,24 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Its_manager_sees_who_is_out_and_who_could_reply_and_hasnt()
+    public async Task Its_manager_sees_who_is_out()
     {
         var (clubId, manager) = await ClubAsync();
-        var created = await CreatedAsync(manager, clubId, With(Settings(), ("minLevel", 2), ("maxLevel", 3)));
-        var ann = await MemberAsync(manager, clubId, "Ann", level: 3);
-        var bob = await MemberAsync(manager, clubId, "Bob", level: 3);
-        var cat = await MemberAsync(manager, clubId, "Cat", level: 3);
-        await MemberAsync(manager, clubId, "Dee", level: 3);
-        await MemberAsync(manager, clubId, "Other Level", level: 5);
-        await MemberAsync(manager, clubId, "Asking", approved: false);
+        var created = await CreatedAsync(manager, clubId, Settings());
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var bob = await MemberAsync(manager, clubId, "Bob");
+        var cat = await MemberAsync(manager, clubId, "Cat");
+        await MemberAsync(manager, clubId, "Never Replied");
         await RepliedAsync(ann, created.Id, Today, "In");
         await RepliedAsync(bob, created.Id, Today, "Maybe");
         await RepliedAsync(cat, created.Id, Today, "Out");
 
         var (outs, noReply) = await OthersAsync(manager, created.Id, Today);
         Assert.Equal(["Cat"], outs);
-        Assert.Equal(["Dee"], noReply);
+        // Anyone can join in, so nobody in particular is waited for.
+        Assert.Empty(noReply);
         Assert.Equal(
             HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Today)}/other-replies")).StatusCode);
-
-        // Taken off, they've no reply again. A week that isn't open yet has nobody to wait for.
-        var annsEntry = Assert.Single(await InsAsync(manager, created.Id, Today));
-        (await TakeOffAsync(manager, created.Id, Today, annsEntry.Id)).EnsureSuccessStatusCode();
-        Assert.Equal(["Ann", "Dee"], (await OthersAsync(manager, created.Id, Today)).NoReply);
-        Assert.Empty((await OthersAsync(manager, created.Id, Today.AddDays(7))).NoReply);
     }
 
     [Fact]
@@ -89,6 +82,11 @@ public partial class SocialsTests
         await InvitedAsync(manager, created.Id, ann.PlayerId);
 
         Assert.Equal(["Ann"], (await OthersAsync(manager, created.Id, Today)).NoReply);
+        // A week that isn't open yet has nobody to wait for.
+        Assert.Empty((await OthersAsync(manager, created.Id, Today.AddDays(7))).NoReply);
+
+        await RepliedAsync(ann, created.Id, Today, "Maybe");
+        Assert.Empty((await OthersAsync(manager, created.Id, Today)).NoReply);
     }
 
     [Fact]

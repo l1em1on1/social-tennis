@@ -561,20 +561,16 @@ function substituteCandidates(gameId: string, acting: string | undefined, respon
   return response(200).json({ candidates, page: wholeList(candidates.length) });
 }
 
-const fitsLevels = ({ minLevel, maxLevel }: { minLevel: number | null; maxLevel: number | null }, level: number | null): boolean =>
-  minLevel === null || (level !== null && level >= minLevel && level <= (maxLevel ?? level));
-
-const membersWithout = (replied: (string | null)[]): (typeof fixtureMembers)[string]["members"] =>
-  fixtureMembers[RIVERSIDE.id].members.filter(({ playerId }) => !replied.includes(playerId)).sort((a, b) => a.name.localeCompare(b.name));
-
-const named = ({ playerId, name }: { playerId: string; name: string }): Schemas["NamedPlayer"] => ({ id: playerId, name });
-
 const memberCoaching = (yours: string[]): Schemas["MemberCoachingSession"][] =>
   fixtureCoaching
     .map((session) => ({
       ...session,
       yourPlayerIds: fixtureMembers[RIVERSIDE.id].members
-        .filter(({ playerId, level }) => yours.includes(playerId) && fitsLevels(session, level))
+        .filter(
+          ({ playerId, level }) =>
+            yours.includes(playerId) &&
+            (session.minLevel === null || (level !== null && level >= session.minLevel && level <= (session.maxLevel ?? level))),
+        )
         .map(({ playerId }) => playerId),
       weeks: session.weeks.map(({ players, maybes, ...week }) => ({
         ...week,
@@ -1021,15 +1017,7 @@ export const handlers = [
   http.get("/clubs/{clubId}/coaching/sessions/{sessionId}/other-replies", ({ params, response }) => {
     const session = fixtureCoaching.find(({ id }) => id === params.sessionId);
     if (!session || params.clubId !== RIVERSIDE.id) return response(404).empty();
-    const weeks = session.weeks.map(({ date, cancelled, players, maybes }) => ({
-      date,
-      outs: [],
-      noReply: cancelled
-        ? []
-        : membersWithout([...players, ...maybes].map(({ id }) => id))
-            .filter(({ level }) => fitsLevels(session, level))
-            .map(named),
-    }));
+    const weeks = session.weeks.map(({ date }) => ({ date, outs: [] }));
     return response(200).json({ weeks: session.takesReplies ? weeks : [] });
   }),
 
@@ -1124,17 +1112,12 @@ export const handlers = [
     return response(200).json({ players, page: wholeList(players.length) });
   }),
 
-  // Nor has any Social's.
+  // Nor has any Social's, and none is invitation-only.
   http.get("/socials/{socialId}/sessions/{date}/other-replies", ({ params, response }) => {
     const social = fixtureSocials[params.socialId];
     const week = social && fixtureSocialWeeks(social.id).find((candidate) => candidate.date === params.date);
     if (!week) return response(404).empty();
-    const { playing = [], waiting = [], maybes = [] } = fixtureSocialLists[social.id]?.[week.date] ?? {};
-    const waitedFor = week.status === "Open" || week.status === "Started";
-    const noReply = membersWithout([...playing, ...waiting, ...maybes].map(({ playerId }) => playerId)).filter(
-      ({ playerId }) => !fixtureKeptOut[social.id]?.[playerId],
-    );
-    return response(200).json({ outs: [], noReply: waitedFor ? noReply.map(named) : [] });
+    return response(200).json({ outs: [], noReply: [] });
   }),
 
   // A League as whoever runs it sees it: emails of who else runs it only for its Club's managers.

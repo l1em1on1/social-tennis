@@ -26,14 +26,14 @@ function Names({ title, onDay, players }: { title: string; onDay: string; player
   );
 }
 
-/** Who said Out to a week, and who hasn't said: for whoever runs it. Folded, since no reply can be most of the club. */
+/** Who said Out to a week, and who hasn't said: for whoever runs it. Folded, since either can be long. */
 export function OtherReplies({
   outs,
-  noReply,
+  noReply = [],
   onDay = "",
 }: {
   outs: Player[];
-  noReply: Player[];
+  noReply?: Player[];
   /** Heard after each title, where the page has more than one week. */
   onDay?: string;
 }): ReactNode {

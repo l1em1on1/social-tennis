@@ -2273,7 +2273,6 @@ export interface components {
             /** Format: date */
             date: string;
             outs: components["schemas"]["NamedPlayer"][];
-            noReply: components["schemas"]["NamedPlayer"][];
         };
         CoachSummary: {
             /** Format: uuid */

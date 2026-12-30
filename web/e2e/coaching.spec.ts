@@ -84,8 +84,7 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await expect(card).toBeVisible();
 
   await coach.getByRole("link", { name: session }).click();
-  // In, and not among those who haven't replied to the later weeks.
-  await expect(coach.getByRole("paragraph").filter({ hasText: memberName })).toBeVisible();
+  await expect(coach.getByText(memberName)).toBeVisible();
   await coach.getByRole("button", { name: manage.session.callOff }).first().click();
   await expect(said(coach, manageCoachingNotices.words.done["called-off"])).toBeVisible();
 
