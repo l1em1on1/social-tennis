@@ -1,5 +1,6 @@
 "use client";
 
+import { courtName } from "@/words/courts";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { SocialCall } from "@/components/social-call";
@@ -14,7 +15,6 @@ import type { components } from "@/lib/api/schema";
 import {
   WEEK_STATUS,
   courtCount,
-  courtName,
   describeClosure,
   describeCourts,
   describeFormat,

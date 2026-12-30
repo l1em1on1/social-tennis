@@ -1,3 +1,4 @@
+import { endedLeaguesHref } from "@/lib/club";
 import { clubEventWords } from "@/words/club-events";
 import { leagueWords } from "@/words/leagues";
 import { navigationWords } from "@/words/navigation";
@@ -94,14 +95,14 @@ export const RunsOnlyEnded: Story = {
 export const RunsNone: Story = {
   args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 0 },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("heading", { name: /^Leagues/ })).toBeNull();
+    await expect(canvas.queryByRole("heading")).toBeNull();
   },
 };
 
 export const NoneEnded: Story = {
   args: { endedCount: 0 },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("link", { name: /^Ended leagues/ })).toBeNull();
+    await expect(canvas.queryAllByRole("link").map((link) => link.getAttribute("href"))).not.toContain(endedLeaguesHref(CLUB.id));
   },
 };
 

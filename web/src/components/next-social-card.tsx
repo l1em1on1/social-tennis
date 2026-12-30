@@ -1,10 +1,11 @@
+import { courtName } from "@/words/courts";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 import { formatDayWithYear } from "@/lib/dates";
-import { WEEK_STATUS, courtName, describePlace, isOver, notEnoughIn, placeOf } from "@/lib/social";
+import { WEEK_STATUS, describePlace, isOver, notEnoughIn, placeOf } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 /** Once the draw's made, their place comes from it. */

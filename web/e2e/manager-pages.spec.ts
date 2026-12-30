@@ -1,3 +1,4 @@
+import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
@@ -76,10 +77,10 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   // Its courts, each by number, surface and lights, court 6 closed for a week while it's resurfaced. Each court's
   // closures are in its sheet, so the one seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (6)", exact: true });
-  await expect(courts.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
-  await expect(courts.getByText("Court 6 · Astro", { exact: true })).toBeVisible();
+  await expect(courts.getByText(`${courtName(3)} · Astro · Lights`, { exact: true })).toBeVisible();
+  await expect(courts.getByText(`${courtName(6)} · Astro`, { exact: true })).toBeVisible();
   await expect(courts.getByText("Closed 14–20 December", { exact: true }).filter({ visible: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Change Court 6" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Change ${courtName(6)}` })).toBeVisible();
   await expect(page.getByRole("button", { name: `Add a court to ${RIVERSIDE.name}` })).toBeVisible();
   await expectButtonsApart(page, "Manage");
   await expectPhoneWidth(page, "Manage");
@@ -116,7 +117,7 @@ test("a manager reviews guest results for the right player before confirming", a
   await page.getByRole("button", { name: guestWords.review }).click();
   const review = page.getByRole("dialog", { name: guestWords.confirm("Alex Morgan", false) });
   await expect(review).toContainText("Club night");
-  await expect(review).toContainText("Court 6");
+  await expect(review).toContainText(courtName(6));
   await expect(review.getByRole("button", { name: guestWords.link })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: guestWords.linked }).click();
@@ -218,8 +219,10 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
-  await expect(courts.getByRole("checkbox", { name: "Court 3 · Astro · Lights", exact: true })).not.toBeChecked();
-  await expect(courts.getByRole("checkbox", { name: "Court 6 · Astro", exact: true })).toHaveAccessibleDescription("Closed 14–20 December");
+  await expect(courts.getByRole("checkbox", { name: `${courtName(3)} · Astro · Lights`, exact: true })).not.toBeChecked();
+  await expect(courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true })).toHaveAccessibleDescription(
+    "Closed 14–20 December",
+  );
   await expect(page.getByRole("button", { name: "Create social" })).toBeVisible();
   await expectButtonsApart(page, "a new social");
   await expectNoSeriousA11yViolations(page);
@@ -312,7 +315,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("link", { name: "Change this week" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel this week" })).toBeVisible();
-  await expect(page.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
+  await expect(page.getByText(`${courtName(3)} · Astro · Lights`, { exact: true })).toBeVisible();
   // Each name has its own Take off; a name tapped is picked, and the bar pinned above the nav says where to tap next.
   await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
   await onTheList(page, "Ella Grant").click();
@@ -442,7 +445,7 @@ test("changing a week, with a court closed that day, from fixed data", async ({ 
   // Court 3 alone. Court 6 is closed that day: it says so beside it, and picked, it's played on, with a heads-up.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(1);
-  const six = courts.getByRole("checkbox", { name: "Court 6 · Astro", exact: true });
+  const six = courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true });
   await expect(six).toHaveAccessibleDescription("Closed 14–20 December");
   await six.check();
   await expect(courts.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();

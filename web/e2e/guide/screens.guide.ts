@@ -1,6 +1,6 @@
+import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES } from "@/words/club-roles";
-import { courtName } from "@/words/manage-notices";
 import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { withdrawalWords } from "@/words/league-withdrawal";
@@ -966,13 +966,13 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Club manager: court 3 closes on the night, for its lights to be fixed. Club Night still plays on it.
   await openManage(morgan);
-  await morgan.getByRole("button", { name: "Change Court 3" }).click();
-  const courtThree = morgan.getByRole("dialog", { name: "Court 3", exact: true });
+  await morgan.getByRole("button", { name: `Change ${courtName(3)}` }).click();
+  const courtThree = morgan.getByRole("dialog", { name: courtName(3), exact: true });
   const closing = courtThree.getByRole("group", { name: "Close it", exact: true });
   await closing.getByLabel("First day").fill(night);
   await closing.getByLabel("Last day").fill(night);
-  await shot(morgan, "club-19-close-court", { top: closing, ring: closing.getByRole("button", { name: "Close Court 3" }) });
-  await closing.getByRole("button", { name: "Close Court 3" }).click();
+  await shot(morgan, "club-19-close-court", { top: closing, ring: closing.getByRole("button", { name: `Close ${courtName(3)}` }) });
+  await closing.getByRole("button", { name: `Close ${courtName(3)}` }).click();
   await expect(morgan.getByRole("status").filter({ hasText: courtName(3) })).toBeVisible();
 
   // ---- Social manager: the week gives her a heads-up. She takes court 3 off it, and the draw's out of date; then
@@ -986,7 +986,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, socialDrawWords.title) });
   await niaPage.goto(`${clubNightPath}/weeks/${night}/edit`);
-  await weekCourts.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true }).check();
+  await weekCourts.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · Lights`, exact: true }).check();
   await niaPage.getByRole("button", { name: "Save this week" }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   // Out of date still, the draw's made again from the list as it is now.
@@ -1000,7 +1000,7 @@ test("the guides' screenshots", async ({ browser }) => {
   }
 
   // ---- Club manager: court 3's lights are fixed early, so its closure goes.
-  await morgan.getByRole("button", { name: "Change Court 3" }).click();
+  await morgan.getByRole("button", { name: `Change ${courtName(3)}` }).click();
   await courtThree.getByRole("button", { name: /^Remove the closure/ }).click();
   await expect(morgan.getByRole("status").filter({ hasText: courtName(3) })).toBeVisible();
 

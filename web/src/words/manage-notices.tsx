@@ -1,6 +1,6 @@
+import { courtName } from "@/words/courts";
 import { addAccountWords } from "@/words/add-account";
 import { notices } from "@/lib/writes/core";
-export const courtName = (number: number): string => `Court ${number}`;
 
 export const addNotices = notices("add", {
   refused: {
