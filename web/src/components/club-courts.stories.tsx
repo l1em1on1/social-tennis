@@ -1,3 +1,4 @@
+import { courtNotices, closureNotices } from "@/words/manage-notices";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -114,7 +115,7 @@ export const CourtNumberTaken: Story = {
   play: async (context) => {
     await addSeven(context);
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That court didn't saveThe club has a court with that number already\. Give it another\.$/,
+      courtNotices.words.refused["court-number-taken"].title + courtNotices.words.refused["court-number-taken"].description,
     );
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=courts.court-number-taken`);
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -127,7 +128,7 @@ export const CourtRefused: Story = {
   play: async (context) => {
     await addSeven(context);
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That court didn't saveGive it a number from 1 to 99, and pick its surface from the list\.$/,
+      courtNotices.words.refused.invalid.title + courtNotices.words.refused.invalid.description,
     );
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=courts.invalid`);
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -179,7 +180,7 @@ export const ClosureRefused: Story = {
   play: async (context) => {
     await closeFour(context, "2027-01-03");
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That closure didn't savePick its first day, and a last day on or after it, or none\.$/,
+      closureNotices.words.refused.invalid.title + closureNotices.words.refused.invalid.description,
     );
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=closures.invalid`);
     await expect(apiCall).not.toHaveBeenCalled();

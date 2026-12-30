@@ -1,4 +1,5 @@
 "use client";
+import { manageWords } from "@/words/manage";
 
 import type { ReactNode } from "react";
 import { ConfirmSheet } from "@/components/ui/confirm-sheet";
@@ -10,26 +11,24 @@ export function JoinLinkSwitch({ clubId, on }: { clubId: string; on: boolean }):
   const fields = { clubId };
   return (
     <ConfirmSheet
-      title="Turn off the join link?"
+      title={manageWords.offTitle}
       action={turnOffJoinLink}
       fields={fields}
-      confirm="Turn it off"
+      confirm={manageWords.off}
       trigger={(open, pending) => (
         <SwitchForm
           action={on ? turnOffJoinLink : turnOnJoinLink}
           fields={fields}
-          label="People can ask to join with a link"
+          label={manageWords.toggle}
           on={on}
           ask={on ? open : undefined}
           saving={pending}
         >
-          {on
-            ? "You approve whoever asks, at the top of this page. Turn it off, and this link stops working for good."
-            : "Turn it on to get a link to share: whoever opens it can ask to join."}
+          {on ? manageWords.enabled : manageWords.disabled}
         </SwitchForm>
       )}
     >
-      The link you&apos;ve shared stops working for good. Turn it on again later, and you get a new link to share.
+      {manageWords.offHint}
     </ConfirmSheet>
   );
 }

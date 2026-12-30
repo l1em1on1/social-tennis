@@ -125,7 +125,7 @@ test("a Manager sees Manage; an Admin sees Manage and Admin", async ({ page }, t
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: navigationWords.manage, level: 1 })).toBeVisible();
   await expect(mainNav(page).getByRole("link", { name: navigationWords.manage })).toHaveAttribute("aria-current", "page");
 
   await page.context().clearCookies();

@@ -1,3 +1,5 @@
+import { manageWords } from "@/words/manage";
+import { navigationWords } from "@/words/navigation";
 import { withdrawalWords } from "@/words/league-withdrawal";
 import { leagueWords } from "@/words/leagues";
 import { availabilityWords } from "@/words/availability";
@@ -198,13 +200,13 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Club manager: the club, and its join link.
   await openManage(morgan);
   await expect(morgan.getByRole("heading", { name: CLUB, level: 2 })).toBeVisible();
-  await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: "Manage", exact: true }) });
-  const turnOn = morgan.getByRole("switch", { name: "People can ask to join with a link" });
+  await shot(morgan, "club-01-manage", { ring: morgan.getByRole("link", { name: navigationWords.manage, exact: true }) });
+  const turnOn = morgan.getByRole("switch", { name: manageWords.toggle });
   await turnOn.click();
-  const link = morgan.getByLabel(`Link to ask to join ${CLUB}`);
+  const link = morgan.getByLabel(manageWords.linkLabel(CLUB));
   await expect(link).toBeVisible();
   const joinPath = new URL(await link.inputValue()).pathname;
-  await shot(morgan, "club-03-link-on", { top: morgan.getByRole("heading", { name: "Join link" }), ring: link });
+  await shot(morgan, "club-03-link-on", { top: morgan.getByRole("heading", { name: manageWords.link }), ring: link });
 
   // ---- Member: from the club's link to being in.
   const alex = await newPage(browser);
@@ -232,15 +234,15 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Club manager: who is asking, adding someone, and the members.
   await openManage(morgan);
-  const approve = morgan.getByRole("button", { name: `Approve ${people.alex.name}` });
-  await shot(morgan, "club-04-asking", { top: morgan.getByRole("heading", { name: /^Asking to join/ }), ring: approve });
+  const approve = morgan.getByRole("button", { name: manageWords.approve(people.alex.name) });
+  await shot(morgan, "club-04-asking", { top: morgan.getByRole("heading", { name: manageWords.asking }), ring: approve });
   await approve.click();
   await expect(approve).toHaveCount(0);
-  const addHeading = morgan.getByRole("heading", { name: "Add someone" });
-  await morgan.getByLabel("Their email address").fill(people.jo.email);
-  await morgan.getByLabel("Name (optional)").fill(people.jo.name);
-  await shot(morgan, "club-05-add", { top: addHeading, ring: morgan.getByRole("button", { name: "Add", exact: true }) });
-  await morgan.getByRole("button", { name: "Add", exact: true }).click();
+  const addHeading = morgan.getByRole("heading", { name: manageWords.addSomeone });
+  await morgan.getByLabel(manageWords.email).fill(people.jo.email);
+  await morgan.getByLabel(manageWords.name).fill(people.jo.name);
+  await shot(morgan, "club-05-add", { top: addHeading, ring: morgan.getByRole("button", { name: manageWords.add, exact: true }) });
+  await morgan.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(morgan.getByRole("status")).toContainText(`${people.jo.name} is in the club`);
   for (const name of players) {
     await admin.POST("/clubs/{clubId}/players", { params: clubPath, body: { name, email: emailOf(name) } });

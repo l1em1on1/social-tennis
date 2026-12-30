@@ -1,3 +1,5 @@
+import { manageWords } from "@/words/manage";
+import { ROLE_NAMES } from "@/words/club-roles";
 import { ladderWords } from "@/words/ladder";
 import { navigationWords } from "@/words/navigation";
 import { mainNav, managerLinks, playerLinks } from "./support/nav";
@@ -42,8 +44,10 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await expect(page.getByText("You don't run a league here yet.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(Join link|Asking to join|Managers)/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Members$/ })).toHaveCount(0);
+  for (const heading of [manageWords.link, manageWords.asking, manageWords.managers]) {
+    await expect(page.getByRole("heading", { name: heading })).toHaveCount(0);
+  }
+  await expect(page.getByRole("link", { name: manageWords.members })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
   // Its Stages are far off, so nothing here depends on today's date.
@@ -78,9 +82,14 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
   await manager.goto("/manage");
-  await manager.getByRole("button", { name: `Remove ${email} as league manager` }).click();
-  await manager.getByRole("dialog").getByRole("button", { name: "Remove as league manager" }).click();
-  await expect(manager.getByRole("button", { name: `Remove ${email} as league manager` })).toHaveCount(0);
+  await manager.getByRole("button", { name: manageWords.remove({ email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }).click();
+  await manager
+    .getByRole("dialog")
+    .getByRole("button", { name: manageWords.confirm(ROLE_NAMES.LeagueManager.toLowerCase()) })
+    .click();
+  await expect(
+    manager.getByRole("button", { name: manageWords.remove({ email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }),
+  ).toHaveCount(0);
   await page.goto("/manage");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
@@ -120,7 +129,9 @@ test("a League given to a member names them to its Players, is theirs to run, an
   await expect(runnerPage.getByRole("link", { name: given.name })).toBeVisible();
   await expect(runnerPage.getByRole("link", { name: "New league" })).toBeVisible();
   await manager.goto("/manage");
-  await expect(manager.getByRole("button", { name: `Remove ${runner.email} as league manager` })).toBeVisible();
+  await expect(
+    manager.getByRole("button", { name: manageWords.remove({ email: runner.email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }),
+  ).toBeVisible();
 });
 
 test("a League's manager gives it to another League manager to run beside them, and takes it back, never from themselves", async ({

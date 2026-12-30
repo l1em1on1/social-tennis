@@ -1,3 +1,4 @@
+import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
 import { leagueWords } from "@/words/leagues";
 import { socialWords } from "@/words/socials";
@@ -55,19 +56,19 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
 
-  await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link")).toHaveText([HILLSIDE.name]);
+  await expect(page.getByRole("heading", { name: navigationWords.manage, level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: manageWords.other }).getByRole("link")).toHaveText([HILLSIDE.name]);
   // Each number opens what it counts.
-  const numbers = page.getByRole("list", { name: "Who's in the club" }).getByRole("link");
-  await expect(numbers).toHaveText(["6 Members", "2 Asking to join", "2 Pre-approved"]);
-  await numbers.filter({ hasText: "Asking to join" }).click();
-  await expect(page.getByRole("heading", { name: "Asking to join (2)" })).toBeInViewport();
+  const numbers = page.getByRole("list", { name: manageWords.counts }).getByRole("link");
+  await expect(numbers).toHaveText([`6 ${manageWords.members}`, `2 ${manageWords.asking}`, `2 ${manageWords.approved}`]);
+  await numbers.filter({ hasText: manageWords.asking }).click();
+  await expect(page.getByRole("heading", { name: `${manageWords.asking} (2)` })).toBeInViewport();
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
   // Its Leagues still to end: Autumn Singles has ended, so it's behind the link.
   await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Autumn Singles" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
+  await expect(page.getByRole("button", { name: manageWords.approve("Priya Shah") })).toBeVisible();
   // A Club's manager runs every Social, the ended one too.
   await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
@@ -106,7 +107,7 @@ test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
 test("a manager reviews guest results for the right player before confirming", async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "6 Members" }).click();
+  await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
   await page.getByRole("link", { name: guestWords.open("Alex Morgan") }).click();
   await expect(page.getByLabel(guestWords.label)).toHaveValue("Alex Morgan");
   await expect(page.getByRole("button", { name: guestWords.review })).toHaveCount(0);
@@ -125,10 +126,10 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "2 Pre-approved" }).click();
+  await page.getByRole("link", { name: `2 ${manageWords.approved}` }).click();
   await expect(page.getByRole("heading", { name: "Pre-approved, no player yet" })).toBeInViewport();
   await page.getByRole("link", { name: "Back to Manage" }).click();
-  await page.getByRole("link", { name: "6 Members" }).click();
+  await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
 
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
   const members = page.getByRole("list", { name: /^Players of / });
@@ -178,9 +179,9 @@ test.describe("more than one Club", () => {
     await page.getByRole("link", { name: HILLSIDE.name }).click();
     await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
     // Nobody's asking: no list of them, and a number that opens nothing.
-    await expect(page.getByRole("list", { name: "Who's in the club" })).toContainText("0 Asking to join");
-    await expect(page.getByRole("link", { name: /Asking to join$/ })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: /^Asking to join/ })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: manageWords.counts })).toContainText(`0 ${manageWords.asking}`);
+    await expect(page.getByRole("link", { name: manageWords.asking })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: manageWords.asking })).toHaveCount(0);
 
     const nav = mainNav(page);
     await nav.getByRole("link", { name: navigationWords.home }).click();
@@ -201,7 +202,7 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Leagues/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Members$/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: manageWords.members })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Courts/ })).toHaveCount(0);
   await expectPhoneWidth(page, "Manage, as a Social manager");
   await expectNoSeriousA11yViolations(page);
@@ -645,8 +646,8 @@ test.describe("on a desktop screen", () => {
     await logIn(page, testInfo, FIXTURE_MANAGER);
     await page.goto("/manage");
 
-    await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: navigationWords.manage, level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: manageWords.approve("Priya Shah") })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

@@ -1,11 +1,12 @@
+import { manageWords } from "@/words/manage";
 import { expect, type Page } from "@playwright/test";
 
 /** For an email nobody has signed in with yet. */
 export async function addClubPlayer(manager: Page, name: string, email: string): Promise<void> {
   await manager.goto("/manage");
-  await manager.getByLabel("Name (optional)").fill(name);
-  await manager.getByLabel("Their email address").fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).click();
+  await manager.getByLabel(manageWords.name).fill(name);
+  await manager.getByLabel(manageWords.email).fill(email);
+  await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(`${name} is in the club`);
 }
 

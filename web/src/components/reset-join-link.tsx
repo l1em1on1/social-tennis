@@ -1,4 +1,5 @@
 "use client";
+import { manageWords } from "@/words/manage";
 
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,18 +11,18 @@ import { resetJoinLink } from "@/lib/actions/clubs";
 export function ResetJoinLink({ clubId }: { clubId: string }): ReactNode {
   return (
     <ConfirmSheet
-      title="Reset the join link?"
+      title={manageWords.resetTitle}
       action={resetJoinLink}
       fields={{ clubId }}
-      confirm="Reset it"
+      confirm={manageWords.resetConfirm}
       trigger={(open, pending) => (
         <Button variant="secondary" aria-haspopup="dialog" disabled={pending} aria-busy={pending || undefined} onClick={open}>
           {pending && <Spinner />}
-          {pending ? "Resetting…" : "Reset link"}
+          {pending ? manageWords.resetting : manageWords.reset}
         </Button>
       )}
     >
-      You get a new link, and the one you&apos;ve shared stops working. Anyone who still has the old one needs the new one to ask to join.
+      {manageWords.resetHint}
     </ConfirmSheet>
   );
 }

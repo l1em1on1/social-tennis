@@ -1,3 +1,4 @@
+import { manageWords } from "@/words/manage";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -18,17 +19,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Off: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Ratings" })).toBeVisible();
-    await expect(canvas.getByText(/go by each member's level/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Use ratings from results" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: manageWords.ratings })).toBeVisible();
+    await expect(canvas.getByText(manageWords.levelsHint)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: manageWords.results })).toBeVisible();
   },
 };
 
 export const On: Story = {
   args: { usesWorkedOutRating: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/use the ratings we work out from results each night/)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Go by levels" })).toBeVisible();
+    await expect(canvas.getByText(manageWords.resultsHint)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: manageWords.levels })).toBeVisible();
   },
 };
 
@@ -46,6 +47,6 @@ const switched = (usesWorkedOutRating: boolean, button: string): Story => ({
   },
 });
 
-export const SwitchedOn = switched(true, "Use ratings from results");
+export const SwitchedOn = switched(true, manageWords.results);
 
-export const SwitchedOff = switched(false, "Go by levels");
+export const SwitchedOff = switched(false, manageWords.levels);

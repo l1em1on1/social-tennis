@@ -6,7 +6,7 @@ import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { grantCoachingManagerRole, grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
-import { ROLE_NAMES } from "@/lib/club";
+import { ROLE_NAMES } from "@/words/club-roles";
 
 type Schemas = components["schemas"];
 type Club = Pick<Schemas["ClubSummary"], "id" | "name">;

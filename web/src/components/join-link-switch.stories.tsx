@@ -1,3 +1,4 @@
+import { manageWords } from "@/words/manage";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { expect, waitFor } from "storybook/test";
@@ -19,9 +20,9 @@ export const AsksBeforeOff: Story = {
   beforeEach: () => scriptApi({ "DELETE /clubs/{clubId}/join-link": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("switch"));
-    await expect(canvas.getByRole("dialog", { name: "Turn off the join link?" })).toHaveTextContent(/stops working for good/);
+    await expect(canvas.getByRole("dialog", { name: manageWords.offTitle })).toHaveTextContent(manageWords.offHint);
     await expect(apiCall).not.toHaveBeenCalled();
-    await userEvent.click(canvas.getByRole("button", { name: "Turn it off" }));
+    await userEvent.click(canvas.getByRole("button", { name: manageWords.off }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith(`/manage/clubs/${CLUB}`));
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/clubs/{clubId}/join-link", PATH);
   },

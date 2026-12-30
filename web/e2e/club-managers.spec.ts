@@ -1,3 +1,4 @@
+import { manageWords } from "@/words/manage";
 import { expect, test } from "./support/chromatic";
 import { club, clubManager, clubPlayer, unstartedLeague } from "./support/scenarios";
 
@@ -13,7 +14,7 @@ test("a manager of one Club can't open another Club's League, whether or not the
   // Manage is theirs, with their Club alone.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { name: own.name, level: 2, exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Join link" })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: manageWords.link })).toHaveCount(1);
 
   // A stranger to that Club: the League isn't there (the API answers 404).
   await page.goto(league.managePage);

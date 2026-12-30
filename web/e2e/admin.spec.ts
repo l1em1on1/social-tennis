@@ -1,3 +1,4 @@
+import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
@@ -119,14 +120,14 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
 
   // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link", { name: renamed, exact: true }).click();
+  await page.getByRole("navigation", { name: manageWords.other }).getByRole("link", { name: renamed, exact: true }).click();
   await expect(page.getByRole("heading", { level: 2, name: renamed, exact: true })).toBeVisible();
-  const joinLink = page.getByRole("region", { name: "Join link" });
-  const canAsk = joinLink.getByRole("switch", { name: "People can ask to join with a link" });
+  const joinLink = page.getByRole("region", { name: manageWords.link });
+  const canAsk = joinLink.getByRole("switch", { name: manageWords.toggle });
   await expect(canAsk).not.toBeChecked();
 
   await canAsk.click();
-  const field = joinLink.getByLabel(`Link to ask to join ${renamed}`);
+  const field = joinLink.getByLabel(manageWords.linkLabel(renamed));
   await expect(field).toHaveValue(/\/join\/[A-Za-z0-9_-]{22}$/);
   const first = await field.inputValue();
   await expectNoSeriousA11yViolations(page);
@@ -134,11 +135,11 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(canAsk).toBeChecked();
 
   // Reset, which asks first: a new link, and the old one stops working.
-  await joinLink.getByRole("button", { name: "Reset link" }).click();
-  const resetting = page.getByRole("dialog", { name: "Reset the join link?" });
+  await joinLink.getByRole("button", { name: manageWords.reset }).click();
+  const resetting = page.getByRole("dialog", { name: manageWords.resetTitle });
   await expect(resetting).toBeVisible();
   await expectNoSeriousA11yViolations(page);
-  await resetting.getByRole("button", { name: "Reset it" }).click();
+  await resetting.getByRole("button", { name: manageWords.resetConfirm }).click();
   await expect(field).not.toHaveValue(first);
   await page.goto(new URL(first).pathname);
   await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
@@ -150,21 +151,21 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   const notReady = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
   const early = await notReady.newPage();
   await early.goto(page.url());
-  const tooSoon = early.getByRole("switch", { name: "People can ask to join with a link" });
+  const tooSoon = early.getByRole("switch", { name: manageWords.toggle });
   await tooSoon.click();
   await early.reload();
   await expect(tooSoon).toBeChecked();
   await notReady.close();
   // Closed without an answer, the link stays.
   await canAsk.click();
-  const turningOff = page.getByRole("dialog", { name: "Turn off the join link?" });
-  await expect(turningOff).toContainText("stops working for good");
+  const turningOff = page.getByRole("dialog", { name: manageWords.offTitle });
+  await expect(turningOff).toContainText(manageWords.offHint);
   await expectNoSeriousA11yViolations(page);
   await turningOff.getByRole("button", { name: "Close" }).click();
   await expect(turningOff).toBeHidden();
   await expect(canAsk).toBeChecked();
   await canAsk.click();
-  await turningOff.getByRole("button", { name: "Turn it off" }).click();
+  await turningOff.getByRole("button", { name: manageWords.off }).click();
   await expect(canAsk).not.toBeChecked();
   await expect(field).toHaveCount(0);
 });
@@ -304,10 +305,10 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: navigationWords.manage, level: 1 })).toBeVisible();
   // Their Club alone, whatever others there are.
   await expect(page.getByRole("heading", { name: "Riverside Tennis Club", level: 2, exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Join link" })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: manageWords.link })).toHaveCount(1);
 
   await (await rolesOf(adminPage, email)).getByRole("button", { name: `Remove as manager of Riverside Tennis Club (${email})` }).click();
   await expect(row.getByText("Manager", { exact: true })).toHaveCount(0);

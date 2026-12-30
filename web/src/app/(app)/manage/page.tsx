@@ -1,3 +1,5 @@
+import { manageWords } from "@/words/manage";
+import { navigationWords } from "@/words/navigation";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -9,7 +11,7 @@ import { LAST_CLUB_COOKIE } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 
-export const metadata: Metadata = { title: "Manage" };
+export const metadata: Metadata = { title: navigationWords.manage };
 
 export default async function ManagePage(): Promise<ReactNode> {
   const [viewer, jar] = await Promise.all([getViewer(), cookies()]);
@@ -27,8 +29,8 @@ export default async function ManagePage(): Promise<ReactNode> {
 
   return (
     <>
-      <PageTitle>Manage</PageTitle>
-      <EmptyState title="No clubs yet" description="An Admin sets up the club." />
+      <PageTitle>{navigationWords.manage}</PageTitle>
+      <EmptyState title={manageWords.empty} description={manageWords.emptyHint} />
     </>
   );
 }

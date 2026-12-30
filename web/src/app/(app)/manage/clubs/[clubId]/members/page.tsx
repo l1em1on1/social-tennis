@@ -1,3 +1,4 @@
+import { ROLE_NAMES } from "@/words/club-roles";
 import { addAccountWords } from "@/words/add-account";
 import { TextLink } from "@/components/ui/text-link";
 import type { ReactNode } from "react";
@@ -20,7 +21,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { claimUnclaimedPlayer, withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
-import { GENDERS, LEVELS, PRE_APPROVED, ROLE_NAMES, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
+import { GENDERS, LEVELS, PRE_APPROVED, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";

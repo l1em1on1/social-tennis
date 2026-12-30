@@ -1,3 +1,5 @@
+import { manageWords } from "@/words/manage";
+import { ROLE_NAMES } from "@/words/club-roles";
 import { navigationWords } from "@/words/navigation";
 import { mainNav, managerLinks } from "./support/nav";
 import { memberSearchWords } from "@/words/member-search";
@@ -125,14 +127,19 @@ test("a Club's manager makes a member a Social manager and a League manager, and
 
   // Taking the Social manager role, back on the Club's page, leaves the League manager one.
   await manager.goto("/manage");
-  const roles = manager.getByRole("list", { name: `Roles of ${email}` });
+  const roles = manager.getByRole("list", { name: manageWords.rolesOf(email) });
   await expect(roles.getByRole("listitem")).toHaveText(["League manager", "Social manager"]);
   // One Remove for the person: with two roles, it asks which.
-  await manager.getByRole("button", { name: `Remove a role from ${email}` }).click();
-  await manager.getByRole("dialog", { name: "Remove which role?" }).getByRole("button", { name: "Remove as social manager" }).click();
+  await manager.getByRole("button", { name: manageWords.removeRole(email) }).click();
+  await manager
+    .getByRole("dialog", { name: manageWords.chooseRole })
+    .getByRole("button", { name: manageWords.confirm(ROLE_NAMES.SocialManager.toLowerCase()) })
+    .click();
   await expect(roles).not.toContainText("Social manager");
   await expect(roles).toContainText("League manager");
-  await expect(manager.getByRole("button", { name: `Remove ${email} as league manager` })).toBeVisible();
+  await expect(
+    manager.getByRole("button", { name: manageWords.remove({ email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }),
+  ).toBeVisible();
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
 });
