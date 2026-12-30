@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
 import {
-  describeManagers,
-  describeScoreFormat,
-  describeStructure,
   firstPickableDay,
   gameLabel,
   gamesIn,
@@ -12,6 +9,7 @@ import {
   relegate,
   sideNames,
 } from "../../src/lib/league";
+import { describeManagers, describeScoreFormat, describeStructure } from "../../src/words/league-setup";
 
 /**
  * As RelegationTests (api/tests) writes them: the close screen previews the

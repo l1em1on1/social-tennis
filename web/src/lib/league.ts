@@ -1,6 +1,4 @@
 import type { components } from "@/lib/api/schema";
-import { LEAGUE_TYPES } from "@/words/league-setup";
-export { LEAGUE_TYPES, STANDINGS_MODES, describeManagers, describeScoreFormat, describeStructure } from "@/words/league-setup";
 
 type Schemas = components["schemas"];
 export type LeagueType = Schemas["LeagueType"];
@@ -8,8 +6,6 @@ export type LeagueStructure = Schemas["LeagueStructure"];
 export type StageRoll = NonNullable<Schemas["StageRoll"]>;
 export type StageLengthUnit = Schemas["StageLengthUnit"];
 export type StandingsMode = NonNullable<Schemas["StandingsMode"]>;
-
-export const typeLabel = (type: LeagueType): string => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
 
 /** Not Foursomes: a Player there changes partner every Game. */
 export const isDoubles = (type: LeagueType): boolean => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";

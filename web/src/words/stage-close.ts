@@ -42,8 +42,7 @@ export const stageCloseWords = {
   failed,
   replaced: "replaced",
   leaves: "leaves",
-  last: "This is the League's last Stage: it ended on ",
-  ends: ". Closing it ends the League, and nobody moves.",
+  last: (end: string) => `This is the League's last Stage: it ended on ${end}. Closing it ends the League, and nobody moves.`,
   divisions: "Divisions",
   short: (division: { number: number; size: number }) =>
     `Division ${division.number} would have ${division.size === 0 ? "no Teams" : "one Team"}`,
@@ -77,8 +76,8 @@ export const stageCloseWords = {
   pick: "Pick a player",
   nobodyChosen: "Nobody: the Division is one smaller",
   waiting: "Teams waiting for a place",
-  ticked: "Ticked Teams start Stage ",
-  bottom: " at the bottom of Division ",
+  ticked: ({ nextStageNumber, lastDivision }: { nextStageNumber: number; lastDivision: number }) =>
+    `Ticked Teams start Stage ${nextStageNumber} at the bottom of Division ${lastDivision}.`,
   stage: "Stage ",
   starts: "Starts",
   startHint: ({ stageNumber, end }: { stageNumber: number; end: string }) =>

@@ -6,7 +6,7 @@ import { LeagueStartForm } from "@/components/league-start-form";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { typeLabel } from "@/lib/league";
+import { typeLabel } from "@/words/league-setup";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 

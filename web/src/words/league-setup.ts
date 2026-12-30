@@ -108,3 +108,5 @@ export const leagueSetupWords = {
   confirm: "The other side confirms each score",
   confirmHint: "A score counts straight away. The other side has 3 days to confirm it or say what they have. You can change this any time.",
 } as const;
+
+export const typeLabel = (type: LeagueType): string => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;

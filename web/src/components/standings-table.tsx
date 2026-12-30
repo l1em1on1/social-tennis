@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import type { components } from "@/lib/api/schema";
 import { signed } from "@/lib/signed";
 import { cx } from "@/lib/cx";
-import { STANDINGS_MODES } from "@/lib/league";
+import { STANDINGS_MODES } from "@/words/league-setup";
 
 type Standing = components["schemas"]["LadderStanding"];
 

@@ -507,7 +507,7 @@ test("starting a League, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: leagueStartWords.heading("Winter Singles"), level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByText(leagueStartWords.oneRequest + leagueStartWords.waiting, { exact: false })).toBeVisible();
+  await expect(page.getByText(leagueStartWords.requests(1), { exact: false })).toBeVisible();
   // Both Ratings are the same, so the proposal is the order they joined, and the screen says so.
   await expect(page.getByText(leagueStartWords.joinOrder, { exact: false })).toBeVisible();
   await expectButtonsApart(page, "the Start page");

@@ -108,11 +108,7 @@ export function StageCloseForm({
 
       {ends && (
         <Note>
-          <p>
-            {stageCloseWords.last}
-            {formatDate(leagueEnd)}
-            {stageCloseWords.ends}
-          </p>
+          <p>{stageCloseWords.last(formatDate(leagueEnd))}</p>
         </Note>
       )}
 

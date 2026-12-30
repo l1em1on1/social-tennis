@@ -190,12 +190,7 @@ export function JoiningTeams({
   return (
     <fieldset className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
       <legend className="px-1 text-base font-semibold">{stageCloseWords.waiting}</legend>
-      <p className="text-sm text-fg-muted">
-        {stageCloseWords.ticked}
-        {nextStageNumber}
-        {stageCloseWords.bottom}
-        {lastDivision}.
-      </p>
+      <p className="text-sm text-fg-muted">{stageCloseWords.ticked({ nextStageNumber, lastDivision })}</p>
       {waiting.map((team) => (
         <label key={team.teamId} className="flex min-h-11 items-center gap-3 text-sm">
           <input

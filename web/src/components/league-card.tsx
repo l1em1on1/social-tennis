@@ -8,7 +8,8 @@ import { Card } from "@/components/ui/card";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatDate, formatDates } from "@/lib/dates";
-import { isDoubles, typeLabel } from "@/lib/league";
+import { isDoubles } from "@/lib/league";
+import { typeLabel } from "@/words/league-setup";
 import { andList } from "@/lib/list";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];

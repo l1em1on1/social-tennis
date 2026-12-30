@@ -67,10 +67,8 @@ export const leagueStartWords = {
   leftOutHelp: "Anyone left out stays in the league without a place on the ladder. You can still remove them afterwards.",
   removes: "Starting removes ",
   unpaired: " from the league: they have no partner. They can ask to join again.",
-  oneRequest: "1 join request is",
-  requests: (waitingRequestCount: number) => `${waitingRequestCount} join requests are`,
-  waiting:
-    " still waiting. They don't hold up the start: they stay as reserves, and anyone you approve later joins without a place on the ladder.",
+  requests: (count: number) =>
+    `${count === 1 ? "1 join request is" : `${count} join requests are`} still waiting. They don't hold up the start: they stay as reserves, and anyone you approve later joins without a place on the ladder.`,
   outside: "not in a Division",
   moved: ({ name, from, to, where }: { name: string; from: number; to: number; where: string }) =>
     `${name} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${where}.`,

@@ -117,7 +117,7 @@ export const FoursomesReplacement: Story = {
   play: async ({ canvas }) => {
     const place = canvas.getByLabelText("Cat Moss's place");
     await expect(place).toBeRequired();
-    await expect(within(place).getByRole("option", { name: "Pick a player" })).toBeInTheDocument();
+    await expect(within(place).getByRole("option", { name: stageCloseWords.pick })).toBeInTheDocument();
     await expect(canvas.getByText(stageCloseWords.playerHint)).toBeVisible();
   },
 };
@@ -134,8 +134,8 @@ export const TeamJoining: Story = {
 export const LastStage: Story = {
   args: { nextStage: null, waiting: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("note")).toHaveTextContent(stageCloseWords.ends.trim());
-    await expect(canvas.queryByLabelText("Starts")).not.toBeInTheDocument();
+    await expect(canvas.getByRole("note")).toHaveTextContent(stageCloseWords.last("31 Mar 2027"));
+    await expect(canvas.queryByLabelText(stageCloseWords.starts)).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and end the League" })).toBeEnabled();
   },
 };

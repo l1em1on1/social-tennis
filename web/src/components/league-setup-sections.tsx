@@ -5,17 +5,8 @@ import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, Input } from "@/components/ui/field";
 import { Note } from "@/components/ui/note";
 import { Select } from "@/components/ui/select";
-import {
-  DIVISION_SIZE,
-  LEAGUE_TYPES,
-  STANDINGS_MODES,
-  describeScoreFormat,
-  isValidCombination,
-  type LeagueStructure,
-  type LeagueType,
-  type StageRoll,
-  type StandingsMode,
-} from "@/lib/league";
+import { DIVISION_SIZE, isValidCombination, type LeagueStructure, type LeagueType, type StageRoll, type StandingsMode } from "@/lib/league";
+import { LEAGUE_TYPES, STANDINGS_MODES, describeScoreFormat } from "@/words/league-setup";
 
 /** Matches the API's limit (League.NameMaxLength). */
 const NAME_MAX_LENGTH = 200;

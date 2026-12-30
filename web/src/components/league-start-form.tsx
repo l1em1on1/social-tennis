@@ -360,12 +360,7 @@ function WhatStartingDoes({
           {leagueStartWords.unpaired}
         </li>
       )}
-      {waitingRequestCount > 0 && (
-        <li>
-          {waitingRequestCount === 1 ? leagueStartWords.oneRequest : leagueStartWords.requests(waitingRequestCount)}
-          {leagueStartWords.waiting}
-        </li>
-      )}
+      {waitingRequestCount > 0 && <li>{leagueStartWords.requests(waitingRequestCount)}</li>}
     </ul>
   );
 }
