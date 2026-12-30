@@ -527,7 +527,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await ladderRow(wes.name).click();
   await expect(division.getByRole("listitem")).toHaveText([una, vic, xan, wes].map(({ name }) => new RegExp(name)));
   await expect(ladderRow(xan.name)).toBeFocused();
-  await manager.getByRole("button", { name: `Leave out ${wes.name}` }).click();
+  await manager.getByRole("button", { name: leagueStartWords.leaveNamed(wes.name) }).click();
   await expect(division.getByRole("listitem")).toHaveText([una, vic, xan].map(({ name }) => new RegExp(name)));
   await expect(manager.getByRole("heading", { name: /Division 1 · 3 Teams · 3 Games/ })).toBeVisible();
   await expect(manager.getByRole("list", { name: leagueStartWords.leftOut })).toContainText(wes.name);
@@ -709,9 +709,9 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const managerPage = await managerAgain.newPage();
   await scoring.manager.signIn(managerPage);
   await managerPage.goto(scoring.managePage);
-  await managerPage.getByRole("link", { name: "Close Stage 1" }).click();
-  await expect(managerPage.getByRole("heading", { name: "Close Stage 1", level: 1 })).toBeVisible();
-  await managerPage.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await managerPage.getByRole("link", { name: stageCloseWords.heading(1) }).click();
+  await expect(managerPage.getByRole("heading", { name: stageCloseWords.heading(1), level: 1 })).toBeVisible();
+  await managerPage.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(managerPage.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toContainText("Stage 2 runs");
 
   await vicPage.goto(matchUrl);
@@ -758,7 +758,7 @@ test.describe("with a Player whose name is one long word", () => {
     await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(before.players[1].name);
     await expectNoSidewaysScroll(page, "a League's Manager page");
     await page.goto(before.startPage);
-    await expect(page.getByRole("button", { name: `Leave out ${before.players[1].name}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: leagueStartWords.leaveNamed(before.players[1].name) })).toBeVisible();
     await expectNoSidewaysScroll(page, "the Start page");
 
     // Another League, started, so another Manager.
@@ -944,8 +944,8 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   await expect(toDo.getByRole("list", { name: "Ties that decide who moves" })).toContainText(`Division 2: ${cat.name}, ${di.name}`);
 
   // The close screen: Abe stays, Bo goes down; the Manager puts Di above Cat, and ticks Ed.
-  await toDo.getByRole("link", { name: "Close Stage 1" }).click();
-  await expect(page.getByRole("heading", { name: "Close Stage 1", level: 1 })).toBeVisible();
+  await toDo.getByRole("link", { name: stageCloseWords.heading(1) }).click();
+  await expect(page.getByRole("heading", { name: stageCloseWords.heading(1), level: 1 })).toBeVisible();
   const divisionOne = page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem");
   const divisionTwo = page.getByRole("list", { name: "Division 2 order" }).getByRole("listitem");
   await expect(divisionOne).toHaveText([new RegExp(`${abe.name}.*stays`), new RegExp(`${bo.name}.*▼ to Division 2`)]);
@@ -979,7 +979,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   await otherTab.close();
 
   // Closing on what the screen showed is refused; it reloads as things now stand, the order and ticks afresh.
-  await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await page.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(page.getByRole("alert").filter({ hasText: closeNotices.words.refused["standings-changed"].description })).toBeVisible();
   await expect(divisionOne).toHaveText([new RegExp(`${bo.name}.*stays`), new RegExp(`${abe.name}.*▼ to Division 2`)]);
   await expect(page.getByRole("checkbox", { name: ed.name })).not.toBeChecked();
@@ -990,12 +990,12 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   // The Manager moves Stage 2's start back into Stage 1, its last day, by mistake: the API refuses it, and both
   // dates keep what they typed.
   await page.getByLabel(stageCloseWords.starts).fill(closing.stage.ends);
-  await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await page.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(page.getByText(/The next Stage starts after this one ends/)).toBeVisible();
   await expect(page.getByLabel(stageCloseWords.starts)).toHaveValue(closing.stage.ends);
   await expect(page.getByLabel(stageCloseWords.end)).toHaveValue(nextEnds);
   await page.getByLabel(stageCloseWords.starts).fill(nextStarts);
-  await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await page.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toContainText(
     `Stage 1 is closed, and Stage 2 runs ${shortDate(nextStarts)} – ${shortDate(nextEnds)}.`,
   );
@@ -1112,7 +1112,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   const confirm = page.getByRole("button", { name: leagueStartWords.submit });
   await expect(confirm).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("button", { name: `Leave out ${eve.name}` }).click();
+  await page.getByRole("button", { name: leagueStartWords.leaveNamed(eve.name) }).click();
   await confirm.click();
   await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
   const leaguePage = page.url();
@@ -1174,7 +1174,10 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   }
 
   // The close screen gives each Player's games banked: Ann 6+6+6, Bob 6+0+3, Cat 0+6+3, Dan 0+0+6. One Division: nobody moves.
-  await page.getByRole("region", { name: "To do" }).getByRole("link", { name: "Close Stage 1" }).click();
+  await page
+    .getByRole("region", { name: "To do" })
+    .getByRole("link", { name: stageCloseWords.heading(1) })
+    .click();
   await expect(page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem")).toHaveText([
     new RegExp(`${ann.name}.*18 games`),
     new RegExp(`${bob.name}.*9 games`),
@@ -1217,7 +1220,10 @@ test("Foursomes Players level for last say who goes down, and the close screen k
   // The Manager's close screen keeps their order, Bob last, and says so; nothing holds the Stage now.
   await ties.manager.signIn(page);
   await page.goto(ties.managePage);
-  await page.getByRole("region", { name: "To do" }).getByRole("link", { name: "Close Stage 1" }).click();
+  await page
+    .getByRole("region", { name: "To do" })
+    .getByRole("link", { name: stageCloseWords.heading(1) })
+    .click();
   await expect(page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem").last()).toHaveText(
     new RegExp(`${bob.name}.*6 games · the players say down`),
   );
@@ -1491,11 +1497,11 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
     await expect(page.getByRole("region", { name: resultWords.notPlayed.title })).toBeVisible();
     await page.goto(leaguePage);
   }
-  await toDo.getByRole("link", { name: "Close Stage 1" }).click();
+  await toDo.getByRole("link", { name: stageCloseWords.heading(1) }).click();
   const order = page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem");
   await expect(order.filter({ hasText: vic.name })).toContainText("leaves");
   await expect(order.filter({ hasText: xan.name })).toContainText("leaves");
-  await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await page.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toBeVisible();
   await page.getByRole("link", { name: "See the ladder" }).click();
   await expect(standings).toHaveText([new RegExp(una.name), new RegExp(wes.name)]);
@@ -1534,7 +1540,7 @@ test("at the close, a Player waiting for a place takes a withdrawn Team's place,
     "replaced",
   );
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
+  await page.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toBeVisible();
 
   // Stage 2: Dee in Cy's place, at the bottom where Cy was; nobody else moved.

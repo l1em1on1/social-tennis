@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { stageCloseWords } from "@/words/stage-close";
 import { leagueStartWords } from "@/words/league-start";
 import { leagueSetupWords } from "@/words/league-setup";
@@ -432,7 +433,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Jo asks for confirmation for Alex and Chris's game.
   await jo.goto(leaguePath);
-  const confirmScores = jo.getByRole("switch", { name: "The other side confirms each score" });
+  const confirmScores = jo.getByRole("switch", { name: ladderWords.confirm });
   await confirmScores.click();
   await expect(jo.getByRole("status").filter({ hasText: "the other side is asked to confirm each score" })).toBeVisible();
 
@@ -565,10 +566,10 @@ test("the guides' screenshots", async ({ browser }) => {
   const override = jo.getByRole("link", { name: resultWords.score.override });
   await shot(jo, "league-17-override", { ring: override });
   await jo.goto(leaguePath);
-  const close = jo.getByRole("link", { name: "Close Stage 1" });
+  const close = jo.getByRole("link", { name: stageCloseWords.heading(1) });
   await shot(jo, "league-19-ready", { top: card(jo, "To do before the Stage closes"), ring: close });
   await close.click();
-  await expect(jo.getByRole("heading", { name: "Close Stage 1" })).toBeVisible();
+  await expect(jo.getByRole("heading", { name: stageCloseWords.heading(1) })).toBeVisible();
   await shot(jo, "league-20-close");
   const closeButton = jo.getByRole("button", { name: /^Close Stage 1 and open/ });
   await shot(jo, "league-21-next-stage", { top: jo.getByRole("heading", { name: "Stage 2", level: 2 }), ring: closeButton });

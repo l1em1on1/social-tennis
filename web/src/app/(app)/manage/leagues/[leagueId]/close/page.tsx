@@ -82,10 +82,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
     <PageColumn>
       <BackLink href={`/manage/leagues/${leagueId}`}>{stageCloseWords.back}</BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>
-          {stageCloseWords.heading}
-          {stage.number}
-        </PageTitle>
+        <PageTitle>{stageCloseWords.heading(stage.number)}</PageTitle>
         <p className="text-fg-muted">
           {formatDates(stage.startDate, stage.endDate)}
           {close.heldUp ? stageCloseWords.ended(formatDate(stage.endDate)) : stageCloseWords.early(formatDate(stage.endDate))}

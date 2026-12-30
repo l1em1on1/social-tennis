@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { leagueSetupWords } from "@/words/league-setup";
 // For `LeagueSetupForm` alone, so not an entry of its own ("use client").
 import { useState, type ReactNode } from "react";
@@ -302,7 +303,7 @@ export function SubsAndConfirming({ error }: { error: ErrorOf }): ReactNode {
         name="confirmScores"
         checked={confirmScores}
         onChange={(event) => setConfirmScores(event.target.checked)}
-        label={leagueSetupWords.confirm}
+        label={ladderWords.confirm}
         hint={leagueSetupWords.confirmHint}
       />
     </>

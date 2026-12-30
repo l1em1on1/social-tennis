@@ -23,7 +23,7 @@ export const closeNotices = notices("close", {
 export const stageCloseWords = {
   title: "Close the Stage",
   back: "Back to the league",
-  heading: "Close Stage ",
+  heading: (number: number) => `Close Stage ${number}`,
   ended: (end: string) => `. It ended on ${end}.`,
   early: (end: string) => `. It runs to ${end}: closing early is fine.`,
   partnersFirst: "Name the new partners first",
@@ -78,7 +78,7 @@ export const stageCloseWords = {
   waiting: "Teams waiting for a place",
   ticked: ({ nextStageNumber, lastDivision }: { nextStageNumber: number; lastDivision: number }) =>
     `Ticked Teams start Stage ${nextStageNumber} at the bottom of Division ${lastDivision}.`,
-  stage: "Stage ",
+  stage: (number: number) => `Stage ${number}`,
   starts: "Starts",
   startHint: ({ stageNumber, end }: { stageNumber: number; end: string }) =>
     `From the day after Stage ${stageNumber} ends (${end}) or later.`,

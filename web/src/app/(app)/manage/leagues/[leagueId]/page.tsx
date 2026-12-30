@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -192,7 +193,7 @@ function ConfirmScoresCard({ league, query }: { league: League; query: Query }):
         <SwitchForm
           action={setConfirmScores}
           fields={{ leagueId: league.id, confirm: String(!league.confirmScores) }}
-          label="The other side confirms each score"
+          label={ladderWords.confirm}
           on={league.confirmScores}
         >
           {league.confirmScores

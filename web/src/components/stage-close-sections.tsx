@@ -227,10 +227,7 @@ export function NextStageDates({
   const [endDate, setEndDate] = useState(nextStage.endDate);
   return (
     <div className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
-      <h2 className="text-base font-semibold">
-        {stageCloseWords.stage}
-        {stageNumber + 1}
-      </h2>
+      <h2 className="text-base font-semibold">{stageCloseWords.stage(stageNumber + 1)}</h2>
       <Field
         id="nextStartDate"
         label={stageCloseWords.starts}

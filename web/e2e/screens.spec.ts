@@ -1,3 +1,4 @@
+import { leagueStartWords } from "@/words/league-start";
 import { stageCloseWords } from "@/words/stage-close";
 import { leagueSetupWords } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
@@ -972,7 +973,7 @@ test.describe("a Club's manager", () => {
 
   test("closing Thursday Foursomes' Stage", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_FOURSOMES_LEAGUE_ID}/close`);
-    await expect(h1(page, "Close Stage 1")).toBeVisible();
+    await expect(h1(page, stageCloseWords.heading(1))).toBeVisible();
   });
 
   // The API's 409 stage-closed: the League has ended, so its page, not the close's.
@@ -985,14 +986,14 @@ test.describe("a Club's manager", () => {
   // The API's 409 already-started and knockout-not-yet, in the page's words.
   test("starting a League that has started, or can't start yet", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}/start`);
-    await expect(page.getByText("This league has already started.")).toBeVisible();
+    await expect(page.getByText(leagueStartWords.started)).toBeVisible();
     await page.goto(`/manage/leagues/${FIXTURE_DOUBLES_LEAGUE_ID}/start`);
-    await expect(page.getByText("Starting a knockout league isn't built yet.")).toBeVisible();
+    await expect(page.getByText(leagueStartWords.knockout)).toBeVisible();
   });
 
   test("starting a League with too few Teams", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_OPEN_DOUBLES_LEAGUE_ID}/start`);
-    await expect(page.getByText("Not enough teams yet")).toBeVisible();
+    await expect(page.getByText(leagueStartWords.shortTeams)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 });

@@ -105,7 +105,6 @@ export const leagueSetupWords = {
   format: "Format:",
   subs: "Subs allowed",
   subsHint: "If a player can't make a game, someone from the club can play it for them. You can change this any time.",
-  confirm: "The other side confirms each score",
   confirmHint: "A score counts straight away. The other side has 3 days to confirm it or say what they have. You can change this any time.",
 } as const;
 

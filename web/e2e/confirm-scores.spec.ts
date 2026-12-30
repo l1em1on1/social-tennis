@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { stageCloseWords } from "@/words/stage-close";
 import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
@@ -23,7 +24,7 @@ test("a League asks the other side to confirm: they query the score, and the sid
   await league.manager.signIn(manager);
 
   await manager.goto(league.managePage);
-  await manager.getByRole("switch", { name: "The other side confirms each score" }).click();
+  await manager.getByRole("switch", { name: ladderWords.confirm }).click();
   await expect(status(manager, "the other side is asked to confirm each score")).toBeVisible();
 
   const entered = await (

@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { leagueSetupWords, STANDINGS_MODES } from "@/words/league-setup";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -76,7 +77,7 @@ export const AsksForConfirming: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText(leagueSetupWords.name), "Winter Ladder");
     await userEvent.type(canvas.getByLabelText(leagueSetupWords.ends), "2027-03-31");
-    await userEvent.click(canvas.getByRole("checkbox", { name: (name) => name.startsWith(leagueSetupWords.confirm) }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: (name) => name.startsWith(ladderWords.confirm) }));
     await userEvent.click(canvas.getByRole("button", { name: leagueSetupWords.create }));
     await waitFor(() =>
       expect(apiCall).toHaveBeenCalledWith(

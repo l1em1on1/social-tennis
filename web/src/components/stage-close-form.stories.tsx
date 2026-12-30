@@ -50,7 +50,7 @@ export const Proposed: Story = {
     await expect(order(canvas, 1)[1]).toHaveTextContent("Ravi Rao · 0–1, -4▼ to Division 2");
     await expect(order(canvas, 2)[0]).toHaveTextContent("Omar Ali · 0–0, 0, tied▲ to Division 1");
     await expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveValue("2026-12-01");
-    await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: stageCloseWords.next(1) })).toBeEnabled();
   },
 };
 
@@ -145,7 +145,7 @@ export const FoursomesNobodyWaiting: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(stageCloseWords.nobody)).toBeVisible();
     await expect(canvas.getByText(stageCloseWords.add)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: stageCloseWords.next(1) })).toBeDisabled();
   },
 };
 
@@ -158,7 +158,7 @@ export const DivisionTooSmall: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Division 1 would have one Team")).toBeVisible();
     await expect(canvas.getByText(stageCloseWords.none)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: stageCloseWords.next(1) })).toBeDisabled();
   },
 };
 
@@ -168,7 +168,7 @@ export const DivisionTooSmallUntilReplaced: Story = {
     await expect(canvas.getByText(stageCloseWords.replace)).toBeVisible();
     await userEvent.selectOptions(canvas.getByLabelText("Bob Hart's place"), "Dev Shah");
     await expect(canvas.queryByText("Division 1 would have one Team")).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: stageCloseWords.next(1) })).toBeEnabled();
   },
 };
 
@@ -183,7 +183,7 @@ export const DivisionTooSmallJoinerTicked: Story = {
     await expect(canvas.getByText("Division 1 would have one Team")).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
     await expect(canvas.getByText(stageCloseWords.freeTeam)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: stageCloseWords.next(1) })).toBeDisabled();
   },
 };
 
@@ -199,7 +199,7 @@ const SENT = {
 };
 const CLOSE = "POST /leagues/{leagueId}/close";
 const closeIt = (canvas: Canvas, userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"]): Promise<void> =>
-  userEvent.click(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" }));
+  userEvent.click(canvas.getByRole("button", { name: stageCloseWords.next(1) }));
 
 /** It closed: the whole app refreshes, then the League's page says so. */
 export const Closed: Story = {

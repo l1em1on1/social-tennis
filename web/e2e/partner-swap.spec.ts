@@ -170,7 +170,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   await expect(manager.getByRole("list", { name: stageCloseWords.leavingList })).toContainText(`${dan.name} leaves ${catDan}`);
   // The Team's row with its badges and buttons.
   await fitsAPhone(manager);
-  await manager.getByRole("link", { name: "Close Stage 1" }).click();
+  await manager.getByRole("link", { name: stageCloseWords.heading(1) }).click();
   const leaving = manager.getByRole("region", { name: stageCloseWords.leaving });
   await expect(leaving).toContainText(`${dan.name} leaves ${catDan}`);
   await expect(manager.getByRole("button", { name: /^Close Stage 1/ })).toHaveCount(0);
@@ -181,7 +181,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
     .getByRole("button", { name: `Take it back: ${dan.name} stays` })
     .click();
   await expect(manager.getByRole("status").filter({ hasText: "Done! They stay" })).toBeVisible();
-  await expect(manager.getByRole("heading", { name: "Close Stage 1", level: 1 })).toBeVisible();
+  await expect(manager.getByRole("heading", { name: stageCloseWords.heading(1), level: 1 })).toBeVisible();
   await expect(manager.getByRole("region", { name: stageCloseWords.leaving })).toHaveCount(0);
   await expect(manager.getByRole("button", { name: /^Close Stage 1/ })).toBeVisible();
   await managerContext.close();
