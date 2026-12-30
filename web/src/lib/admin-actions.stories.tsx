@@ -1,4 +1,4 @@
-import { adminWords } from "@/words/admin";
+import { adminWords, clubNotices, removalNotices, roleNotices } from "@/words/admin";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -52,10 +52,10 @@ export const ClubGoneBeforeRecalculation: Story = {
   ),
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/recalculate-ratings": { status: 404 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Recalculate ratings for Riverside" }));
+    await userEvent.click(canvas.getByRole("button", { name: adminWords.recalculate + adminWords.forClub("Riverside") }));
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent("Ratings weren't recalculated");
-    await expect(alert).toHaveTextContent("We couldn't find that club. Check the list and try again.");
+    await expect(alert).toHaveTextContent(clubNotices.words.refused.gone.title);
+    await expect(alert).toHaveTextContent(clubNotices.words.refused.gone.description);
     await expect(redirect).toHaveBeenCalledWith("/admin?notice=clubs.gone");
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/recalculate-ratings", { params: { path: { clubId: CLUB } } });
   },
@@ -86,7 +86,8 @@ const AdminUserForm = ({
 const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={revokeAdmin} view={view}>
     <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
-      Remove admin<span className="sr-only"> from sam@example.test</span>
+      {adminWords.revoke}
+      <span className="sr-only">{adminWords.from("sam@example.test")}</span>
     </SubmitButton>
   </AdminUserForm>
 );
@@ -94,12 +95,12 @@ const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
 const RemoveUserForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={deleteUser} view={view}>
     <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-      Remove user
+      {adminWords.remove}
     </SubmitButton>
   </AdminUserForm>
 );
 
-const SAYS_USER_KEPT = /^That user wasn't removedThey're you, the only Admin, or an Admin in the app's configuration\.$/;
+const SAYS_USER_KEPT = removalNotices.words.refused["user-kept"].title + removalNotices.words.refused["user-kept"].description;
 
 /**
  * The only Admin, or one by configuration, keeps the role: the web has one set of words for the API's two codes.
@@ -112,10 +113,9 @@ export const AdminKept: Story = {
       [REVOKE_ADMIN]: { status: 409, body: { type: "last-admin", title: "The Admin role can't be removed from this User.", status: 409 } },
     }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove admin from sam@example.test" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      /^The Admin role wasn't removedThat person is the only Admin, or is an Admin in the app's configuration\.$/,
-    );
+    await userEvent.click(canvas.getByRole("button", { name: adminWords.revoke + adminWords.from("sam@example.test") }));
+    const kept = roleNotices.words.refused["admin-kept"];
+    await expect((await canvas.findByRole("alert")).textContent).toBe(kept.title + kept.description);
     await expect(redirect).toHaveBeenCalledWith(`/admin?q=sam&club=${CLUB}&offset=50&notice=roles.admin-kept`);
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/users/{userId}/roles/{role}", {
       params: { path: { userId: USER, role: "Admin" } },
@@ -130,7 +130,7 @@ export const LastAdmin: Story = {
     scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "last-admin", title: "This User can't be deleted.", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
+    await expect((await canvas.findByRole("alert")).textContent).toBe(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith(`/admin?q=sam&club=${CLUB}&offset=50&notice=removal.last-admin`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -141,7 +141,7 @@ export const UserKept: Story = {
   beforeEach: () => scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "something-new", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
+    await expect((await canvas.findByRole("alert")).textContent).toBe(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith("/admin?notice=removal.user-kept");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -154,7 +154,7 @@ export const KeptFromShowAll: Story = {
     scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "last-admin", title: "This User can't be deleted.", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
+    await expect((await canvas.findByRole("alert")).textContent).toBe(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith("/admin?all=1&offset=50&notice=removal.last-admin");
   },
 };

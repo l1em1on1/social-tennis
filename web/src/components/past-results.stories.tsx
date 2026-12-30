@@ -94,7 +94,7 @@ export const Saved: Story = {
 export const NoneSaved: Story = {
   render: ({ clubId }) => <PastResultsSaved clubId={clubId} saved={null} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/None yet/)).toBeVisible();
+    await expect(canvas.getByText(uploadWords.none)).toBeVisible();
   },
 };
 

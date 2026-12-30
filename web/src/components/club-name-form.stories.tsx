@@ -1,4 +1,4 @@
-import { adminWords } from "@/words/admin";
+import { adminWords, clubNotices } from "@/words/admin";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -31,7 +31,7 @@ export const Saving: Story = {
   args: Rename.args,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: adminWords.save }));
-    await canvas.findByRole("button", { name: "Saving…" });
+    await canvas.findByRole("button", { name: adminWords.saving });
   },
 };
 
@@ -41,7 +41,7 @@ const NAME_REFUSED = {
   status: 400,
   body: { type: "https://tools.ietf.org/html/rfc9110#section-15.5.1", errors: { Name: ["The name can't be blank."] } },
 };
-const SAYS_NAME_REFUSED = /^That club name didn't workType a name of up to 200 characters, then try again\.$/;
+const SAYS_NAME_REFUSED = clubNotices.words.refused.name.title + clubNotices.words.refused.name.description;
 
 function Landed(): ReactNode {
   const landed = mocked(getRouter().push).mock.lastCall?.[0];
@@ -73,7 +73,7 @@ export const CreateRefused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText(adminWords.clubName), "   ");
     await userEvent.click(canvas.getByRole("button", { name: adminWords.submit }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_NAME_REFUSED);
+    await expect((await canvas.findByRole("alert")).textContent).toBe(SAYS_NAME_REFUSED);
     await expect(redirect).toHaveBeenCalledWith("/admin?notice=clubs.name");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -101,7 +101,7 @@ export const RenameRefused: Story = {
   beforeEach: () => scriptApi({ [RENAME]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: adminWords.save }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_NAME_REFUSED);
+    await expect((await canvas.findByRole("alert")).textContent).toBe(SAYS_NAME_REFUSED);
     await expect(redirect).toHaveBeenCalledWith("/admin?notice=clubs.name");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

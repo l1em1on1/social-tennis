@@ -1,5 +1,6 @@
-import { uploadWords } from "@/words/past-upload";
-import { adminWords } from "@/words/admin";
+import { ROLE_NAMES, grantRole, roleAccount } from "@/words/club-roles";
+import { uploadWords, pastResultsNotices } from "@/words/past-upload";
+import { adminWords, clubNotices } from "@/words/admin";
 import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
@@ -119,7 +120,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
   await page.getByRole("button", { name: adminWords.recalculate + adminWords.forClub(renamed) }).click();
-  await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
+  await expect(page.getByText(clubNotices.words.done.ratings)).toBeVisible();
 
   // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
@@ -181,7 +182,7 @@ test("a club name of only spaces is refused with a message", async ({ page }) =>
   await create.getByLabel(adminWords.clubName).fill("   ");
   await create.getByRole("button", { name: adminWords.submit }).click();
 
-  await expect(page.getByText("That club name didn't work")).toBeVisible();
+  await expect(page.getByText(clubNotices.words.refused.name.title)).toBeVisible();
 });
 
 test("an Admin opens a Club's past results from its row, and a file that isn't a spreadsheet is refused", async ({ page }, testInfo) => {
@@ -196,13 +197,13 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
     .getByRole("link", { name: uploadWords.title + adminWords.of(name) })
     .click();
   await expect(page.getByRole("heading", { name: uploadWords.title })).toBeVisible();
-  await expect(page.getByText(/None yet/)).toBeVisible();
+  await expect(page.getByText(uploadWords.none)).toBeVisible();
 
   await page
     .getByLabel(uploadWords.file)
     .setInputFiles({ name: "results.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Home,Away\n") });
   await page.getByRole("button", { name: uploadWords.check }).click();
-  await expect(page.getByText("That file didn't upload")).toBeVisible();
+  await expect(page.getByText(pastResultsNotices.words.refused.file.title)).toBeVisible();
   await expect(page).toHaveURL(/notice=past-results\.file/);
 
   // One just over the API's cap, and over Next's default for an action's body, still reaches the API's refusal.
@@ -211,7 +212,7 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
     .getByLabel(uploadWords.file)
     .setInputFiles({ name: "results.xlsx", mimeType: "application/octet-stream", buffer: Buffer.alloc(1_100_000) });
   await page.getByRole("button", { name: uploadWords.check }).click();
-  await expect(page.getByText("That file didn't upload")).toBeVisible();
+  await expect(page.getByText(pastResultsNotices.words.refused.file.title)).toBeVisible();
   await expect(page).toHaveURL(/notice=past-results\.file/);
 });
 
@@ -257,7 +258,7 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await expect(rae).toContainText(clubRatingsWords.unknown);
   await page.goto("/admin");
   await page.getByRole("button", { name: adminWords.recalculate + adminWords.forClub(clubName) }).click();
-  await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
+  await expect(page.getByText(clubNotices.words.done.ratings)).toBeVisible();
   await managerPage.reload();
   await expect(rae).toContainText(clubRatingsWords.start);
   await expect(nell.getByRole("cell").nth(1)).toHaveText("1");
@@ -306,12 +307,12 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(adminPage.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
   // One line per Club. This one is the suite's.
   const sheet = await rolesOf(adminPage, email);
-  await expect(sheet.getByRole("button", { name: adminWords.makeManager + adminWords.ofClub({ club: other, user: email }) })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: grantRole("Manager") + " " + roleAccount({ club: other, email: email }) })).toBeVisible();
   await expectNoSeriousA11yViolations(adminPage);
   await sheet
-    .getByRole("button", { name: adminWords.makeManager + adminWords.ofClub({ club: "Riverside Tennis Club", user: email }) })
+    .getByRole("button", { name: grantRole("Manager") + " " + roleAccount({ club: "Riverside Tennis Club", email: email }) })
     .click();
-  await expect(row.getByText(adminWords.manager, { exact: true })).toBeVisible();
+  await expect(row.getByText(ROLE_NAMES.Manager, { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
@@ -326,7 +327,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   )
     .getByRole("button", { name: adminWords.removeRole + adminWords.asManager({ club: "Riverside Tennis Club", user: email }) })
     .click();
-  await expect(row.getByText(adminWords.manager, { exact: true })).toHaveCount(0);
+  await expect(row.getByText(ROLE_NAMES.Manager, { exact: true })).toHaveCount(0);
   await adminContext.close();
 
   await page.reload();
@@ -344,7 +345,7 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   const row = await findUser(adminPage, email);
   // The sheet says what an Admin can do: opening it is the step that asks first.
   const sheet = await rolesOf(adminPage, email);
-  await expect(sheet).toContainText("An Admin manages every club, can create clubs, and can change anyone's roles");
+  await expect(sheet).toContainText(adminWords.roles);
   await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: adminWords.grant + adminWords.ofUser(email) }).click();
   await expect(row.getByText(adminWords.title, { exact: true })).toBeVisible();
@@ -372,7 +373,7 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   const row = await findUser(adminPage, email);
   await row.getByRole("button", { name: `Remove ${email}` }).click();
   const sheet = adminPage.getByRole("dialog", { name: `Remove ${email}?` });
-  await expect(sheet).toContainText("Their players show as “Former player” in results");
+  await expect(sheet).toContainText(adminWords.consequences);
   await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: adminWords.remove }).click();
   await expect(row).toHaveCount(0);
@@ -407,7 +408,7 @@ test("an Admin adds an existing account to a club with all its players, without 
     await sheet.getByRole("button", { name: addAccountWords.add, exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByRole("status").filter({ hasText: addAccountWords.done })).toBeVisible();
-    await expect(row.getByText(adminWords.manager, { exact: true })).toHaveCount(0);
+    await expect(row.getByText(ROLE_NAMES.Manager, { exact: true })).toHaveCount(0);
   }
   await page.goto(`/manage/clubs/${target.id}/members`);
   for (const player of [first, second]) await expect(page.getByText(player.name, { exact: true })).toHaveCount(1);
@@ -482,9 +483,9 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   await (
     await rolesOf(page, outside)
   )
-    .getByRole("button", { name: adminWords.makeManager + adminWords.ofClub({ club: other, user: outside }) })
+    .getByRole("button", { name: grantRole("Manager") + " " + roleAccount({ club: other, email: outside }) })
     .click();
-  await expect(userRow(page, outside).getByText(adminWords.manager, { exact: true })).toBeVisible();
+  await expect(userRow(page, outside).getByText(ROLE_NAMES.Manager, { exact: true })).toBeVisible();
   await search(other);
   await expect(page.getByText(`1–1 of 1 matching “${tag}” in ${other}.`)).toBeVisible();
   await expect(userRow(page, outside)).toBeVisible();

@@ -1,3 +1,4 @@
+import { ROLE_NAMES, grantRole, roleAccount } from "@/words/club-roles";
 import { adminWords } from "@/words/admin";
 import { addAccountWords } from "@/words/add-account";
 import { Field } from "@/components/ui/field";
@@ -43,7 +44,7 @@ export function UserRow({ user, you, clubs, view }: UserRowProps): ReactNode {
             {user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : adminWords.noPlayer}
           </p>
           {user.admin && <Badge tone="accent">{adminWords.title}</Badge>}
-          {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">{adminWords.manager}</Badge>}
+          {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">{ROLE_NAMES.Manager}</Badge>}
           {!user.signedIn && <Badge>{adminWords.unsigned}</Badge>}
         </div>
       </div>
@@ -176,8 +177,8 @@ function ClubManagerForms({ user, who, clubs }: { user: User; who: string; clubs
                 </>
               ) : (
                 <>
-                  {adminWords.makeManager}
-                  <span className="sr-only">{adminWords.ofClub({ club: club.name, user: who })}</span>
+                  {grantRole("Manager")}
+                  <span className="sr-only"> {roleAccount({ club: club.name, email: who })}</span>
                 </>
               )}
             </SubmitButton>

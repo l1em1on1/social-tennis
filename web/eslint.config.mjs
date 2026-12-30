@@ -41,7 +41,7 @@ const WORDS_MOVED = [
   "src/components/past-results.tsx",
   "src/app/(app)/admin/clubs/[[]clubId[]]/past-results/page.tsx",
   "src/app/(app)/admin/user-row.tsx",
-  "src/app/(app)/admin/page.tsx",
+  "src/app/(app)/admin/{page,notices}.tsx",
   "src/app/(app)/admin/clubs-card.tsx",
   "src/app/(app)/manage/clubs/[[]clubId[]]/ended-leagues/**",
   "src/app/(app)/manage/{leagues,socials}/new/page.tsx",

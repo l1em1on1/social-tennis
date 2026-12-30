@@ -72,7 +72,6 @@ export const adminWords = {
   all: "All clubs",
   you: " (you)",
   noPlayer: "No player yet",
-  manager: "Manager",
   unsigned: "Not signed in yet",
   roles:
     "A club's managers approve who joins it and run its leagues. An Admin manages every club, can create clubs, and can change anyone's roles, including yours.",
@@ -92,6 +91,4 @@ export const adminWords = {
   firstClub: "Create a club first, then you can make someone its manager.",
   removeRole: "Remove",
   asManager: ({ club, user }: { club: string; user: string }) => ` as manager of ${club} (${user})`,
-  makeManager: "Make manager",
-  ofClub: ({ club, user }: { club: string; user: string }) => ` of ${club} (${user})`,
 } as const;
