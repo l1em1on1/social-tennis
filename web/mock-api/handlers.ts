@@ -1013,6 +1013,14 @@ export const handlers = [
     return response(200).json({ sessions: here ? fixtureCoaching : [], coaches: here ? FIXTURE_COACHES : [] });
   }),
 
+  // The fixture's weeks have nobody Out.
+  http.get("/clubs/{clubId}/coaching/sessions/{sessionId}/other-replies", ({ params, response }) => {
+    const session = fixtureCoaching.find(({ id }) => id === params.sessionId);
+    if (!session || params.clubId !== RIVERSIDE.id) return response(404).empty();
+    const weeks = session.weeks.map(({ date }) => ({ date, outs: [] }));
+    return response(200).json({ weeks: session.takesReplies ? weeks : [] });
+  }),
+
   // One Social: who runs it named by their Player in the Club, emails only for its Club's managers.
   http.get("/socials/{socialId}", ({ request, params, response }) => {
     const social = fixtureSocials[params.socialId];
@@ -1102,6 +1110,14 @@ export const handlers = [
       .map(({ playerId, name, email }) => ({ playerId, name, email: roles.manages(social.clubId) ? email : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return response(200).json({ players, page: wholeList(players.length) });
+  }),
+
+  // Nor has any Social's, and none is invitation-only.
+  http.get("/socials/{socialId}/sessions/{date}/other-replies", ({ params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const week = social && fixtureSocialWeeks(social.id).find((candidate) => candidate.date === params.date);
+    if (!week) return response(404).empty();
+    return response(200).json({ outs: [], noReply: [] });
   }),
 
   // A League as whoever runs it sees it: emails of who else runs it only for its Club's managers.

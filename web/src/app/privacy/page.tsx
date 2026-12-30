@@ -173,11 +173,12 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           <li>
             Social managers: the names of the club&apos;s members, to add them to a social, and which of them are social managers too, to
             run a social with them; and the level, gender and rating of the players on the lists of the socials they run, and who&apos;s
-            invited to those socials, by name. Never an email address.
+            invited to those socials, by name. For each week they see who said they&apos;re out and, for a social only those invited can
+            see, who hasn&apos;t replied, by name, as the club&apos;s managers and Admins do. Never an email address.
           </li>
           <li>
-            Coaching managers, the club&apos;s managers and Admins: who&apos;s in, and who&apos;s a maybe, for each week of coaching, by
-            name. A session can be for some levels only, which gives a rough idea of theirs.
+            Coaching managers, the club&apos;s managers and Admins: who&apos;s in, a maybe or out for each week of coaching, by name. A
+            session can be for some levels only, which gives a rough idea of theirs.
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A

@@ -404,6 +404,32 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
+    public async Task Its_manager_sees_who_is_out()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var bob = await MemberAsync(manager, clubId, "Bob");
+        var cat = await MemberAsync(manager, clubId, "Cat");
+        var sessionId = await SessionAsync(manager, clubId);
+        var path = $"/clubs/{clubId}/coaching/sessions/{sessionId}";
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await MaybeAsync(bob, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await OutAsync(cat, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+
+        async Task<IReadOnlyList<CoachingWeekOtherReplies>> WeeksAsync() =>
+            (await manager.GetFromJsonAsync<GetCoachingOtherRepliesResponse>($"{path}/other-replies"))!.Weeks;
+
+        var weeks = await WeeksAsync();
+        Assert.Equal([Today, Today.AddDays(7), Today.AddDays(14), Today.AddDays(21)], weeks.Select(w => w.Date));
+        Assert.Equal(["Cat"], weeks[0].Outs.Select(p => p.Name));
+        Assert.All(weeks.Skip(1), week => Assert.Empty(week.Outs));
+        Assert.Equal(HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"{path}/other-replies")).StatusCode);
+
+        (await manager.PutAsJsonAsync(path, ASession(takesReplies: false))).EnsureSuccessStatusCode();
+        Assert.Empty(await WeeksAsync());
+    }
+
+    [Fact]
     public async Task What_isnt_right_is_refused_by_field()
     {
         var (clubId, manager) = await ClubAsync();

@@ -1550,7 +1550,7 @@ export const FIXTURE_COACHES: Schemas["CoachSummary"][] = [
   { id: id("1", 1), name: "Casey Lane", email: "casey.lane@example.com", about: "Runs the adult groups. Email any time." },
 ];
 
-const coachingPlayers = (members: FixtureMember[]): Schemas["CoachingPlayer"][] =>
+const coachingPlayers = (members: FixtureMember[]): Schemas["NamedPlayer"][] =>
   members.map(({ playerId, name }) => ({ id: playerId, name }));
 
 const coachingWeek = (

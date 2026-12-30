@@ -74,6 +74,7 @@ const WORDS_MOVED = [
   "src/components/manage-coaching-notice.tsx",
   "src/components/managed-coaching*.tsx",
   "src/components/notification-*.tsx",
+  "src/components/other-replies.tsx",
   "src/app/(app)/leagues/**",
   "src/components/availability-*.tsx",
   "src/components/held-up-banner.tsx",

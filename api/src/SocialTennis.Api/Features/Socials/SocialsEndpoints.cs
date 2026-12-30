@@ -127,6 +127,10 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(GetSocialAddablePlayers));
 
+        social.MapGet("/sessions/{date:datetime}/other-replies", GetSocialOtherReplies.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(GetSocialOtherReplies));
+
         social.MapPut("/sessions/{date:datetime}/list", ReorderSocialList.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .ValidatesBody<ReorderSocialListRequest, ReorderSocialListRequest.Validator>()

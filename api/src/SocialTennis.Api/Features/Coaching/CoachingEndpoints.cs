@@ -36,6 +36,10 @@ public static class CoachingEndpoints
             .ProducesRefusal()
             .WithName(nameof(RemoveCoachingSession));
 
+        club.MapGet("/sessions/{sessionId:guid}/other-replies", GetCoachingOtherReplies.HandleAsync)
+            .RequireAuthorization(Policies.CoachingManager)
+            .WithName(nameof(GetCoachingOtherReplies));
+
         club.MapPut("/sessions/{sessionId:guid}/weeks/{date:datetime}/cancelled", CancelCoachingWeek.HandleAsync)
             .RequireAuthorization(Policies.CoachingManager)
             .ProducesRefusal()

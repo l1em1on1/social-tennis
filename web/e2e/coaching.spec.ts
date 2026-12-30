@@ -10,7 +10,7 @@ import { addClubPlayer } from "./support/league";
 import { weekdayAhead } from "./support/socials";
 import { openMember } from "./support/members";
 import { coachingWords as words, manageCoachingWords as manage, manageCoachingNotices, audienceWords } from "@/words/coaching";
-import { replyWords } from "@/words/replies";
+import { otherReplyWords, replyWords } from "@/words/replies";
 
 test.use({ disableAutoSnapshot: true });
 
@@ -134,6 +134,11 @@ test("coaching works without script, and only for those who manage it", async ({
   expect((await plain.goto(COACHING))?.status()).toBe(404);
   const { data } = await asAdmin().GET("/clubs/{clubId}/coaching", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } });
   expect(data!.sessions.find((found) => found.name === session)?.weeks.flatMap((week) => week.players)).toEqual([]);
+  // Whoever runs it sees who said Out.
+  await page.goto(COACHING);
+  await page.getByRole("link", { name: session }).click();
+  await page.getByText(otherReplyWords.out(1)).click();
+  await expect(page.getByRole("list", { name: otherReplyWords.out(1) })).toHaveText(name);
 });
 
 test("a session for some levels is there only for players at them, and one without replies is just to read", async ({

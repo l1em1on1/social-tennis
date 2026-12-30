@@ -6,7 +6,7 @@ import { navigationWords } from "@/words/navigation";
 import { clubStatsWords } from "@/words/club-stats";
 import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
-import { replyWords } from "@/words/replies";
+import { otherReplyWords, replyWords } from "@/words/replies";
 import { socialDrawWords } from "@/words/social-draw";
 import { socialReplyWords } from "@/words/social-replies";
 import { expect, test } from "./support/chromatic";
@@ -539,6 +539,13 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await reply(dee).getByRole("button", { name: "Out", exact: true }).click();
   await expect(dee.page.getByRole("status").filter({ hasText: `Got it! ${dee.name} is out.` })).toBeVisible();
   await expect(reply(dee).getByRole("button", { name: `Out${replyWords.now}` })).toBeVisible();
+  // Only whoever runs it sees that.
+  await expect(dee.page.getByText(otherReplyWords.out(1))).toHaveCount(0);
+  const manager = await (await browser.newContext()).newPage();
+  await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
+  await manager.goto(`/manage${weekPath}`);
+  await manager.getByText(otherReplyWords.out(1)).click();
+  await expect(manager.getByRole("list", { name: otherReplyWords.out(1) })).toHaveText(dee.name);
   await fay.page.reload();
   await expect(reply(fay)).toContainText(socialReplyWords.playing);
   await expect(namesIn(fay.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(fay.name)]);
