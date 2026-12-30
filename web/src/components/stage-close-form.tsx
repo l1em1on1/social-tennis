@@ -1,4 +1,5 @@
 "use client";
+import { stageCloseWords } from "@/words/stage-close";
 
 import { useActionState, useState, type ReactNode } from "react";
 import {
@@ -101,17 +102,21 @@ export function StageCloseForm({
       {Object.entries(replacements).map(([withdrawnId, teamId]) => (
         <input key={withdrawnId} type="hidden" name="replacement" value={`${withdrawnId}:${teamId}`} />
       ))}
-      {state.errors.form && <ErrorState title="The Stage didn't close" description={state.errors.form.join(" ")} />}
+      {state.errors.form && <ErrorState title={stageCloseWords.failed} description={state.errors.form.join(" ")} />}
       {/* Who takes a withdrawn Team's place: a Foursomes Player unreplaced, or a Division left under 2. */}
-      {state.errors.replacements && <ErrorState title="The Stage didn't close" description={state.errors.replacements.join(" ")} />}
+      {state.errors.replacements && <ErrorState title={stageCloseWords.failed} description={state.errors.replacements.join(" ")} />}
 
       {ends && (
         <Note>
-          <p>This is the League&apos;s last Stage: it ended on {formatDate(leagueEnd)}. Closing it ends the League, and nobody moves.</p>
+          <p>
+            {stageCloseWords.last}
+            {formatDate(leagueEnd)}
+            {stageCloseWords.ends}
+          </p>
         </Note>
       )}
 
-      <ol aria-label="Divisions" className="flex flex-col gap-3">
+      <ol aria-label={stageCloseWords.divisions} className="flex flex-col gap-3">
         {divisions.map((division, d) => (
           <li key={division.number}>
             <CloseDivisionCard
@@ -139,13 +144,9 @@ export function StageCloseForm({
           {tooSmall.map((division) => (
             <ErrorState
               key={division.number}
-              title={`Division ${division.number} would have ${division.size === 0 ? "no Teams" : "one Team"}`}
+              title={stageCloseWords.short(division)}
               description={
-                replaceable.length === 0
-                  ? "Nobody is waiting for a place: add a Team to the league on its page first, then come back to close the Stage."
-                  : freeToName
-                    ? "A Division needs at least 2: name a Team waiting for a place to take a withdrawn Team's place there."
-                    : "A Division needs at least 2, and every Team waiting is joining or taking another place: untick a joining Team, or change a pick, to name it here."
+                replaceable.length === 0 ? stageCloseWords.none : freeToName ? stageCloseWords.replace : stageCloseWords.freeTeam
               }
             />
           ))}
@@ -153,10 +154,10 @@ export function StageCloseForm({
             <ErrorState
               title={
                 replaceable.length === 0
-                  ? "Nobody is waiting for a place"
-                  : `Only ${replaceable.length} waiting for ${withdrawn.length} places`
+                  ? stageCloseWords.nobody
+                  : stageCloseWords.few({ players: replaceable.length, places: withdrawn.length })
               }
-              description="Add a player to the league on its page first, then come back to close the Stage."
+              description={stageCloseWords.add}
             />
           )}
         </WithdrawnPlaces>
@@ -177,8 +178,8 @@ export function StageCloseForm({
         <NextStageDates nextStage={nextStage} stageNumber={stageNumber} stageEnd={stageEnd} leagueEnd={leagueEnd} errors={state.errors} />
       )}
 
-      <SubmitButton fullWidth pendingLabel="Closing…" disabled={tooFewWaiting || tooSmall.length > 0}>
-        {ends ? `Close Stage ${stageNumber} and end the League` : `Close Stage ${stageNumber} and open Stage ${stageNumber + 1}`}
+      <SubmitButton fullWidth pendingLabel={stageCloseWords.closing} disabled={tooFewWaiting || tooSmall.length > 0}>
+        {ends ? stageCloseWords.endLeague(stageNumber) : stageCloseWords.next(stageNumber)}
       </SubmitButton>
     </form>
   );

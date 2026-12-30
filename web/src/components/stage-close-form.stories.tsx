@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
-import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
+import { stageCloseWords, closeNotices } from "@/words/stage-close";
 import { stageNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
@@ -49,7 +49,7 @@ export const Proposed: Story = {
   play: async ({ canvas }) => {
     await expect(order(canvas, 1)[1]).toHaveTextContent("Ravi Rao · 0–1, -4▼ to Division 2");
     await expect(order(canvas, 2)[0]).toHaveTextContent("Omar Ali · 0–0, 0, tied▲ to Division 1");
-    await expect(canvas.getByLabelText("Starts")).toHaveValue("2026-12-01");
+    await expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveValue("2026-12-01");
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeEnabled();
   },
 };
@@ -118,14 +118,14 @@ export const FoursomesReplacement: Story = {
     const place = canvas.getByLabelText("Cat Moss's place");
     await expect(place).toBeRequired();
     await expect(within(place).getByRole("option", { name: "Pick a player" })).toBeInTheDocument();
-    await expect(canvas.getByText(/so the Division stays 4/)).toBeVisible();
+    await expect(canvas.getByText(stageCloseWords.playerHint)).toBeVisible();
   },
 };
 
 export const TeamJoining: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
-    await expect(canvas.getByRole("group", { name: "Teams waiting for a place" })).toHaveTextContent(
+    await expect(canvas.getByRole("group", { name: stageCloseWords.waiting })).toHaveTextContent(
       "Ticked Teams start Stage 2 at the bottom of Division 2.",
     );
   },
@@ -134,7 +134,7 @@ export const TeamJoining: Story = {
 export const LastStage: Story = {
   args: { nextStage: null, waiting: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("note")).toHaveTextContent("Closing it ends the League, and nobody moves.");
+    await expect(canvas.getByRole("note")).toHaveTextContent(stageCloseWords.ends.trim());
     await expect(canvas.queryByLabelText("Starts")).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and end the League" })).toBeEnabled();
   },
@@ -143,8 +143,8 @@ export const LastStage: Story = {
 export const FoursomesNobodyWaiting: Story = {
   args: { ...TeamWithdrawn.args, foursomes: true, waiting: [], replaceable: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Nobody is waiting for a place")).toBeVisible();
-    await expect(canvas.getByText(/Add a player to the league on its page first/)).toBeVisible();
+    await expect(canvas.getByText(stageCloseWords.nobody)).toBeVisible();
+    await expect(canvas.getByText(stageCloseWords.add)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
   },
 };
@@ -157,7 +157,7 @@ export const DivisionTooSmall: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Division 1 would have one Team")).toBeVisible();
-    await expect(canvas.getByText(/Nobody is waiting for a place: add a Team to the league/)).toBeVisible();
+    await expect(canvas.getByText(stageCloseWords.none)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
   },
 };
@@ -165,7 +165,7 @@ export const DivisionTooSmall: Story = {
 export const DivisionTooSmallUntilReplaced: Story = {
   args: { ...DivisionTooSmall.args, waiting: [{ teamId: "e", name: "Dev Shah" }], replaceable: [{ teamId: "e", name: "Dev Shah" }] },
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByText(/A Division needs at least 2: name a Team waiting for a place/)).toBeVisible();
+    await expect(canvas.getByText(stageCloseWords.replace)).toBeVisible();
     await userEvent.selectOptions(canvas.getByLabelText("Bob Hart's place"), "Dev Shah");
     await expect(canvas.queryByText("Division 1 would have one Team")).toBeNull();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeEnabled();
@@ -182,7 +182,7 @@ export const DivisionTooSmallJoinerTicked: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("Division 1 would have one Team")).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
-    await expect(canvas.getByText(/untick a joining Team, or change a pick, to name it here/)).toBeVisible();
+    await expect(canvas.getByText(stageCloseWords.freeTeam)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeDisabled();
   },
 };
@@ -242,11 +242,11 @@ export const DatesRefused: Story = {
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);
     await waitFor(() =>
-      expect(canvas.getByLabelText("Starts")).toHaveAccessibleDescription(
+      expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveAccessibleDescription(
         /The next Stage starts after this one ends: on 1 Dec 2026 or later\./,
       ),
     );
-    await expect(canvas.getByLabelText("Starts")).toHaveValue("2026-11-30");
+    await expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveValue("2026-11-30");
     await expect(revalidatePath).not.toHaveBeenCalled();
     await expect(redirect).not.toHaveBeenCalled();
   },
@@ -260,7 +260,7 @@ export const ThingsChanged: Story = {
     const landed = `/manage/leagues/${LEAGUE}/close?start=2026-12-01&end=2026-12-31&notice=close.standings-changed`;
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
     await expect(revalidatePath).not.toHaveBeenCalled();
-    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe("The Stage didn't close");
+    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe(stageCloseWords.failed);
   },
 };
 
@@ -272,10 +272,7 @@ export const GameUnscored: Story = {
     const landed = `/manage/leagues/${LEAGUE}/close?notice=close.stage-queue-not-empty`;
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
     await expect(revalidatePath).not.toHaveBeenCalled();
-    await expect(closeNotices.read(queryOf(landed))?.words).toEqual({
-      title: "A game still needs settling",
-      description: "Settle it below, then close the Stage.",
-    });
+    await expect(closeNotices.read(queryOf(landed))?.words).toEqual(closeNotices.words.refused["stage-queue-not-empty"]);
   },
 };
 
@@ -291,7 +288,7 @@ export const LeagueChanged: Story = {
     const landed = `/manage/leagues/${LEAGUE}/close?start=2026-12-01&end=2026-12-31&notice=close.league-changed`;
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
     await expect(revalidatePath).not.toHaveBeenCalled();
-    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe("The Stage didn't close");
+    await expect(closeNotices.read(queryOf(landed))?.words.title).toBe(stageCloseWords.failed);
   },
 };
 
@@ -303,10 +300,7 @@ export const PartnerLeaving: Story = {
     const landed = `/manage/leagues/${LEAGUE}/close?notice=close.partner-leaving`;
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(landed));
     await expect(revalidatePath).not.toHaveBeenCalled();
-    await expect(closeNotices.read(queryOf(landed))?.words).toEqual({
-      title: "The Stage didn't close",
-      description: "A team's partner leaves at this close. Name the new partner below, or take it back.",
-    });
+    await expect(closeNotices.read(queryOf(landed))?.words).toEqual(closeNotices.words.refused["partner-leaving"]);
   },
 };
 

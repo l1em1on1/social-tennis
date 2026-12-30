@@ -1,3 +1,4 @@
+import { leagueStartWords } from "@/words/league-start";
 // For `LeagueStartForm` alone, so not an entry of its own ("use client").
 import { useEffect, useRef, useState } from "react";
 import type { DragEndEvent } from "@dnd-kit/react";
@@ -74,8 +75,8 @@ export function useStartingLadder({
    * The Divisions' sizes, unchanged by a move, decide which one the Team is in.
    */
   function announceMove(teamId: string, from: number, to: number): void {
-    const where = to >= placed ? "not in a Division" : `Division ${divisionOf(to)}`;
-    setAnnouncement(`${nameOf(teamId)} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${where}.`);
+    const where = to >= placed ? leagueStartWords.outside : leagueStartWords.divisionName(divisionOf(to));
+    setAnnouncement(leagueStartWords.moved({ name: nameOf(teamId), from, to, where }));
   }
 
   /**
@@ -93,7 +94,7 @@ export function useStartingLadder({
       announceMove(mover, pickedAt, index);
     } else {
       pick.pick(teamId);
-      setAnnouncement(`${nameOf(teamId)} picked, at place ${index + 1}. Now tap where they go.`);
+      setAnnouncement(leagueStartWords.picked({ name: nameOf(teamId), index }));
     }
   }
 
@@ -135,14 +136,14 @@ export function useStartingLadder({
     next[division] += direction === "down" ? -1 : 1;
     refocus.current = { id: `line-${direction}-${division}`, fallback: `line-${direction === "up" ? "down" : "up"}-${division}` };
     setSizes(next);
-    setAnnouncement(`Division ${division} now has ${next[division - 1]}, Division ${division + 1} has ${next[division]}.`);
+    setAnnouncement(leagueStartWords.resized({ division, next }));
   }
 
   function changeDivisions(by: 1 | -1): void {
     const next = split(ladder.length, sizes.length + by);
     refocus.current = { id: by > 0 ? "divisions-more" : "divisions-fewer", fallback: by > 0 ? "divisions-fewer" : "divisions-more" };
     setSizes(next);
-    setAnnouncement(`${next.length} ${next.length === 1 ? "Division" : "Divisions"}: ${next.join(", ")}.`);
+    setAnnouncement(`${next.length} ${next.length === 1 ? leagueStartWords.division : leagueStartWords.divisions}: ${next.join(", ")}.`);
   }
 
   // Taking a Team off the ladder or putting one back re-splits it into the same number of Divisions.
@@ -155,7 +156,7 @@ export function useStartingLadder({
     setLadder(next);
     setLeftOut([...leftOut, teamId]);
     setSizes(resize(next.length, sizes.length, foursomes));
-    setAnnouncement(`${nameOf(teamId)} left out.`);
+    setAnnouncement(leagueStartWords.removed(nameOf(teamId)));
   }
 
   function putBack(teamId: string): void {
@@ -166,7 +167,7 @@ export function useStartingLadder({
     setLadder(next);
     setLeftOut(leftOut.filter((id) => id !== teamId));
     setSizes(resize(next.length, sizes.length, foursomes));
-    setAnnouncement(`${nameOf(teamId)} put back, at the bottom of the ladder.`);
+    setAnnouncement(leagueStartWords.restored(nameOf(teamId)));
   }
 
   return {

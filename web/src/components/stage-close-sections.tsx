@@ -1,3 +1,4 @@
+import { stageCloseWords } from "@/words/stage-close";
 import { useState, type ReactNode } from "react";
 import { DivisionMark } from "@/components/division-mark";
 import { Card } from "@/components/ui/card";
@@ -52,8 +53,8 @@ export function CloseDivisionCard({
   const teams = new Map(division.teams.map((team) => [team.teamId, team]));
   const tieOf = (teamId: string): string[] | undefined => division.ties.find((tie) => tie.includes(teamId));
   return (
-    <Card title={`Division ${division.number}`} aria-label={`Division ${division.number}`}>
-      <ol aria-label={`Division ${division.number} order`} className="flex flex-col divide-y divide-border">
+    <Card title={stageCloseWords.division(division.number)} aria-label={stageCloseWords.division(division.number)}>
+      <ol aria-label={stageCloseWords.order(division.number)} className="flex flex-col divide-y divide-border">
         {order.map((teamId, at) => {
           const team = teams.get(teamId)!;
           const tie = tieOf(teamId);
@@ -65,19 +66,21 @@ export function CloseDivisionCard({
               <span className="min-w-0 break-words">
                 <span className="text-fg-muted">{at + 1}.</span> <span className="font-medium">{team.name}</span>{" "}
                 <span className="text-fg-muted">· {team.record}</span>
-                {tie && <span className="sr-only">, tied</span>}
+                {tie && <span className="sr-only">{stageCloseWords.tied}</span>}
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 {nextDivisionOf &&
                   (team.withdrawn ? (
-                    <span className="whitespace-nowrap text-fg-muted">{replaced(teamId) ? "replaced" : "leaves"}</span>
+                    <span className="whitespace-nowrap text-fg-muted">
+                      {replaced(teamId) ? stageCloseWords.replaced : stageCloseWords.leaves}
+                    </span>
                   ) : (
                     destination(division.number, nextDivisionOf(teamId))
                   ))}
                 {tie && (
                   <>
-                    <IconButton icon="up" label={`Move ${team.name} up`} disabled={!canUp} onClick={() => onSwap(at, -1)} />
-                    <IconButton icon="down" label={`Move ${team.name} down`} disabled={!canDown} onClick={() => onSwap(at, 1)} />
+                    <IconButton icon="up" label={stageCloseWords.up(team.name)} disabled={!canUp} onClick={() => onSwap(at, -1)} />
+                    <IconButton icon="down" label={stageCloseWords.down(team.name)} disabled={!canDown} onClick={() => onSwap(at, 1)} />
                   </>
                 )}
               </span>
@@ -85,11 +88,7 @@ export function CloseDivisionCard({
           );
         })}
       </ol>
-      {division.ties.length > 0 && (
-        <p className="mt-2 text-xs text-fg-muted">
-          The highlighted Teams are tied, and the tie decides who moves: put them in the order you decide.
-        </p>
-      )}
+      {division.ties.length > 0 && <p className="mt-2 text-xs text-fg-muted">{stageCloseWords.ties}</p>}
     </Card>
   );
 }
@@ -98,11 +97,13 @@ function destination(from: number, to: number): ReactNode {
   if (to !== from) {
     return (
       <span className={cx("inline-flex items-center gap-1 font-semibold whitespace-nowrap", to < from ? "text-success" : "text-danger")}>
-        {to < from ? "▲" : "▼"} to <DivisionMark division={to} />
+        {to < from ? "▲" : "▼"}
+        {stageCloseWords.to}
+        <DivisionMark division={to} />
       </span>
     );
   }
-  return <span className="whitespace-nowrap text-fg-muted">stays</span>;
+  return <span className="whitespace-nowrap text-fg-muted">{stageCloseWords.stays}</span>;
 }
 
 export function WithdrawnPlaces({
@@ -135,15 +136,9 @@ export function WithdrawnPlaces({
     !joining.includes(teamId) && !Object.entries(replacements).some(([withdrawnId, id]) => id === teamId && withdrawnId !== forTeam);
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
-      <legend className="px-1 text-base font-semibold">
-        {foursomes ? "Places left by withdrawn players" : "Places left by withdrawn Teams"}
-      </legend>
+      <legend className="px-1 text-base font-semibold">{foursomes ? stageCloseWords.playerPlaces : stageCloseWords.teamPlaces}</legend>
       {children}
-      <p className="text-sm text-fg-muted">
-        {foursomes
-          ? "Name a player waiting for a place to take each one, so the Division stays 4."
-          : "A Team waiting for a place can take each one, moving up or down as the withdrawn Team would have. Otherwise the Division is one smaller."}
-      </p>
+      <p className="text-sm text-fg-muted">{foursomes ? stageCloseWords.playerHint : stageCloseWords.teamHint}</p>
       {withdrawn.map((team) => {
         const to = nextDivisionOf(team.teamId);
         const chosen = replacements[team.teamId];
@@ -151,8 +146,8 @@ export function WithdrawnPlaces({
           <Field
             key={team.teamId}
             id={`replace-${team.teamId}`}
-            label={`${team.name}'s place`}
-            hint={chosen ? `${nameOf(chosen)} starts Stage ${nextStageNumber} in Division ${to}.` : `In Division ${to} next Stage.`}
+            label={stageCloseWords.place(team.name)}
+            hint={chosen ? stageCloseWords.chosen({ name: nameOf(chosen), nextStageNumber, to }) : stageCloseWords.destination(to)}
           >
             {(control) => (
               <Select
@@ -161,7 +156,7 @@ export function WithdrawnPlaces({
                 required={foursomes}
                 onChange={(event) => onReplace(team.teamId, event.target.value)}
               >
-                <option value="">{foursomes ? "Pick a player" : "Nobody: the Division is one smaller"}</option>
+                <option value="">{foursomes ? stageCloseWords.pick : stageCloseWords.nobodyChosen}</option>
                 {replaceable.map((candidate) => (
                   <option key={candidate.teamId} value={candidate.teamId} disabled={!canReplace(candidate.teamId, team.teamId)}>
                     {candidate.name}
@@ -194,9 +189,12 @@ export function JoiningTeams({
 }): ReactNode {
   return (
     <fieldset className="flex flex-col gap-2 rounded-md border border-border bg-surface p-4">
-      <legend className="px-1 text-base font-semibold">Teams waiting for a place</legend>
+      <legend className="px-1 text-base font-semibold">{stageCloseWords.waiting}</legend>
       <p className="text-sm text-fg-muted">
-        Ticked Teams start Stage {nextStageNumber} at the bottom of Division {lastDivision}.
+        {stageCloseWords.ticked}
+        {nextStageNumber}
+        {stageCloseWords.bottom}
+        {lastDivision}.
       </p>
       {waiting.map((team) => (
         <label key={team.teamId} className="flex min-h-11 items-center gap-3 text-sm">
@@ -234,11 +232,14 @@ export function NextStageDates({
   const [endDate, setEndDate] = useState(nextStage.endDate);
   return (
     <div className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
-      <h2 className="text-base font-semibold">Stage {stageNumber + 1}</h2>
+      <h2 className="text-base font-semibold">
+        {stageCloseWords.stage}
+        {stageNumber + 1}
+      </h2>
       <Field
         id="nextStartDate"
-        label="Starts"
-        hint={`From the day after Stage ${stageNumber} ends (${formatDate(stageEnd)}) or later.`}
+        label={stageCloseWords.starts}
+        hint={stageCloseWords.startHint({ stageNumber, end: formatDate(stageEnd) })}
         error={errors.nextStartDate?.join(" ")}
       >
         {(control) => (
@@ -252,7 +253,12 @@ export function NextStageDates({
           />
         )}
       </Field>
-      <Field id="nextEndDate" label="Ends" hint={`The League ends on ${formatDate(leagueEnd)}.`} error={errors.nextEndDate?.join(" ")}>
+      <Field
+        id="nextEndDate"
+        label={stageCloseWords.end}
+        hint={stageCloseWords.endHint(formatDate(leagueEnd))}
+        error={errors.nextEndDate?.join(" ")}
+      >
         {(control) => (
           <Input
             {...control}

@@ -1,3 +1,4 @@
+import { stageCloseWords } from "@/words/stage-close";
 import { leagueSetupWords } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { socialWords, socialSettingsWords } from "@/words/socials";
@@ -966,7 +967,7 @@ test.describe("a Club's manager", () => {
 
   test("closing a Stage with games still to settle", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}/close`);
-    await expect(page.getByRole("region", { name: "Settle these first" })).toBeVisible();
+    await expect(page.getByRole("region", { name: stageCloseWords.settle })).toBeVisible();
   });
 
   test("closing Thursday Foursomes' Stage", async ({ page }, testInfo) => {

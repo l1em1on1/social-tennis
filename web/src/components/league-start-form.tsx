@@ -1,4 +1,5 @@
 "use client";
+import { leagueStartWords } from "@/words/league-start";
 
 import type { ReactNode } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
@@ -61,13 +62,13 @@ export function LeagueStartForm({
         <input key={player.playerId} type="hidden" name="removed" value={player.playerId} />
       ))}
 
-      <Card title="Starting ladder" aside={!foursomes && <DivisionCount start={start} />}>
+      <Card title={leagueStartWords.ladder} aside={!foursomes && <DivisionCount start={start} />}>
         <DragDropProvider sensors={DRAG_SENSORS} plugins={start.drag.plugins} onDragStart={start.drag.start} onDragEnd={start.drop}>
           {start.drag.followPointer}
           <div className="flex flex-col gap-3">
             {ladder.length > 1 && sizes.length > 0 && (
               <p className="flex items-center gap-1 text-sm text-fg-muted">
-                <Icon name="grip" className="size-4" /> Drag or tap to sort
+                <Icon name="grip" className="size-4" /> {leagueStartWords.sort}
               </p>
             )}
             {sizes.map((_, division) => (
@@ -96,15 +97,11 @@ export function LeagueStartForm({
         waitingRequestCount={waitingRequestCount}
       />
 
-      <SubmitButton fullWidth disabled={!canStart} pendingLabel="Starting…">
-        Confirm and start
+      <SubmitButton fullWidth disabled={!canStart} pendingLabel={leagueStartWords.starting}>
+        {leagueStartWords.submit}
       </SubmitButton>
       <p className="text-sm text-fg-muted">
-        {canStart
-          ? "Starting makes Stage 1's Games. After that, the ladder only changes as results move people."
-          : foursomes
-            ? "A Foursomes ladder is Divisions of 4 players, with no one sitting out: it needs a multiple of 4."
-            : "A ladder needs at least two on it, and every Division at least two."}
+        {canStart ? leagueStartWords.ready : foursomes ? leagueStartWords.foursomesMinimum : leagueStartWords.minimum}
       </p>
     </form>
   );
@@ -116,7 +113,7 @@ function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: S
       <Button
         id="divisions-fewer"
         variant="secondary"
-        aria-label="Fewer Divisions"
+        aria-label={leagueStartWords.fewer}
         disabled={sizes.length <= 1}
         onClick={() => changeDivisions(-1)}
         className="px-3"
@@ -124,12 +121,12 @@ function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: S
         −
       </Button>
       <p className="px-1 text-sm">
-        {sizes.length} {sizes.length === 1 ? "Division" : "Divisions"}
+        {sizes.length} {sizes.length === 1 ? leagueStartWords.division : leagueStartWords.divisions}
       </p>
       <Button
         id="divisions-more"
         variant="secondary"
-        aria-label="More Divisions"
+        aria-label={leagueStartWords.more}
         disabled={sizes.length >= Math.floor(ladder.length / 2)}
         onClick={() => changeDivisions(1)}
         className="px-3"
@@ -145,17 +142,17 @@ function Division({ start, division, foursomes }: { start: StartingLadder; divis
   return (
     <Section
       id={`division-${division + 1}`}
-      title={`Division ${division + 1}`}
+      title={leagueStartWords.divisionName(division + 1)}
       note={
         foursomes
-          ? "4 Players · 3 Games"
-          : `${size} ${size === 1 ? "Team" : "Teams"} · ${gamesIn(size)} ${gamesIn(size) === 1 ? "Game" : "Games"}`
+          ? leagueStartWords.foursomesSize
+          : `${size} ${size === 1 ? leagueStartWords.team : leagueStartWords.teams} · ${gamesIn(size)} ${gamesIn(size) === 1 ? leagueStartWords.game : leagueStartWords.games}`
       }
     >
       <SortedTeams
         key={start.drag.drops}
         start={start}
-        label={`Division ${division + 1}`}
+        label={leagueStartWords.divisionName(division + 1)}
         teamIds={start.divisions[division]}
         from={start.starts[division]}
         group={division}
@@ -231,17 +228,15 @@ function LadderRow({
         <span className="min-w-0 flex-1 pl-1 font-medium break-words">
           {/* Heard in one piece: a name and a hidden ", place 3" beside it would be heard with a gap between. */}
           <span aria-hidden="true">{name}</span>
-          <span className="sr-only">
-            {name}, place {index + 1}
-          </span>
+          <span className="sr-only">{leagueStartWords.place({ name, place: index + 1 })}</span>
         </span>
       </SortToggle>
       <IconButton
         id={`leave-out-${teamId}`}
         icon="personMinus"
-        word="Leave out"
+        word={leagueStartWords.leave}
         className="w-16"
-        label={`Leave out ${name}`}
+        label={leagueStartWords.leaveNamed(name)}
         onClick={onLeaveOut}
       />
     </li>
@@ -259,18 +254,18 @@ function DivisionLine({ start: { sizes, moveLine }, division }: { start: Startin
       <IconButton
         id={`line-up-${division + 1}`}
         icon="up"
-        label={`Move the line between Division ${division + 1} and ${division + 2} up`}
+        label={leagueStartWords.lineUp(division)}
         disabled={sizes[division] <= 2}
         onClick={() => moveLine(division + 1, "up")}
       />
       <IconButton
         id={`line-down-${division + 1}`}
         icon="down"
-        label={`Move the line between Division ${division + 1} and ${division + 2} down`}
+        label={leagueStartWords.lineDown(division)}
         disabled={sizes[division + 1] <= 2}
         onClick={() => moveLine(division + 1, "down")}
       />
-      <span className="w-16 text-center text-[0.6875rem] whitespace-nowrap text-fg-muted">Move line</span>
+      <span className="w-16 text-center text-[0.6875rem] whitespace-nowrap text-fg-muted">{leagueStartWords.moveLine}</span>
     </div>
   );
 }
@@ -280,13 +275,13 @@ function SparePlayers({ start }: { start: StartingLadder }): ReactNode {
   return (
     <Section
       id="spare"
-      title="Not in a Division"
-      note={ladder.length >= 4 ? `leave out ${spare.length}, or add ${4 - spare.length} more` : `add ${4 - spare.length} more`}
+      title={leagueStartWords.unplaced}
+      note={ladder.length >= 4 ? leagueStartWords.spare(spare.length) : leagueStartWords.add(spare.length)}
     >
       <SortedTeams
         key={start.drag.drops}
         start={start}
-        label="Not in a Division"
+        label={leagueStartWords.unplaced}
         teamIds={spare}
         from={start.placed}
         group={start.sizes.length}
@@ -297,16 +292,16 @@ function SparePlayers({ start }: { start: StartingLadder }): ReactNode {
 
 function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingLadder }): ReactNode {
   return (
-    <Section id="too-few" title="On the ladder" note="a Division needs at least two">
-      <ol aria-label="On the ladder" className="divide-y divide-border">
+    <Section id="too-few" title={leagueStartWords.onLadder} note={leagueStartWords.tooFew}>
+      <ol aria-label={leagueStartWords.onLadder} className="divide-y divide-border">
         {ladder.map((teamId) => (
           <li key={teamId} className="flex items-center justify-between gap-2 py-1">
             <p className="min-w-0 flex-1 font-medium break-words">{nameOf(teamId)}</p>
             <IconButton
               id={`leave-out-${teamId}`}
               icon="personMinus"
-              word="Leave out"
-              label={`Leave out ${nameOf(teamId)}`}
+              word={leagueStartWords.leave}
+              label={leagueStartWords.leaveNamed(nameOf(teamId))}
               onClick={() => leaveOut(teamId)}
             />
           </li>
@@ -318,16 +313,16 @@ function TooFewTeams({ start: { ladder, nameOf, leaveOut } }: { start: StartingL
 
 function LeftOutTeams({ start: { leftOut, nameOf, putBack } }: { start: StartingLadder }): ReactNode {
   return (
-    <Section id="left-out" title="Left out" note="in the league, without a place">
-      <ul aria-label="Left out" className="divide-y divide-border">
+    <Section id="left-out" title={leagueStartWords.leftOut} note={leagueStartWords.leftOutHint}>
+      <ul aria-label={leagueStartWords.leftOut} className="divide-y divide-border">
         {leftOut.map((teamId) => (
           <li key={teamId} className="flex items-center justify-between gap-2 py-1 text-fg-muted">
             <p className="min-w-0 flex-1 break-words">{nameOf(teamId)}</p>
             <IconButton
               id={`put-back-${teamId}`}
               icon="personPlus"
-              word="Put back"
-              label={`Put back ${nameOf(teamId)}`}
+              word={leagueStartWords.restore}
+              label={leagueStartWords.restoreNamed(nameOf(teamId))}
               onClick={() => putBack(teamId)}
             />
           </li>
@@ -353,22 +348,22 @@ function WhatStartingDoes({
   return (
     <ul className="flex flex-col gap-2 text-sm">
       <li>
-        Stage 1 runs <strong>{formatDates(firstStage.startDate, firstStage.endDate)}</strong>.{" "}
-        {foursomes
-          ? "Each Division plays 3 games by then, everyone partnering each of the others once."
-          : "Everyone in a Division plays everyone else in it once by then."}
+        {leagueStartWords.stageDates}
+        <strong>{formatDates(firstStage.startDate, firstStage.endDate)}</strong>.{" "}
+        {foursomes ? leagueStartWords.foursomesGames : leagueStartWords.divisionGames}
       </li>
-      {anyLeftOut && <li>Anyone left out stays in the league without a place on the ladder. You can still remove them afterwards.</li>}
+      {anyLeftOut && <li>{leagueStartWords.leftOutHelp}</li>}
       {unpaired.length > 0 && (
         <li className="text-danger">
-          Starting removes <strong>{unpaired.map((player) => player.name).join(", ")}</strong> from the league: they have no partner. They
-          can ask to join again.
+          {leagueStartWords.removes}
+          <strong>{unpaired.map((player) => player.name).join(", ")}</strong>
+          {leagueStartWords.unpaired}
         </li>
       )}
       {waitingRequestCount > 0 && (
         <li>
-          {waitingRequestCount === 1 ? "1 join request is" : `${waitingRequestCount} join requests are`} still waiting. They don&apos;t hold
-          up the start: they stay as reserves, and anyone you approve later joins without a place on the ladder.
+          {waitingRequestCount === 1 ? leagueStartWords.oneRequest : leagueStartWords.requests(waitingRequestCount)}
+          {leagueStartWords.waiting}
         </li>
       )}
     </ul>

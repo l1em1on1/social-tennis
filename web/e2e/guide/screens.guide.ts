@@ -1,3 +1,5 @@
+import { stageCloseWords } from "@/words/stage-close";
+import { leagueStartWords } from "@/words/league-start";
 import { leagueSetupWords } from "@/words/league-setup";
 import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
@@ -344,9 +346,9 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByRole("list", { name: "Players in the league" })).toContainText(people.alex.name);
   const startLink = jo.getByRole("link", { name: "Start the league" });
   await startLink.click();
-  await expect(jo.getByRole("heading", { name: "Starting ladder" })).toBeVisible();
-  await shot(jo, "league-09-ladder", { top: jo.getByRole("heading", { name: "Starting ladder" }) });
-  const start = jo.getByRole("button", { name: "Confirm and start" });
+  await expect(jo.getByRole("heading", { name: leagueStartWords.ladder })).toBeVisible();
+  await shot(jo, "league-09-ladder", { top: jo.getByRole("heading", { name: leagueStartWords.ladder }) });
+  const start = jo.getByRole("button", { name: leagueStartWords.submit });
   await shot(jo, "league-10-start", { top: jo.getByRole("list", { name: "Division 2" }), ring: start });
   await start.click();
   await expect(jo.getByText("has started.")).toBeVisible();
@@ -734,12 +736,12 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- League manager: naming Alex's new partner, from To do.
   await jo.goto(doublesPath);
-  const partnersLeaving = jo.getByRole("list", { name: "Partners leaving at the close" });
+  const partnersLeaving = jo.getByRole("list", { name: stageCloseWords.leavingList });
   await shot(jo, "league-28-name-partner", {
     top: card(jo, "To do before the Stage closes"),
-    ring: partnersLeaving.getByRole("button", { name: "Name the new partner" }),
+    ring: partnersLeaving.getByRole("button", { name: stageCloseWords.partner }),
   });
-  await partnersLeaving.getByRole("button", { name: "Name the new partner" }).click();
+  await partnersLeaving.getByRole("button", { name: stageCloseWords.partner }).click();
   const naming = jo.getByRole("dialog", { name: `Who takes ${tom}'s place?` });
   await naming.getByLabel("New partner", { exact: true }).selectOption({ label: hana });
   await naming.getByRole("button", { name: "Swap in the new partner" }).click();

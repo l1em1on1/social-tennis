@@ -1,3 +1,5 @@
+import { stageCloseWords, closeNotices } from "@/words/stage-close";
+import { leagueStartWords } from "@/words/league-start";
 import { leagueSetupWords, STANDINGS_MODES, LEAGUE_TYPES } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
@@ -440,15 +442,15 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // Proposed in the order they joined, one Division of 4 (the League's size);
   // Xan moves above Wes, and Wes is left out: a Division of 3, no Bye.
   await manager.getByRole("link", { name: "Start the league" }).click();
-  await expect(manager.getByRole("heading", { name: `Start ${league}`, level: 1 })).toBeVisible();
+  await expect(manager.getByRole("heading", { name: leagueStartWords.heading(league), level: 1 })).toBeVisible();
   const division = manager.getByRole("list", { name: "Division 1" });
   await expect(division.getByRole("listitem")).toHaveText(players.map(({ name }) => new RegExp(name)));
   // On the card's blue band, keyboard focus shows in the ball's yellow, not the band's own blue.
   for (let presses = 0; presses < 40; presses++) {
     await manager.keyboard.press("Tab");
-    if ((await manager.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === "More Divisions") break;
+    if ((await manager.evaluate(() => document.activeElement?.getAttribute("aria-label"))) === leagueStartWords.more) break;
   }
-  await expect(manager.getByRole("button", { name: "More Divisions" })).toBeFocused();
+  await expect(manager.getByRole("button", { name: leagueStartWords.more })).toBeFocused();
   const ball = await manager.evaluate(() => {
     const probe = document.createElement("span");
     probe.style.color = "var(--st-ball)";
@@ -460,7 +462,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // Polled: a button's colours, its focus ring's too, change over 150ms.
   await expect.poll(() => manager.evaluate(() => getComputedStyle(document.activeElement!).outlineColor)).toBe(ball);
 
-  await manager.getByRole("button", { name: "More Divisions" }).click();
+  await manager.getByRole("button", { name: leagueStartWords.more }).click();
   const divisionTwo = manager.getByRole("list", { name: "Division 2" });
   await expect(divisionTwo.getByRole("listitem")).toHaveText([wes, xan].map(({ name }) => new RegExp(name)));
   const ladderRow = (name: string): Locator => manager.getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
@@ -519,7 +521,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 
   // Back to one Division; then Xan tapped, and Wes tapped, as a keyboard or a screen reader would: Xan takes Wes's
   // place, and focus follows Xan.
-  await manager.getByRole("button", { name: "Fewer Divisions" }).click();
+  await manager.getByRole("button", { name: leagueStartWords.fewer }).click();
   await ladderRow(xan.name).click();
   await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
   await ladderRow(wes.name).click();
@@ -528,9 +530,9 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await manager.getByRole("button", { name: `Leave out ${wes.name}` }).click();
   await expect(division.getByRole("listitem")).toHaveText([una, vic, xan].map(({ name }) => new RegExp(name)));
   await expect(manager.getByRole("heading", { name: /Division 1 · 3 Teams · 3 Games/ })).toBeVisible();
-  await expect(manager.getByRole("list", { name: "Left out" })).toContainText(wes.name);
+  await expect(manager.getByRole("list", { name: leagueStartWords.leftOut })).toContainText(wes.name);
   await expectNoSeriousA11yViolations(manager);
-  await manager.getByRole("button", { name: "Confirm and start" }).click();
+  await manager.getByRole("button", { name: leagueStartWords.submit }).click();
 
   await expect(manager.getByRole("status").filter({ hasText: "has started" })).toContainText(`${league} has started`);
   await expect(manager.getByText("Stage 1 runs 1 Dec 2030 – 31 Dec 2030.")).toBeVisible();
@@ -954,8 +956,8 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   };
   await orderAndTick();
   // Stage 2 a week later than proposed.
-  await page.getByLabel("Starts").fill(nextStarts);
-  await page.getByLabel("Ends").fill(nextEnds);
+  await page.getByLabel(stageCloseWords.starts).fill(nextStarts);
+  await page.getByLabel(stageCloseWords.end).fill(nextEnds);
   await expectNoSeriousA11yViolations(page);
 
   // Meanwhile Abe v Bo is overridden, in another tab: Bo won it after all.
@@ -978,21 +980,21 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
 
   // Closing on what the screen showed is refused; it reloads as things now stand, the order and ticks afresh.
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Things moved while you were looking" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: closeNotices.words.refused["standings-changed"].description })).toBeVisible();
   await expect(divisionOne).toHaveText([new RegExp(`${bo.name}.*stays`), new RegExp(`${abe.name}.*▼ to Division 2`)]);
   await expect(page.getByRole("checkbox", { name: ed.name })).not.toBeChecked();
   // The dates don't depend on the scores: they stay as typed.
-  await expect(page.getByLabel("Starts")).toHaveValue(nextStarts);
-  await expect(page.getByLabel("Ends")).toHaveValue(nextEnds);
+  await expect(page.getByLabel(stageCloseWords.starts)).toHaveValue(nextStarts);
+  await expect(page.getByLabel(stageCloseWords.end)).toHaveValue(nextEnds);
   await orderAndTick();
   // The Manager moves Stage 2's start back into Stage 1, its last day, by mistake: the API refuses it, and both
   // dates keep what they typed.
-  await page.getByLabel("Starts").fill(closing.stage.ends);
+  await page.getByLabel(stageCloseWords.starts).fill(closing.stage.ends);
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
   await expect(page.getByText(/The next Stage starts after this one ends/)).toBeVisible();
-  await expect(page.getByLabel("Starts")).toHaveValue(closing.stage.ends);
-  await expect(page.getByLabel("Ends")).toHaveValue(nextEnds);
-  await page.getByLabel("Starts").fill(nextStarts);
+  await expect(page.getByLabel(stageCloseWords.starts)).toHaveValue(closing.stage.ends);
+  await expect(page.getByLabel(stageCloseWords.end)).toHaveValue(nextEnds);
+  await page.getByLabel(stageCloseWords.starts).fill(nextStarts);
   await page.getByRole("button", { name: "Close Stage 1 and open Stage 2" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toContainText(
     `Stage 1 is closed, and Stage 2 runs ${shortDate(nextStarts)} – ${shortDate(nextEnds)}.`,
@@ -1107,7 +1109,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await page.getByRole("link", { name: "Start the league" }).click();
   await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: /Not in a Division · leave out 1, or add 3 more/ })).toBeVisible();
-  const confirm = page.getByRole("button", { name: "Confirm and start" });
+  const confirm = page.getByRole("button", { name: leagueStartWords.submit });
   await expect(confirm).toBeDisabled();
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("button", { name: `Leave out ${eve.name}` }).click();

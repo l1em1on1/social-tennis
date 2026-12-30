@@ -1,3 +1,4 @@
+import { leagueStartWords } from "@/words/league-start";
 import { leagueSetupWords } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { standingsWords } from "@/words/standings";
@@ -50,7 +51,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
     await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
   }
   await manager.getByRole("link", { name: "Start the league" }).click();
-  await manager.getByRole("button", { name: "Confirm and start" }).click();
+  await manager.getByRole("button", { name: leagueStartWords.submit }).click();
   await expect(manager.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
 
   // Una can't make her Game: she picks Sam, who plays it at once.
