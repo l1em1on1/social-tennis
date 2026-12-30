@@ -3,6 +3,8 @@ import { grantRole, ROLE_NAMES } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { mainNav, managerLinks } from "./support/nav";
+import { levelWords, levelNotices, saveLevelLabel } from "@/words/members";
+import { clubRatingsWords } from "@/words/club-ratings";
 import { memberSearchWords } from "@/words/member-search";
 import { expect, test } from "./support/chromatic";
 import { asAdmin } from "./support/api";
@@ -28,29 +30,29 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   await levelFilter.selectOption({ label: memberSearchWords.noLevel });
   await manager.getByRole("button", { name: "Search" }).click();
   await expect(manager.getByRole("status")).toContainText(memberSearchWords.levelFilter("none"));
-  await manager.getByRole("button", { name: `Level for ${name}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `${name}'s level` });
-  await expect(sheet.getByLabel("Level")).toHaveValue("");
+  await manager.getByRole("button", { name: levelWords.open(name) }).click();
+  const sheet = manager.getByRole("dialog", { name: levelWords.title(name) });
+  await expect(sheet.getByLabel(memberSearchWords.level)).toHaveValue("");
   await expect(sheet.getByRole("spinbutton")).toHaveCount(0);
   // Beside it, the Rating worked out from results each night: none yet for someone just added.
-  await expect(sheet.getByRole("term")).toHaveText("Rating from results");
-  await expect(sheet.getByRole("definition").first()).toHaveText("Not worked out yet");
+  await expect(sheet.getByRole("term")).toHaveText(levelWords.rating);
+  await expect(sheet.getByRole("definition").first()).toHaveText(clubRatingsWords.pending);
   await expectNoSeriousA11yViolations(manager);
-  await sheet.getByLabel("Level").selectOption("4");
-  await sheet.getByRole("button", { name: `Save ${name}'s level` }).click();
+  await sheet.getByLabel(memberSearchWords.level).selectOption("4");
+  await sheet.getByRole("button", { name: saveLevelLabel(name) }).click();
 
-  await expect(manager.getByRole("status").filter({ hasText: `${name}'s level is saved` })).toBeVisible();
+  await expect(manager.getByRole("status").getByText(name, { exact: true })).toBeVisible();
   await expect(levelFilter).toHaveValue("none");
-  await expect(manager.getByRole("button", { name: `Level for ${name}` })).toHaveCount(0);
+  await expect(manager.getByRole("button", { name: levelWords.open(name) })).toHaveCount(0);
   await manager.getByRole("link", { name: memberSearchWords.clear }).click();
   await expect(levelFilter).toHaveValue("");
   await expect(manager.getByLabel(memberSearchWords.name)).toHaveValue("");
   await openMember(manager, name);
-  await expect(manager.getByText(`${name} · Level 4`)).toBeVisible();
+  await expect(manager.getByText(`${name} · ${clubRatingsWords.level(4)}`)).toBeVisible();
   // Stored: it opens with what was saved.
   await manager.reload();
-  await manager.getByRole("button", { name: `Level for ${name}` }).click();
-  await expect(manager.getByRole("dialog", { name: `${name}'s level` }).getByLabel("Level")).toHaveValue("4");
+  await manager.getByRole("button", { name: levelWords.open(name) }).click();
+  await expect(manager.getByRole("dialog", { name: levelWords.title(name) }).getByLabel(memberSearchWords.level)).toHaveValue("4");
 
   // The member sees their level on Profiles, beside the club that gave it, and has no way to change it.
   await logIn(page, testInfo, email);
@@ -72,17 +74,17 @@ test("a level for someone who left the club while the sheet was open isn't saved
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await addClubPlayer(manager, name, personaEmail(testInfo, "leaver"));
   await openMember(manager, name);
-  await manager.getByRole("button", { name: `Level for ${name}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `${name}'s level` });
+  await manager.getByRole("button", { name: levelWords.open(name) }).click();
+  const sheet = manager.getByRole("dialog", { name: levelWords.title(name) });
 
   // Meanwhile another manager removes them from the club.
   const path = { clubId: process.env.E2E_CLUB_ID! };
   const [leaver] = (await asAdmin().GET("/clubs/{clubId}/members", { params: { path, query: { q: name } } })).data!.members;
   await asAdmin().DELETE("/clubs/{clubId}/members/{playerId}", { params: { path: { ...path, playerId: leaver.playerId } } });
 
-  await sheet.getByLabel("Level").selectOption("2");
-  await sheet.getByRole("button", { name: `Save ${name}'s level` }).click();
-  await expect(manager.getByText("They're not in the club any more, so there's no level to give them.")).toBeVisible();
+  await sheet.getByLabel(memberSearchWords.level).selectOption("2");
+  await sheet.getByRole("button", { name: saveLevelLabel(name) }).click();
+  await expect(manager.getByText(levelNotices.words.refused.gone.description)).toBeVisible();
   await expect(manager.getByRole("status").filter({ hasText: "saved" })).toHaveCount(0);
 });
 

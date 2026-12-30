@@ -27,11 +27,13 @@ import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { memberSearchWords as words } from "@/words/member-search";
+import { memberWords } from "@/words/members";
+import { clubRatingsWords } from "@/words/club-ratings";
 import { MembersNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Members" };
+export const metadata: Metadata = { title: memberWords.title };
 
 type Schemas = components["schemas"];
 type Club = Schemas["ClubSummary"];
@@ -39,8 +41,6 @@ type Member = Schemas["ClubMember"];
 
 /** At most the API's `GetClubMembers.MaxLimit`. */
 const MEMBERS_PER_PAGE = 50;
-
-const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
 
 export default async function MembersPage({ params, searchParams }: PageProps<"/manage/clubs/[clubId]/members">): Promise<ReactNode> {
   const [api, { clubId }, query] = await Promise.all([apiWithSession(), params, searchParams]);
@@ -79,18 +79,18 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
 
   return (
     <>
-      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
+      <BackLink href={clubHref(club.id)}>{memberWords.back}</BackLink>
       <div>
-        <PageTitle>Members</PageTitle>
+        <PageTitle>{memberWords.title}</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
         <TextLink href={`${clubHref(club.id)}#add`}>{addAccountWords.shortcut}</TextLink>
       </div>
 
-      {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <MembersNotice query={query} />}
+      {searchRefused ? <ErrorState {...words.refused} /> : <MembersNotice query={query} />}
 
       {guestNotice?.kind === "refused" && <ErrorState {...guestNotice.words} />}
       {guestNotice?.kind === "done" && <DoneState tone="success">{guestNotice.words}</DoneState>}
-      <Card title="In the club">
+      <Card title={memberWords.current}>
         {/* Keyed by what was asked for: "Show everyone" empties the form, which would keep what was typed in it. */}
         <MemberSearch key={membersQuery({ ...view, offset: 0 })} club={club} view={view} />
         {memberList && <MemberResults club={club} view={view} members={memberList.members} total={memberList.page.total} />}
@@ -185,20 +185,20 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
         </MemberSheets>
       </LevelSheet>
       <div className="mt-4">
-        <Pager label="members" previousHref={pageAt(previous)} nextHref={pageAt(next)} />
+        <Pager label={memberWords.pager} previousHref={pageAt(previous)} nextHref={pageAt(next)} />
       </div>
     </>
   );
 }
 
 const asked = ({ search, level, gender }: MembersView): string =>
-  [search && `“${search}”`, level && words.levelFilter(level), gender?.toLowerCase()].filter(Boolean).join(", ");
+  [search && words.quoted(search), level && words.levelFilter(level), gender?.toLowerCase()].filter(Boolean).join(", ");
 
 function describeResults(view: MembersView, count: number, total: number): string {
   const matching = asked(view);
-  if (count > 0) return `${pageRange(view.offset, count, total)}${matching && ` matching ${matching}`}, by name.`;
-  if (total > 0) return "No members on this page.";
-  return matching ? `No one matches ${matching}.` : "No members yet.";
+  if (count > 0) return words.results({ range: pageRange(view.offset, count, total), matching });
+  if (total > 0) return words.emptyPage;
+  return matching ? words.noMatch(matching) : words.empty;
 }
 
 /** In the order the logins first appear. */
@@ -219,7 +219,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
         {/* Up to three badges don't fit in a row beside an email on a phone: they stack, at the right. */}
         {(!signedIn || roles.length > 0) && (
           <div className="flex min-w-0 flex-wrap justify-end gap-1">
-            {!signedIn && <Badge>Not signed in yet</Badge>}
+            {!signedIn && <Badge>{memberWords.notSignedIn}</Badge>}
             {roles.map((role) => (
               <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
                 {ROLE_NAMES[role]}
@@ -229,15 +229,15 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
         )}
         <RoleButton login={{ email, userId, roles, names: held.map((member) => member.name) }} />
       </div>
-      <ul aria-label={`Players of ${email}`} className="flex flex-col">
+      <ul aria-label={memberWords.playersOf(email)} className="flex flex-col">
         {held.map((member) => (
           <li key={member.playerId} className="flex items-center gap-2">
             <p className="min-w-0 flex-1 break-words">
               <span className="font-medium">{member.name}</span>
               <span className="text-sm text-fg-muted">
                 {" · "}
-                {[member.level === null ? null : `Level ${member.level}`, member.gender].filter(Boolean).join(" · ") ||
-                  "No level or gender yet"}
+                {[member.level === null ? null : clubRatingsWords.level(member.level), member.gender].filter(Boolean).join(" · ") ||
+                  memberWords.unset}
               </span>
               <Link
                 prefetch={false}
@@ -260,22 +260,16 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
 /** For its managers alone. */
 function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }): ReactNode {
   return (
-    <Card title="From past results, not given to anyone yet">
-      <p className="mb-3 text-sm text-fg-muted">
-        Players in the club&apos;s earlier results who weren&apos;t members. They count in the ratings, but can&apos;t join a league or a
-        social until you give them to the person, with the address they&apos;ll sign in with.
-      </p>
-      <ul aria-label="Players from past results" className="-my-2 divide-y divide-border">
+    <Card title={memberWords.unclaimed}>
+      <p className="mb-3 text-sm text-fg-muted">{memberWords.pastHint}</p>
+      <ul aria-label={memberWords.pastPlayers} className="-my-2 divide-y divide-border">
         {players.map((player) => (
           <li key={player.playerId} className="flex flex-col gap-2 py-3">
             <p>
               <span className="font-medium">{player.name}</span>
               <span className="text-sm text-fg-muted">
                 {" · "}
-                {[
-                  player.level === null ? "No level" : `Level ${player.level}`,
-                  player.workedOutRating === null ? null : `Rating ${player.workedOutRating}`,
-                ]
+                {[clubRatingsWords.level(player.level), player.workedOutRating === null ? null : memberWords.rating(player.workedOutRating)]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -285,12 +279,12 @@ function FromPastResults({ clubId, players }: { clubId: string; players: Schemas
               <input type="hidden" name="playerId" value={player.playerId} />
               <input type="hidden" name="name" value={player.name} />
               <div className="md:flex-1">
-                <Field id={`claim-${player.playerId}`} label={`${player.name}'s email`}>
+                <Field id={`claim-${player.playerId}`} label={memberWords.email(player.name)}>
                   {(control) => <Input {...control} type="email" name="email" required autoComplete="off" />}
                 </Field>
               </div>
-              <SubmitButton variant="secondary" pendingLabel="Giving…">
-                Give to them
+              <SubmitButton variant="secondary" pendingLabel={memberWords.giving}>
+                {memberWords.give}
               </SubmitButton>
             </form>
           </li>
@@ -302,15 +296,15 @@ function FromPastResults({ clubId, players }: { clubId: string; players: Schemas
 
 function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["ClubInviteSummary"][] }): ReactNode {
   return (
-    <Card title="Pre-approved, no player yet" id={PRE_APPROVED} className="scroll-mt-28">
-      <ul aria-label="Pre-approved addresses" className="-my-2 divide-y divide-border">
+    <Card title={memberWords.preApproved} id={PRE_APPROVED} className="scroll-mt-28">
+      <ul aria-label={memberWords.addresses} className="-my-2 divide-y divide-border">
         {invites.map((invite) => (
           <li key={invite.id} className="flex items-center gap-2 py-0.5">
             <span className="min-w-0 flex-1 truncate text-sm">{invite.email}</span>
             <form action={withdrawClubInvite}>
               <input type="hidden" name="clubId" value={clubId} />
               <input type="hidden" name="inviteId" value={invite.id} />
-              <SubmitIconButton icon="leave" tone="danger" word="Withdraw" label={`Withdraw pre-approval for ${invite.email}`} />
+              <SubmitIconButton icon="leave" tone="danger" word={memberWords.withdraw} label={memberWords.withdrawLabel(invite.email)} />
             </form>
           </li>
         ))}

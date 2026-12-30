@@ -4,6 +4,8 @@ import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
 import { leagueWords } from "@/words/leagues";
 import { socialWords } from "@/words/socials";
+import { clubRatingsWords } from "@/words/club-ratings";
+import { memberWords, levelWords } from "@/words/members";
 import { guestWords } from "@/words/guest-results";
 import { gameListWords } from "@/words/game-lists";
 // Chromatic's test captures a DOM snapshot at the end of each test marked PICTURED (mock project only;
@@ -129,16 +131,16 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
   await page.getByRole("link", { name: `2 ${manageWords.approved}` }).click();
-  await expect(page.getByRole("heading", { name: "Pre-approved, no player yet" })).toBeInViewport();
-  await page.getByRole("link", { name: "Back to Manage" }).click();
+  await expect(page.getByRole("heading", { name: memberWords.preApproved })).toBeInViewport();
+  await page.getByRole("link", { name: memberWords.back }).click();
   await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
 
-  await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
-  const members = page.getByRole("list", { name: /^Players of / });
+  await expect(page.getByRole("heading", { name: memberWords.title, level: 1 })).toBeVisible();
+  const members = page.getByRole("list", { name: memberWords.playersOf("") });
   const levelFilter = page.getByLabel(memberSearchWords.level, { exact: true });
   await levelFilter.selectOption({ label: memberSearchWords.noLevel });
   await page.getByRole("button", { name: "Search" }).click();
-  const family = page.getByRole("list", { name: "Players of alex.morgan@example.com" });
+  const family = page.getByRole("list", { name: memberWords.playersOf("alex.morgan@example.com") });
   await expect(family.getByRole("listitem")).toHaveText([/^Sam Morgan/]);
 
   // Two at level 3: Alex without Sam, who shares the login.
@@ -148,26 +150,25 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   await page.getByLabel(memberSearchWords.name).fill("brooks");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("status")).toHaveText(
-    `1–1 of 1 matching “brooks”, ${memberSearchWords.levelFilter(3)}, by name. ${memberSearchWords.clear}`,
+    `${memberSearchWords.results({ range: "1–1 of 1", matching: `${memberSearchWords.quoted("brooks")}, ${memberSearchWords.levelFilter(3)}` })} ${memberSearchWords.clear}`,
   );
   await expect(members).toHaveText([/^Nia Brooks/]);
   await page.getByRole("link", { name: memberSearchWords.clear }).click();
-  await expect(page.getByRole("status")).toHaveText("1–6 of 6, by name.");
+  await expect(page.getByRole("status")).toHaveText(memberSearchWords.results({ range: "1–6 of 6", matching: "" }));
   await expect(page.getByLabel(memberSearchWords.name)).toHaveValue("");
   await expect(page.getByLabel(memberSearchWords.level, { exact: true })).toHaveValue("");
-  await expect(page.getByRole("list", { name: "Players of alex.morgan@example.com" }).getByRole("listitem")).toHaveText([
-    /^Alex Morgan · Level 3 · Female/,
-    /^Sam Morgan · No level or gender yet/,
-  ]);
+  const players = family.getByRole("listitem");
+  await expect(players).toHaveCount(2);
+  await expect(players).toContainText([`Alex Morgan · ${clubRatingsWords.level(3)} · Female`, `Sam Morgan · ${memberWords.unset}`]);
   // Behind the pencil, beside the Level a manager gives, the Rating worked out from results, to read.
-  await page.getByRole("button", { name: "Level for Alex Morgan" }).click();
-  const grading = page.getByRole("dialog", { name: "Alex Morgan's level" });
-  await expect(grading.getByLabel("Level", { exact: true })).toHaveValue("3");
-  await expect(grading.getByRole("term")).toHaveText("Rating from results");
+  await page.getByRole("button", { name: levelWords.open("Alex Morgan") }).click();
+  const grading = page.getByRole("dialog", { name: levelWords.title("Alex Morgan") });
+  await expect(grading.getByLabel(memberSearchWords.level, { exact: true })).toHaveValue("3");
+  await expect(grading.getByRole("term")).toHaveText(levelWords.rating);
   await expect(grading.getByRole("definition").first()).toHaveText("1,842");
   await grading.getByRole("button", { name: "Close" }).click();
   await expect(grading).toBeHidden();
-  await expect(page.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: memberWords.addresses }).getByRole("listitem")).toHaveCount(2);
   await expectButtonsApart(page, "a Club's members");
   await expectPhoneWidth(page, "a Club's members");
   await expectNoSeriousA11yViolations(page);

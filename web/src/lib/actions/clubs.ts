@@ -6,7 +6,7 @@ import { isDay } from "@/lib/dates";
 import { COURT_NUMBERS, COURT_SURFACES } from "@/lib/social";
 import { ids, refuse, write, type Triage } from "@/lib/writes";
 import type { Fallback } from "@/lib/writes/core";
-import { claimNotices, levelNotices } from "@/app/(app)/manage/clubs/[clubId]/members/notices";
+import { claimNotices, levelNotices } from "@/words/members";
 import { addNotices, closureNotices, courtNotices } from "@/words/manage-notices";
 
 type Schemas = components["schemas"];
