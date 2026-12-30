@@ -16,8 +16,8 @@ const groups: Record<NotificationGroup, SwitchWords> = {
   Socials: {
     label: "Socials",
     hint: {
-      on: "When a week opens for replies or needs players, you're invited to a social, you get a place or lose it, you're taken off a list, a week you're on the list for changes, or coaching you're in or a maybe for is called off or back on.",
-      off: "You won't hear about weeks opening, calls for players, invitations, places, changes to a week or coaching that's off.",
+      on: "When a social you follow opens a week, a new one starts, one needs players, you're invited to a social, you get a place or lose it, you're taken off a list, a week you're on the list for changes, or coaching you're in or a maybe for is called off or back on.",
+      off: "You won't hear about weeks opening, new socials, calls for players, invitations, places, changes to a week or coaching that's off.",
     },
   },
   Leagues: {
@@ -54,13 +54,6 @@ export const notificationWords = {
     },
     groupsLabel: "Which notifications you get",
     groups,
-    social: {
-      label: "Tell me when a week opens or needs players",
-      hint: {
-        on: "We'll say when you can reply, and when it's short, as long as Socials is on in Profiles.",
-        off: "You'll still hear if a week you're on the list for changes.",
-      },
-    },
     saved: "Got it! Your preference is saved.",
     failed: "That didn't save. Try again.",
   },

@@ -5,7 +5,6 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
-using SocialTennis.Api.Membership;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -52,9 +51,7 @@ public static class CallForPlayers
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.CalledAt = now;
         row.OpeningToldAt ??= now;
-        var answered = db.SocialReplies.Where(r => r.SocialId == socialId && r.Date == date && r.Answer != SocialAnswer.Maybe);
-        var toTell = await WeekOpening.PlayersForAsync(
-            db, schedule.Social, ClubMembers.Active(db).Where(m => !answered.Any(r => r.PlayerId == m.PlayerId)), cancellationToken);
+        var toTell = await WeekOpening.PlayersToCallAsync(db, schedule.Social, date, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(

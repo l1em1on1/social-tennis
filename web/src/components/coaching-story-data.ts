@@ -42,6 +42,7 @@ export const RIVERSIDE_COACHING: MemberClubCoaching = {
     {
       ...IMPROVERS,
       yourPlayerIds: [ALEX.id, SAM.id],
+      followingPlayerIds: [ALEX.id],
       weeks: [
         { date: "2026-11-24", cancelled: false, started: false, playersIn: 2, yourReplies: [{ playerId: ALEX.id, answer: "In" }] },
         { date: "2026-12-01", cancelled: true, started: false, playersIn: 1, yourReplies: [{ playerId: ALEX.id, answer: "Maybe" }] },

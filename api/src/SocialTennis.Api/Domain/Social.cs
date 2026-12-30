@@ -80,6 +80,12 @@ public class Social
 
     public DateTimeOffset CreatedAt { get; set; }
 
+    /// <summary>
+    /// When every member it's for was told of it, followers or not. Never while it's invitation only: an invitation tells
+    /// whoever gets one.
+    /// </summary>
+    public DateTimeOffset? AnnouncedAt { get; set; }
+
     /// <summary>Only the weeks that had started by then are its sessions.</summary>
     public DateTimeOffset? EndedAt { get; set; }
 

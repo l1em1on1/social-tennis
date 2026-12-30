@@ -42,16 +42,20 @@ public static class OpenSocialSession
         schedule.KeepOpen(db, now);
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.OpenedAt ??= now;
-        IReadOnlyList<Guid> toTell = [];
+        WeekOpeningNews? news = null;
         if (week.Status == SocialSessionStatus.Upcoming)
         {
             row.OpeningToldAt = now;
-            toTell = await WeekOpening.PlayersToTellAsync(db, schedule.Social, date, cancellationToken);
+            news = await WeekOpening.NewsAsync(db, schedule.Social, date, now, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        WeekOpening.Raise(notifier, schedule.Social, date, toTell, user.UserId());
+        if (news is not null)
+        {
+            WeekOpening.Raise(notifier, schedule.Social, news, user.UserId());
+        }
+
         return TypedResults.NoContent();
     }
 }

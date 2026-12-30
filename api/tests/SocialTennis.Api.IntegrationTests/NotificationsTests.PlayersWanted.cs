@@ -36,7 +36,7 @@ public partial class NotificationsTests
         (await ReplyAsync(weekly, bob, "Maybe")).EnsureSuccessStatusCode();
         (await ReplyAsync(weekly, cat, "In")).EnsureSuccessStatusCode();
         (await ReplyAsync(weekly, dan, "Out")).EnsureSuccessStatusCode();
-        (await SetSocialSwitchAsync(weekly, eve.Client, false)).EnsureSuccessStatusCode();
+        await FollowAsync(weekly, eve, false);
 
         Assert.Equal(HttpStatusCode.NoContent, (await CallAsync(weekly, by: moe.Client)).StatusCode);
         await factory.DisposeAsync();

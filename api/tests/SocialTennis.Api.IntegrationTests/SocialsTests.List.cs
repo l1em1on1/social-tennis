@@ -59,6 +59,7 @@ public partial class SocialsTests
         var ann = await MemberAsync(manager, clubId, "Ann");
         var bob = await MemberAsync(manager, clubId, "Bob");
         var cat = await MemberAsync(manager, clubId, "Cat");
+        // Neither follows it: nobody in particular is waited for.
         await MemberAsync(manager, clubId, "Never Replied");
         await RepliedAsync(ann, created.Id, Today, "In");
         await RepliedAsync(bob, created.Id, Today, "Maybe");
@@ -66,7 +67,6 @@ public partial class SocialsTests
 
         var (outs, noReply) = await OthersAsync(manager, created.Id, Today);
         Assert.Equal(["Cat"], outs);
-        // Anyone can join in, so nobody in particular is waited for.
         Assert.Empty(noReply);
         Assert.Equal(
             HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Today)}/other-replies")).StatusCode);

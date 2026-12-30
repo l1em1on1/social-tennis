@@ -42,7 +42,7 @@ function Week({
       {session.takesReplies && week.maybes.length > 0 && (
         <p className="text-sm break-words text-fg-muted">{words.maybes(namesOf(week.maybes))}</p>
       )}
-      {others && <OtherReplies outs={others.outs} onDay={words.onDay(week.date)} />}
+      {others && <OtherReplies outs={others.outs} noReply={others.noReply} onDay={words.onDay(week.date)} />}
       {!week.started && (
         <form action={week.cancelled ? bringBackCoachingWeek : callOffCoachingWeek}>
           <HiddenFields fields={{ clubId, sessionId: session.id, date: week.date }} />

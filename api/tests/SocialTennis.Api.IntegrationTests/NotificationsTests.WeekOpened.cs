@@ -10,6 +10,8 @@ public partial class NotificationsTests
 {
     private static string OpenTitle(DateOnly date) => $"Secret Social is open for replies: {When(date.Month, date.Day)}";
 
+    private static string NewTitle(DateOnly date) => $"New social: Secret Social, from {When(date.Month, date.Day)}";
+
     private static async Task TellOpenWeeksAsync(Factory factory) =>
         Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "tell-open-weeks", CancellationToken.None));
 
@@ -21,14 +23,13 @@ public partial class NotificationsTests
             HttpStatusCode.NoContent,
             (await (by ?? weekly.Social.Manager).PutAsync($"{weekly.PathOf(weekly.Next)}/open", null)).StatusCode);
 
-    private static Task<HttpResponseMessage> SetSocialSwitchAsync(Weekly weekly, HttpClient client, bool? on) =>
-        client.PutAsJsonAsync($"/socials/{weekly.Social.SocialId}/notifications", new { on });
-
-    private static async Task<bool?> SocialSwitchAsync(Weekly weekly, HttpClient client) =>
-        (await client.GetFromJsonAsync<GetSocialResponse>($"/socials/{weekly.Social.SocialId}"))!.NotificationsOn;
+    private static async Task FollowAsync(Weekly weekly, Member person, bool following = true) =>
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await person.Client.PutAsJsonAsync($"/socials/{weekly.Social.SocialId}/followers/{person.PlayerId}", new { following })).StatusCode);
 
     [Fact]
-    public async Task The_morning_after_a_week_opens_members_who_havent_answered_hear_once()
+    public async Task A_new_Social_is_announced_to_everyone_its_for_and_its_later_weeks_to_followers_once()
     {
         var channel = new RecordingChannel();
         await using var factory = new Factory(true, channel) { Openings = true };
@@ -43,7 +44,7 @@ public partial class NotificationsTests
         // Cat hears for herself, though Dan's in.
         (await ReplyAsync(weekly, dan, "In")).EnsureSuccessStatusCode();
 
-        // Its first week was open from the start.
+        // Its first week was open from the start, and saying Out doesn't follow.
         await TellOpenWeeksAsync(factory);
         await channel.WaitForAsync(1);
         // The same morning again, and a morning with the week after still shut, tell nobody.
@@ -51,21 +52,22 @@ public partial class NotificationsTests
         factory.Clock.Now = factory.Clock.Now.AddDays(1);
         await TellOpenWeeksAsync(factory);
 
+        await FollowAsync(weekly, ann);
         MorningAfter(factory, weekly.Date);
         await TellOpenWeeksAsync(factory);
         await channel.WaitForAsync(2);
         await TellOpenWeeksAsync(factory);
         await factory.DisposeAsync();
 
-        Assert.Equal([OpenTitle(weekly.Date), OpenTitle(weekly.Next)], channel.Deliveries.Select(d => d.Message.Title));
+        Assert.Equal([NewTitle(weekly.Date), OpenTitle(weekly.Next)], channel.Deliveries.Select(d => d.Message.Title));
         var (first, told) = channel.Deliveries.First();
         Assert.Equal(new[] { ann.UserId, cat.UserId }.Order(), UsersOf(told).Order());
         Assert.Equal(
-            [$"It's at {social.ClubName}. See the times, and say if you're in."],
+            [$"It's at {social.ClubName}. See the times, and say if you're in.", "Follow it on its page to hear when each new week opens."],
             first.Lines);
         Assert.Equal(new NotificationLink("See the week", $"/socials/{social.SocialId}/weeks/{weekly.Date:yyyy-MM-dd}"), first.Link);
         Assert.Equal(
-            new[] { ann.UserId, bob.UserId, cat.UserId }.Order(),
+            new[] { ann.UserId, cat.UserId }.Order(),
             UsersOf(channel.Deliveries.Last().Recipients).Order());
     }
 
@@ -81,6 +83,8 @@ public partial class NotificationsTests
         await factory.MakeManagerAsync(moe.Client, weekly.Social.ClubId);
         await TellOpenWeeksAsync(factory);
         await channel.WaitForAsync(1);
+        await FollowAsync(weekly, ann);
+        await FollowAsync(weekly, moe);
 
         await OpenEarlyAsync(weekly, by: moe.Client);
         await channel.WaitForAsync(2);
@@ -119,14 +123,15 @@ public partial class NotificationsTests
         await OpenEarlyAsync(weekly);
         await factory.DisposeAsync();
 
-        var openings = channel.Deliveries.Where(d => d.Message.Title.Contains("open for replies", StringComparison.Ordinal)).ToList();
+        var titles = new[] { NewTitle(weekly.Date), OpenTitle(weekly.Next) };
+        var openings = channel.Deliveries.Where(d => titles.Contains(d.Message.Title)).ToList();
         Assert.Equal([ann.UserId], UsersOf(openings[0].Recipients));
         Assert.Equal([bob.UserId], UsersOf(openings[1].Recipients));
         Assert.Equal(2, openings.Count);
     }
 
     [Fact]
-    public async Task A_User_who_turned_a_Socials_switch_off_hears_of_its_weeks_opening_no_more_and_still_of_a_week_theyre_on()
+    public async Task Someone_who_unfollows_hears_of_no_new_week_or_call_and_still_of_a_week_theyre_on()
     {
         var channel = new RecordingChannel();
         await using var factory = new Factory(true, channel) { Openings = true };
@@ -134,31 +139,48 @@ public partial class NotificationsTests
         channel.OnlySocialId = weekly.Social.SocialId;
         var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
         var bob = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Bob");
-        Assert.True(await SocialSwitchAsync(weekly, ann.Client));
-        // With no Player in the Club, the manager is never told, so has no switch.
-        Assert.Null(await SocialSwitchAsync(weekly, weekly.Social.Manager));
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await SetSocialSwitchAsync(weekly, ann.Client, null)).StatusCode);
-        // Off twice is off, and hers alone.
-        Assert.Equal(HttpStatusCode.NoContent, (await SetSocialSwitchAsync(weekly, ann.Client, false)).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await SetSocialSwitchAsync(weekly, ann.Client, false)).StatusCode);
-        Assert.False(await SocialSwitchAsync(weekly, ann.Client));
-        Assert.True(await SocialSwitchAsync(weekly, bob.Client));
+        await FollowAsync(weekly, ann, false);
+        // Unfollowed first, she isn't told of the new Social either.
         await TellOpenWeeksAsync(factory);
         await channel.WaitForAsync(1);
         Assert.Equal([bob.UserId], UsersOf(channel.Deliveries.Last().Recipients));
 
+        // Bob never followed, and a call may need someone new.
+        (await CallAsync(weekly)).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(2);
+        Assert.Equal([bob.UserId], UsersOf(channel.Deliveries.Last().Recipients));
+
+        // Her In doesn't follow for her, and what happens to her week is still hers to hear.
         (await ReplyAsync(weekly, ann, "In")).EnsureSuccessStatusCode();
         await weekly.CancelAsync();
-        await channel.WaitForAsync(2);
+        await channel.WaitForAsync(3);
         Assert.Equal([ann.UserId], UsersOf(channel.Deliveries.Last().Recipients));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await SetSocialSwitchAsync(weekly, ann.Client, true)).StatusCode);
-        Assert.True(await SocialSwitchAsync(weekly, ann.Client));
-        // With this week off, the next is open.
+        // With this week off, the next is open: to Bob alone, who follows it.
+        await FollowAsync(weekly, bob);
         await TellOpenWeeksAsync(factory);
-        await channel.WaitForAsync(3);
-        Assert.Equal(new[] { ann.UserId, bob.UserId }.Order(), UsersOf(channel.Deliveries.Last().Recipients).Order());
+        await channel.WaitForAsync(4);
+        Assert.Equal([bob.UserId], UsersOf(channel.Deliveries.Last().Recipients));
+    }
+
+    [Fact]
+    public async Task An_invitation_only_Social_opened_to_the_Club_is_announced_then()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel) { Openings = true };
+        var weekly = await WeeklyAsync(factory);
+        await ChangeSocialAsync(weekly, settings => settings["invitationOnly"] = true);
+        var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
+        await TellOpenWeeksAsync(factory);
+        channel.OnlySocialId = weekly.Social.SocialId;
+
+        await ChangeSocialAsync(weekly, settings => settings["invitationOnly"] = false);
+        await OpenEarlyAsync(weekly);
+        await channel.WaitForAsync(1);
+
+        var (message, told) = channel.Deliveries.Last();
+        Assert.Equal(NewTitle(weekly.Next), message.Title);
+        Assert.Equal([ann.UserId], UsersOf(told));
     }
 
     [Fact]
@@ -169,10 +191,11 @@ public partial class NotificationsTests
         var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
         var bob = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Bob");
         await weekly.AddAsync(bob, weekly.Date);
+        await FollowAsync(weekly, bob);
         await TellOpenWeeksAsync(factory);
 
         // Not on its list, she still sees it.
-        await InboxAsync(ann.Client, i => i.Notifications is [var only] && only.Title == OpenTitle(weekly.Date));
+        await InboxAsync(ann.Client, i => i.Notifications is [var only] && only.Title == NewTitle(weekly.Date));
         // Out, she can still change her mind.
         (await ReplyAsync(weekly, ann, "Out")).EnsureSuccessStatusCode();
         Assert.Single((await InboxAsync(ann.Client, _ => true)).Notifications);
@@ -202,15 +225,15 @@ public partial class NotificationsTests
         var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
         var bob = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Bob");
         await TellOpenWeeksAsync(factory);
-        await InboxAsync(ann.Client, i => i.Notifications is [var only] && only.Title == OpenTitle(weekly.Date));
-        await InboxAsync(bob.Client, i => i.Notifications is [var only] && only.Title == OpenTitle(weekly.Date));
+        await InboxAsync(ann.Client, i => i.Notifications is [var only] && only.Title == NewTitle(weekly.Date));
+        await InboxAsync(bob.Client, i => i.Notifications is [var only] && only.Title == NewTitle(weekly.Date));
         (await ReplyAsync(weekly, bob, "In")).EnsureSuccessStatusCode();
 
         await MoveWeekAsync(weekly, "18:30", "20:30");
 
         // On the list, he hears the new times in its place. Ann isn't, and can still reply.
         await InboxAsync(bob.Client, i => i.Notifications is [var only] && only.Title == MovedTitle(weekly.Date, "18:30–20:30"));
-        Assert.Equal(OpenTitle(weekly.Date), Assert.Single((await InboxAsync(ann.Client, _ => true)).Notifications).Title);
+        Assert.Equal(NewTitle(weekly.Date), Assert.Single((await InboxAsync(ann.Client, _ => true)).Notifications).Title);
 
         await weekly.CancelAsync();
         Assert.Empty((await InboxAsync(ann.Client, _ => true)).Notifications);
@@ -229,6 +252,6 @@ public partial class NotificationsTests
         await factory.DisposeAsync();
 
         var sent = Assert.Single(push.Pushes, p => p.Address == device.Address);
-        Assert.Equal("A week of a social is open for replies", device.Read(sent.Body).GetProperty("title").GetString());
+        Assert.Equal("Your club has a new social", device.Read(sent.Body).GetProperty("title").GetString());
     }
 }

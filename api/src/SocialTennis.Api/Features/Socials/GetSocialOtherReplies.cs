@@ -26,14 +26,14 @@ public static class GetSocialOtherReplies
             .ThenBy(r => r.PlayerId)
             .Select(r => new NamedPlayer(r.Player!.Id, r.Player.Name))
             .ToListAsync(cancellationToken);
-        if (!schedule.Social.InvitationOnly || week.Status is not (SocialSessionStatus.Open or SocialSessionStatus.Started))
+        if (week.Status is not (SocialSessionStatus.Open or SocialSessionStatus.Started))
         {
             return TypedResults.Ok(new GetSocialOtherRepliesResponse(outs, []));
         }
 
-        var unanswered = await WeekOpening.PlayersToTellAsync(db, schedule.Social, date, cancellationToken);
+        var waitedFor = await WeekOpening.WaitedForAsync(db, schedule.Social, date, cancellationToken);
         var noReply = await db.Players
-            .Where(p => unanswered.Contains(p.Id))
+            .Where(p => waitedFor.Contains(p.Id))
             .OrderBy(p => p.Name)
             .ThenBy(p => p.Id)
             .Select(p => new NamedPlayer(p.Id, p.Name))
