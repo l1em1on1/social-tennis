@@ -65,8 +65,9 @@ export function JoinRequestsCard({ league }: { league: League }): ReactNode {
               }
             >
               <p>
-                {request.partner ? leagueManagerWords.together : leagueManagerWords.asked}{" "}
-                {formatDayOf(request.requestedAt, league.timeZone)}
+                {(request.partner ? leagueManagerWords.askedTogetherOn : leagueManagerWords.askedOn)(
+                  formatDayOf(request.requestedAt, league.timeZone),
+                )}
               </p>
               {mixedOfOneGender(league, request) && <p>{leagueManagerWords.mixed}</p>}
             </RequestRow>

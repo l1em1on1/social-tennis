@@ -536,7 +536,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await expect(manager.getByText("Stage 1 runs 1 Dec 2030 – 31 Dec 2030.")).toBeVisible();
   const inLeague = manager.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(inLeague.getByRole("listitem").filter({ hasText: una.name })).toContainText("Division 1");
-  await expect(inLeague.getByRole("listitem").filter({ hasText: wes.name })).toContainText("Not on the ladder");
+  await expect(inLeague.getByRole("listitem").filter({ hasText: wes.name })).toContainText(leagueWords.missing);
   await expect(inLeague.getByRole("button", { name: /^Remove/ })).toHaveCount(1);
   await managerContext.close();
 
@@ -1070,7 +1070,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   const emRow = otherTab.getByRole("list", { name: leagueManagerWords.inLeague }).getByRole("listitem").filter({ hasText: em.name });
   await emRow.getByRole("button", { name: `Withdraw ${em.name}` }).click();
   await otherTab.getByRole("button", { name: leagueManagerWords.leave }).click();
-  await expect(emRow).toContainText("Withdrawn");
+  await expect(emRow).toContainText(withdrawalWords.withdrawn);
   await otherTab.close();
   await move.getByRole("button", { name: leagueManagerWords.move }).click();
   await expect(move.getByRole("alert")).toContainText("That Team has withdrawn, so it stays where it is until the Stage closes.");
@@ -1455,12 +1455,12 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(page.getByRole("list", { name: leagueManagerWords.leaveRequests })).toHaveCount(0);
   const playerRow = (name: string): Locator =>
     page.getByRole("list", { name: leagueManagerWords.inLeague }).getByRole("listitem").filter({ hasText: name });
-  await expect(playerRow(vic.name)).toContainText("Withdrawn");
+  await expect(playerRow(vic.name)).toContainText(withdrawalWords.withdrawn);
   await playerRow(xan.name)
     .getByRole("button", { name: `Withdraw ${xan.name}` })
     .click();
   await page.getByRole("button", { name: leagueManagerWords.leave }).click();
-  await expect(playerRow(xan.name)).toContainText("Withdrawn");
+  await expect(playerRow(xan.name)).toContainText(withdrawalWords.withdrawn);
   await expect(playerRow(una.name).getByRole("button", { name: `Withdraw ${una.name}` })).toBeVisible();
   await expect(playerRow(vic.name).getByRole("button", { name: `Withdraw ${vic.name}` })).toHaveCount(0);
 
@@ -1502,7 +1502,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(standings).toHaveText([new RegExp(una.name), new RegExp(wes.name)]);
   // On the Manager page, Vic stays as he was: Withdrawn, with nothing to press.
   await page.goto(leaguePage);
-  await expect(playerRow(vic.name)).toContainText("Withdrawn");
+  await expect(playerRow(vic.name)).toContainText(withdrawalWords.withdrawn);
   await expect(playerRow(vic.name).getByRole("button")).toHaveCount(0);
   await vicPage.reload();
   await expect(vicCard.getByText(/You left this league on .*Results you've played stay\./)).toBeVisible();

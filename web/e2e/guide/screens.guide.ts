@@ -738,12 +738,12 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- League manager: naming Alex's new partner, from To do.
   await jo.goto(doublesPath);
-  const partnersLeaving = jo.getByRole("list", { name: "Partners leaving at the close" });
+  const partnersLeaving = jo.getByRole("list", { name: leagueManagerWords.leaving });
   await shot(jo, "league-28-name-partner", {
     top: card(jo, leagueManagerWords.beforeClose),
-    ring: partnersLeaving.getByRole("button", { name: "Name the new partner" }),
+    ring: partnersLeaving.getByRole("button", { name: leagueManagerWords.namePartner }),
   });
-  await partnersLeaving.getByRole("button", { name: "Name the new partner" }).click();
+  await partnersLeaving.getByRole("button", { name: leagueManagerWords.namePartner }).click();
   const naming = jo.getByRole("dialog", { name: `Who takes ${tom}'s place?` });
   await naming.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: hana });
   await naming.getByRole("button", { name: partnerWords.submit }).click();

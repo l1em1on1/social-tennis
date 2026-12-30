@@ -73,11 +73,7 @@ export function WithdrawalRequests({
                   trigger={
                     <>
                       {leagueManagerWords.agree}
-                      <span className="sr-only">
-                        {" "}
-                        {request.teamName}
-                        {leagueManagerWords.leavingSuffix}
-                      </span>
+                      <span className="sr-only"> {leagueManagerWords.leavingNamed(request.teamName)}</span>
                     </>
                   }
                   triggerVariant="secondary"
@@ -103,7 +99,7 @@ export function WithdrawalRequests({
               </>
             }
           >
-            {request.teamName !== request.playerName && <>{leagueManagerWords.forPlayer(request.teamName)} </>}
+            {request.teamName !== request.playerName && <>{leagueManagerWords.forTeam(request.teamName)} </>}
             {leagueManagerWords.askedOn(formatDayOf(request.requestedAt, timeZone))}
           </RequestRow>
         ))}

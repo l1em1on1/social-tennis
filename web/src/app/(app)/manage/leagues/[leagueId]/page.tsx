@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { leagueManagerWords } from "@/words/league-management";
 import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
@@ -198,7 +199,7 @@ function ConfirmScoresCard({ league, query }: { league: League; query: Query }):
         <SwitchForm
           action={setConfirmScores}
           fields={{ leagueId: league.id, confirm: String(!league.confirmScores) }}
-          label={leagueManagerWords.confirm}
+          label={ladderWords.confirm}
           on={league.confirmScores}
         >
           {league.confirmScores ? leagueManagerWords.confirmOn : leagueManagerWords.confirmOff}

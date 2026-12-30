@@ -37,6 +37,7 @@ const NO_WORDS_IN_CODE = [
 
 /** Every area whose words have moved to src/words/. */
 const WORDS_MOVED = [
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/roster.tsx",
   "src/components/partner-swap-sections.tsx",
   "src/components/partner-swap-form.tsx",
   "src/components/partner-sheet.tsx",

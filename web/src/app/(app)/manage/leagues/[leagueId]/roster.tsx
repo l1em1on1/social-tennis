@@ -1,3 +1,5 @@
+import { leagueWords } from "@/words/leagues";
+import { withdrawalWords } from "@/words/league-withdrawal";
 import type { ReactNode } from "react";
 import { DivisionMark } from "@/components/division-mark";
 import { Badge } from "@/components/ui/badge";
@@ -40,7 +42,7 @@ export function PlaceMark({ league, teamId }: { league: League; teamId: string |
 export function PlaceBadge({ league, teamId }: { league: League; teamId: string | null }): ReactNode {
   if (!league.stage) return null;
   const team = league.teams.find((candidate) => candidate.id === teamId);
-  if (team?.withdrawn) return <Badge>Withdrawn</Badge>;
+  if (team?.withdrawn) return <Badge>{withdrawalWords.withdrawn}</Badge>;
   // A Team on the ladder has its place's Division; one off it has neither (GetLeague).
-  return team?.division == null ? <Badge>Not on the ladder</Badge> : null;
+  return team?.division == null ? <Badge>{leagueWords.missing}</Badge> : null;
 }

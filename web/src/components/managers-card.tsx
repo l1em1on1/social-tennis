@@ -55,7 +55,7 @@ export function ManagersCard({
                 actions={
                   (runsClub || userId !== viewerId) && (
                     <RemoveSheet
-                      label={leagueManagerWords.removeManager({ who, event: run.name })}
+                      label={leagueManagerWords.removeManager({ who, runName: run.name })}
                       title={leagueManagerWords.confirmManager(who)}
                       action={remove}
                       fields={{ [run.field]: run.id, userId }}

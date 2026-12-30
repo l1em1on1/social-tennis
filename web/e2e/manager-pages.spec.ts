@@ -528,7 +528,7 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
   await page.goto(`/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
 
   await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
-  await expect(page.getByText("Ended", { exact: true })).toBeVisible();
+  await expect(page.getByText(leagueManagerWords.endedBadge, { exact: true })).toBeVisible();
   await expect(page.getByText("Stage 1 ran 1 Oct 2026 – 31 Oct 2026.")).toBeVisible();
   // Its one Stage has closed: nothing left to settle, and nobody to move.
   await expect(page.getByRole("region", { name: leagueManagerWords.todo })).toContainText(leagueManagerWords.ended);
@@ -540,7 +540,7 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
   await expect(players.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText("Division 1");
   // On the ladder, leaving is a Withdrawal: only Sam, left out, can be removed.
   await expect(players.getByRole("button", { name: /^Remove/ })).toHaveCount(1);
-  await expect(players.getByRole("listitem").filter({ hasText: "Sam Morgan" })).toContainText("Not on the ladder");
+  await expect(players.getByRole("listitem").filter({ hasText: "Sam Morgan" })).toContainText(leagueWords.missing);
   await expectButtonsApart(page, "an ended League's Manager page");
   await expectNoSeriousA11yViolations(page);
 });

@@ -2,11 +2,6 @@ import { formatDate, formatDates } from "@/lib/dates";
 import type { components } from "@/lib/api/schema";
 import { notices, type RefusedWords } from "@/lib/writes/core";
 
-/**
- * A confirmation that names a Team carries it beside the notice:
- * `?team=…&notice=move.moved`.
- */
-
 const onTheLadder = {
   title: "They're on the ladder",
   description:
@@ -103,6 +98,10 @@ export const confirmScoresNotices = notices("confirm-scores", {
 
 const didntMove = (description: string): RefusedWords => ({ title: "That move didn't happen", description });
 
+/**
+ * A confirmation that names a Team carries it beside the notice:
+ * `?team=…&notice=move.moved`.
+ */
 export const moveNotices = notices("move", {
   refused: {
     "team-has-results": didntMove(
