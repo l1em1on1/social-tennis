@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatDayWithYear } from "@/lib/dates";
+import { OtherReplies } from "@/components/other-replies";
 import { SocialDrawCard } from "@/components/social-draw-card";
 import { SocialListAdd } from "@/components/social-list-add";
 import { SocialListPlanner } from "@/components/social-list-planner";
@@ -36,15 +37,16 @@ export default async function SocialWeekPage({
   }
 
   const path = { params: { path: { socialId, date } } };
-  const [{ data: week, response }, { data: social }] = await Promise.all([
+  const [{ data: week, response }, { data: social }, { data: others }] = await Promise.all([
     api.GET("/socials/{socialId}/sessions/{date}", path),
     api.GET("/socials/{socialId}", { params: { path: { socialId } } }),
+    api.GET("/socials/{socialId}/sessions/{date}/other-replies", path),
   ]);
   // A week of a Social they can see, but don't run, is a member's; and a date that isn't one of its weeks, none at all.
   if (response.status === 404 || response.status === 403 || (week && !week.canManage)) {
     notFound();
   }
-  if (!week || !social) {
+  if (!week || !social || !others) {
     throw new Error(`GET /socials/${socialId}/sessions/${date} failed with ${response.status}`);
   }
   // Its managers change the list while the week is open, and on the night too, until it ends.
@@ -121,6 +123,7 @@ export default async function SocialWeekPage({
               over={isOver(week.status)}
               off={week.status === "Cancelled"}
             />
+            <OtherReplies outs={others.outs} noReply={others.noReply} />
             {listOpen && addableList && (
               <SocialListAdd
                 socialId={socialId}

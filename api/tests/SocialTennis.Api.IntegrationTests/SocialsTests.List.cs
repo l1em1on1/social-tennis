@@ -45,6 +45,58 @@ public partial class SocialsTests
         return people;
     }
 
+    private static async Task<(IEnumerable<string> Outs, IEnumerable<string> NoReply)> OthersAsync(HttpClient manager, Guid socialId, DateOnly date)
+    {
+        var others = (await manager.GetFromJsonAsync<GetSocialOtherRepliesResponse>($"/socials/{socialId}/sessions/{Iso(date)}/other-replies"))!;
+        return (others.Outs.Select(p => p.Name), others.NoReply.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task Its_manager_sees_who_is_out()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId, Settings());
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var bob = await MemberAsync(manager, clubId, "Bob");
+        var cat = await MemberAsync(manager, clubId, "Cat");
+        await MemberAsync(manager, clubId, "Never Replied");
+        await RepliedAsync(ann, created.Id, Today, "In");
+        await RepliedAsync(bob, created.Id, Today, "Maybe");
+        await RepliedAsync(cat, created.Id, Today, "Out");
+
+        var (outs, noReply) = await OthersAsync(manager, created.Id, Today);
+        Assert.Equal(["Cat"], outs);
+        // Anyone can join in, so nobody in particular is waited for.
+        Assert.Empty(noReply);
+        Assert.Equal(
+            HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Today)}/other-replies")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Of_an_invitation_only_Social_only_those_invited_are_waited_for()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        await MemberAsync(manager, clubId, "Bob");
+        var created = await CreatedAsync(manager, clubId, InvitationOnly());
+        await InvitedAsync(manager, created.Id, ann.PlayerId);
+
+        Assert.Equal(["Ann"], (await OthersAsync(manager, created.Id, Today)).NoReply);
+        // A week that isn't open yet has nobody to wait for.
+        Assert.Empty((await OthersAsync(manager, created.Id, Today.AddDays(7))).NoReply);
+
+        await RepliedAsync(ann, created.Id, Today, "Maybe");
+        Assert.Empty((await OthersAsync(manager, created.Id, Today)).NoReply);
+
+        // Still waited for on the night, until it ends.
+        var cat = await MemberAsync(manager, clubId, "Cat");
+        await InvitedAsync(manager, created.Id, cat.PlayerId);
+        factory.Clock.Now = London(Today, 19, 30);
+        Assert.Equal(["Cat"], (await OthersAsync(manager, created.Id, Today)).NoReply);
+        factory.Clock.Now = London(Today, 21, 0);
+        Assert.Empty((await OthersAsync(manager, created.Id, Today)).NoReply);
+    }
+
     [Fact]
     public async Task The_list_is_in_reply_order_and_someone_leaving_keeps_the_rest_in_order()
     {
