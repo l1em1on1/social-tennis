@@ -67,6 +67,9 @@ public static class StageLadder
     private static async Task<ILookup<Guid, PlacedGame>> ReadGamesAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> stageIds, CancellationToken cancellationToken) =>
         (await db.Games
+            // A Score's Sets come with the Score tracked, and a tracked one isn't read again: a close would count what it
+            // was before the lock.
+            .AsNoTracking()
             .Where(g => stageIds.Contains(g.StageId))
             .Select(g => new
             {
