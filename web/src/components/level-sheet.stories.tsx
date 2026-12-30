@@ -1,3 +1,6 @@
+import { levelWords } from "@/words/members";
+import { memberSearchWords } from "@/words/member-search";
+import { clubRatingsWords } from "@/words/club-ratings";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { LevelButton, LevelSheet } from "./level-sheet";
@@ -41,15 +44,15 @@ type Story = StoryObj<typeof meta>;
 export const OneSheetForEveryone: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Level for Alex Morgan" }));
-    const alex = page.getByRole("dialog", { name: "Alex Morgan's level" });
-    await expect(within(alex).getByLabelText("Level")).toHaveValue("3");
+    await userEvent.click(canvas.getByRole("button", { name: levelWords.open("Alex Morgan") }));
+    const alex = page.getByRole("dialog", { name: levelWords.title("Alex Morgan") });
+    await expect(within(alex).getByLabelText(memberSearchWords.level)).toHaveValue("3");
     await expect(within(alex).getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
     await userEvent.click(within(alex).getByRole("button", { name: "Close" }));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Level for Sam Lee" }));
-    const sam = page.getByRole("dialog", { name: "Sam Lee's level" });
-    await expect(within(sam).getByLabelText("Level")).toHaveValue("");
-    await expect(within(sam).getAllByRole("definition")[0]).toHaveTextContent(/^Not worked out yet$/);
+    await userEvent.click(canvas.getByRole("button", { name: levelWords.open("Sam Lee") }));
+    const sam = page.getByRole("dialog", { name: levelWords.title("Sam Lee") });
+    await expect(within(sam).getByLabelText(memberSearchWords.level)).toHaveValue("");
+    await expect(within(sam).getAllByRole("definition")[0]).toHaveTextContent(clubRatingsWords.pending);
   },
 };

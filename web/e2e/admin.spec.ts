@@ -1,6 +1,7 @@
 import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
+import { memberWords } from "@/words/members";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { randomBytes } from "node:crypto";
 import { navigationWords } from "@/words/navigation";
@@ -262,14 +263,20 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await expectNoSeriousA11yViolations(managerPage);
 
   await managerPage.goto(`/manage/clubs/${clubId}/members`);
-  const fromPast = managerPage.getByRole("list", { name: "Players from past results" });
-  await expect(fromPast.getByRole("listitem")).toHaveText([/Nell Oak · Level 3/, /Pip Quill · No level/]);
+  const fromPast = managerPage.getByRole("list", { name: memberWords.pastPlayers });
+  await expect(fromPast.getByRole("listitem")).toHaveCount(2);
+  await expect(fromPast.getByRole("listitem")).toContainText([
+    `Nell Oak · ${clubRatingsWords.level(3)}`,
+    `Pip Quill · ${clubRatingsWords.level(null)}`,
+  ]);
   const email = `nell+${randomBytes(4).toString("hex")}@example.com`;
-  await managerPage.getByLabel("Nell Oak's email").fill(email);
-  await fromPast.getByRole("listitem").filter({ hasText: "Nell Oak" }).getByRole("button", { name: "Give to them" }).click();
-  await expect(managerPage.getByText(/Nell Oak is in the club, with their level and past results/)).toBeVisible();
+  await managerPage.getByLabel(memberWords.email("Nell Oak")).fill(email);
+  await fromPast.getByRole("listitem").filter({ hasText: "Nell Oak" }).getByRole("button", { name: memberWords.give }).click();
+  await expect(managerPage.getByRole("status").getByText("Nell Oak", { exact: true })).toBeVisible();
   await expect(fromPast.getByRole("listitem")).toHaveText([/Pip Quill/]);
-  await expect(managerPage.getByRole("list", { name: `Players of ${email}` })).toContainText("Nell Oak · Level 3");
+  await expect(managerPage.getByRole("list", { name: memberWords.playersOf(email) })).toContainText(
+    `Nell Oak · ${clubRatingsWords.level(3)}`,
+  );
   await managerContext.close();
 
   // Signed in with that address, Nell is theirs.

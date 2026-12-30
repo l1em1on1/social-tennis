@@ -1,6 +1,8 @@
 import { grantRole, ROLE_NAMES } from "@/words/club-roles";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
+import { levelWords, saveLevelLabel } from "@/words/members";
+import { memberSearchWords } from "@/words/member-search";
 import { asAdmin } from "./support/api";
 import { logIn, personaEmail, uniqueName } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -166,11 +168,11 @@ test("a session for some levels is there only for players at them, and one witho
   await expect(card).toHaveCount(0);
 
   await openMember(manager, name);
-  await manager.getByRole("button", { name: `Level for ${name}` }).click();
-  const level = manager.getByRole("dialog", { name: `${name}'s level` });
-  await level.getByLabel("Level").selectOption("4");
-  await level.getByRole("button", { name: `Save ${name}'s level` }).click();
-  await expect(said(manager, `${name}'s level is saved`)).toBeVisible();
+  await manager.getByRole("button", { name: levelWords.open(name) }).click();
+  const level = manager.getByRole("dialog", { name: levelWords.title(name) });
+  await level.getByLabel(memberSearchWords.level).selectOption("4");
+  await level.getByRole("button", { name: saveLevelLabel(name) }).click();
+  await expect(manager.getByRole("status").getByText(name, { exact: true })).toBeVisible();
   await page.reload();
   await expect(card.getByText("Levels 4–5")).toBeVisible();
   await expect(card.getByRole("button")).toHaveCount(0);

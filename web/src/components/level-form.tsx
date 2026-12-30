@@ -1,3 +1,6 @@
+import { levelWords } from "@/words/members";
+import { memberSearchWords } from "@/words/member-search";
+import { clubRatingsWords } from "@/words/club-ratings";
 import type { ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -26,14 +29,10 @@ export function LevelForm({
       <input type="hidden" name="playerId" value={member.playerId} />
       <input type="hidden" name="name" value={member.name} />
       <input type="hidden" name="view" value={view} />
-      <Field
-        id={`${id}-level`}
-        label="Level"
-        hint="Which of this club's socials and coaching they can join: 1 to 5, and 5 is the strongest."
-      >
+      <Field id={`${id}-level`} label={memberSearchWords.level} hint={levelWords.hint}>
         {(control) => (
           <Select {...control} name="level" defaultValue={member.level === null ? "" : member.level}>
-            <option value="">Not set</option>
+            <option value="">{levelWords.notSet}</option>
             {LEVELS.map((level) => (
               <option key={level} value={level}>
                 {level}
@@ -43,9 +42,9 @@ export function LevelForm({
         )}
       </Field>
       <WorkedOutRating rating={member.workedOutRating} />
-      <SubmitButton fullWidth pendingLabel="Saving…">
-        Save
-        <span className="sr-only"> {member.name}&apos;s level</span>
+      <SubmitButton fullWidth pendingLabel={levelWords.saving}>
+        {levelWords.save}
+        <span className="sr-only"> {levelWords.title(member.name)}</span>
       </SubmitButton>
     </form>
   );
@@ -55,12 +54,9 @@ export function LevelForm({
 function WorkedOutRating({ rating }: { rating: number | null }): ReactNode {
   return (
     <dl className="flex flex-col gap-1.5">
-      <dt className="text-sm font-medium">Rating from results</dt>
-      <dd className="tabular-nums">{rating === null ? "Not worked out yet" : rating.toLocaleString("en-GB")}</dd>
-      <dd className="text-sm text-fg-muted">
-        We work it out each night from their games, starting at their level. Draws use it once the club switches to it, unless a social goes
-        by its own.
-      </dd>
+      <dt className="text-sm font-medium">{levelWords.rating}</dt>
+      <dd className="tabular-nums">{rating === null ? clubRatingsWords.pending : rating.toLocaleString("en-GB")}</dd>
+      <dd className="text-sm text-fg-muted">{levelWords.guide}</dd>
     </dl>
   );
 }

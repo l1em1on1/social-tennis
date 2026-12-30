@@ -1,6 +1,8 @@
 import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { memberSearchWords } from "@/words/member-search";
+import { memberWords, levelWords } from "@/words/members";
+import { clubRatingsWords } from "@/words/club-ratings";
 import { expect, test } from "./support/chromatic";
 import { addFirstPlayer, emailedLinkFor, logIn, personaEmail, uniqueName } from "./support/auth";
 import { navigationWords } from "@/words/navigation";
@@ -262,7 +264,7 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
   expect(new URL(manager.url()).search).toBe("?notice=add.invited");
   await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
-  const invite = manager.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem").filter({ hasText: email });
+  const invite = manager.getByRole("list", { name: memberWords.addresses }).getByRole("listitem").filter({ hasText: email });
   await expect(invite).toBeVisible();
 
   await logIn(page, testInfo, email);
@@ -309,18 +311,18 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   await expect(sheet).toBeVisible();
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: "Remove from club" }).click();
-  await expect(manager.getByRole("status")).toContainText(`No one matches “${mona}”.`);
+  await expect(manager.getByRole("status")).toContainText(memberSearchWords.noMatch(memberSearchWords.quoted(mona)));
 
   // An invite nobody has used can be taken back.
   const email = personaEmail(testInfo, "withdrawn");
-  await manager.getByRole("link", { name: "Back to Manage" }).click();
+  await manager.getByRole("link", { name: memberWords.back }).click();
   await manager.getByLabel(manageWords.email).fill(email);
   await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
   expect(new URL(manager.url()).search).toBe("?notice=add.invited");
   await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
-  await manager.getByRole("button", { name: `Withdraw pre-approval for ${email}` }).click();
-  await expect(manager.getByRole("list", { name: "Pre-approved addresses" }).getByText(email)).toHaveCount(0);
+  await manager.getByRole("button", { name: memberWords.withdrawLabel(email) }).click();
+  await expect(manager.getByRole("list", { name: memberWords.addresses }).getByText(email)).toHaveCount(0);
   await managerContext.close();
 
   await page.goto("/");
@@ -379,14 +381,14 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
 
   // Listed under the login that will hold it, which nobody has used yet.
   await openMember(manager, child);
-  await expect(manager.getByRole("list", { name: `Players of ${email}` })).toContainText(child);
-  await expect(manager.getByText("Not signed in yet")).toBeVisible();
+  await expect(manager.getByRole("list", { name: memberWords.playersOf(email) })).toContainText(child);
+  await expect(manager.getByText(memberWords.notSignedIn)).toBeVisible();
 
   // A Club manager gives its level, behind the pencil beside it: none yet, and no Rating worked out from results.
-  await manager.getByRole("button", { name: `Level for ${child}` }).click();
-  const grading = manager.getByRole("dialog", { name: `${child}'s level` });
-  await expect(grading.getByLabel("Level")).toHaveValue("");
-  await expect(grading.getByRole("definition").first()).toHaveText("Not worked out yet");
+  await manager.getByRole("button", { name: levelWords.open(child) }).click();
+  const grading = manager.getByRole("dialog", { name: levelWords.title(child) });
+  await expect(grading.getByLabel(memberSearchWords.level)).toHaveValue("");
+  await expect(grading.getByRole("definition").first()).toHaveText(clubRatingsWords.pending);
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
 

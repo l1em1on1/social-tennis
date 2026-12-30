@@ -45,6 +45,8 @@ const WORDS_MOVED = [
   "src/components/{join-link-switch,reset-join-link,club-rating-switch}.tsx",
   "src/app/(app)/clubs/[[]clubId[]]/stats/**",
   "src/components/stats-period.tsx",
+  "src/app/(app)/manage/clubs/[[]clubId[]]/members/{page,notices}.tsx",
+  "src/components/{level-form,level-sheet}.tsx",
   "src/app/(app)/coaching/**",
   "src/app/(app)/manage/clubs/[[]clubId[]]/coaching/**",
   "src/app/(app)/manage/clubs/[[]clubId[]]/ratings/**",
