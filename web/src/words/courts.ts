@@ -2,6 +2,7 @@ export const courtName = (number: number): string => `Court ${number}`;
 
 export const courtWords = {
   title: "Courts",
+  nonePicked: "None picked yet",
   empty: "None yet. Add the club's courts, and its socials pick theirs from them.",
   add: "Add a court",
   addTo: (club: string) => `Add a court to ${club}`,
