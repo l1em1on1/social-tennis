@@ -1,5 +1,6 @@
+import { pageErrorWords } from "@/words/page-errors";
 import { notices } from "@/lib/writes/core";
-import { playerNotices } from "@/words/profiles";
+import { playerNotices, profileWords } from "@/words/profiles";
 
 export const welcomeNotices = notices("welcome", {
   refused: {
@@ -15,10 +16,10 @@ export const homeWords = {
   join: "Join a club",
   expired: "This link doesn't work any more",
   askManager: "Ask your club's manager for a new one.",
-  home: "Go to Home",
+  home: pageErrorWords.home,
   welcome: "Welcome! Who's playing?",
   name: "Your name",
-  hint: "It's the name other players see on ladders and scores.",
+  hint: profileWords.players.add.yourselfHint,
   save: "Save",
   member: "You're all set",
   approval: "Waiting for approval",
