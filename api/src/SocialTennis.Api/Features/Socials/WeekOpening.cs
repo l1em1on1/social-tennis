@@ -31,11 +31,13 @@ internal static class WeekOpening
         TennisDbContext db, Social social, DateOnly date, CancellationToken cancellationToken) =>
         Ids((await UnansweredAsync(db, social, date, cancellationToken)).Where(p => social.InvitationOnly || p.Following == true));
 
-    /// <summary>Everyone it's for who isn't In or Out and hasn't unfollowed. It announces the Social too, if nothing has.</summary>
+    /// <summary>
+    /// Everyone it's for who isn't In or Out and hasn't unfollowed. It doesn't stand in for the announcement, which says how to
+    /// follow.
+    /// </summary>
     public static async Task<IReadOnlyList<Guid>> PlayersToCallAsync(
-        TennisDbContext db, Social social, DateOnly date, DateTimeOffset now, CancellationToken cancellationToken)
+        TennisDbContext db, Social social, DateOnly date, CancellationToken cancellationToken)
     {
-        Announce(social, now);
         var answered = db.SocialReplies.Where(r => r.SocialId == social.Id && r.Date == date && r.Answer != SocialAnswer.Maybe);
         var toCall = await PlayersForAsync(
             db, social, ClubMembers.Active(db).Where(m => !answered.Any(r => r.PlayerId == m.PlayerId)), cancellationToken);

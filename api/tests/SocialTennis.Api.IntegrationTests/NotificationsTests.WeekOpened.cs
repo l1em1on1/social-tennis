@@ -164,6 +164,24 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_new_Social_called_for_first_is_still_announced_as_its_next_week_opens()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel) { Openings = true };
+        var weekly = await WeeklyAsync(factory);
+        channel.OnlySocialId = weekly.Social.SocialId;
+        var ann = await MemberAsync(factory, weekly.Social.Manager, weekly.Social.ClubId, "Ann");
+        (await CallAsync(weekly)).EnsureSuccessStatusCode();
+        await channel.WaitForAsync(1);
+
+        await OpenEarlyAsync(weekly);
+        await channel.WaitForAsync(2);
+
+        Assert.Equal([WantedTitle(weekly.Date), NewTitle(weekly.Next)], channel.Deliveries.Select(d => d.Message.Title));
+        Assert.Equal([ann.UserId], UsersOf(channel.Deliveries.Last().Recipients));
+    }
+
+    [Fact]
     public async Task An_invitation_only_Social_opened_to_the_Club_is_announced_then()
     {
         var channel = new RecordingChannel();

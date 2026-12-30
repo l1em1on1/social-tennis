@@ -51,7 +51,7 @@ public static class CallForPlayers
         var row = await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         row.CalledAt = now;
         row.OpeningToldAt ??= now;
-        var toTell = await WeekOpening.PlayersToCallAsync(db, schedule.Social, date, now, cancellationToken);
+        var toTell = await WeekOpening.PlayersToCallAsync(db, schedule.Social, date, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
