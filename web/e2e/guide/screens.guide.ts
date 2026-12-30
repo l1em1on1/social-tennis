@@ -110,7 +110,7 @@ async function signIn(page: Page, email: string): Promise<void> {
   await expect(page.getByRole("heading", { name: signInWords.checkInbox })).toBeVisible();
   await page.goto(`/auth/verify?token=${encodeURIComponent(await takeNewestMagicLink(email))}`);
   await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 }
 
 /** Manage, once it has moved on to its Club's page: a picture can't be taken while the page changes. */
@@ -291,7 +291,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Member: in the club.
   await alex.goto("/");
-  await expect(alex.getByText("No games yet")).toBeVisible();
+  await expect(alex.getByText(homeWords.noGames)).toBeVisible();
   await alex.goto("/profiles");
   await alex.getByRole("button", { name: profileWords.players.edit.title(people.alex.name) }).click();
   const edit = alex.getByRole("dialog", { name: profileWords.players.edit.title(people.alex.name) });
@@ -508,7 +508,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await signIn(dana, people.dana.email);
   await dana.getByLabel(homeWords.name).fill(people.dana.name);
   await dana.getByRole("button", { name: homeWords.save, exact: true }).click();
-  await expect(dana.getByText("No games yet")).toBeVisible();
+  await expect(dana.getByText(homeWords.noGames)).toBeVisible();
   // Alex can't make the game against Ben, and picks Dana to play it.
   const benGame = gameOf(people.alex.name, ben);
   await alex.goto(`/games/${benGame.id}`);

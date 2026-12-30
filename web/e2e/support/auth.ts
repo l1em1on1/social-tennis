@@ -57,10 +57,10 @@ export async function emailedLinkFor(testInfo: TestInfo, email: string, join?: s
 export async function logIn(page: Page, testInfo: TestInfo, email: string): Promise<void> {
   await page.goto(await requestSignInLink(page, testInfo, email));
   await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
   if (testInfo.project.name !== "mock" && (await grantRolesNamedInEmail(email))) {
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
   }
 }
 

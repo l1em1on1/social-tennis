@@ -1,4 +1,4 @@
-import { homeWords } from "@/words/home";
+import { homeWords, welcomeNotices } from "@/words/home";
 import { pageErrorWords } from "@/words/page-errors";
 import { signInWords } from "@/words/sign-in";
 import { manageWords } from "@/words/manage";
@@ -120,7 +120,7 @@ test("a name of only spaces is refused with a message", async ({ page }, testInf
   await page.getByLabel(homeWords.name).fill("   ");
   await page.getByRole("button", { name: homeWords.save, exact: true }).click();
 
-  await expect(page.getByText("That name didn't work")).toBeVisible();
+  await expect(page.getByText(welcomeNotices.words.refused.name.title)).toBeVisible();
   await expect(page.getByTestId("acting-player")).toHaveCount(0);
 });
 
@@ -157,7 +157,7 @@ test("a Player asks to join through the Club's link, and is a member once a Mana
 
   await page.reload();
   await expect(page.getByRole("heading", { name: homeWords.waiting })).toHaveCount(0);
-  await expect(page.getByText("No games yet")).toBeVisible();
+  await expect(page.getByText(homeWords.noGames)).toBeVisible();
   await page.goto(path);
   await expect(page.getByRole("heading", { name: homeWords.member })).toBeVisible();
   await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
@@ -272,7 +272,7 @@ test("someone a Manager invited by email is in the Club as soon as they save the
 
   await logIn(page, testInfo, email);
   await addFirstPlayer(page, ivy);
-  await expect(page.getByText("No games yet")).toBeVisible();
+  await expect(page.getByText(homeWords.noGames)).toBeVisible();
   await expect(page.getByRole("heading", { name: homeWords.findClub })).toHaveCount(0);
   await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
   await expect(page.getByText(clubsWords.memberOf(clubName), { exact: true })).toBeVisible();

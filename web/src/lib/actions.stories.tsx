@@ -1,3 +1,4 @@
+import { homeWords } from "@/words/home";
 import { manageWords } from "@/words/manage";
 import { addNotices } from "@/words/manage-notices";
 import { addAccountWords } from "@/words/add-account";
@@ -296,7 +297,7 @@ const JOIN_CODE = "AbCdEfGhIjKlMnOpQrStUv";
 const NOT_HELD = "00000000-0000-4000-8000-0000000000a2";
 
 export const SignedOutOnAJoinLink: Story = {
-  render: () => <PlayerForm id="welcome-name" label="Your name" submitLabel="Save" from={`/join/${JOIN_CODE}`} />,
+  render: () => <PlayerForm id="welcome-name" label={homeWords.name} submitLabel={homeWords.save} from={`/join/${JOIN_CODE}`} />,
   beforeEach: () => {
     const unscript = scriptApi({ "POST /players": { status: 401 } });
     headers().set(JOIN_CODE_HEADER, JOIN_CODE);
@@ -306,8 +307,8 @@ export const SignedOutOnAJoinLink: Story = {
     };
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Your name"), "Sam Morgan");
-    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await userEvent.type(canvas.getByLabelText(homeWords.name), "Sam Morgan");
+    await userEvent.click(canvas.getByRole("button", { name: homeWords.save }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/login?join=${JOIN_CODE}`));
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -317,8 +318,8 @@ const AskForm = (): ReactNode => (
   <form action={askToJoinClub}>
     <input type="hidden" name="code" value={JOIN_CODE} />
     <input type="hidden" name="playerId" value={NOT_HELD} />
-    <SubmitButton fullWidth pendingLabel="Asking…">
-      Ask to join Riverside Tennis Club
+    <SubmitButton fullWidth pendingLabel={homeWords.asking}>
+      {homeWords.submit("Riverside Tennis Club")}
     </SubmitButton>
   </form>
 );

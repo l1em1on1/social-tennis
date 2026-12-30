@@ -1,3 +1,15 @@
+import { notices } from "@/lib/writes/core";
+import { playerNotices } from "@/words/profiles";
+
+export const welcomeNotices = notices("welcome", {
+  refused: {
+    name: { title: "That name didn't work", description: "Type a name of up to 100 characters, without tabs, then try again." },
+    // `createPlayer` sends it from any name form. Only a login with no Player has the card, so here it's never seen:
+    // the login holds Players by then, and the card has gone.
+    "player-limit": playerNotices.words.refused["player-limit"],
+  },
+});
+
 const ask = "Ask to join";
 export const homeWords = {
   join: "Join a club",
@@ -30,7 +42,6 @@ export const homeWords = {
     `${name}'s games show up here once a league they're in starts. Ask to join one, or the league's manager can add you.`,
   seeLeagues: "See leagues",
   leagues: "Your leagues",
-  signedIn: "Signed in as ",
   already: ({ name, club }: { name: string; club: string }) =>
     `${name} is a member of ${club} already. Your leagues and games are on Home.`,
   passed: ({ name, club }: { name: string; club: string }) =>

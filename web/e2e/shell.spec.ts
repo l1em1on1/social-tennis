@@ -1,3 +1,4 @@
+import { homeWords } from "@/words/home";
 import { pageErrorWords } from "@/words/page-errors";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav, adminLinks, managerLinks, playerLinks } from "./support/nav";
@@ -96,7 +97,7 @@ test.describe("at the narrow end of md, a tablet held upright", () => {
     await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
     await addAnotherPlayer(page, "Bartholomew Featherstonehaugh Junior");
     await mainNav(page).getByRole("link", { name: navigationWords.home }).click();
-    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 
     // Icons only here, each still named by its label.
     await expect(mainNav(page).getByRole("link")).toHaveText(adminLinks);

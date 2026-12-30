@@ -1,3 +1,4 @@
+import { homeWords } from "@/words/home";
 import { pageErrorWords } from "@/words/page-errors";
 import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
@@ -662,7 +663,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
     new RegExp(`v ${una.name}${gameStatusWords.played}${league}${gameListWords.lost} 3–6`),
   ]);
   await expect(vicPage.getByRole("region", { name: league, exact: true })).toContainText(`${gameListWords.division(1)} · 2nd of 2`);
-  await expect(vicPage.getByText("no scores owed")).toBeVisible();
+  await expect(vicPage.getByText(homeWords.none)).toBeVisible();
   await vicPage.goto(ladderUrl);
   await vicPage
     .getByRole("list", { name: gameListWords.divisionGames(1) })

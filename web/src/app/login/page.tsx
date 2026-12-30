@@ -89,29 +89,7 @@ async function signInWithCode(_: CodeState, formData: FormData): Promise<CodeSta
  * Why a try didn't work. Asking for a link answers through the form's state, so the page's address keeps no error
  * a later try has got past. Only a link that failed arrives by address (`?error=invalid-link`, from /auth/verify).
  */
-const errors = {
-  "invalid-email": { title: signInWords.invalidEmail, description: signInWords.checkEmail },
-  "try-later": {
-    title: signInWords.limit,
-    description: signInWords.wait,
-  },
-  "send-failed": {
-    title: signInWords.failed,
-    description: signInWords.retry,
-  },
-  unexpected: {
-    title: signInWords.unexpected,
-    description: signInWords.tryAgain,
-  },
-  "invalid-code": {
-    title: signInWords.badCode,
-    description: signInWords.checkCode,
-  },
-  "invalid-link": {
-    title: signInWords.badLink,
-    description: signInWords.freshLink,
-  },
-} satisfies Record<string, Problem>;
+const errors = signInWords.problems satisfies Record<string, Problem>;
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">): Promise<ReactNode> {
   const { error, join: joinParam } = await searchParams;

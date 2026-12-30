@@ -59,15 +59,7 @@ export function SignInForm({ action, codeAction, awaitingCode, join, problem: ar
     return (
       <Card title={signInWords.checkInbox}>
         <p role="status" className="text-fg-muted">
-          {signInWords.sent}
-          {state.sentTo && (
-            <>
-              {" "}
-              {signInWords.to}
-              <strong className="text-fg">{state.sentTo}</strong>
-            </>
-          )}
-          {signInWords.once}
+          {signInWords.sent(state.sentTo)}
         </p>
         <CodeForm action={codeAction} join={join} />
         <p className="mt-4 text-fg-muted">{signInWords.spam}</p>

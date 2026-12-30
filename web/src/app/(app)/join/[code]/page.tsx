@@ -1,4 +1,4 @@
-import { homeWords } from "@/words/home";
+import { homeWords, welcomeNotices } from "@/words/home";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { PlayerForm } from "@/components/player-form";
@@ -11,7 +11,6 @@ import { apiWithSession } from "@/lib/api/server";
 import { isJoinCode, joinPath } from "@/lib/join";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
-import { welcomeNotices } from "@/app/(app)/notices";
 import { PageTitle } from "@/components/shell/page-title";
 
 export const metadata: Metadata = { title: homeWords.join };

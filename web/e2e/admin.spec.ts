@@ -358,7 +358,7 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   const { email, signIn } = await user();
   await signIn(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();

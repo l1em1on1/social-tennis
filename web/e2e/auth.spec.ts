@@ -83,10 +83,10 @@ test("the emailed code signs in the browser that asked, even after the page is o
   await expectNoSeriousA11yViolations(page);
   await page.getByLabel(signInWords.code).fill("0000 0000");
   await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
-  await expect(page.getByText(signInWords.badCode)).toBeVisible();
+  await expect(page.getByText(signInWords.problems["invalid-code"].title)).toBeVisible();
   await page.getByLabel(signInWords.code).fill(code);
   await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
   expect((await page.context().cookies()).map((cookie) => cookie.name)).not.toContain("st_sign_in");
 });
 
@@ -121,7 +121,7 @@ test("after asking for a new email, the first one's code still signs in", async 
   await page.getByRole("button", { name: signInWords.request }).click();
   await page.getByLabel(signInWords.code).fill(firstCode);
   await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 });
 
 test("after a link that failed, the page asks for the new email's code, and still does when opened again", async ({ page }, testInfo) => {
@@ -131,13 +131,13 @@ test("after a link that failed, the page asks for the new email's code, and stil
   await expect(page.getByLabel(signInWords.code)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel(signInWords.code)).toBeVisible();
-  await expect(page.getByText(signInWords.badLink)).toHaveCount(0);
+  await expect(page.getByText(signInWords.problems["invalid-link"].title)).toHaveCount(0);
 });
 
 test("a sign-in address with no token goes back to the login page", async ({ page }) => {
   await page.goto("/auth/verify");
   await expect(page).toHaveURL(/\/login\?error=invalid-link$/);
-  await expect(page.getByText(signInWords.badLink)).toBeVisible();
+  await expect(page.getByText(signInWords.problems["invalid-link"].title)).toBeVisible();
 });
 
 test("a link a mail scanner has already fetched still signs the User in", async ({ page }, testInfo) => {
@@ -148,13 +148,13 @@ test("a link a mail scanner has already fetched still signs the User in", async 
 
   await page.goto(link);
   await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 });
 
 test("logging in lands on Home, and logging out ends the session", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "player"));
   await expect(page).toHaveTitle(APP_NAME);
-  await expect(page.getByText(homeWords.signedIn)).toBeVisible();
+  await expect(page.getByText(profileWords.account.signedInAs(personaEmail(testInfo, "player")))).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
   await page.getByRole("link", { name: "Profiles" }).click();

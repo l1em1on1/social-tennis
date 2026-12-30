@@ -1,4 +1,5 @@
-import { homeWords } from "@/words/home";
+import { profileWords } from "@/words/profiles";
+import { homeWords, welcomeNotices } from "@/words/home";
 import type { ReactNode } from "react";
 import { NextCoachingCard } from "@/components/next-coaching-card";
 import { NextSocialCard } from "@/components/next-social-card";
@@ -14,7 +15,6 @@ import { apiWithSession } from "@/lib/api/server";
 import { nextCoaching } from "@/lib/coaching";
 import { nextAnswered, readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
-import { welcomeNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 
 /**
@@ -167,10 +167,7 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
           </>
         ))}
 
-      <p className="text-sm text-fg-muted">
-        {homeWords.signedIn}
-        {viewer.email}
-      </p>
+      <p className="text-sm text-fg-muted">{profileWords.account.signedInAs(viewer.email)}</p>
     </>
   );
 }
