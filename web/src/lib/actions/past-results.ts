@@ -5,7 +5,7 @@ import type { components } from "@/lib/api/schema";
 import type { Fallback } from "@/lib/writes/core";
 import { isId } from "@/lib/ids";
 import { ids, refuse, write } from "@/lib/writes";
-import { pastResultsNotices } from "@/app/(app)/admin/clubs/[clubId]/past-results/notices";
+import { pastResultsNotices } from "@/words/past-upload";
 
 function destination(clubId: string, formData: FormData): { socialId?: string; page: string; gone: Fallback } | undefined {
   const socialId = formData.get("socialId") ?? undefined;

@@ -1,3 +1,4 @@
+import { adminWords } from "@/words/admin";
 import { addAccountWords } from "@/words/add-account";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -18,9 +19,9 @@ import { AdminNotice } from "./notices";
 import { UserRow } from "./user-row";
 import { PageTitle } from "@/components/shell/page-title";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: adminWords.title };
 
-const SEARCH_REFUSED = { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." };
+const SEARCH_REFUSED = { title: adminWords.badSearch, description: adminWords.searchHint };
 
 /** At most the API's `GetUsers.MaxLimit`. */
 const USERS_PER_PAGE = 50;
@@ -59,21 +60,21 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
   const { previous, next } = pagesBeside({ start, total, size: USERS_PER_PAGE });
   const pageAt = (offset?: number): string | undefined =>
     offset === undefined ? undefined : adminHref({ search, club: clubId, all: showAll, offset });
-  const inClub = chosenClub ? ` in ${chosenClub.name}` : "";
+  const inClub = chosenClub ? adminWords.inClub(chosenClub.name) : "";
   const view = { q: search, club: clubId ?? "", all: showAll ? "1" : "", offset: String(start) };
 
   return (
     <>
-      <PageTitle>Admin</PageTitle>
+      <PageTitle>{adminWords.title}</PageTitle>
 
       {searchRefused ? <ErrorState {...SEARCH_REFUSED} /> : <AdminNotice query={query} />}
 
       <ClubsCard clubs={clubList.clubs} />
 
-      <Card title="Users">
+      <Card title={adminWords.users}>
         <p className="mb-3 text-sm text-fg-muted">
-          {addAccountWords.help} Admins manage every club, and can do everything on this page. A change takes effect straight away. Removing
-          someone deletes their account; their players stay in results as &ldquo;Former player&rdquo;.
+          {addAccountWords.help}
+          {adminWords.help}
         </p>
         <div className="mb-3">
           {/* Keyed by what was asked for: a link to another view empties the form, which would keep what was typed in it. */}
@@ -81,18 +82,18 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">): 
         </div>
         <p role="status" className="text-sm text-fg-muted">
           {users.length > 0
-            ? `${pageRange(start, users.length, total)}${search ? ` matching “${search}”` : ""}${inClub}.${narrowed || showAll ? "" : " Those who haven’t signed in yet, then managers and admins."}`
+            ? `${pageRange(start, users.length, total)}${search ? adminWords.matching(search) : ""}${inClub}.${narrowed || showAll ? "" : adminWords.order}`
             : total > 0
-              ? "No users on this page."
+              ? adminWords.empty
               : search
-                ? `No one matches “${search}”${inClub}.`
+                ? adminWords.noMatches({ search, inClub })
                 : inClub
-                  ? `No users${inClub}.`
-                  : "No users yet."}
+                  ? adminWords.noMembers(inClub)
+                  : adminWords.noUsers}
         </p>
         <div className="mb-2 flex">
           <TextLink href={narrowed || showAll ? "/admin" : adminHref({ all: true })}>
-            {narrowed ? "Clear search" : showAll ? "Hide members" : "Show all"}
+            {narrowed ? adminWords.clear : showAll ? adminWords.hide : adminWords.show}
           </TextLink>
         </div>
         {/* The rows share the list's columns (subgrid), so names and icons line up whatever each row holds. */}
@@ -119,20 +120,13 @@ function UserSearch({
   clubs: { id: string; name: string }[];
 }): ReactNode {
   return (
-    <SearchForm
-      action="/admin"
-      id="user-search"
-      label="Find a user"
-      hint="Part of an email address or a player's name."
-      defaultValue={search}
-      maxLength={320}
-    >
+    <SearchForm action="/admin" id="user-search" label={adminWords.find} hint={adminWords.findHint} defaultValue={search} maxLength={320}>
       {/* One Club is everyone's. */}
       {clubs.length > 1 && (
-        <Field id="user-club" label="Club" hint="Its players, those asking to join, and whoever manages it.">
+        <Field id="user-club" label={adminWords.club} hint={adminWords.clubHint}>
           {(control) => (
             <Select {...control} name="club" defaultValue={clubId ?? ""}>
-              <option value="">All clubs</option>
+              <option value="">{adminWords.all}</option>
               {clubs.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.name}

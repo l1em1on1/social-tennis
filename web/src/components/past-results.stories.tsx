@@ -1,3 +1,4 @@
+import { uploadWords } from "@/words/past-upload";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -77,7 +78,7 @@ export const PreviewReplacing: Story = {
 export const PreviewOfNothing: Story = {
   args: { preview: { ...READ, counted: 0, from: null, to: null, names: 0, matched: 0, sharedNames: [], newNames: [] } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No results we could read.")).toBeVisible();
+    await expect(canvas.getByText(uploadWords.unreadable)).toBeVisible();
   },
 };
 
@@ -85,8 +86,8 @@ export const Saved: Story = {
   args: { preview: SAVED },
   render: ({ clubId, preview }) => <PastResultsSaved clubId={clubId} saved={preview} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Saved results" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Remove past results" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: uploadWords.saved })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: uploadWords.removeResults })).toBeVisible();
   },
 };
 
@@ -100,8 +101,8 @@ export const NoneSaved: Story = {
 export const UploadForm: Story = {
   render: ({ clubId }) => <PastResultsUploadForm clubId={clubId} />,
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("The club's spreadsheet")).toHaveAttribute("type", "file");
-    await expect(canvas.getByRole("button", { name: "Check the file" })).toBeVisible();
+    await expect(canvas.getByLabelText(uploadWords.file)).toHaveAttribute("type", "file");
+    await expect(canvas.getByRole("button", { name: uploadWords.check })).toBeVisible();
   },
 };
 
@@ -126,8 +127,8 @@ export const Uploaded: Story = {
   render: UploadForm.render,
   beforeEach: () => scriptApi({ [UPLOAD]: { status: 201, body: { id: READ.id } } }),
   play: async ({ canvas, userEvent }) => {
-    chooseFile(canvas.getByLabelText("The club's spreadsheet"));
-    await userEvent.click(canvas.getByRole("button", { name: "Check the file" }));
+    chooseFile(canvas.getByLabelText(uploadWords.file));
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.check }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(PAGE));
     await expect(apiCall).toHaveBeenCalledWith(
       "POST",
@@ -142,7 +143,7 @@ export const UploadWithNoFile: Story = {
   render: UploadForm.render,
   beforeEach: () => scriptApi({}),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Check the file" }));
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.check }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.file`));
     await expect(apiCall).not.toHaveBeenCalled();
   },
@@ -152,8 +153,8 @@ export const UploadRefused: Story = {
   render: UploadForm.render,
   beforeEach: () => scriptApi({ [UPLOAD]: { status: 400, body: { errors: { file: ["This isn't an .xlsx file we can read."] } } } }),
   play: async ({ canvas, userEvent }) => {
-    chooseFile(canvas.getByLabelText("The club's spreadsheet"));
-    await userEvent.click(canvas.getByRole("button", { name: "Check the file" }));
+    chooseFile(canvas.getByLabelText(uploadWords.file));
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.check }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.file`));
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/past-results", expect.anything());
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -163,7 +164,7 @@ export const UploadRefused: Story = {
 async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]): Promise<void> {
   await userEvent.click(within(canvas.getByRole("group", { name: "Which Chris Taylor?" })).getByRole("radio", { name: /chris\.taylor@/ }));
   await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Dee Hart" }), "3");
-  await userEvent.click(canvas.getByRole("button", { name: "Save these results" }));
+  await userEvent.click(canvas.getByRole("button", { name: uploadWords.saveResults }));
 }
 
 export const SavedIt: Story = {
@@ -208,7 +209,7 @@ export const SaveRefused: Story = {
 export const Discarded: Story = {
   beforeEach: () => scriptApi({ [REMOVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Discard" }));
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.discard }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.discarded`));
   },
 };
@@ -217,9 +218,9 @@ export const Removed: Story = {
   render: Saved.render,
   beforeEach: () => scriptApi({ [REMOVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove past results" }));
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.removeResults }));
     const sheet = await canvas.findByRole("dialog");
-    await userEvent.click(within(sheet).getByRole("button", { name: "Remove past results" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: uploadWords.removeResults }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.removed`));
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/clubs/{clubId}/past-results/{uploadId}", {
       params: { path: { clubId: CLUB, uploadId: READ.id } },

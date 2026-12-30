@@ -1,3 +1,4 @@
+import { uploadWords } from "@/words/past-upload";
 import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES } from "@/words/club-roles";
@@ -142,26 +143,26 @@ test("an Admin checks, saves and removes past results for just one Social", asyn
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page).toHaveURL(path + "?socialId=" + socialId);
   await expect(page.getByText(pastWords.empty(name))).toBeVisible();
-  await page.getByLabel("The club's spreadsheet").setInputFiles({
+  await page.getByLabel(uploadWords.file).setInputFiles({
     name: "results.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: singlesWorkbook([[new Date(Date.now() - 7 * 86400000), player.name, uniqueName(testInfo, "Visitor"), 6, 4]]),
   });
-  await page.getByRole("button", { name: "Check the file" }).click();
+  await page.getByRole("button", { name: uploadWords.check }).click();
   await expect(page.getByText(pastWords.save({ name, replaces: false }))).toBeVisible();
   await expectPhoneWidth(page, "Past results preview");
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("button", { name: "Save these results" }).click();
+  await page.getByRole("button", { name: uploadWords.saveResults }).click();
   await expect(page.getByText(/Results saved/)).toBeVisible();
   await expect(page.getByText(pastWords.destination(name), { exact: true })).toBeVisible();
   await page.goto(`/socials/${socialId}`);
   await page.getByRole("link", { name: socialStatsWords.title }).click();
   await expect(page.getByRole("row").filter({ hasText: player.name })).toContainText("6–4");
   await page.goto(path + "?socialId=" + socialId);
-  await page.getByRole("button", { name: "Remove past results" }).click();
+  await page.getByRole("button", { name: uploadWords.removeResults }).click();
   await page
     .getByRole("dialog", { name: pastWords.remove(name) })
-    .getByRole("button", { name: "Remove past results" })
+    .getByRole("button", { name: uploadWords.removeResults })
     .click();
   await expect(page.getByText(pastWords.empty(name))).toBeVisible();
 });

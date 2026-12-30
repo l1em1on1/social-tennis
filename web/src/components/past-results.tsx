@@ -1,3 +1,4 @@
+import { uploadWords } from "@/words/past-upload";
 import type { ReactNode } from "react";
 import type { components } from "@/lib/api/schema";
 import { Card } from "@/components/ui/card";
@@ -16,32 +17,13 @@ type Destination = { clubId: string; social?: { id: string; name: string } };
 type Schemas = components["schemas"];
 type Summary = Schemas["PastResultsSummary"];
 
-/** As it ends "Doubles results, row 14: …". */
-const REASONS: Record<Schemas["PastResultRefusalReason"], string> = {
-  PlayerMissing: "a player's missing",
-  ScoreMissing: "the score's missing",
-  DateMissing: "the date's missing",
-  WrongKind: "a cell isn't a name, a number of games or a date",
-  SamePersonTwice: "the same name's in twice",
-  DateInFuture: "that date hasn't come yet",
-  DateTooOld: "it's more than two years old",
-};
-
-const SHEETS: Record<Schemas["PastResultSheet"], string> = { Doubles: "Doubles results", Singles: "Singles results" };
-
-const count = (n: number, one: string, many: string): string => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
-
 export function PastResultsUploadForm({ clubId, social }: Destination): ReactNode {
   return (
     <form action={uploadPastResults} className="flex flex-col gap-3">
       <input type="hidden" name="clubId" value={clubId} />
       {social && <input type="hidden" name="socialId" value={social.id} />}
       {/* Up to 1 MB: the API's limit, PastResultsWorkbook.MaxBytes. */}
-      <Field
-        id="past-results-file"
-        label="The club's spreadsheet"
-        hint="An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them, up to 1 MB. We'll show you what we read before anything's saved."
-      >
+      <Field id="past-results-file" label={uploadWords.file} hint={uploadWords.fileHint}>
         {(control) => (
           <input
             {...control}
@@ -52,8 +34,8 @@ export function PastResultsUploadForm({ clubId, social }: Destination): ReactNod
           />
         )}
       </Field>
-      <SubmitButton pendingLabel="Reading…" className="md:self-start">
-        Check the file
+      <SubmitButton pendingLabel={uploadWords.reading} className="md:self-start">
+        {uploadWords.check}
       </SubmitButton>
     </form>
   );
@@ -64,23 +46,21 @@ function WhatWasRead({ summary, newNames }: { summary: Summary; newNames: string
     <div className="flex flex-col gap-3 text-sm">
       <p>
         {summary.counted === 0
-          ? "No results we could read."
-          : `${count(summary.counted, "result", "results")}, from ${formatDate(summary.from!)} to ${formatDate(summary.to!)}.`}
+          ? uploadWords.unreadable
+          : uploadWords.read({ total: summary.counted, from: formatDate(summary.from!), to: formatDate(summary.to!) })}
       </p>
       {summary.names > 0 && (
         <p className="text-fg-muted">
-          {count(summary.matched, "name matches", "names match")} a player of the club.
-          {summary.newNames.length > 0 && ` ${count(summary.newNames.length, "name is", "names are")} ${newNames}.`}
+          {uploadWords.matched(summary.matched)}
+          {summary.newNames.length > 0 && ` ${uploadWords.newCount({ total: summary.newNames.length, description: newNames })}`}
         </p>
       )}
       {summary.refused.length > 0 && (
         <details>
-          <summary className="cursor-pointer">{count(summary.refused.length, "row", "rows")} we couldn&apos;t read</summary>
+          <summary className="cursor-pointer">{uploadWords.skipped(summary.refused.length)}</summary>
           <ul className="mt-2 list-disc pl-5">
             {summary.refused.map((row) => (
-              <li key={`${row.sheet}-${row.row}`}>
-                {SHEETS[row.sheet]}, row {row.row}: {REASONS[row.reason]}
-              </li>
+              <li key={`${row.sheet}-${row.row}`}>{uploadWords.row(row)}</li>
             ))}
           </ul>
         </details>
@@ -90,14 +70,14 @@ function WhatWasRead({ summary, newNames }: { summary: Summary; newNames: string
 }
 
 const describePlayer = ({ email, level }: Schemas["PastResultNamePlayer"]): string =>
-  [email ?? "not given to anyone yet", level === null ? "no level" : `level ${level}`].join(" · ");
+  [email ?? uploadWords.unclaimed, level === null ? uploadWords.noLevel : uploadWords.rated(level)].join(" · ");
 
 function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][] }): ReactNode {
   return (
     <div className="flex flex-col gap-4">
       {shared.map((name, i) => (
         <fieldset key={name.name} className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-semibold">Which {name.name}?</legend>
+          <legend className="mb-1 text-sm font-semibold">{uploadWords.which(name.name)}</legend>
           <input type="hidden" name={`pickName-${i}`} value={name.name} />
           {name.players.map((player) => (
             <label key={player.playerId} className="flex min-h-11 items-center gap-3 text-sm">
@@ -123,11 +103,8 @@ function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][]
 function NewNameLevels({ names }: { names: string[] }): ReactNode {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-semibold">New players</legend>
-      <p className="text-sm text-fg-muted">
-        Give each a level if you know it, and their rating starts there. Left blank, they start where level 1 does. Only the club&apos;s
-        managers see them, and they can give each to the person by email.
-      </p>
+      <legend className="mb-1 text-sm font-semibold">{uploadWords.players}</legend>
+      <p className="text-sm text-fg-muted">{uploadWords.playerHelp}</p>
       <ul className="flex flex-col divide-y divide-border">
         {names.map((name, i) => (
           <li key={name} className="flex flex-col gap-1 py-2">
@@ -136,10 +113,10 @@ function NewNameLevels({ names }: { names: string[] }): ReactNode {
               {name}
             </label>
             <Select id={`new-level-${i}`} name="level" defaultValue="">
-              <option value="">No level</option>
+              <option value="">{uploadWords.levelEmpty}</option>
               {LEVELS.map((level) => (
                 <option key={level} value={level}>
-                  Level {level}
+                  {uploadWords.level(level)}
                 </option>
               ))}
             </Select>
@@ -157,36 +134,32 @@ export function PastResultsPreview({
   replaces,
 }: Destination & { preview: Summary; replaces: boolean }): ReactNode {
   return (
-    <Card title="Check before saving">
-      <WhatWasRead summary={preview} newNames="new: saving adds each as a player of the club" />
+    <Card title={uploadWords.checkTitle}>
+      <WhatWasRead summary={preview} newNames={uploadWords.newNames} />
       <form action={savePastResults} className="mt-4 flex flex-col gap-4">
         <input type="hidden" name="clubId" value={clubId} />
         {social && <input type="hidden" name="socialId" value={social.id} />}
         <input type="hidden" name="uploadId" value={preview.id} />
         {preview.sharedNames.length > 0 && (
           <>
-            <p className="text-sm text-fg-muted">More than one player has each of these names. Pick whose results they are.</p>
+            <p className="text-sm text-fg-muted">{uploadWords.shared}</p>
             <SharedNamePicks shared={preview.sharedNames} />
           </>
         )}
         {preview.newNames.length > 0 && <NewNameLevels names={preview.newNames} />}
         <p className="text-sm text-fg-muted">
-          {social
-            ? pastWords.save({ name: social.name, replaces })
-            : replaces
-              ? pastWords.replaceClub
-              : "Once saved, tonight's ratings count these, in date order with the club's own games."}
+          {social ? pastWords.save({ name: social.name, replaces }) : replaces ? pastWords.replaceClub : uploadWords.countHint}
         </p>
-        <SubmitButton pendingLabel="Saving…" className="md:self-start">
-          Save these results
+        <SubmitButton pendingLabel={uploadWords.saving} className="md:self-start">
+          {uploadWords.saveResults}
         </SubmitButton>
       </form>
       <form action={removePastResults} className="mt-3">
         <input type="hidden" name="clubId" value={clubId} />
         {social && <input type="hidden" name="socialId" value={social.id} />}
         <input type="hidden" name="uploadId" value={preview.id} />
-        <SubmitButton variant="secondary" pendingLabel="Discarding…">
-          Discard
+        <SubmitButton variant="secondary" pendingLabel={uploadWords.discarding}>
+          {uploadWords.discard}
         </SubmitButton>
       </form>
     </Card>
@@ -195,15 +168,13 @@ export function PastResultsPreview({
 
 export function PastResultsSaved({ clubId, social, saved }: Destination & { saved: Summary | null }): ReactNode {
   return (
-    <Card title="Saved results">
+    <Card title={uploadWords.saved}>
       {saved ? (
         <>
-          <WhatWasRead summary={saved} newNames="no longer a player's here, so they count as someone new" />
+          <WhatWasRead summary={saved} newNames={uploadWords.former} />
           {saved.sharedNames.length > 0 && (
             <div className="mt-3 text-sm">
-              <p className="text-fg-muted">
-                More than one member has each of these names now, so we can&apos;t tell whose results they are. They count for no one:
-              </p>
+              <p className="text-fg-muted">{uploadWords.ambiguous}</p>
               <ul className="list-disc pl-5">
                 {saved.sharedNames.map(({ name }) => (
                   <li key={name}>{name}</li>
@@ -212,27 +183,22 @@ export function PastResultsSaved({ clubId, social, saved }: Destination & { save
             </div>
           )}
           <div className="mt-4">
-            <Sheet title={social ? pastWords.remove(social.name) : "Remove the past results?"} trigger="Remove past results">
-              <p className="text-fg-muted">
-                Tonight&apos;s ratings won&apos;t count them. Players who have joined or still appear in another file stay. You can upload
-                the file again any time.
-              </p>
+            <Sheet title={social ? pastWords.remove(social.name) : uploadWords.removeTitle} trigger={uploadWords.removeResults}>
+              <p className="text-fg-muted">{uploadWords.removeHint}</p>
               <form action={removePastResults}>
                 <input type="hidden" name="clubId" value={clubId} />
                 {social && <input type="hidden" name="socialId" value={social.id} />}
                 <input type="hidden" name="uploadId" value={saved.id} />
                 <input type="hidden" name="saved" value="true" />
-                <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-                  Remove past results
+                <SubmitButton variant="danger" fullWidth pendingLabel={uploadWords.removing}>
+                  {uploadWords.removeResults}
                 </SubmitButton>
               </form>
             </Sheet>
           </div>
         </>
       ) : (
-        <p className="text-sm text-fg-muted">
-          {social ? pastWords.empty(social.name) : "None yet. Upload the club's spreadsheet to count results from before it used the app."}
-        </p>
+        <p className="text-sm text-fg-muted">{social ? pastWords.empty(social.name) : uploadWords.none}</p>
       )}
     </Card>
   );

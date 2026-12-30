@@ -1,3 +1,4 @@
+import { adminWords } from "@/words/admin";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -34,7 +35,7 @@ interface AdminView {
 
 const SEARCHED: AdminView = { q: "sam", club: CLUB, all: "", offset: "50" };
 const OPENED: AdminView = { q: "", club: "", all: "", offset: "0" };
-/** The second page of everyone, after "Show all". */
+/** The second page of everyone, after showing everyone. */
 const EVERYONE: AdminView = { q: "", club: "", all: "1", offset: "50" };
 
 function AdminLanded(): ReactNode {
@@ -128,7 +129,7 @@ export const LastAdmin: Story = {
   beforeEach: () =>
     scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "last-admin", title: "This User can't be deleted.", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove user" }));
+    await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith(`/admin?q=sam&club=${CLUB}&offset=50&notice=removal.last-admin`);
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -139,20 +140,20 @@ export const UserKept: Story = {
   render: () => <RemoveUserForm view={OPENED} />,
   beforeEach: () => scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "something-new", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove user" }));
+    await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith("/admin?notice=removal.user-kept");
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
 };
 
-/** From "Show all": back to everyone, at the same page, not to the shorter list the page opens on. */
+/** From showing everyone: back to everyone, at the same page, not to the shorter list the page opens on. */
 export const KeptFromShowAll: Story = {
   render: () => <RemoveUserForm view={EVERYONE} />,
   beforeEach: () =>
     scriptApi({ [REMOVE_USER]: { status: 409, body: { type: "last-admin", title: "This User can't be deleted.", status: 409 } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove user" }));
+    await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(SAYS_USER_KEPT);
     await expect(redirect).toHaveBeenCalledWith("/admin?all=1&offset=50&notice=removal.last-admin");
   },
@@ -163,7 +164,7 @@ export const RemovedAlready: Story = {
   render: () => <RemoveUserForm view={SEARCHED} />,
   beforeEach: () => scriptApi({ [REMOVE_USER]: { status: 404 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove user" }));
+    await userEvent.click(canvas.getByRole("button", { name: adminWords.remove }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/users/{userId}", { params: { path: { userId: USER } } });
     await expect(redirect).not.toHaveBeenCalled();

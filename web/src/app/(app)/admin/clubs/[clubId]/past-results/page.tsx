@@ -1,3 +1,4 @@
+import { uploadWords, pastResultsNotices } from "@/words/past-upload";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -12,9 +13,8 @@ import { pastResultsHref } from "@/lib/admin-href";
 import { pastWords } from "@/words/past-results";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
-import { pastResultsNotices } from "./notices";
 
-export const metadata: Metadata = { title: "Past results" };
+export const metadata: Metadata = { title: uploadWords.title };
 
 export default async function PastResultsPage({
   params,
@@ -45,9 +45,9 @@ export default async function PastResultsPage({
 
   return (
     <>
-      <BackLink href="/admin">Back to Admin</BackLink>
+      <BackLink href="/admin">{uploadWords.back}</BackLink>
       <div>
-        <PageTitle>Past results</PageTitle>
+        <PageTitle>{uploadWords.title}</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
         {list.socials.length > 0 && (
           <details key={socialId ?? "club"} className="mt-3">
@@ -72,13 +72,8 @@ export default async function PastResultsPage({
 
       <PastResultsSaved clubId={clubId} social={social} saved={past.saved} />
 
-      <Card title={past.saved ? "Upload new results" : "Upload results"}>
-        {!social && (
-          <p className="mb-3 text-sm text-fg-muted">
-            Results from before the club used the app count towards its ratings, in full, matched to members by name. Anyone who isn&apos;t
-            a member counts as someone new.
-          </p>
-        )}
+      <Card title={past.saved ? uploadWords.uploadNew : uploadWords.upload}>
+        {!social && <p className="mb-3 text-sm text-fg-muted">{uploadWords.help}</p>}
         <PastResultsUploadForm clubId={clubId} social={social} />
       </Card>
     </>

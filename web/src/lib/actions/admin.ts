@@ -5,7 +5,7 @@ import { clubHref } from "@/lib/club";
 import { adminHref } from "@/lib/admin-href";
 import { isId } from "@/lib/ids";
 import { ids, refuse, write, type Triage } from "@/lib/writes";
-import { admissionNotices, clubNotices, removalNotices, roleNotices } from "@/app/(app)/admin/notices";
+import { admissionNotices, clubNotices, removalNotices, roleNotices } from "@/words/admin";
 
 const clubNameRefused = clubNotices.at("/admin").on(400, "name");
 

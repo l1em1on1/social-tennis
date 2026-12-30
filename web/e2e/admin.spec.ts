@@ -1,3 +1,5 @@
+import { uploadWords } from "@/words/past-upload";
+import { adminWords } from "@/words/admin";
 import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
@@ -19,7 +21,7 @@ const userRow = (page: Page, email: string): Locator => page.getByRole("listitem
 
 /** A Club's row, by its Rename button: every User's roles sheet names the Clubs too. */
 const clubRow = (page: Page, name: string): Locator =>
-  page.getByRole("listitem").filter({ has: page.getByRole("button", { name: `Rename ${name}`, exact: true }) });
+  page.getByRole("listitem").filter({ has: page.getByRole("button", { name: adminWords.renameClub(name), exact: true }) });
 
 async function rolesOf(page: Page, email: string): Promise<Locator> {
   await userRow(page, email)
@@ -36,7 +38,7 @@ async function rolesOf(page: Page, email: string): Promise<Locator> {
  */
 async function findUser(page: Page, email: string): Promise<Locator> {
   await page.goto("/admin");
-  await page.getByLabel("Find a user").fill(email);
+  await page.getByLabel(adminWords.find).fill(email);
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/[?&]q=/);
   return userRow(page, email);
@@ -82,7 +84,7 @@ test("only an Admin can delete a league and closing the confirmation keeps it", 
   await expect(adminPage.getByRole("link", { name: league.name, exact: true })).toHaveCount(0);
   await adminPage.getByRole("link", { name: deletionWords.recalculate }).click();
   await expect(adminPage).toHaveURL(new RegExp(`/admin#ratings-${home.id}$`));
-  await expect(adminPage.getByRole("button", { name: `Recalculate ratings for ${home.name}` })).toBeVisible();
+  await expect(adminPage.getByRole("button", { name: adminWords.recalculate + adminWords.forClub(home.name) })).toBeVisible();
   await adminPage.close();
 });
 
@@ -98,25 +100,25 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await (await admin()).signIn(page);
   await page.goto("/");
   await mainNav(page).getByRole("link", { name: navigationWords.admin }).click();
-  await expect(page.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: adminWords.title, level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  await page.getByRole("button", { name: "Create a club" }).click();
-  const create = page.getByRole("dialog", { name: "Create a club" });
+  await page.getByRole("button", { name: adminWords.create }).click();
+  const create = page.getByRole("dialog", { name: adminWords.create });
   await expectNoSeriousA11yViolations(page);
-  await create.getByLabel("Club name").fill(name);
-  await create.getByRole("button", { name: "Create club" }).click();
+  await create.getByLabel(adminWords.clubName).fill(name);
+  await create.getByRole("button", { name: adminWords.submit }).click();
   await expect(clubRow(page, name)).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await page.getByRole("button", { name: `Rename ${name}` }).click();
-  const rename = page.getByRole("dialog", { name: `Rename ${name}` });
-  await rename.getByLabel("Club name").fill(renamed);
-  await rename.getByRole("button", { name: "Save name" }).click();
+  await page.getByRole("button", { name: adminWords.renameClub(name) }).click();
+  const rename = page.getByRole("dialog", { name: adminWords.renameClub(name) });
+  await rename.getByLabel(adminWords.clubName).fill(renamed);
+  await rename.getByRole("button", { name: adminWords.save }).click();
   await expect(clubRow(page, renamed)).toBeVisible();
   await expect(page.getByText(name, { exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: `Recalculate ratings for ${renamed}` }).click();
+  await page.getByRole("button", { name: adminWords.recalculate + adminWords.forClub(renamed) }).click();
   await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
 
   // On Manage it's one of the Admin's other Clubs, under its new name, with its join link off.
@@ -174,10 +176,10 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
 test("a club name of only spaces is refused with a message", async ({ page }) => {
   await (await admin()).signIn(page);
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Create a club" }).click();
-  const create = page.getByRole("dialog", { name: "Create a club" });
-  await create.getByLabel("Club name").fill("   ");
-  await create.getByRole("button", { name: "Create club" }).click();
+  await page.getByRole("button", { name: adminWords.create }).click();
+  const create = page.getByRole("dialog", { name: adminWords.create });
+  await create.getByLabel(adminWords.clubName).fill("   ");
+  await create.getByRole("button", { name: adminWords.submit }).click();
 
   await expect(page.getByText("That club name didn't work")).toBeVisible();
 });
@@ -186,29 +188,29 @@ test("an Admin opens a Club's past results from its row, and a file that isn't a
   await (await admin()).signIn(page);
   const name = uniqueName(testInfo, "Zz Past Results Club");
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Create a club" }).click();
-  const create = page.getByRole("dialog", { name: "Create a club" });
-  await create.getByLabel("Club name").fill(name);
-  await create.getByRole("button", { name: "Create club" }).click();
+  await page.getByRole("button", { name: adminWords.create }).click();
+  const create = page.getByRole("dialog", { name: adminWords.create });
+  await create.getByLabel(adminWords.clubName).fill(name);
+  await create.getByRole("button", { name: adminWords.submit }).click();
   await clubRow(page, name)
-    .getByRole("link", { name: `Past results of ${name}` })
+    .getByRole("link", { name: uploadWords.title + adminWords.of(name) })
     .click();
-  await expect(page.getByRole("heading", { name: "Past results" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: uploadWords.title })).toBeVisible();
   await expect(page.getByText(/None yet/)).toBeVisible();
 
   await page
-    .getByLabel("The club's spreadsheet")
+    .getByLabel(uploadWords.file)
     .setInputFiles({ name: "results.csv", mimeType: "text/csv", buffer: Buffer.from("Date,Home,Away\n") });
-  await page.getByRole("button", { name: "Check the file" }).click();
+  await page.getByRole("button", { name: uploadWords.check }).click();
   await expect(page.getByText("That file didn't upload")).toBeVisible();
   await expect(page).toHaveURL(/notice=past-results\.file/);
 
   // One just over the API's cap, and over Next's default for an action's body, still reaches the API's refusal.
   await page.goto(new URL(page.url()).pathname);
   await page
-    .getByLabel("The club's spreadsheet")
+    .getByLabel(uploadWords.file)
     .setInputFiles({ name: "results.xlsx", mimeType: "application/octet-stream", buffer: Buffer.alloc(1_100_000) });
-  await page.getByRole("button", { name: "Check the file" }).click();
+  await page.getByRole("button", { name: uploadWords.check }).click();
   await expect(page.getByText("That file didn't upload")).toBeVisible();
   await expect(page).toHaveURL(/notice=past-results\.file/);
 });
@@ -222,15 +224,15 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await (await admin()).signIn(page);
   const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   await page.goto(`/admin/clubs/${clubId}/past-results`);
-  await page.getByLabel("The club's spreadsheet").setInputFiles({
+  await page.getByLabel(uploadWords.file).setInputFiles({
     name: "results.xlsx",
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: singlesWorkbook([[lastWeek, "Nell Oak", "Pip Quill", 6, 4]]),
   });
-  await page.getByRole("button", { name: "Check the file" }).click();
+  await page.getByRole("button", { name: uploadWords.check }).click();
   await expect(page.getByText(/2 names are new/)).toBeVisible();
   await page.getByRole("combobox", { name: "Nell Oak" }).selectOption("3");
-  await page.getByRole("button", { name: "Save these results" }).click();
+  await page.getByRole("button", { name: uploadWords.saveResults }).click();
   await expect(page.getByText(/Results saved.*Recalculate ratings on Admin/)).toBeVisible();
 
   // A rating from before the first run that stores the count and date.
@@ -254,7 +256,7 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   const rae = ratings.getByRole("row").filter({ hasText: existing.name });
   await expect(rae).toContainText(clubRatingsWords.unknown);
   await page.goto("/admin");
-  await page.getByRole("button", { name: `Recalculate ratings for ${clubName}` }).click();
+  await page.getByRole("button", { name: adminWords.recalculate + adminWords.forClub(clubName) }).click();
   await expect(page.getByText("All set! Player and Social ratings recalculated.")).toBeVisible();
   await managerPage.reload();
   await expect(rae).toContainText(clubRatingsWords.start);
@@ -304,10 +306,12 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(adminPage.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
   // One line per Club. This one is the suite's.
   const sheet = await rolesOf(adminPage, email);
-  await expect(sheet.getByRole("button", { name: `Make manager of ${other} (${email})` })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: adminWords.makeManager + adminWords.ofClub({ club: other, user: email }) })).toBeVisible();
   await expectNoSeriousA11yViolations(adminPage);
-  await sheet.getByRole("button", { name: `Make manager of Riverside Tennis Club (${email})` }).click();
-  await expect(row.getByText("Manager", { exact: true })).toBeVisible();
+  await sheet
+    .getByRole("button", { name: adminWords.makeManager + adminWords.ofClub({ club: "Riverside Tennis Club", user: email }) })
+    .click();
+  await expect(row.getByText(adminWords.manager, { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(managerLinks);
@@ -317,8 +321,12 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await expect(page.getByRole("heading", { name: "Riverside Tennis Club", level: 2, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: manageWords.link })).toHaveCount(1);
 
-  await (await rolesOf(adminPage, email)).getByRole("button", { name: `Remove as manager of Riverside Tennis Club (${email})` }).click();
-  await expect(row.getByText("Manager", { exact: true })).toHaveCount(0);
+  await (
+    await rolesOf(adminPage, email)
+  )
+    .getByRole("button", { name: adminWords.removeRole + adminWords.asManager({ club: "Riverside Tennis Club", user: email }) })
+    .click();
+  await expect(row.getByText(adminWords.manager, { exact: true })).toHaveCount(0);
   await adminContext.close();
 
   await page.reload();
@@ -338,14 +346,14 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   const sheet = await rolesOf(adminPage, email);
   await expect(sheet).toContainText("An Admin manages every club, can create clubs, and can change anyone's roles");
   await expectNoSeriousA11yViolations(adminPage);
-  await sheet.getByRole("button", { name: `Make admin of ${email}` }).click();
-  await expect(row.getByText("Admin", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: adminWords.grant + adminWords.ofUser(email) }).click();
+  await expect(row.getByText(adminWords.title, { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(adminLinks);
 
-  await (await rolesOf(adminPage, email)).getByRole("button", { name: `Remove admin from ${email}` }).click();
-  await expect(row.getByText("Admin", { exact: true })).toHaveCount(0);
+  await (await rolesOf(adminPage, email)).getByRole("button", { name: adminWords.revoke + adminWords.from(email) }).click();
+  await expect(row.getByText(adminWords.title, { exact: true })).toHaveCount(0);
   await adminContext.close();
 
   await page.reload();
@@ -366,7 +374,7 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   const sheet = adminPage.getByRole("dialog", { name: `Remove ${email}?` });
   await expect(sheet).toContainText("Their players show as “Former player” in results");
   await expectNoSeriousA11yViolations(adminPage);
-  await sheet.getByRole("button", { name: "Remove user" }).click();
+  await sheet.getByRole("button", { name: adminWords.remove }).click();
   await expect(row).toHaveCount(0);
   await expect(adminPage.getByText(`No one matches “${email}”.`)).toBeVisible();
   await adminContext.close();
@@ -399,7 +407,7 @@ test("an Admin adds an existing account to a club with all its players, without 
     await sheet.getByRole("button", { name: addAccountWords.add, exact: true }).click();
     await expect(sheet).toBeHidden();
     await expect(page.getByRole("status").filter({ hasText: addAccountWords.done })).toBeVisible();
-    await expect(row.getByText("Manager", { exact: true })).toHaveCount(0);
+    await expect(row.getByText(adminWords.manager, { exact: true })).toHaveCount(0);
   }
   await page.goto(`/manage/clubs/${target.id}/members`);
   for (const player of [first, second]) await expect(page.getByText(player.name, { exact: true })).toHaveCount(1);
@@ -410,7 +418,7 @@ test("the Admin set in the app's configuration can't be demoted here", async ({ 
   // admin@example.com: listed in the api's Auth__AdminEmails (docker-compose.yml).
   // A whole email is listed first, whatever other addresses contain it.
   const row = await findUser(page, "admin@example.com");
-  await expect(row.getByText("Admin", { exact: true })).toBeVisible();
+  await expect(row.getByText(adminWords.title, { exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: "Remove admin@example.com" })).toHaveCount(0);
   await row.getByRole("button", { name: addAccountWords.menu("admin@example.com") }).click();
   const sheet = page.getByRole("dialog", { name: /^Clubs and roles for / });
@@ -444,11 +452,11 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   await page.goto("/admin");
 
   const search = async (clubName: string): Promise<void> => {
-    await page.getByLabel("Find a user").fill(tag);
-    await page.getByLabel("Club", { exact: true }).selectOption({ label: clubName });
+    await page.getByLabel(adminWords.find).fill(tag);
+    await page.getByLabel(adminWords.club, { exact: true }).selectOption({ label: clubName });
     await page.getByRole("button", { name: "Search", exact: true }).click();
   };
-  await expect(page.getByLabel("Club", { exact: true })).toBeVisible();
+  await expect(page.getByLabel(adminWords.club, { exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
   await search("Riverside Tennis Club");
@@ -460,27 +468,31 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   // The id in any case, as a link may have it; and a Club that isn't there filters nothing, and says so.
   await page.goto(`/admin?q=${tag}&club=${riverside.toUpperCase()}`);
   await expect(page.getByText(`1–1 of 1 matching “${tag}” in Riverside Tennis Club.`)).toBeVisible();
-  await expect(page.getByLabel("Club", { exact: true })).toHaveValue(riverside);
+  await expect(page.getByLabel(adminWords.club, { exact: true })).toHaveValue(riverside);
   await page.goto(`/admin?q=${tag}&club=00000000-0000-4000-8000-000000000000`);
   await expect(page.getByText(`1–2 of 2 matching “${tag}”.`)).toBeVisible();
-  await expect(page.getByLabel("Club", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(adminWords.club, { exact: true })).toHaveValue("");
 
-  await search("All clubs");
+  await search(adminWords.all);
   await expect(page.getByText(`1–2 of 2 matching “${tag}”.`)).toBeVisible();
   // A role there counts as well: the one in no Club is made this one's manager.
   await search(other);
   await expect(page.getByText(`No one matches “${tag}” in ${other}.`)).toBeVisible();
-  await search("All clubs");
-  await (await rolesOf(page, outside)).getByRole("button", { name: `Make manager of ${other} (${outside})` }).click();
-  await expect(userRow(page, outside).getByText("Manager", { exact: true })).toBeVisible();
+  await search(adminWords.all);
+  await (
+    await rolesOf(page, outside)
+  )
+    .getByRole("button", { name: adminWords.makeManager + adminWords.ofClub({ club: other, user: outside }) })
+    .click();
+  await expect(userRow(page, outside).getByText(adminWords.manager, { exact: true })).toBeVisible();
   await search(other);
   await expect(page.getByText(`1–1 of 1 matching “${tag}” in ${other}.`)).toBeVisible();
   await expect(userRow(page, outside)).toBeVisible();
 
-  await page.getByRole("link", { name: "Clear search" }).click();
+  await page.getByRole("link", { name: adminWords.clear }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByLabel("Find a user")).toHaveValue("");
-  await expect(page.getByLabel("Club", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel(adminWords.find)).toHaveValue("");
+  await expect(page.getByLabel(adminWords.club, { exact: true })).toHaveValue("");
 });
 
 test("an Admin pages through a search with Next and Previous", async ({ page }) => {
@@ -489,7 +501,7 @@ test("an Admin pages through a search with Next and Previous", async ({ page }) 
   await addUsers(Array.from({ length: 51 }, (_, i) => `${tag}-${String(i).padStart(2, "0")}@example.com`));
   await (await admin()).signIn(page);
   await page.goto("/admin");
-  await page.getByLabel("Find a user").fill(tag);
+  await page.getByLabel(adminWords.find).fill(tag);
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText(`1–50 of 51 matching “${tag}”`)).toBeVisible();
 
@@ -510,8 +522,8 @@ test("an Admin pages through a search with Next and Previous", async ({ page }) 
   // An offset past what the API takes is an empty page, not a refused search,
   // and Previous from there goes to the last page.
   await page.goto(`/admin?q=${tag}&offset=9999999999`);
-  await expect(page.getByText("No users on this page.")).toBeVisible();
-  await expect(page.getByText("That search didn't work")).toHaveCount(0);
+  await expect(page.getByText(adminWords.empty)).toBeVisible();
+  await expect(page.getByText(adminWords.badSearch)).toHaveCount(0);
   await pager.getByRole("link", { name: "Previous" }).click();
   await expect(page.getByText(`51–51 of 51 matching “${tag}”`)).toBeVisible();
 });
