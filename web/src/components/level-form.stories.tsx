@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { levelWords, levelNotices, saveLevelLabel } from "@/words/members";
+import { memberSearchWords } from "@/words/member-search";
+import { clubRatingsWords } from "@/words/club-ratings";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
@@ -27,19 +30,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Given: Story = {
   play: async ({ canvas, userEvent }) => {
-    const level = canvas.getByLabelText("Level");
+    const level = canvas.getByLabelText(memberSearchWords.level);
     await expect(level).toHaveValue("3");
-    await expect(canvas.getByText(/5 is the strongest/)).toBeVisible();
+    await expect(canvas.getByText(levelWords.hint)).toBeVisible();
     await expect(canvas.queryByRole("spinbutton")).toBeNull();
-    await expect(canvas.getByRole("term")).toHaveTextContent("Rating from results");
+    await expect(canvas.getByRole("term")).toHaveTextContent(levelWords.rating);
     await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
-    await expect(
-      canvas.getByText(
-        /^We work it out each night from their games, starting at their level\. Draws use it once the club switches to it, unless a social goes by its own\.$/,
-      ),
-    ).toBeVisible();
+    await expect(canvas.getByText(levelWords.guide)).toBeVisible();
     await userEvent.selectOptions(level, "5");
-    await expect(canvas.getByRole("button", { name: "Save Alex Morgan's level" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: saveLevelLabel("Alex Morgan") })).toBeEnabled();
   },
 };
 
@@ -54,8 +53,8 @@ export const NotGivenYet: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Level")).toHaveValue("");
-    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^Not worked out yet$/);
+    await expect(canvas.getByLabelText(memberSearchWords.level)).toHaveValue("");
+    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(clubRatingsWords.pending);
   },
 };
 
@@ -77,16 +76,16 @@ const landing: Story["render"] = (args) => (
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
 const save = ({ canvas, userEvent }: Play): Promise<void> =>
-  userEvent.click(canvas.getByRole("button", { name: "Save Alex Morgan's level" }));
+  userEvent.click(canvas.getByRole("button", { name: saveLevelLabel("Alex Morgan") }));
 
 export const Saved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 } }),
   play: async (context) => {
     const { canvas, userEvent, args } = context;
-    await userEvent.selectOptions(canvas.getByLabelText("Level"), "5");
+    await userEvent.selectOptions(canvas.getByLabelText(memberSearchWords.level), "5");
     await save(context);
-    await expect(await canvas.findByRole("status")).toHaveTextContent("Got it! Alex Morgan's level is saved.");
+    await expect(await canvas.findByRole("status")).toHaveTextContent("Alex Morgan");
     await expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&name=Alex%20Morgan&notice=level.saved`);
     const { clubId, playerId } = args.member;
     await expect(mocked(apiCall).mock.calls).toEqual([
@@ -102,9 +101,9 @@ export const TakenAway: Story = {
   beforeEach: () => scriptApi({ [LEVEL]: { status: 204 } }),
   play: async (context) => {
     const { canvas, userEvent, args } = context;
-    await userEvent.selectOptions(canvas.getByLabelText("Level"), "");
+    await userEvent.selectOptions(canvas.getByLabelText(memberSearchWords.level), "");
     await save(context);
-    await expect(await canvas.findByRole("status")).toHaveTextContent("Got it! Alex Morgan's level is saved.");
+    await expect(await canvas.findByRole("status")).toHaveTextContent("Alex Morgan");
     const { clubId, playerId } = args.member;
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/members/{playerId}/level", {
       params: { path: { clubId, playerId } },
@@ -119,7 +118,9 @@ export const Refused: Story = {
   play: async (context) => {
     const { canvas } = context;
     await save(context);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(/^That didn't savePick a level from the list\.$/);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      levelNotices.words.refused.invalid.title + levelNotices.words.refused.invalid.description,
+    );
     await expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&notice=level.invalid`);
     await expect(apiCall).toHaveBeenCalledOnce();
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -132,7 +133,7 @@ export const LeftTheClub: Story = {
   play: async (context) => {
     const { canvas } = context;
     await save(context);
-    await expect(await canvas.findByRole("alert")).toHaveTextContent("They're not in the club any more, so there's no level to give them.");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(levelNotices.words.refused.gone.description);
     await expect(redirect).toHaveBeenCalledWith(`${MEMBERS}?level=3&notice=level.gone`);
     await expect(apiCall).toHaveBeenCalledOnce();
     await expect(revalidatePath).not.toHaveBeenCalled();

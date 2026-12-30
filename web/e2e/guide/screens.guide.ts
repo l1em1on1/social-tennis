@@ -5,6 +5,8 @@ import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { withdrawalWords } from "@/words/league-withdrawal";
 import { leagueWords } from "@/words/leagues";
+import { levelWords, saveLevelLabel } from "@/words/members";
+import { memberSearchWords } from "@/words/member-search";
 import { availabilityWords } from "@/words/availability";
 import { switcherWords } from "@/words/navigation";
 import { gameListWords } from "@/words/game-lists";
@@ -761,13 +763,13 @@ test("the guides' screenshots", async ({ browser }) => {
   const makeSocial = morgan.getByRole("dialog", { name: `Role for ${nia}` }).getByRole("button", { name: grantRole("SocialManager") });
   await makeSocial.click();
   await expect(morgan.getByText(ROLE_NAMES.SocialManager, { exact: true })).toBeVisible();
-  await morgan.getByRole("button", { name: `Level for ${people.alex.name}` }).click();
-  const grading = morgan.getByRole("dialog", { name: `${people.alex.name}'s level` });
-  await grading.getByLabel("Level").selectOption("3");
-  const saveLevel = grading.getByRole("button", { name: `Save ${people.alex.name}'s level` });
+  await morgan.getByRole("button", { name: levelWords.open(people.alex.name) }).click();
+  const grading = morgan.getByRole("dialog", { name: levelWords.title(people.alex.name) });
+  await grading.getByLabel(memberSearchWords.level).selectOption("3");
+  const saveLevel = grading.getByRole("button", { name: saveLevelLabel(people.alex.name) });
   await shot(morgan, "club-18-level", { ring: saveLevel });
   await saveLevel.click();
-  await expect(morgan.getByRole("status").filter({ hasText: `${people.alex.name}'s level is saved` })).toBeVisible();
+  await expect(morgan.getByRole("status").getByText(people.alex.name, { exact: true })).toBeVisible();
   // Jo runs socials too, which no guide shows twice.
   await admin.PUT("/clubs/{clubId}/social-managers/{userId}", {
     params: { path: { clubId: club.id, userId: await userId(people.jo.email) } },

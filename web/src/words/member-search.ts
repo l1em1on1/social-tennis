@@ -6,5 +6,11 @@ export const memberSearchWords = {
   any: "Any",
   noLevel: "No level",
   levelFilter: (level: number | "none") => (level === "none" ? "no level" : `level ${level}`),
+  refused: { title: "That search didn't work", description: "Search with letters, numbers, spaces and punctuation." },
+  quoted: (search: string) => `“${search}”`,
+  results: ({ range, matching }: { range: string; matching: string }) => `${range}${matching && ` matching ${matching}`}, by name.`,
+  emptyPage: "No members on this page.",
+  noMatch: (matching: string) => `No one matches ${matching}.`,
+  empty: "No members yet.",
   clear: "Show everyone",
 };
