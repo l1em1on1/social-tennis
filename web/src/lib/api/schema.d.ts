@@ -1572,6 +1572,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/socials/{socialId}/sessions/{date}/other-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSocialOtherReplies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/socials/{socialId}/sessions/{date}/list": {
         parameters: {
             query?: never;
@@ -1924,6 +1940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/coaching/sessions/{sessionId}/other-replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCoachingOtherReplies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled": {
         parameters: {
             query?: never;
@@ -2237,10 +2269,11 @@ export interface components {
         };
         /** @enum {unknown} */
         CoachingAudience: "Adults" | "Juniors";
-        CoachingPlayer: {
-            /** Format: uuid */
-            id: string;
-            name: string;
+        CoachingWeekOtherReplies: {
+            /** Format: date */
+            date: string;
+            outs: components["schemas"]["NamedPlayer"][];
+            noReply: components["schemas"]["NamedPlayer"][];
         };
         CoachSummary: {
             /** Format: uuid */
@@ -2515,6 +2548,9 @@ export interface components {
             clubs: components["schemas"]["ClubSummary"][];
             page: components["schemas"]["PageInfo"];
         };
+        GetCoachingOtherRepliesResponse: {
+            weeks: components["schemas"]["CoachingWeekOtherReplies"][];
+        };
         GetCurrentUserResponse: {
             /** Format: uuid */
             userId: string;
@@ -2686,6 +2722,10 @@ export interface components {
         GetSocialInvitationsResponse: {
             players: components["schemas"]["SocialInvitee"][];
             page: components["schemas"]["PageInfo"];
+        };
+        GetSocialOtherRepliesResponse: {
+            outs: components["schemas"]["NamedPlayer"][];
+            noReply: components["schemas"]["NamedPlayer"][];
         };
         GetSocialResponse: {
             /** Format: uuid */
@@ -3103,8 +3143,8 @@ export interface components {
             date: string;
             cancelled: boolean;
             started: boolean;
-            players: components["schemas"]["CoachingPlayer"][];
-            maybes: components["schemas"]["CoachingPlayer"][];
+            players: components["schemas"]["NamedPlayer"][];
+            maybes: components["schemas"]["NamedPlayer"][];
         };
         MarkNotificationsReadRequest: {
             /** Format: date-time */
@@ -3169,6 +3209,11 @@ export interface components {
             teamId: string;
             /** Format: int32 */
             toDivision: number;
+        };
+        NamedPlayer: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         NameSubstituteRequest: {
             /** Format: uuid */
@@ -11064,6 +11109,54 @@ export interface operations {
             };
         };
     };
+    GetSocialOtherReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                socialId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetSocialOtherRepliesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ReorderSocialList: {
         parameters: {
             query?: never;
@@ -12609,6 +12702,54 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["RefusalProblem"];
                 };
+            };
+        };
+    };
+    GetCoachingOtherReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetCoachingOtherRepliesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

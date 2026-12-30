@@ -404,6 +404,38 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
+    public async Task Its_manager_sees_who_is_out_and_who_could_reply_and_hasnt()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann", level: 3);
+        var bob = await MemberAsync(manager, clubId, "Bob", level: 3);
+        var cat = await MemberAsync(manager, clubId, "Cat", level: 3);
+        await MemberAsync(manager, clubId, "Dee", level: 3);
+        await MemberAsync(manager, clubId, "Other Level", level: 5);
+        await MemberAsync(manager, clubId, "Asking", approved: false);
+        var sessionId = await SessionAsync(manager, clubId, ASession(minLevel: 2, maxLevel: 3));
+        var path = $"/clubs/{clubId}/coaching/sessions/{sessionId}";
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await MaybeAsync(bob, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await OutAsync(cat, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        (await manager.PutAsync($"{PathOf(clubId, sessionId, Today.AddDays(7))}/cancelled", null)).EnsureSuccessStatusCode();
+
+        async Task<IReadOnlyList<CoachingWeekOtherReplies>> WeeksAsync() =>
+            (await manager.GetFromJsonAsync<GetCoachingOtherRepliesResponse>($"{path}/other-replies"))!.Weeks;
+
+        var weeks = await WeeksAsync();
+        Assert.Equal([Today, Today.AddDays(7), Today.AddDays(14), Today.AddDays(21)], weeks.Select(w => w.Date));
+        Assert.Equal(["Cat"], weeks[0].Outs.Select(p => p.Name));
+        Assert.Equal(["Dee"], weeks[0].NoReply.Select(p => p.Name));
+        Assert.Empty(weeks[1].NoReply);
+        Assert.Equal(["Ann", "Bob", "Cat", "Dee"], weeks[2].NoReply.Select(p => p.Name));
+        Assert.Equal(HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"{path}/other-replies")).StatusCode);
+
+        (await manager.PutAsJsonAsync(path, ASession(takesReplies: false))).EnsureSuccessStatusCode();
+        Assert.Empty(await WeeksAsync());
+    }
+
+    [Fact]
     public async Task What_isnt_right_is_refused_by_field()
     {
         var (clubId, manager) = await ClubAsync();

@@ -45,6 +45,52 @@ public partial class SocialsTests
         return people;
     }
 
+    private static async Task<(IEnumerable<string> Outs, IEnumerable<string> NoReply)> OthersAsync(HttpClient manager, Guid socialId, DateOnly date)
+    {
+        var others = (await manager.GetFromJsonAsync<GetSocialOtherRepliesResponse>($"/socials/{socialId}/sessions/{Iso(date)}/other-replies"))!;
+        return (others.Outs.Select(p => p.Name), others.NoReply.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task Its_manager_sees_who_is_out_and_who_could_reply_and_hasnt()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var created = await CreatedAsync(manager, clubId, With(Settings(), ("minLevel", 2), ("maxLevel", 3)));
+        var ann = await MemberAsync(manager, clubId, "Ann", level: 3);
+        var bob = await MemberAsync(manager, clubId, "Bob", level: 3);
+        var cat = await MemberAsync(manager, clubId, "Cat", level: 3);
+        await MemberAsync(manager, clubId, "Dee", level: 3);
+        await MemberAsync(manager, clubId, "Other Level", level: 5);
+        await MemberAsync(manager, clubId, "Asking", approved: false);
+        await RepliedAsync(ann, created.Id, Today, "In");
+        await RepliedAsync(bob, created.Id, Today, "Maybe");
+        await RepliedAsync(cat, created.Id, Today, "Out");
+
+        var (outs, noReply) = await OthersAsync(manager, created.Id, Today);
+        Assert.Equal(["Cat"], outs);
+        Assert.Equal(["Dee"], noReply);
+        Assert.Equal(
+            HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"/socials/{created.Id}/sessions/{Iso(Today)}/other-replies")).StatusCode);
+
+        // Taken off, they've no reply again. A week that isn't open yet has nobody to wait for.
+        var annsEntry = Assert.Single(await InsAsync(manager, created.Id, Today));
+        (await TakeOffAsync(manager, created.Id, Today, annsEntry.Id)).EnsureSuccessStatusCode();
+        Assert.Equal(["Ann", "Dee"], (await OthersAsync(manager, created.Id, Today)).NoReply);
+        Assert.Empty((await OthersAsync(manager, created.Id, Today.AddDays(7))).NoReply);
+    }
+
+    [Fact]
+    public async Task Of_an_invitation_only_Social_only_those_invited_are_waited_for()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        await MemberAsync(manager, clubId, "Bob");
+        var created = await CreatedAsync(manager, clubId, InvitationOnly());
+        await InvitedAsync(manager, created.Id, ann.PlayerId);
+
+        Assert.Equal(["Ann"], (await OthersAsync(manager, created.Id, Today)).NoReply);
+    }
+
     [Fact]
     public async Task The_list_is_in_reply_order_and_someone_leaving_keeps_the_rest_in_order()
     {
