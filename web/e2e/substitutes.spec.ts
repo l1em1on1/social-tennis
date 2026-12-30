@@ -1,3 +1,4 @@
+import { leagueSetupWords } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { standingsWords } from "@/words/standings";
 import { gameListWords } from "@/words/game-lists";
@@ -40,7 +41,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   for (const { name, email } of [una, vic, sam]) await addClubPlayer(manager, name, email);
   await manager.goto("/manage");
   await manager.getByRole("link", { name: clubEventWords.newLeague }).click();
-  await expect(manager.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
+  await expect(manager.getByRole("checkbox", { name: leagueSetupWords.subs })).toBeChecked();
   await createLeague(manager, league, undefined, datesFor("under way"));
   const leagueUrl = manager.url();
   for (const { name, email } of [una, vic]) {

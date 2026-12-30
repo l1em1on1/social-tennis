@@ -1,3 +1,4 @@
+import { leagueSetupWords, STANDINGS_MODES, LEAGUE_TYPES } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
 import { leagueWords } from "@/words/leagues";
@@ -74,15 +75,15 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
 test("a Manager picks Bonus points for a League's Standings; a Foursomes League has no choice", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   const league = uniqueName(testInfo, "Bonus Ladder");
-  await createLeague(page, league, undefined, { standings: "Bonus points" });
+  await createLeague(page, league, undefined, { standings: STANDINGS_MODES[1].label });
   await expect(page.getByText("Divisional · Divisions of 4 · Bonus points · calendar month Stages · Manager closes")).toBeVisible();
 
   // Foursomes always ranks by games won, so the form doesn't ask.
   await page.goto("/manage");
   await page.getByRole("link", { name: clubEventWords.newLeague }).click();
-  await expect(page.getByRole("radio", { name: "Standard" })).toBeChecked();
-  await page.getByLabel("Type").selectOption("Foursomes");
-  await expect(page.getByRole("group", { name: "Standings" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: STANDINGS_MODES[0].label })).toBeChecked();
+  await page.getByLabel(leagueSetupWords.type).selectOption("Foursomes");
+  await expect(page.getByRole("group", { name: leagueSetupWords.standings })).toHaveCount(0);
 });
 
 test("a rejected Player sees the outcome; a Manager adds a club member straight in", async ({ page, browser }) => {
@@ -136,43 +137,43 @@ test("the League setup form keeps to the rules the API enforces", async ({ page 
   await page.getByRole("link", { name: clubEventWords.newLeague }).click();
 
   // Foursomes and Knockout can't be chosen together, either way round.
-  const knockout = page.getByRole("radio", { name: "Knockout" });
-  await page.getByLabel("Type").selectOption("Foursomes");
+  const knockout = page.getByRole("radio", { name: leagueSetupWords.knockout });
+  await page.getByLabel(leagueSetupWords.type).selectOption("Foursomes");
   await expect(knockout).toBeDisabled();
-  await page.getByLabel("Type").selectOption("DoublesMix");
+  await page.getByLabel(leagueSetupWords.type).selectOption("DoublesMix");
   await knockout.check({ force: true });
-  await expect(page.getByRole("option", { name: "Foursomes" })).toBeDisabled();
+  await expect(page.getByRole("option", { name: LEAGUE_TYPES.find((option) => option.value === "Foursomes")!.label })).toBeDisabled();
 
   // Roll mode, and Teams per Division, are a Divisional League's only.
-  const divisionSize = page.getByLabel("Teams per Division");
-  await expect(page.getByRole("group", { name: "When a Stage ends" })).toHaveCount(0);
+  const divisionSize = page.getByLabel(leagueSetupWords.divisionSize);
+  await expect(page.getByRole("group", { name: leagueSetupWords.roll })).toHaveCount(0);
   await expect(divisionSize).toHaveCount(0);
-  await page.getByRole("radio", { name: "Divisional ladder" }).check({ force: true });
-  await expect(page.getByRole("group", { name: "When a Stage ends" })).toBeVisible();
+  await page.getByRole("radio", { name: leagueSetupWords.ladder }).check({ force: true });
+  await expect(page.getByRole("group", { name: leagueSetupWords.roll })).toBeVisible();
   await expect(divisionSize).toHaveValue("4");
   // Foursomes' Divisions are always 4 Players.
-  await page.getByLabel("Type").selectOption("Foursomes");
+  await page.getByLabel(leagueSetupWords.type).selectOption("Foursomes");
   await expect(divisionSize).toHaveCount(0);
-  await page.getByLabel("Type").selectOption("DoublesMix");
+  await page.getByLabel(leagueSetupWords.type).selectOption("DoublesMix");
 
   // The Match Tiebreak switch only exists for best of three.
-  const matchTiebreak = page.getByRole("checkbox", { name: /Match tiebreak decider/ });
+  const matchTiebreak = page.getByRole("checkbox", { name: leagueSetupWords.decider });
   await expect(matchTiebreak).toHaveCount(0);
-  await page.getByRole("radio", { name: "Best of 3" }).check({ force: true });
+  await page.getByRole("radio", { name: leagueSetupWords.bestOfThree }).check({ force: true });
   await matchTiebreak.check();
   await expect(page.getByText("Best of 3 sets of 6, tiebreak at 5–5, match tiebreak decider")).toBeVisible();
-  await page.getByRole("radio", { name: "One set" }).check({ force: true });
+  await page.getByRole("radio", { name: leagueSetupWords.oneSet }).check({ force: true });
   await expect(matchTiebreak).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
   // The API's refusal shows by the field, and what was typed stays.
   const name = uniqueName(testInfo, "Too Short");
-  await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByLabel("Starts").fill("2026-12-01");
-  await page.getByLabel("Ends").fill("2026-12-01");
-  await page.getByRole("button", { name: "Create League" }).click();
+  await page.getByLabel(leagueSetupWords.name, { exact: true }).fill(name);
+  await page.getByLabel(leagueSetupWords.starts).fill("2026-12-01");
+  await page.getByLabel(leagueSetupWords.ends).fill("2026-12-01");
+  await page.getByRole("button", { name: leagueSetupWords.create }).click();
   await expect(page.getByText("The League has to end after it starts.")).toBeVisible();
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name);
+  await expect(page.getByLabel(leagueSetupWords.name, { exact: true })).toHaveValue(name);
 });
 
 test("a Manager renames a League, and its Player sees the new name", async ({ page, browser }, testInfo) => {

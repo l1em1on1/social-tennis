@@ -1,3 +1,4 @@
+import { leagueSetupWords } from "@/words/league-setup";
 // For `LeagueSetupForm` alone, so not an entry of its own ("use client").
 import { useState, type ReactNode } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
@@ -29,7 +30,7 @@ function ErrorLine({ message }: { message: string | undefined }): ReactNode {
 export function LeagueName({ error }: { error: ErrorOf }): ReactNode {
   const [name, setName] = useState("");
   return (
-    <Field id="league-name" label="Name" hint="As players will see it." error={error("name")}>
+    <Field id="league-name" label={leagueSetupWords.name} hint={leagueSetupWords.nameHint} error={error("name")}>
       {(control) => (
         <Input
           {...control}
@@ -62,8 +63,8 @@ export function TypeAndStructure({
     <>
       <Field
         id="league-type"
-        label="Type"
-        hint={structure === "Knockout" ? "Foursomes is played in Divisions only, so it isn't offered for Knockout." : undefined}
+        label={leagueSetupWords.type}
+        hint={structure === "Knockout" ? leagueSetupWords.knockoutHint : undefined}
         error={error("type")}
       >
         {(control) => (
@@ -79,19 +80,19 @@ export function TypeAndStructure({
 
       <ChoiceGroup
         name="structure"
-        legend="Structure"
+        legend={leagueSetupWords.structure}
         value={structure}
         onChange={onStructure}
         choices={[
-          { value: "Divisional", label: "Divisional ladder" },
-          { value: "Knockout", label: "Knockout", disabled: !isValidCombination(type, "Knockout") },
+          { value: "Divisional", label: leagueSetupWords.ladder },
+          { value: "Knockout", label: leagueSetupWords.knockout, disabled: !isValidCombination(type, "Knockout") },
         ]}
         hint={
           type === "Foursomes"
-            ? "Foursomes is a Division of 4 rotating partners, so it can't be Knockout."
+            ? leagueSetupWords.foursomesHint
             : structure === "Divisional"
-              ? "Divisions move up and down at the end of every Stage."
-              : "A Bracket; each round gets one Stage to play its Games."
+              ? leagueSetupWords.ladderHint
+              : leagueSetupWords.bracketHint
         }
         error={error("structure")}
       />
@@ -104,7 +105,7 @@ export function LeagueDates({ today, error }: { today: string; error: ErrorOf })
   const [endDate, setEndDate] = useState("");
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
-      <Field id="league-start" label="Starts" error={error("startDate")}>
+      <Field id="league-start" label={leagueSetupWords.starts} error={error("startDate")}>
         {(control) => (
           <Input
             {...control}
@@ -116,7 +117,7 @@ export function LeagueDates({ today, error }: { today: string; error: ErrorOf })
           />
         )}
       </Field>
-      <Field id="league-end" label="Ends" error={error("endDate")}>
+      <Field id="league-end" label={leagueSetupWords.ends} error={error("endDate")}>
         {(control) => (
           <Input
             {...control}
@@ -139,7 +140,7 @@ export function StageLength({ structure, error }: { structure: LeagueStructure; 
   return (
     <fieldset className="flex flex-col gap-1.5">
       <legend className="mb-1.5 text-sm font-medium">
-        {structure === "Divisional" ? "Stage length (how often Divisions move)" : "Stage length (time for each round)"}
+        {structure === "Divisional" ? leagueSetupWords.divisionLength : leagueSetupWords.roundLength}
       </legend>
       <div className="flex gap-2">
         <Input
@@ -152,7 +153,7 @@ export function StageLength({ structure, error }: { structure: LeagueStructure; 
           required
           value={stageCount}
           onChange={(event) => setStageCount(event.target.value)}
-          aria-label="Stage length"
+          aria-label={leagueSetupWords.stageLength}
           aria-invalid={error("stageLength.count") ? true : undefined}
           className="w-24"
         />
@@ -160,10 +161,10 @@ export function StageLength({ structure, error }: { structure: LeagueStructure; 
           name="stageUnit"
           value={stageUnit}
           onChange={(event) => setStageUnit(event.target.value as "Months" | "Weeks")}
-          aria-label="Stage length unit"
+          aria-label={leagueSetupWords.unit}
         >
-          <option value="Months">Calendar months</option>
-          <option value="Weeks">Weeks</option>
+          <option value="Months">{leagueSetupWords.months}</option>
+          <option value="Weeks">{leagueSetupWords.weeks}</option>
         </Select>
       </div>
       <ErrorLine message={error("stageLength.count")} />
@@ -184,8 +185,8 @@ export function DivisionChoices({ type, structure, error }: { type: LeagueType; 
       {structure === "Divisional" && type !== "Foursomes" && (
         <Field
           id="league-division-size"
-          label="Teams per Division"
-          hint="Everyone in a Division plays everyone else once a Stage. At the start you can make a Division a Team bigger or smaller."
+          label={leagueSetupWords.divisionSize}
+          hint={leagueSetupWords.divisionSizeHint}
           error={error("divisionSize")}
         >
           {(control) => (
@@ -209,7 +210,7 @@ export function DivisionChoices({ type, structure, error }: { type: LeagueType; 
       {structure === "Divisional" && type !== "Foursomes" && (
         <ChoiceGroup
           name="standingsMode"
-          legend="Standings"
+          legend={leagueSetupWords.standings}
           value={standingsMode}
           onChange={setStandingsMode}
           choices={STANDINGS_MODES.map(({ value, label }) => ({ value, label }))}
@@ -221,18 +222,14 @@ export function DivisionChoices({ type, structure, error }: { type: LeagueType; 
       {structure === "Divisional" && (
         <ChoiceGroup
           name="stageRoll"
-          legend="When a Stage ends"
+          legend={leagueSetupWords.roll}
           value={stageRoll}
           onChange={setStageRoll}
           choices={[
-            { value: "Manual", label: "I close it" },
-            { value: "Automatic", label: "Closes automatically" },
+            { value: "Manual", label: leagueSetupWords.manual },
+            { value: "Automatic", label: leagueSetupWords.automatic },
           ]}
-          hint={
-            stageRoll === "Manual"
-              ? "Scores stay editable until you close the Stage."
-              : "It closes on its end date, once nothing is waiting for you."
-          }
+          hint={stageRoll === "Manual" ? leagueSetupWords.manualHint : leagueSetupWords.automaticHint}
           error={error("stageRoll")}
         />
       )}
@@ -253,7 +250,7 @@ export function ScoreFormatChoices({ error }: { error: ErrorOf }): ReactNode {
     <>
       <ChoiceGroup
         name="gamesPerSet"
-        legend="Games per set"
+        legend={leagueSetupWords.gamesPerSet}
         value={gamesPerSet}
         onChange={setGamesPerSet}
         choices={[
@@ -265,12 +262,12 @@ export function ScoreFormatChoices({ error }: { error: ErrorOf }): ReactNode {
 
       <ChoiceGroup
         name="setsPerGame"
-        legend="Sets"
+        legend={leagueSetupWords.sets}
         value={setsPerGame}
         onChange={setSetsPerGame}
         choices={[
-          { value: "1", label: "One set" },
-          { value: "3", label: "Best of 3" },
+          { value: "1", label: leagueSetupWords.oneSet },
+          { value: "3", label: leagueSetupWords.bestOfThree },
         ]}
         error={error("scoreFormat.setsPerGame")}
       />
@@ -280,15 +277,15 @@ export function ScoreFormatChoices({ error }: { error: ErrorOf }): ReactNode {
           name="matchTiebreakDecider"
           checked={matchTiebreak}
           onChange={(event) => setMatchTiebreak(event.target.checked)}
-          label="Match tiebreak decider"
-          hint="At one set all, play first to 10 points instead of a third set."
+          label={leagueSetupWords.decider}
+          hint={leagueSetupWords.deciderHint}
         />
       )}
       <ErrorLine message={error("scoreFormat.matchTiebreakDecider")} />
 
       <Note>
         <p>
-          <strong>Format:</strong> {preview}.
+          <strong>{leagueSetupWords.format}</strong> {preview}.
         </p>
       </Note>
     </>
@@ -305,8 +302,8 @@ export function SubsAndConfirming({ error }: { error: ErrorOf }): ReactNode {
         name="substitutesAllowed"
         checked={substitutesAllowed}
         onChange={(event) => setSubstitutesAllowed(event.target.checked)}
-        label="Subs allowed"
-        hint="If a player can't make a game, someone from the club can play it for them. You can change this any time."
+        label={leagueSetupWords.subs}
+        hint={leagueSetupWords.subsHint}
       />
       <ErrorLine message={error("substitutesAllowed")} />
 
@@ -314,8 +311,8 @@ export function SubsAndConfirming({ error }: { error: ErrorOf }): ReactNode {
         name="confirmScores"
         checked={confirmScores}
         onChange={(event) => setConfirmScores(event.target.checked)}
-        label="The other side confirms each score"
-        hint="A score counts straight away. The other side has 3 days to confirm it or say what they have. You can change this any time."
+        label={leagueSetupWords.confirm}
+        hint={leagueSetupWords.confirmHint}
       />
     </>
   );

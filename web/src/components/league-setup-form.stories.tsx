@@ -1,3 +1,4 @@
+import { leagueSetupWords, STANDINGS_MODES } from "@/words/league-setup";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -34,11 +35,11 @@ export const Refused: Story = {
       },
     }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Name"), "Winter Ladder");
+    await userEvent.type(canvas.getByLabelText(leagueSetupWords.name), "Winter Ladder");
     // The browser's own check needs every required field before the action runs.
-    await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
-    await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
-    await canvas.findByText("That league wasn't created");
+    await userEvent.type(canvas.getByLabelText(leagueSetupWords.ends), "2027-03-31");
+    await userEvent.click(canvas.getByRole("button", { name: leagueSetupWords.create }));
+    await canvas.findByText(leagueSetupWords.failed);
   },
 };
 
@@ -59,9 +60,9 @@ export const Created: Story = {
   ),
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 201, body: { id: CREATED, name: "Winter Ladder" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Name"), "Winter Ladder");
-    await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
-    await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
+    await userEvent.type(canvas.getByLabelText(leagueSetupWords.name), "Winter Ladder");
+    await userEvent.type(canvas.getByLabelText(leagueSetupWords.ends), "2027-03-31");
+    await userEvent.click(canvas.getByRole("button", { name: leagueSetupWords.create }));
     await expect(await canvas.findByText(/^All set!/)).toHaveTextContent(
       /^All set! Winter Ladder is ready\. Players at the club can ask to join it now, or you can add them below\.$/,
     );
@@ -73,10 +74,10 @@ export const Created: Story = {
 export const AsksForConfirming: Story = {
   beforeEach: () => scriptApi({ "POST /clubs/{clubId}/leagues": { status: 201, body: { id: CREATED, name: "Winter Ladder" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Name"), "Winter Ladder");
-    await userEvent.type(canvas.getByLabelText("Ends"), "2027-03-31");
-    await userEvent.click(canvas.getByRole("checkbox", { name: /^The other side confirms each score/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Create League" }));
+    await userEvent.type(canvas.getByLabelText(leagueSetupWords.name), "Winter Ladder");
+    await userEvent.type(canvas.getByLabelText(leagueSetupWords.ends), "2027-03-31");
+    await userEvent.click(canvas.getByRole("checkbox", { name: (name) => name.startsWith(leagueSetupWords.confirm) }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueSetupWords.create }));
     await waitFor(() =>
       expect(apiCall).toHaveBeenCalledWith(
         "POST",
@@ -116,12 +117,12 @@ export const Conflict: Story = {
 
 export const BonusPoints: Story = {
   play: async ({ canvas, userEvent }) => {
-    const standings = canvas.getByRole("group", { name: "Standings" });
-    await expect(canvas.getByRole("radio", { name: "Standard" })).toBeChecked();
-    await userEvent.click(canvas.getByText("Bonus points"));
-    await expect(canvas.getByRole("radio", { name: "Bonus points" })).toBeChecked();
-    await expect(standings).toHaveAccessibleDescription(/^A point a win, a point a game played and one more for playing them all/);
-    await userEvent.selectOptions(canvas.getByLabelText("Type"), "Foursomes");
-    await expect(canvas.queryByRole("group", { name: "Standings" })).toBeNull();
+    const standings = canvas.getByRole("group", { name: leagueSetupWords.standings });
+    await expect(canvas.getByRole("radio", { name: STANDINGS_MODES[0].label })).toBeChecked();
+    await userEvent.click(canvas.getByText(STANDINGS_MODES[1].label));
+    await expect(canvas.getByRole("radio", { name: STANDINGS_MODES[1].label })).toBeChecked();
+    await expect(standings).toHaveAccessibleDescription(STANDINGS_MODES[1].rule);
+    await userEvent.selectOptions(canvas.getByLabelText(leagueSetupWords.type), "Foursomes");
+    await expect(canvas.queryByRole("group", { name: leagueSetupWords.standings })).toBeNull();
   },
 };

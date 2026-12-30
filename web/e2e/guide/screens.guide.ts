@@ -1,3 +1,4 @@
+import { leagueSetupWords } from "@/words/league-setup";
 import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES } from "@/words/club-roles";
@@ -302,15 +303,15 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByText(clubEventWords.noLeaguesToRun)).toBeVisible();
   await shot(jo, "league-01-manage", { ring: jo.getByRole("link", { name: clubEventWords.newLeague }) });
   await jo.getByRole("link", { name: clubEventWords.newLeague }).click();
-  await jo.getByLabel("Name", { exact: true }).fill(LEAGUE);
-  await jo.getByLabel("Starts").fill(starts);
-  await jo.getByLabel("Ends").fill(ends);
+  await jo.getByLabel(leagueSetupWords.name, { exact: true }).fill(LEAGUE);
+  await jo.getByLabel(leagueSetupWords.starts).fill(starts);
+  await jo.getByLabel(leagueSetupWords.ends).fill(ends);
   await shot(jo, "league-02-new");
-  await shot(jo, "league-03-format", { top: jo.getByRole("group", { name: "Standings" }) });
+  await shot(jo, "league-03-format", { top: jo.getByRole("group", { name: leagueSetupWords.standings }) });
   // Subs are allowed unless the League manager unticks the box; this league keeps them.
-  const subsAllowed = jo.getByRole("checkbox", { name: /Subs allowed/ });
+  const subsAllowed = jo.getByRole("checkbox", { name: leagueSetupWords.subs });
   await expect(subsAllowed).toBeChecked();
-  const create = jo.getByRole("button", { name: "Create League" });
+  const create = jo.getByRole("button", { name: leagueSetupWords.create });
   await create.click();
   await expect(jo.getByRole("heading", { name: LEAGUE, level: 1 })).toBeVisible();
   const leaguePath = new URL(jo.url()).pathname;

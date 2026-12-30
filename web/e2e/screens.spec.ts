@@ -1,3 +1,4 @@
+import { leagueSetupWords } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords, switcherWords } from "@/words/navigation";
@@ -832,11 +833,11 @@ test.describe("a League manager who plays too", () => {
 
   test("a new League", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/new?club=${RIVERSIDE.id}`);
-    await expect(page.getByRole("button", { name: "Create League" })).toBeVisible();
+    await expect(page.getByRole("button", { name: leagueSetupWords.create })).toBeVisible();
     // Subs are allowed unless the Manager unticks it.
-    await expect(page.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: leagueSetupWords.subs })).toBeChecked();
     // It starts today where the Club is, as the API says: the fixture's day, so the snapshot doesn't move with the clock.
-    await expect(page.getByLabel("Starts")).toHaveValue(FIXTURE_TODAY);
+    await expect(page.getByLabel(leagueSetupWords.starts)).toHaveValue(FIXTURE_TODAY);
     await expectNoSeriousA11yViolations(page);
   });
 

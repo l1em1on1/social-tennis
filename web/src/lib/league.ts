@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema";
-import { andList } from "@/lib/list";
+import { LEAGUE_TYPES } from "@/words/league-setup";
+export { LEAGUE_TYPES, STANDINGS_MODES, describeManagers, describeScoreFormat, describeStructure } from "@/words/league-setup";
 
 type Schemas = components["schemas"];
 export type LeagueType = Schemas["LeagueType"];
@@ -8,75 +9,14 @@ export type StageRoll = NonNullable<Schemas["StageRoll"]>;
 export type StageLengthUnit = Schemas["StageLengthUnit"];
 export type StandingsMode = NonNullable<Schemas["StandingsMode"]>;
 
-export const LEAGUE_TYPES: { value: LeagueType; label: string }[] = [
-  { value: "SinglesMen", label: "Singles · men" },
-  { value: "SinglesWomen", label: "Singles · women" },
-  { value: "SinglesMixed", label: "Singles · mixed" },
-  { value: "DoublesMen", label: "Doubles · men" },
-  { value: "DoublesWomen", label: "Doubles · women" },
-  { value: "DoublesMix", label: "Doubles · mixed" },
-  { value: "Foursomes", label: "Foursomes" },
-];
-
 export const typeLabel = (type: LeagueType): string => LEAGUE_TYPES.find((option) => option.value === type)?.label ?? type;
 
 /** Not Foursomes: a Player there changes partner every Game. */
 export const isDoubles = (type: LeagueType): boolean => type === "DoublesMen" || type === "DoublesWomen" || type === "DoublesMix";
 
-/** A manager with no Player in the Club is "a manager": names, never emails. */
-export function describeManagers(managers: { name: string | null }[]): string {
-  if (managers.length === 0) return "Run by the club's managers";
-  const names = managers.map((manager) => manager.name ?? "a manager");
-  // Two without a Player read the same: say how many rather than repeat it.
-  const unnamed = names.filter((name) => name === "a manager").length;
-  const listed = unnamed > 1 ? [...names.filter((name) => name !== "a manager"), `${unnamed} managers`] : names;
-  return `Run by ${andList(listed)}`;
-}
-
 /** Foursomes is a Division-of-4 rotation, meaningless in a Bracket: the API refuses the pair too. */
 export const isValidCombination = (type: LeagueType, structure: LeagueStructure): boolean =>
   !(type === "Foursomes" && structure === "Knockout");
-
-export function describeScoreFormat({ gamesPerSet, setsPerGame, matchTiebreakDecider }: Schemas["ScoreFormat"]): string {
-  const bestOfThree = setsPerGame === 3;
-  return [
-    `${bestOfThree ? "Best of 3 sets" : "One set"} of ${gamesPerSet}`,
-    `tiebreak at ${gamesPerSet - 1}–${gamesPerSet - 1}`,
-    bestOfThree && matchTiebreakDecider ? "match tiebreak decider" : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
-function describeStageLength({ count, unit }: { count: number; unit: StageLengthUnit }): string {
-  if (unit === "Months") return count === 1 ? "Calendar month" : `${count} months`;
-  return count === 1 ? "1 week" : `${count} weeks`;
-}
-
-/** Bonus points are said; Standard isn't. */
-export function describeStructure(league: {
-  structure: LeagueStructure;
-  stageRoll: StageRoll | null;
-  stageLength: { count: number; unit: StageLengthUnit };
-  divisionSize?: number | null;
-  standingsMode?: StandingsMode | null;
-}): string {
-  const length = describeStageLength(league.stageLength).toLowerCase();
-  if (league.structure === "Knockout") return `Knockout · ${length} a round`;
-  const divisions = league.divisionSize ? ` · Divisions of ${league.divisionSize}` : "";
-  const points = league.standingsMode === "BonusPoints" ? " · Bonus points" : "";
-  return `Divisional${divisions}${points} · ${length} Stages · ${league.stageRoll === "Automatic" ? "closes automatically" : "Manager closes"}`;
-}
-
-/** Foursomes has its own rule, games won, and no choice. */
-export const STANDINGS_MODES: { value: StandingsMode; label: string; rule: string }[] = [
-  { value: "Standard", label: "Standard", rule: "Ranked by wins, then games difference, then the results between them." },
-  {
-    value: "BonusPoints",
-    label: "Bonus points",
-    rule: "A point a win, a point a game played and one more for playing them all; level on points, then games difference, then the results between them.",
-  },
-];
 
 /** Team ids: one Team each, or in Foursomes a pair of Players' Teams of one. */
 export function sidesOf(game: {
