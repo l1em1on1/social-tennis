@@ -1,3 +1,4 @@
+import { partnerWords } from "@/words/league-partners";
 import type { ReactNode } from "react";
 import { PartnerSwapForm, type AtClose, type SwapCandidate, type SwapPlayer } from "@/components/partner-swap-form";
 import { Sheet } from "@/components/ui/sheet";
@@ -38,7 +39,7 @@ export function PartnerSheet({
 }): ReactNode {
   const teamName = team.players.map((player) => player.name).join(" & ");
   const leaver = team.players.find((player) => player.playerId === team.leavingPlayerId);
-  const title = leaver ? `Who takes ${leaver.name}'s place?` : `Change ${teamName}'s partner?`;
+  const title = leaver ? partnerWords.replace(leaver.name) : partnerWords.change(teamName);
   const form = (
     <PartnerSwapForm
       leagueId={leagueId}
@@ -54,20 +55,16 @@ export function PartnerSheet({
   );
   const content = (
     <>
-      {leaver && (
-        <p className="text-fg-muted">
-          {leaver.name} leaves {teamName} at the close. Name the new partner, and they play the team&apos;s games still to play.
-        </p>
-      )}
+      {leaver && <p className="text-fg-muted">{partnerWords.atClose({ name: leaver.name, team: teamName })}</p>}
       {form}
       {leaver && (
         <form action={takeBackPartnerLeaving} className="flex flex-col gap-2 border-t border-border pt-4">
           <input type="hidden" name="leagueId" value={leagueId} />
           <input type="hidden" name="teamId" value={team.teamId} />
           {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
-          <p className="text-sm text-fg-muted">Staying after all? Nothing waits on the close for {teamName} then.</p>
-          <SubmitButton variant="secondary" fullWidth pendingLabel="Taking back…">
-            {`Take it back: ${leaver.name} stays`}
+          <p className="text-sm text-fg-muted">{partnerWords.stay(teamName)}</p>
+          <SubmitButton variant="secondary" fullWidth pendingLabel={partnerWords.undoing}>
+            {partnerWords.undo(leaver.name)}
           </SubmitButton>
         </form>
       )}
@@ -75,7 +72,7 @@ export function PartnerSheet({
   );
 
   return trigger === "icon" ? (
-    <Sheet title={title} triggerIcon="swap" triggerWord="Partner" trigger={`Partner: change ${teamName}'s partner`}>
+    <Sheet title={title} triggerIcon="swap" triggerWord={partnerWords.partner} trigger={partnerWords.trigger(teamName)}>
       {content}
     </Sheet>
   ) : (

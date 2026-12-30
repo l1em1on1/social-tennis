@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
@@ -479,7 +480,7 @@ test("a League's Manager page, from fixed data", PICTURED, async ({ page }, test
   await page.goto(`/manage/leagues/${FIXTURE_LEAGUE_ID}`);
 
   await expect(page.getByRole("heading", { name: "Winter Singles", level: 1 })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Players in the league" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: leagueManagerWords.inLeague }).getByRole("listitem")).toHaveCount(2);
   await expectButtonsApart(page, "a League's Manager page");
   await expectNoSeriousA11yViolations(page);
 });
@@ -490,8 +491,8 @@ test("a doubles League's Manager page, from fixed data", async ({ page }, testIn
   await page.goto(`/manage/leagues/${FIXTURE_DOUBLES_LEAGUE_ID}`);
 
   await expect(page.getByRole("heading", { name: "Spring Doubles", level: 1 })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Teams in the league" }).getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByRole("list", { name: "Players without a partner" }).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("list", { name: leagueManagerWords.roster }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: leagueManagerWords.singles }).getByRole("listitem")).toHaveCount(2);
   // A pair asking together, both women in mixed doubles: a warning, not a refusal.
   await expect(page.getByRole("button", { name: "Approve Nia Brooks with Ella Grant" })).toBeVisible();
   await expect(page.getByText(/Both are the same gender/)).toBeVisible();
@@ -530,12 +531,12 @@ test("an ended League's Manager page, from fixed data", async ({ page }, testInf
   await expect(page.getByText("Ended", { exact: true })).toBeVisible();
   await expect(page.getByText("Stage 1 ran 1 Oct 2026 – 31 Oct 2026.")).toBeVisible();
   // Its one Stage has closed: nothing left to settle, and nobody to move.
-  await expect(page.getByRole("region", { name: "To do" })).toContainText("The league's over");
-  await expect(page.getByRole("region", { name: "Move a Team" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: leagueManagerWords.todo })).toContainText(leagueManagerWords.ended);
+  await expect(page.getByRole("region", { name: leagueManagerWords.moveTeam })).toHaveCount(0);
   // Nothing left to play: no subs to allow or stop.
-  await expect(page.getByRole("heading", { name: "Subs", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Start the league" })).toHaveCount(0);
-  const players = page.getByRole("list", { name: "Players in the league" });
+  await expect(page.getByRole("heading", { name: leagueManagerWords.subs, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: leagueManagerWords.start })).toHaveCount(0);
+  const players = page.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(players.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText("Division 1");
   // On the ladder, leaving is a Withdrawal: only Sam, left out, can be removed.
   await expect(players.getByRole("button", { name: /^Remove/ })).toHaveCount(1);
@@ -671,7 +672,7 @@ test.describe("on a desktop screen", () => {
     await page.goto(`/manage/leagues/${FIXTURE_STARTED_LEAGUE_ID}`);
 
     await expect(page.getByRole("heading", { name: "Autumn Singles", level: 1 })).toBeVisible();
-    await expect(page.getByRole("region", { name: "To do" })).toContainText("The league's over");
+    await expect(page.getByRole("region", { name: leagueManagerWords.todo })).toContainText(leagueManagerWords.ended);
     await expectNoSeriousA11yViolations(page);
   });
 

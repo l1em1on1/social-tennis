@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -32,8 +33,8 @@ export const Doubles: Story = {};
 export const MixedSameGender: Story = {
   args: { mixed: true },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("First player"), "00000000-0000-4000-8000-0000000000a1");
-    await userEvent.selectOptions(canvas.getByLabelText("Second player"), "00000000-0000-4000-8000-0000000000a3");
+    await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.first), "00000000-0000-4000-8000-0000000000a1");
+    await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.second), "00000000-0000-4000-8000-0000000000a3");
     await canvas.findByText(/Both are the same gender/);
   },
 };
@@ -53,9 +54,9 @@ const landing: Story["render"] = (args) => (
 );
 
 async function pair({ canvas, userEvent }: Play): Promise<void> {
-  await userEvent.selectOptions(canvas.getByLabelText("First player"), "00000000-0000-4000-8000-0000000000a1");
-  await userEvent.selectOptions(canvas.getByLabelText("Second player"), "00000000-0000-4000-8000-0000000000a2");
-  await userEvent.click(canvas.getByRole("button", { name: "Pair as a team" }));
+  await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.first), "00000000-0000-4000-8000-0000000000a1");
+  await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.second), "00000000-0000-4000-8000-0000000000a2");
+  await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.pairTeam }));
 }
 
 export const PairConflict: Story = {

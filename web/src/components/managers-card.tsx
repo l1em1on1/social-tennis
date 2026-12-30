@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import { ActionRow } from "@/components/ui/action-row";
 import { Card } from "@/components/ui/card";
@@ -40,28 +41,28 @@ export function ManagersCard({
   children: ReactNode;
 }): ReactNode {
   return (
-    <Card title={`Managers (${managers.length})`}>
+    <Card title={leagueManagerWords.managerCount(managers.length)}>
       <p className="text-sm text-fg-muted">{intro}</p>
       {managers.length > 0 && (
         <ul aria-label={listLabel} className="mt-2 divide-y divide-border">
           {managers.map(({ userId, name, email }) => {
             // Two with no Player in the Club are told apart by email.
-            const who = name ?? email ?? `a ${unnamed}`;
+            const who = name ?? email ?? leagueManagerWords.unnamed(unnamed);
             return (
               <ActionRow
                 key={userId}
-                title={name ?? `A ${unnamed}`}
+                title={name ?? leagueManagerWords.unnamedTitle(unnamed)}
                 actions={
                   (runsClub || userId !== viewerId) && (
                     <RemoveSheet
-                      label={`Remove ${who} as a manager of ${run.name}`}
-                      title={`Remove ${who} as a manager?`}
+                      label={leagueManagerWords.removeManager({ who, event: run.name })}
+                      title={leagueManagerWords.confirmManager(who)}
                       action={remove}
                       fields={{ [run.field]: run.id, userId }}
-                      confirm="Remove as a manager"
+                      confirm={leagueManagerWords.removeRole}
                     >
-                      They won&apos;t be on this list any more, or run {run.name}, unless they manage the club.
-                      {children && name ? " You can give it to them again." : null}
+                      {leagueManagerWords.lostRole(run.name)}
+                      {children && name ? leagueManagerWords.restoreRole : null}
                     </RemoveSheet>
                   )
                 }
@@ -117,7 +118,7 @@ export function GiveToManager({
           </Select>
         )}
       </Field>
-      <SubmitButton variant="secondary" pendingLabel="Saving…">
+      <SubmitButton variant="secondary" pendingLabel={leagueManagerWords.saving}>
         {submitLabel}
       </SubmitButton>
     </form>

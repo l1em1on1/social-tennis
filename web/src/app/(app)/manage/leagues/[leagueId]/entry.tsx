@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import { formatDayOf } from "@/lib/dates";
 import { WithdrawalConsequences } from "@/components/withdrawal-requests";
@@ -23,7 +24,8 @@ import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
 
 type JoinRequest = League["joinRequests"][number];
 
-const whoAsked = (request: JoinRequest): string => (request.partner ? `${request.name} with ${request.partner.name}` : request.name);
+const whoAsked = (request: JoinRequest): string =>
+  request.partner ? leagueManagerWords.pair({ player: request.name, partner: request.partner.name }) : request.name;
 
 const mixedOfOneGender = (league: League, request: JoinRequest): boolean =>
   league.type === "DoublesMix" && request.gender !== null && request.gender === request.partner?.gender;
@@ -35,12 +37,12 @@ export function JoinRequestsCard({ league }: { league: League }): ReactNode {
   const rejected = rejectedIn(league);
   return (
     <Card
-      title="Join requests"
-      aria-label="Join requests"
-      aside={pending.length > 0 && <Badge tone="warning">{`${pending.length} waiting`}</Badge>}
+      title={leagueManagerWords.requests}
+      aria-label={leagueManagerWords.requests}
+      aside={pending.length > 0 && <Badge tone="warning">{leagueManagerWords.waiting(pending.length)}</Badge>}
     >
       {pending.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nobody is waiting.</p>
+        <p className="text-sm text-fg-muted">{leagueManagerWords.noRequests}</p>
       ) : (
         <ul className="divide-y divide-border">
           {pending.map((request) => (
@@ -52,30 +54,29 @@ export function JoinRequestsCard({ league }: { league: League }): ReactNode {
                   <Approve
                     action={approveLeagueJoinRequest}
                     fields={{ leagueId: league.id, playerId: request.playerId }}
-                    label={`Approve ${whoAsked(request)}`}
+                    label={leagueManagerWords.approve(whoAsked(request))}
                   />
                   <Decline
                     action={rejectLeagueJoinRequest}
                     fields={{ leagueId: league.id, playerId: request.playerId }}
-                    label={`Decline ${whoAsked(request)}`}
+                    label={leagueManagerWords.decline(whoAsked(request))}
                   />
                 </>
               }
             >
               <p>
-                {request.partner ? "Asked together" : "Asked"} {formatDayOf(request.requestedAt, league.timeZone)}
+                {request.partner ? leagueManagerWords.together : leagueManagerWords.asked}{" "}
+                {formatDayOf(request.requestedAt, league.timeZone)}
               </p>
-              {mixedOfOneGender(league, request) && (
-                <p>Both are the same gender. A mixed doubles team is usually a man and a woman, but you can still approve them.</p>
-              )}
+              {mixedOfOneGender(league, request) && <p>{leagueManagerWords.mixed}</p>}
             </RequestRow>
           ))}
         </ul>
       )}
       {rejected.length > 0 && (
         <div className="mt-3 flex flex-col gap-1">
-          <p className="text-sm font-medium">Declined</p>
-          <ul aria-label="Declined requests" className="text-sm text-fg-muted">
+          <p className="text-sm font-medium">{leagueManagerWords.declined}</p>
+          <ul aria-label={leagueManagerWords.pastRequests} className="text-sm text-fg-muted">
             {rejected.map((request) => (
               <li key={request.playerId}>{whoAsked(request)}</li>
             ))}
@@ -89,14 +90,11 @@ export function JoinRequestsCard({ league }: { league: League }): ReactNode {
 export function PlayersCard({ league, roster }: { league: League; roster: Roster }): ReactNode {
   const turnedDown = new Set(rejectedIn(league).map((request) => request.playerId));
   return (
-    <Card title={`Players (${league.participants.length})`}>
+    <Card title={leagueManagerWords.players(league.participants.length)}>
       {league.participants.length === 0 ? (
-        <EmptyState
-          title="No players yet"
-          description="Approve requests above, or add club members below. They don't need to have signed in."
-        />
+        <EmptyState title={leagueManagerWords.empty} description={leagueManagerWords.addHelp} />
       ) : (
-        <ul aria-label="Players in the league" className="divide-y divide-border">
+        <ul aria-label={leagueManagerWords.inLeague} className="divide-y divide-border">
           {league.participants.map((participant) => (
             <ActionRow
               key={participant.playerId}
@@ -118,23 +116,21 @@ export function PlayersCard({ league, roster }: { league: League; roster: Roster
                   )}
                   {roster.canLeave(participant.teamId) && (
                     <RemoveSheet
-                      label={`Remove ${participant.name}`}
-                      title={`Remove ${participant.name}?`}
+                      label={leagueManagerWords.remove(participant.name)}
+                      title={leagueManagerWords.confirmRemove(participant.name)}
                       action={removeLeagueParticipant}
                       fields={{ leagueId: league.id, playerId: participant.playerId }}
-                      confirm="Remove from league"
+                      confirm={leagueManagerWords.removeAction}
                     >
-                      {participant.name} will no longer be in {league.name}.{" "}
+                      {leagueManagerWords.removed({ player: participant.name, league: league.name })}{" "}
                       {/* The API keeps a rejected request and refuses another, so only a manager can add them back. */}
-                      {turnedDown.has(participant.playerId)
-                        ? "Their request to join was declined, so they can't ask again, but you can add them back."
-                        : "They can ask to join again, or you can add them back."}
+                      {turnedDown.has(participant.playerId) ? leagueManagerWords.declinedHelp : leagueManagerWords.rejoin}
                     </RemoveSheet>
                   )}
                 </>
               }
             >
-              Joined {formatDayOf(participant.joinedAt, league.timeZone)}
+              {leagueManagerWords.joined(formatDayOf(participant.joinedAt, league.timeZone))}
             </ActionRow>
           ))}
         </ul>
@@ -155,13 +151,19 @@ function WithdrawSheet({
   teamName: string;
 }): ReactNode {
   return (
-    <Sheet title={`Withdraw ${teamName}?`} triggerIcon="leave" triggerTone="danger" triggerWord="Withdraw" trigger={`Withdraw ${teamName}`}>
+    <Sheet
+      title={leagueManagerWords.confirmWithdraw(teamName)}
+      triggerIcon="leave"
+      triggerTone="danger"
+      triggerWord={leagueManagerWords.withdraw}
+      trigger={leagueManagerWords.withdrawNamed(teamName)}
+    >
       <WithdrawalConsequences teamName={teamName} stageNumber={stageNumber} foursomes={league.type === "Foursomes"} />
       <form action={withdrawTeam}>
         <input type="hidden" name="leagueId" value={league.id} />
         <input type="hidden" name="teamId" value={teamId} />
-        <SubmitButton variant="danger" fullWidth pendingLabel="Withdrawing…">
-          Withdraw from the league
+        <SubmitButton variant="danger" fullWidth pendingLabel={leagueManagerWords.withdrawing}>
+          {leagueManagerWords.leave}
         </SubmitButton>
       </form>
     </Sheet>
@@ -170,20 +172,19 @@ function WithdrawSheet({
 
 export function AddMemberCard({ league, addable }: { league: League; addable: components["schemas"]["AddablePlayer"][] }): ReactNode {
   return (
-    <Card title="Add a club member">
+    <Card title={leagueManagerWords.addMember}>
       {addable.length === 0 ? (
         <p className="text-sm text-fg-muted">
-          Every member of {league.clubName} is in this league.{" "}
-          {league.runsClub ? "Add new players to the club on Manage first." : "A manager of the club adds new players to it."}
+          {leagueManagerWords.allIn(league.clubName)} {league.runsClub ? leagueManagerWords.addOnManage : leagueManagerWords.askManager}
         </p>
       ) : (
         <form action={addLeagueParticipant} className="flex flex-col gap-3">
           <input type="hidden" name="leagueId" value={league.id} />
-          <Field id="add-participant" label="Player" hint="Added straight in, with no request to approve.">
+          <Field id="add-participant" label={leagueManagerWords.player} hint={leagueManagerWords.direct}>
             {(control) => (
               <Select {...control} name="playerId" required defaultValue="">
                 <option value="" disabled>
-                  Pick a player…
+                  {leagueManagerWords.pick}
                 </option>
                 {addable.map((member) => (
                   <option key={member.playerId} value={member.playerId}>
@@ -193,8 +194,8 @@ export function AddMemberCard({ league, addable }: { league: League; addable: co
               </Select>
             )}
           </Field>
-          <SubmitButton variant="secondary" pendingLabel="Adding…">
-            Add to league
+          <SubmitButton variant="secondary" pendingLabel={leagueManagerWords.adding}>
+            {leagueManagerWords.add}
           </SubmitButton>
         </form>
       )}

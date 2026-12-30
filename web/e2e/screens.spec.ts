@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import { clubEventWords } from "@/words/club-events";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords, switcherWords } from "@/words/navigation";
@@ -842,11 +843,11 @@ test.describe("a League manager who plays too", () => {
 
   test("a running League's page, as the League manager who runs it", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
-    await expect(page.getByRole("list", { name: "Games with no score" })).toBeVisible();
+    await expect(page.getByRole("list", { name: leagueManagerWords.unscored })).toBeVisible();
     // Subs: allowed, and the Manager can turn them off.
-    await expect(page.getByRole("switch", { name: "Players can bring in a sub" })).toBeChecked();
+    await expect(page.getByRole("switch", { name: leagueManagerWords.allowSubs })).toBeChecked();
     // Who else runs it is theirs to say too, but their own row has no Remove; Jo is Riverside's only League manager.
-    await expect(page.getByRole("list", { name: "Managers of this league" })).toContainText("Jo Bennett");
+    await expect(page.getByRole("list", { name: leagueManagerWords.managers })).toContainText("Jo Bennett");
     await expect(page.getByRole("button", { name: /^Remove Jo Bennett as a manager/ })).toHaveCount(0);
     await expect(page.getByText(/^Every league manager at .+ runs it already\./)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
@@ -954,7 +955,7 @@ test.describe("a Club's manager", () => {
 
   test("a held-up League's page", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/leagues/${FIXTURE_HELD_UP_LEAGUE_ID}`);
-    await expect(page.getByRole("list", { name: "Ties that decide who moves" })).toBeVisible();
+    await expect(page.getByRole("list", { name: leagueManagerWords.ties })).toBeVisible();
   });
 
   test("closing a Stage: a tie to order, and a Team waiting for a place", async ({ page }, testInfo) => {
@@ -1050,7 +1051,7 @@ test.describe("on a desktop screen", () => {
 
   test("a running League's page, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, `/manage/leagues/${FIXTURE_RUNNING_LEAGUE_ID}`);
-    await expect(page.getByRole("list", { name: "Games with no score" })).toBeVisible();
+    await expect(page.getByRole("list", { name: leagueManagerWords.unscored })).toBeVisible();
   });
 
   test("closing a Stage, on a desktop", async ({ page }, testInfo) => {

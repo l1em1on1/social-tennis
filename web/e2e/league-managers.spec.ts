@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
@@ -55,7 +56,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await createLeague(page, own, undefined, { starts: "2030-12-01", ends: "2031-03-31" });
   const ownPath = pathOf(page);
   // Theirs, by name alone: no emails, and no Remove on their own row, as a manager of the club takes it from them.
-  const managers = page.getByRole("list", { name: "Managers of this league" });
+  const managers = page.getByRole("list", { name: leagueManagerWords.managers });
   await expect(managers).toContainText(name);
   await expect(managers).not.toContainText("@");
   await expect(page.getByRole("button", { name: `Remove ${name} as a manager of ${own}` })).toHaveCount(0);
@@ -70,15 +71,15 @@ test("a Club's manager makes a member a League manager, who creates a League and
 
   // A manager of the Club can take it back, and the role stays: they may create another.
   await manager.goto(ownPath);
-  const seen = manager.getByRole("list", { name: "Managers of this league" });
+  const seen = manager.getByRole("list", { name: leagueManagerWords.managers });
   await expect(seen).toContainText(name);
   await expect(seen).toContainText(email);
   await manager.getByRole("button", { name: `Remove ${name} as a manager of ${own}` }).click();
   const asks = manager.getByRole("dialog", { name: `Remove ${name} as a manager?` });
   await expect(asks).toBeVisible();
   await expectNoSeriousA11yViolations(manager);
-  await asks.getByRole("button", { name: "Remove as a manager" }).click();
-  await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
+  await asks.getByRole("button", { name: leagueManagerWords.removeRole }).click();
+  await expect(manager.getByText(leagueManagerWords.clubRun)).toBeVisible();
   await page.goto(ownPath);
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
@@ -106,10 +107,10 @@ test("a League given to a member names them to its Players, is theirs to run, an
   const manager = await (await browser.newContext()).newPage();
   await given.manager.signIn(manager);
   await manager.goto(given.managePage);
-  await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
-  await manager.getByLabel("Give this league to").selectOption({ label: `${runner.name} (${runner.email})` });
+  await expect(manager.getByText(leagueManagerWords.clubRun)).toBeVisible();
+  await manager.getByLabel(leagueManagerWords.give).selectOption({ label: `${runner.name} (${runner.email})` });
   await manager.getByRole("button", { name: grantRole("LeagueManager") }).click();
-  await expect(manager.getByRole("list", { name: "Managers of this league" })).toContainText(runner.name);
+  await expect(manager.getByRole("list", { name: leagueManagerWords.managers })).toContainText(runner.name);
   await expectNoSeriousA11yViolations(manager);
 
   // Its Players see a name, and never an email.
@@ -153,7 +154,7 @@ test("a League's manager gives it to another League manager to run beside them, 
   // The runner offers the club's league managers alone, by name: a member who isn't one isn't there.
   await rae.signIn(page);
   await page.goto(shared.managePage);
-  const giveTo = page.getByLabel("Give this league to");
+  const giveTo = page.getByLabel(leagueManagerWords.give);
   await expect(giveTo.getByRole("option", { name: helper, exact: true })).toHaveCount(1);
   await expect(giveTo.getByRole("option", { name: member })).toHaveCount(0);
   await expect(page.getByRole("button", { name: `Remove ${runner} as a manager of ${league}` })).toHaveCount(0);
@@ -162,21 +163,21 @@ test("a League's manager gives it to another League manager to run beside them, 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
   await giveTo.selectOption({ label: helper });
   await clubsManager.DELETE("/clubs/{clubId}/league-managers/{userId}", helperRole);
-  await page.getByRole("button", { name: "Give them the league" }).click();
+  await page.getByRole("button", { name: leagueManagerWords.assign }).click();
   const refused = page.getByRole("alert").filter({ hasText: "They aren't a league manager here any more" });
   await expect(refused).toBeVisible();
 
   // With the role back, they run it beside the runner, and the refusal no longer shows; then the runner takes it back.
   await clubsManager.PUT("/clubs/{clubId}/league-managers/{userId}", helperRole);
   await page.reload();
-  await page.getByLabel("Give this league to").selectOption({ label: helper });
-  await page.getByRole("button", { name: "Give them the league" }).click();
-  const managers = page.getByRole("list", { name: "Managers of this league" });
+  await page.getByLabel(leagueManagerWords.give).selectOption({ label: helper });
+  await page.getByRole("button", { name: leagueManagerWords.assign }).click();
+  const managers = page.getByRole("list", { name: leagueManagerWords.managers });
   await expect(managers).toContainText(helper);
   await expect(refused).toHaveCount(0);
   await expect(managers).not.toContainText("@");
   await page.getByRole("button", { name: `Remove ${helper} as a manager of ${league}` }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Remove as a manager" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: leagueManagerWords.removeRole }).click();
   await expect(managers).not.toContainText(helper);
   await expect(managers).toContainText(runner);
 });
@@ -187,7 +188,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   const [lena] = contested.players;
   await contested.manager.signIn(page);
   await page.goto(contested.managePage);
-  await page.getByLabel("Give this league to").selectOption({ label: `${lena.name} (${lena.email})` });
+  await page.getByLabel(leagueManagerWords.give).selectOption({ label: `${lena.name} (${lena.email})` });
 
   // Meanwhile another of the Club's managers takes them out of it.
   const other = await (await clubManager()).api();
@@ -200,13 +201,13 @@ test("giving a League to someone who has just left the Club says so, and gives n
   await expect(page.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText(
     "Only someone with a player in the club can run one of its leagues",
   );
-  await expect(page.getByText("Run by the club's managers.")).toBeVisible();
+  await expect(page.getByText(leagueManagerWords.clubRun)).toBeVisible();
 
   // Given to someone who then leaves: they have no Player to be named by, and the button that takes it back says whose.
   const giveToOneWhoLeaves = async (name: string): Promise<Player> => {
     const who = await clubPlayer(contested.manager, name);
     await page.goto(contested.managePage);
-    await page.getByLabel("Give this league to").selectOption({ label: `${who.name} (${who.email})` });
+    await page.getByLabel(leagueManagerWords.give).selectOption({ label: `${who.name} (${who.email})` });
     await page.getByRole("button", { name: grantRole("LeagueManager") }).click();
     await expect(page.getByRole("button", { name: `Remove ${who.name} as a manager of ${league}` })).toBeVisible();
     await takeOut(who);
@@ -214,7 +215,7 @@ test("giving a League to someone who has just left the Club says so, and gives n
   };
   const moe = await giveToOneWhoLeaves("Moe Leaving");
   await page.goto(contested.managePage);
-  await expect(page.getByRole("list", { name: "Managers of this league" })).toContainText("A manager");
+  await expect(page.getByRole("list", { name: leagueManagerWords.managers })).toContainText("A manager");
   await expect(page.getByRole("button", { name: `Remove ${moe.email} as a manager of ${league}` })).toBeVisible();
   await page.goto(contested.ladderPage);
   await expect(page.getByText("Run by a manager", { exact: true })).toBeVisible();

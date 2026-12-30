@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ComponentProps, ReactNode } from "react";
 import { formatDates } from "@/lib/dates";
 import { DivisionMark } from "@/components/division-mark";
@@ -14,7 +15,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { moveTeam } from "@/lib/actions/leagues";
 import { sideNames } from "@/lib/league";
 import type { Notice, Query } from "@/lib/writes/core";
-import { moveNotices } from "./notices";
+import { moveNotices } from "@/words/league-notices";
 import type { Ladder, League } from "./roster";
 import type { PartnerSwap } from "@/components/partner-messages";
 
@@ -34,14 +35,14 @@ export function CurrentStage({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm">
-        {ladder?.ended ? <Badge>Ended</Badge> : <Badge tone="success">Started</Badge>}{" "}
+        {ladder?.ended ? <Badge>{leagueManagerWords.endedBadge}</Badge> : <Badge tone="success">{leagueManagerWords.startedBadge}</Badge>}{" "}
         <span className="text-fg-muted">
-          Stage {stage.number} {ladder?.ended ? "ran" : "runs"} {formatDates(stage.startDate, stage.endDate)}.
+          {leagueManagerWords.stage({ number: stage.number, ended: !!ladder?.ended, dates: formatDates(stage.startDate, stage.endDate) })}
         </span>
       </p>
       <div>
         <ButtonLink href={`/leagues/${league.id}`} variant="secondary">
-          See the ladder
+          {leagueManagerWords.ladder}
         </ButtonLink>
       </div>
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
@@ -58,8 +59,8 @@ export function CurrentStage({
 function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: number; swap: PartnerSwap }): ReactNode {
   if (ladder.ended) {
     return (
-      <Card title="The league's over" aria-label="To do">
-        <p className="text-sm text-fg-muted">Its last Stage is closed. The ladder shows how it finished.</p>
+      <Card title={leagueManagerWords.ended} aria-label={leagueManagerWords.todo}>
+        <p className="text-sm text-fg-muted">{leagueManagerWords.finished}</p>
       </Card>
     );
   }
@@ -81,27 +82,27 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
   const { ties, partnersLeaving } = ladder.awaiting;
   return (
     <Card
-      title="To do before the Stage closes"
-      aria-label="To do"
-      aside={ladder.heldUp ? <Badge tone="warning">Held up</Badge> : undefined}
+      title={leagueManagerWords.beforeClose}
+      aria-label={leagueManagerWords.todo}
+      aside={ladder.heldUp ? <Badge tone="warning">{leagueManagerWords.heldUp}</Badge> : undefined}
     >
       {unscored.length === 0 && queried.length === 0 && ties.length === 0 && partnersLeaving.length === 0 ? (
-        <p className="text-sm text-fg-muted">Nothing to settle: every game has a score or is marked not played.</p>
+        <p className="text-sm text-fg-muted">{leagueManagerWords.nothing}</p>
       ) : (
         <div className="flex flex-col gap-3 text-sm">
           {unscored.length > 0 && (
-            <Section id="no-score" title="Games with no score" note="by Division">
+            <Section id="no-score" title={leagueManagerWords.unscored} note={leagueManagerWords.byDivision}>
               <GamesToSettle games={unscored} />
             </Section>
           )}
           {queried.length > 0 && (
-            <Section id="queried" title="Scores the two sides don't agree on" note="by Division">
-              <GamesToSettle games={queried} label="Scores the two sides don't agree on" />
+            <Section id="queried" title={leagueManagerWords.disputed} note={leagueManagerWords.byDivision}>
+              <GamesToSettle games={queried} label={leagueManagerWords.disputed} />
             </Section>
           )}
           {ties.length > 0 && (
-            <Section id="ties" title="Ties that decide who moves">
-              <ul aria-label="Ties that decide who moves" className="flex flex-col gap-2">
+            <Section id="ties" title={leagueManagerWords.ties}>
+              <ul aria-label={leagueManagerWords.ties} className="flex flex-col gap-2">
                 {ties.map((tie) => (
                   <li key={`${tie.division}:${tie.teamIds.join()}`} className="flex items-center gap-2">
                     <span>
@@ -112,16 +113,16 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
                   </li>
                 ))}
               </ul>
-              <p className="text-fg-muted">You put them in order when you close the Stage.</p>
+              <p className="text-fg-muted">{leagueManagerWords.tiesHint}</p>
             </Section>
           )}
           {partnersLeaving.length > 0 && (
-            <Section id="partners-leaving" title="Partners leaving at the close">
-              <ul aria-label="Partners leaving at the close" className="flex flex-col gap-2">
+            <Section id="partners-leaving" title={leagueManagerWords.leaving}>
+              <ul aria-label={leagueManagerWords.leaving} className="flex flex-col gap-2">
                 {partnersLeaving.map((teamId) => (
                   <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="min-w-0 break-words">{swap.leavingLine(teamId)}</span>
-                    <PartnerSheet leagueId={ladder.id} team={swap.team(teamId)} {...swap.sheet} trigger="Name the new partner" />
+                    <PartnerSheet leagueId={ladder.id} team={swap.team(teamId)} {...swap.sheet} trigger={leagueManagerWords.namePartner} />
                   </li>
                 ))}
               </ul>
@@ -131,7 +132,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
       )}
       <div className="mt-4">
         <ButtonLink href={`/manage/leagues/${ladder.id}/close`} variant={ladder.heldUp ? "primary" : "secondary"}>
-          Close Stage {stageNumber}
+          {leagueManagerWords.close(stageNumber)}
         </ButtonLink>
       </div>
     </Card>
@@ -156,7 +157,7 @@ function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Noti
   // A withdrawn one stays in its place until the close.
   const movable = teams.filter((team) => !team.withdrawn);
   return (
-    <Card title="Move a Team" aria-label="Move a Team">
+    <Card title={leagueManagerWords.moveTeam} aria-label={leagueManagerWords.moveTeam}>
       <div className="flex flex-col gap-3">
         {notice?.code === "moved" && movedTeam && (
           <DoneState tone="success" compact>
@@ -164,41 +165,39 @@ function MoveTeamCard({ ladder, notice, moved }: { ladder: Ladder; notice?: Noti
           </DoneState>
         )}
         {notice?.kind === "refused" && <ErrorState {...notice.words} />}
-        <p className="text-sm text-fg-muted">
-          For the exceptional case, such as rebalancing after someone leaves. A Team with a result this Stage moves at the close instead.
-        </p>
+        <p className="text-sm text-fg-muted">{leagueManagerWords.moveHint}</p>
         <form action={moveTeam} className="flex flex-col gap-3">
           <input type="hidden" name="leagueId" value={ladder.id} />
-          <Field id="move-team" label="Team">
+          <Field id="move-team" label={leagueManagerWords.team}>
             {(control) => (
               <Select {...control} name="teamId" required defaultValue="">
                 <option value="" disabled>
-                  Pick a Team
+                  {leagueManagerWords.pickTeam}
                 </option>
                 {movable.map((team) => (
                   <option key={team.teamId} value={team.teamId}>
-                    {team.name} · Division {team.division}
+                    {leagueManagerWords.inDivision({ team: team.name, division: team.division })}
                   </option>
                 ))}
               </Select>
             )}
           </Field>
-          <Field id="move-division" label="To Division">
+          <Field id="move-division" label={leagueManagerWords.destination}>
             {(control) => (
               <Select {...control} name="toDivision" required defaultValue="">
                 <option value="" disabled>
-                  Pick a Division
+                  {leagueManagerWords.pickDivision}
                 </option>
                 {ladder.divisions.map((division) => (
                   <option key={division.number} value={division.number}>
-                    Division {division.number}
+                    {leagueManagerWords.division(division.number)}
                   </option>
                 ))}
               </Select>
             )}
           </Field>
-          <SubmitButton variant="secondary" pendingLabel="Moving…">
-            Move
+          <SubmitButton variant="secondary" pendingLabel={leagueManagerWords.moving}>
+            {leagueManagerWords.move}
           </SubmitButton>
         </form>
       </div>

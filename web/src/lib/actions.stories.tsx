@@ -8,7 +8,7 @@ import { headers } from "@storybook/nextjs-vite/headers.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { ClubNotice } from "@/app/(app)/manage/clubs/[clubId]/notices";
-import { teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { teamNotices } from "@/words/league-notices";
 import { PlayerForm } from "@/components/player-form";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";

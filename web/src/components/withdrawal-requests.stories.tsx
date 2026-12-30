@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -41,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Waiting: Story = {
   play: async ({ canvas }) => {
-    const rows = within(canvas.getByRole("list", { name: "Requests to leave" })).getAllByRole("listitem");
+    const rows = within(canvas.getByRole("list", { name: leagueManagerWords.leaveRequests })).getAllByRole("listitem");
     await expect(rows[0]).toHaveTextContent("Vic PatelAsked 10 Dec 2026");
     await expect(rows[1]).toHaveTextContent("Ann LeeFor Ann Lee & Bob Ray. Asked 12 Dec 2026");
     await expect(canvas.getByRole("button", { name: "Approve Ann Lee & Bob Ray leaving" })).toBeEnabled();
@@ -80,7 +81,7 @@ export const Foursomes: Story = {
 export const NoneWaiting: Story = {
   args: { requests: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByText("Asking to leave")).toBeNull();
+    await expect(canvas.queryByText(leagueManagerWords.asking)).toBeNull();
   },
 };
 

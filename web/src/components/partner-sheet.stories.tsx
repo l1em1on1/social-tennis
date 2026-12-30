@@ -1,3 +1,5 @@
+import { partnerWords } from "@/words/league-partners";
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -44,13 +46,13 @@ export const OnTheTeam: Story = {
 export const LeavingAtTheClose: Story = {
   args: {
     team: { ...meta.args.team, leavingPlayerId: BOB },
-    trigger: "Name the new partner",
+    trigger: leagueManagerWords.namePartner,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Name the new partner" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.namePartner }));
     const sheet = within(await canvas.findByRole("dialog", { name: "Who takes Bob Ray's place?" }));
     await expect(sheet.getByText(/Bob Ray leaves Ann Lee & Bob Ray at the close/)).toBeVisible();
-    await expect(sheet.getByLabelText("New partner")).toBeVisible();
+    await expect(sheet.getByLabelText(partnerWords.newPartner)).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Take it back: Bob Ray stays" })).toBeEnabled();
   },
 };
@@ -74,7 +76,7 @@ export const TakenBack: Story = {
   ),
   beforeEach: () => scriptApi({ "DELETE /leagues/{leagueId}/teams/{teamId}/leaving": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Name the new partner" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.namePartner }));
     const sheet = within(await canvas.findByRole("dialog", { name: "Who takes Bob Ray's place?" }));
     await userEvent.click(sheet.getByRole("button", { name: "Take it back: Bob Ray stays" }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
@@ -90,7 +92,7 @@ export const TakenBackTooLate: Story = {
   render: TakenBack.render,
   beforeEach: () => scriptApi({ "DELETE /leagues/{leagueId}/teams/{teamId}/leaving": { status: 409, body: { type: "already-decided" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Name the new partner" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.namePartner }));
     const sheet = within(await canvas.findByRole("dialog", { name: "Who takes Bob Ray's place?" }));
     await userEvent.click(sheet.getByRole("button", { name: "Take it back: Bob Ray stays" }));
     await expect(await canvas.findByText("They've left already")).toBeVisible();

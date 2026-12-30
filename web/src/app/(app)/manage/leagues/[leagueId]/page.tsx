@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -21,14 +22,15 @@ import type { Query } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
 import { AddMemberCard, JoinRequestsCard, PlayersCard } from "./entry";
 import { LeagueManagers } from "./managers";
-import { LeagueRefusal, confirmScoresNotices, leagueNotices, stageNotices, subsNotices } from "./notices";
+import { confirmScoresNotices, leagueNotices, stageNotices, subsNotices } from "@/words/league-notices";
+import { LeagueRefusal } from "./notices";
 import { type Ladder, type League, rosterOf } from "./roster";
 import { CurrentStage } from "./stage";
 import { TeamsCard, WithdrawalRequestsCard } from "./teams";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "League" };
+export const metadata: Metadata = { title: leagueManagerWords.title };
 
 type Schemas = components["schemas"];
 
@@ -48,7 +50,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
 
   return (
     <>
-      <BackLink href={clubHref(league.clubId)}>Back to Manage</BackLink>
+      <BackLink href={clubHref(league.clubId)}>{leagueManagerWords.back}</BackLink>
       <LeagueHeading league={league} />
 
       {stage ? (
@@ -56,7 +58,7 @@ export default async function LeaguePage({ params, searchParams }: PageProps<"/m
       ) : (
         league.structure === "Divisional" && (
           <div>
-            <ButtonLink href={`/manage/leagues/${league.id}/start`}>Start the league</ButtonLink>
+            <ButtonLink href={`/manage/leagues/${league.id}/start`}>{leagueManagerWords.start}</ButtonLink>
           </div>
         )
       )}
@@ -126,16 +128,21 @@ function LeagueHeading({ league }: { league: League }): ReactNode {
           {league.clubName} · {typeLabel(league.type)}
         </p>
       </div>
-      <Sheet title={`Rename ${league.name}`} triggerIcon="pencil" triggerWord="Rename" trigger={`Rename ${league.name}`}>
+      <Sheet
+        title={leagueManagerWords.renameNamed(league.name)}
+        triggerIcon="pencil"
+        triggerWord={leagueManagerWords.rename}
+        trigger={leagueManagerWords.renameNamed(league.name)}
+      >
         <form action={renameLeague} className="flex flex-col gap-4">
           <input type="hidden" name="leagueId" value={league.id} />
-          <Field id="league-name" label="League name" hint="Only the name changes: players, requests and format stay.">
+          <Field id="league-name" label={leagueManagerWords.name} hint={leagueManagerWords.nameHint}>
             {(control) => (
               <Input {...control} name="name" required maxLength={NAME_MAX_LENGTH} autoComplete="off" defaultValue={league.name} />
             )}
           </Field>
-          <SubmitButton fullWidth pendingLabel="Saving…">
-            Save name
+          <SubmitButton fullWidth pendingLabel={leagueManagerWords.saving}>
+            {leagueManagerWords.save}
           </SubmitButton>
         </form>
       </Sheet>
@@ -165,13 +172,13 @@ function LeagueMessages({ league, ladder, query }: { league: League; ladder: Lad
 
 function FormatCard({ league }: { league: League }): ReactNode {
   return (
-    <Card title="Format">
+    <Card title={leagueManagerWords.format}>
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-fg-muted">Runs</dt>
+        <dt className="text-fg-muted">{leagueManagerWords.runs}</dt>
         <dd>{formatDates(league.startDate, league.endDate)}</dd>
-        <dt className="text-fg-muted">Structure</dt>
+        <dt className="text-fg-muted">{leagueManagerWords.structure}</dt>
         <dd>{describeStructure(league)}</dd>
-        <dt className="text-fg-muted">Score</dt>
+        <dt className="text-fg-muted">{leagueManagerWords.score}</dt>
         <dd>{describeScoreFormat(league.scoreFormat)}</dd>
       </dl>
     </Card>
@@ -181,7 +188,7 @@ function FormatCard({ league }: { league: League }): ReactNode {
 function ConfirmScoresCard({ league, query }: { league: League; query: Query }): ReactNode {
   const notice = confirmScoresNotices.read(query);
   return (
-    <Card title="Confirming scores" aria-label="Confirming scores">
+    <Card title={leagueManagerWords.confirmation} aria-label={leagueManagerWords.confirmation}>
       <div className="flex flex-col gap-3">
         {notice && (
           <DoneState tone="success" compact>
@@ -191,12 +198,10 @@ function ConfirmScoresCard({ league, query }: { league: League; query: Query }):
         <SwitchForm
           action={setConfirmScores}
           fields={{ leagueId: league.id, confirm: String(!league.confirmScores) }}
-          label="The other side confirms each score"
+          label={leagueManagerWords.confirm}
           on={league.confirmScores}
         >
-          {league.confirmScores
-            ? "A score counts straight away. The other side has 3 days to confirm it or say what they have, and you settle any they can't agree on."
-            : "A score stands as it's entered, and anyone who played can correct it."}
+          {league.confirmScores ? leagueManagerWords.confirmOn : leagueManagerWords.confirmOff}
         </SwitchForm>
       </div>
     </Card>
@@ -206,7 +211,7 @@ function ConfirmScoresCard({ league, query }: { league: League; query: Query }):
 function SubsCard({ league, query }: { league: League; query: Query }): ReactNode {
   const notice = subsNotices.read(query);
   return (
-    <Card title="Subs" aria-label="Subs">
+    <Card title={leagueManagerWords.subs} aria-label={leagueManagerWords.subs}>
       <div className="flex flex-col gap-3">
         {notice && (
           <DoneState tone="success" compact>
@@ -216,12 +221,10 @@ function SubsCard({ league, query }: { league: League; query: Query }): ReactNod
         <SwitchForm
           action={setSubstitutesAllowed}
           fields={{ leagueId: league.id, allowed: String(!league.substitutesAllowed) }}
-          label="Players can bring in a sub"
+          label={leagueManagerWords.allowSubs}
           on={league.substitutesAllowed}
         >
-          {league.substitutesAllowed
-            ? "If a player can't make a game, someone from the club can play it for them. The players name the sub, and so can you."
-            : "Nobody can bring in a new sub. Any already named still play, and you or the players can take them out."}
+          {league.substitutesAllowed ? leagueManagerWords.subsOn : leagueManagerWords.subsOff}
         </SwitchForm>
       </div>
     </Card>
