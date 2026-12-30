@@ -1,4 +1,4 @@
-import { courtName } from "@/words/courts";
+import { courtName, courtWords } from "@/words/courts";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, Input } from "@/components/ui/field";
@@ -17,7 +17,7 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }): Re
     <form action={court ? updateClubCourt : addClubCourt} className="flex flex-col gap-4">
       <input type="hidden" name="clubId" value={clubId} />
       {court && <input type="hidden" name="courtId" value={court.id} />}
-      <Field id={`${id}-number`} label="Number" hint="As it's numbered at the club. Each court has its own.">
+      <Field id={`${id}-number`} label={courtWords.number} hint={courtWords.numberHint}>
         {(control) => (
           <Input
             {...control}
@@ -33,7 +33,7 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }): Re
           />
         )}
       </Field>
-      <Field id={`${id}-surface`} label="Surface">
+      <Field id={`${id}-surface`} label={courtWords.surface}>
         {(control) => (
           <Select {...control} name="surface" defaultValue={court?.surface ?? COURT_SURFACES[0]}>
             {COURT_SURFACES.map((surface) => (
@@ -44,9 +44,9 @@ function CourtForm({ clubId, court }: { clubId: string; court?: ClubCourt }): Re
           </Select>
         )}
       </Field>
-      <Checkbox name="lights" defaultChecked={court?.lights ?? false} label="Lights" hint="Members see it has them." />
-      <SubmitButton fullWidth pendingLabel="Saving…">
-        {court ? "Save" : "Add the court"}
+      <Checkbox name="lights" defaultChecked={court?.lights ?? false} label={courtWords.lights} hint={courtWords.lightsHint} />
+      <SubmitButton fullWidth pendingLabel={courtWords.saving}>
+        {court ? courtWords.save : courtWords.submit}
         {court && <span className="sr-only"> {courtName(court.number)}</span>}
       </SubmitButton>
     </form>
@@ -66,25 +66,26 @@ function ClosureForm({ clubId, court, closure }: { clubId: string; court: ClubCo
   );
   return (
     <fieldset className="flex flex-col gap-3 rounded-md border border-border p-3">
-      <legend className="px-1 font-medium">{days ? `Closed ${days}` : "Close it"}</legend>
+      <legend className="px-1 font-medium">{days ? courtWords.closed(days) : courtWords.close}</legend>
       <form action={closure ? updateCourtClosure : addCourtClosure} className="flex flex-col gap-3">
         {which}
-        <Field id={`${id}-first`} label="First day">
+        <Field id={`${id}-first`} label={courtWords.first}>
           {(control) => <Input {...control} name="firstDay" type="date" required defaultValue={closure?.firstDay} className="w-44" />}
         </Field>
-        <Field id={`${id}-last`} label="Last day" hint="Leave it empty until further notice.">
+        <Field id={`${id}-last`} label={courtWords.last} hint={courtWords.lastHint}>
           {(control) => <Input {...control} name="lastDay" type="date" defaultValue={closure?.lastDay ?? undefined} className="w-44" />}
         </Field>
-        <SubmitButton pendingLabel="Saving…">
-          {days ? "Save" : `Close ${courtName(court.number)}`}
-          {days && <span className="sr-only"> the closure, {days}</span>}
+        <SubmitButton pendingLabel={courtWords.saving}>
+          {days ? courtWords.save : courtWords.closeCourt(court.number)}
+          {days && <span className="sr-only"> {courtWords.closure(days)}</span>}
         </SubmitButton>
       </form>
       {days && (
         <form action={removeCourtClosure}>
           {which}
-          <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
-            Remove<span className="sr-only"> the closure, {days}</span>
+          <SubmitButton variant="secondary" fullWidth pendingLabel={courtWords.removing}>
+            {courtWords.remove}
+            <span className="sr-only"> {courtWords.closure(days)}</span>
           </SubmitButton>
         </form>
       )}
@@ -101,11 +102,9 @@ function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }):
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3 border-t border-border pt-4">
       <h4 id={headingId} className="font-semibold">
-        When it&apos;s closed
+        {courtWords.closures}
       </h4>
-      <p className="text-sm text-fg-muted">
-        Socials&apos; managers see it as a heads-up. Their weeks still play on it unless they pick another court.
-      </p>
+      <p className="text-sm text-fg-muted">{courtWords.closuresHint}</p>
       {court.closures.map((closure) => (
         <ClosureForm key={closure.id} clubId={clubId} court={court} closure={closure} />
       ))}
@@ -121,9 +120,9 @@ function CourtClosures({ clubId, court }: { clubId: string; court: ClubCourt }):
 export function ClubCourts({ club }: { club: { id: string; name: string; courts: readonly ClubCourt[] } }): ReactNode {
   const headingId = `courts-${club.id}`;
   return (
-    <Section id={headingId} title="Courts" count={club.courts.length}>
+    <Section id={headingId} title={courtWords.title} count={club.courts.length}>
       {club.courts.length === 0 ? (
-        <p className="text-sm text-fg-muted">None yet. Add the club&apos;s courts, and its socials pick theirs from them.</p>
+        <p className="text-sm text-fg-muted">{courtWords.empty}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
           {club.courts.map((court) => (
@@ -132,15 +131,15 @@ export function ClubCourts({ club }: { club: { id: string; name: string; courts:
                 <span>{describeCourt(court)}</span>
                 {court.closures.map((closure) => (
                   <Badge key={closure.id} tone="warning">
-                    Closed {describeClosure(closure)}
+                    {courtWords.closed(describeClosure(closure))}
                   </Badge>
                 ))}
               </span>
               <Sheet
                 title={courtName(court.number)}
                 triggerIcon="pencil"
-                triggerWord="Change"
-                trigger={`Change ${courtName(court.number)}`}
+                triggerWord={courtWords.change}
+                trigger={courtWords.edit(court.number)}
               >
                 <div className="flex flex-col gap-5">
                   <CourtForm clubId={club.id} court={court} />
@@ -152,7 +151,7 @@ export function ClubCourts({ club }: { club: { id: string; name: string; courts:
         </ul>
       )}
       <div>
-        <Sheet title="Add a court" trigger="Add a court" triggerLabel={`Add a court to ${club.name}`}>
+        <Sheet title={courtWords.add} trigger={courtWords.add} triggerLabel={courtWords.addTo(club.name)}>
           <CourtForm clubId={club.id} />
         </Sheet>
       </div>

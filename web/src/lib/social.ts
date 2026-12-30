@@ -1,4 +1,4 @@
-import { courtName } from "@/words/courts";
+import { courtName, courtWords } from "@/words/courts";
 import { socialWords } from "@/words/socials";
 import type { components } from "@/lib/api/schema";
 import { describeLevels } from "@/lib/club";
@@ -40,7 +40,7 @@ export const COURT_NUMBERS = { min: 1, max: 99 } as const;
 export const COURT_SURFACES: CourtSurface[] = ["Astro", "Acrylic"];
 
 export const describeCourt = (court: { number: number; surface: CourtSurface; lights: boolean }): string =>
-  [courtName(court.number), court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
+  [courtName(court.number), court.surface, ...(court.lights ? [courtWords.lights] : [])].join(" · ");
 
 export function describeCourts(courts: readonly SocialCourt[]): string {
   if (courts.length === 0) return "No courts";
@@ -48,7 +48,7 @@ export function describeCourts(courts: readonly SocialCourt[]): string {
 }
 
 export function describeClosure({ firstDay, lastDay }: Closure): string {
-  if (lastDay === null) return `from ${formatDayAndMonth(firstDay)}`;
+  if (lastDay === null) return courtWords.from(formatDayAndMonth(firstDay));
   if (lastDay === firstDay) return formatDayAndMonth(firstDay);
   const sameMonth = firstDay.slice(0, 7) === lastDay.slice(0, 7);
   return `${sameMonth ? asDate(firstDay).getUTCDate() : formatDayAndMonth(firstDay)}–${formatDayAndMonth(lastDay)}`;

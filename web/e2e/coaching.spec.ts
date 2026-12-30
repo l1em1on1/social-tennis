@@ -1,4 +1,4 @@
-import { grantRole, ROLE_NAMES } from "@/words/club-roles";
+import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
 import { levelWords, saveLevelLabel } from "@/words/members";
@@ -40,9 +40,9 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await addClubPlayer(manager, coachName, coachEmail);
   await addClubPlayer(manager, memberName, memberEmail);
   await openMember(manager, coachName);
-  await manager.getByRole("button", { name: `Role for ${coachEmail}` }).click();
+  await manager.getByRole("button", { name: memberActionWords.roleFor(coachEmail) }).click();
   await manager
-    .getByRole("dialog", { name: `Role for ${coachName}` })
+    .getByRole("dialog", { name: memberActionWords.roleFor(coachName) })
     .getByRole("button", { name: grantRole("CoachingManager") })
     .click();
   await expect(manager.getByText(ROLE_NAMES.CoachingManager, { exact: true })).toBeVisible();
