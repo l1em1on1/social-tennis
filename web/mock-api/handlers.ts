@@ -1131,8 +1131,8 @@ export const handlers = [
     if (!week) return response(404).empty();
     const { playing = [], waiting = [], maybes = [] } = fixtureSocialLists[social.id]?.[week.date] ?? {};
     const waitedFor = week.status === "Open" || week.status === "Started";
-    const noReply = membersWithout([...playing, ...waiting, ...maybes].map(({ playerId }) => playerId)).filter(({ level }) =>
-      fitsLevels(social, level),
+    const noReply = membersWithout([...playing, ...waiting, ...maybes].map(({ playerId }) => playerId)).filter(
+      ({ playerId }) => !fixtureKeptOut[social.id]?.[playerId],
     );
     return response(200).json({ outs: [], noReply: waitedFor ? noReply.map(named) : [] });
   }),
