@@ -1,5 +1,5 @@
 import { clubEventWords } from "@/words/club-events";
-import { grantRole, ROLE_NAMES } from "@/words/club-roles";
+import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { mainNav, managerLinks } from "./support/nav";
@@ -85,7 +85,7 @@ test("a level for someone who left the club while the sheet was open isn't saved
   await sheet.getByLabel(memberSearchWords.level).selectOption("2");
   await sheet.getByRole("button", { name: saveLevelLabel(name) }).click();
   await expect(manager.getByText(levelNotices.words.refused.gone.description)).toBeVisible();
-  await expect(manager.getByRole("status").filter({ hasText: "saved" })).toHaveCount(0);
+  await expect(manager.getByRole("status").getByText(name, { exact: true })).toHaveCount(0);
 });
 
 test("a Club's manager makes a member a Social manager and a League manager, and takes one back", async ({ page, browser }, testInfo) => {
@@ -98,8 +98,8 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await addClubPlayer(manager, name, email);
 
   await openMember(manager, name);
-  await manager.getByRole("button", { name: `Role for ${email}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
+  await manager.getByRole("button", { name: memberActionWords.roleFor(email) }).click();
+  const sheet = manager.getByRole("dialog", { name: memberActionWords.roleFor(name) });
   await expect(sheet).toContainText("A social manager does the same for its socials.");
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: grantRole("SocialManager") }).click();
@@ -116,15 +116,15 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await expect(page.getByRole("link", { name: clubEventWords.newLeague })).toHaveCount(0);
 
   // The sheet now offers only the roles they don't have, and more than one can be held.
-  await manager.getByRole("button", { name: `Role for ${email}` }).click();
-  const again = manager.getByRole("dialog", { name: `Role for ${name}` });
+  await manager.getByRole("button", { name: memberActionWords.roleFor(email) }).click();
+  const again = manager.getByRole("dialog", { name: memberActionWords.roleFor(name) });
   await expect(again.getByRole("button", { name: grantRole("SocialManager") })).toHaveCount(0);
   await again.getByRole("button", { name: grantRole("LeagueManager") }).click();
   await expect(manager.getByText(ROLE_NAMES.LeagueManager, { exact: true })).toBeVisible();
   await expect(manager.getByText(ROLE_NAMES.SocialManager, { exact: true })).toBeVisible();
   // With those two, coaching is the one role left to give.
-  await manager.getByRole("button", { name: `Role for ${email}` }).click();
-  const remaining = manager.getByRole("dialog", { name: `Role for ${name}` });
+  await manager.getByRole("button", { name: memberActionWords.roleFor(email) }).click();
+  const remaining = manager.getByRole("dialog", { name: memberActionWords.roleFor(name) });
   await expect(remaining.getByRole("button", { name: grantRole("CoachingManager") })).toBeVisible();
   await expect(remaining.getByRole("button", { name: grantRole("SocialManager") })).toHaveCount(0);
   await expect(remaining.getByRole("button", { name: grantRole("LeagueManager") })).toHaveCount(0);

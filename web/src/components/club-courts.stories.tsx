@@ -1,4 +1,4 @@
-import { courtName } from "@/words/courts";
+import { courtName, courtWords } from "@/words/courts";
 import { courtNotices, closureNotices } from "@/words/manage-notices";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -24,46 +24,46 @@ type Story = StoryObj<typeof meta>;
 export const Courts: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    await expect(canvas.getByRole("heading", { name: "Courts (6)" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: `${courtWords.title} (6)` })).toBeVisible();
     await expect(canvas.getAllByRole("listitem").map((item) => item.firstElementChild?.textContent)).toEqual([
-      `${courtName(1)} · Acrylic · Lights`,
-      `${courtName(2)} · Acrylic · Lights`,
-      `${courtName(3)} · Astro · Lights`,
-      `${courtName(4)} · Astro · Lights`,
+      `${courtName(1)} · Acrylic · ${courtWords.lights}`,
+      `${courtName(2)} · Acrylic · ${courtWords.lights}`,
+      `${courtName(3)} · Astro · ${courtWords.lights}`,
+      `${courtName(4)} · Astro · ${courtWords.lights}`,
       `${courtName(5)} · Astro`,
-      `${courtName(6)} · AstroClosed 14–20 December`,
+      `${courtName(6)} · Astro${courtWords.closed("14–20 December")}`,
     ]);
 
-    await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(6)}` }));
+    await userEvent.click(canvas.getByRole("button", { name: courtWords.edit(6) }));
     const six = within(page.getByRole("dialog", { name: courtName(6) }));
-    await expect(six.getByLabelText("Number")).toHaveValue(6);
-    await expect(six.getByLabelText("Surface")).toHaveValue("Astro");
-    await expect(six.getByRole("checkbox", { name: /Lights/ })).not.toBeChecked();
-    await expect(six.getByRole("heading", { name: "When it's closed" })).toBeVisible();
-    const closed = within(six.getByRole("group", { name: "Closed 14–20 December" }));
-    await expect(closed.getByLabelText("First day")).toHaveValue("2026-12-14");
-    await expect(closed.getByLabelText(/Last day/)).toHaveValue("2026-12-20");
-    await expect(closed.getByRole("button", { name: "Save the closure, 14–20 December" })).toBeVisible();
-    await expect(closed.getByRole("button", { name: "Remove the closure, 14–20 December" })).toBeVisible();
-    const another = within(six.getByRole("group", { name: "Close it" }));
-    await expect(another.getByLabelText("First day")).toHaveValue("");
-    await expect(another.getByRole("button", { name: `Close ${courtName(6)}` })).toBeVisible();
+    await expect(six.getByLabelText(courtWords.number)).toHaveValue(6);
+    await expect(six.getByLabelText(courtWords.surface)).toHaveValue("Astro");
+    await expect(six.getByRole("checkbox", { name: `${courtWords.lights} ${courtWords.lightsHint}` })).not.toBeChecked();
+    await expect(six.getByRole("heading", { name: courtWords.closures })).toBeVisible();
+    const closed = within(six.getByRole("group", { name: courtWords.closed("14–20 December") }));
+    await expect(closed.getByLabelText(courtWords.first)).toHaveValue("2026-12-14");
+    await expect(closed.getByLabelText(courtWords.last)).toHaveValue("2026-12-20");
+    await expect(closed.getByRole("button", { name: `${courtWords.save} ${courtWords.closure("14–20 December")}` })).toBeVisible();
+    await expect(closed.getByRole("button", { name: `${courtWords.remove} ${courtWords.closure("14–20 December")}` })).toBeVisible();
+    const another = within(six.getByRole("group", { name: courtWords.close }));
+    await expect(another.getByLabelText(courtWords.first)).toHaveValue("");
+    await expect(another.getByRole("button", { name: courtWords.closeCourt(6) })).toBeVisible();
     await userEvent.click(six.getByRole("button", { name: "Close" }));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
-    const added = within(page.getByRole("dialog", { name: "Add a court" }));
-    await expect(added.getByLabelText("Number")).toHaveValue(null);
-    await expect(added.getByLabelText("Surface")).toHaveValue("Astro");
-    await expect(added.queryByRole("group", { name: "Close it" })).toBeNull();
-    await expect(added.getByRole("button", { name: "Add the court" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: courtWords.addTo(RIVERSIDE.name) }));
+    const added = within(page.getByRole("dialog", { name: courtWords.add }));
+    await expect(added.getByLabelText(courtWords.number)).toHaveValue(null);
+    await expect(added.getByLabelText(courtWords.surface)).toHaveValue("Astro");
+    await expect(added.queryByRole("group", { name: courtWords.close })).toBeNull();
+    await expect(added.getByRole("button", { name: courtWords.submit })).toBeVisible();
   },
 };
 
 export const NoCourts: Story = {
   args: { club: { ...RIVERSIDE, courts: [] } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Courts (0)" })).toBeVisible();
-    await expect(canvas.getByText("None yet. Add the club's courts, and its socials pick theirs from them.")).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: `${courtWords.title} (0)` })).toBeVisible();
+    await expect(canvas.getByText(courtWords.empty)).toBeVisible();
   },
 };
 
@@ -88,11 +88,11 @@ const landing: Story["render"] = (args) => (
 );
 
 async function addSeven({ canvas, canvasElement, userEvent }: Play): Promise<void> {
-  await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
-  const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a court" }));
-  await userEvent.type(sheet.getByLabelText("Number"), "7");
-  await userEvent.click(sheet.getByRole("checkbox", { name: /Lights/ }));
-  await userEvent.click(sheet.getByRole("button", { name: "Add the court" }));
+  await userEvent.click(canvas.getByRole("button", { name: courtWords.addTo(RIVERSIDE.name) }));
+  const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtWords.add }));
+  await userEvent.type(sheet.getByLabelText(courtWords.number), "7");
+  await userEvent.click(sheet.getByRole("checkbox", { name: `${courtWords.lights} ${courtWords.lightsHint}` }));
+  await userEvent.click(sheet.getByRole("button", { name: courtWords.submit }));
 }
 
 export const CourtAdded: Story = {
@@ -139,10 +139,10 @@ export const CourtRefused: Story = {
 export const CourtChanged: Story = {
   beforeEach: () => scriptApi({ [CHANGE]: { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(6)}` }));
+    await userEvent.click(canvas.getByRole("button", { name: courtWords.edit(6) }));
     const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtName(6) }));
-    await userEvent.click(six.getByRole("checkbox", { name: /Lights/ }));
-    await userEvent.click(six.getByRole("button", { name: `Save ${courtName(6)}` }));
+    await userEvent.click(six.getByRole("checkbox", { name: `${courtWords.lights} ${courtWords.lightsHint}` }));
+    await userEvent.click(six.getByRole("button", { name: `${courtWords.save} ${courtName(6)}` }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=6&notice=courts.saved`));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/courts/{courtId}", {
       params: { path: { clubId: RIVERSIDE.id, courtId: CLUB_COURTS[5].id } },
@@ -153,12 +153,12 @@ export const CourtChanged: Story = {
 };
 
 async function closeFour({ canvas, canvasElement, userEvent }: Play, lastDay?: string): Promise<void> {
-  await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(4)}` }));
+  await userEvent.click(canvas.getByRole("button", { name: courtWords.edit(4) }));
   const four = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtName(4) }));
-  const closure = within(four.getByRole("group", { name: "Close it" }));
-  await userEvent.type(closure.getByLabelText("First day"), "2027-01-04");
-  if (lastDay) await userEvent.type(closure.getByLabelText(/Last day/), lastDay);
-  await userEvent.click(closure.getByRole("button", { name: `Close ${courtName(4)}` }));
+  const closure = within(four.getByRole("group", { name: courtWords.close }));
+  await userEvent.type(closure.getByLabelText(courtWords.first), "2027-01-04");
+  if (lastDay) await userEvent.type(closure.getByLabelText(courtWords.last), lastDay);
+  await userEvent.click(closure.getByRole("button", { name: courtWords.closeCourt(4) }));
 }
 
 export const ClosureAdded: Story = {
@@ -192,9 +192,9 @@ export const ClosureRemoved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [REMOVE_CLOSURE]: { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(6)}` }));
+    await userEvent.click(canvas.getByRole("button", { name: courtWords.edit(6) }));
     const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtName(6) }));
-    await userEvent.click(six.getByRole("button", { name: "Remove the closure, 14–20 December" }));
+    await userEvent.click(six.getByRole("button", { name: `${courtWords.remove} ${courtWords.closure("14–20 December")}` }));
     await expect(await canvas.findByRole("status")).toHaveTextContent(courtName(6));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=6&notice=closures.removed`);
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/clubs/{clubId}/courts/{courtId}/closures/{closureId}", {

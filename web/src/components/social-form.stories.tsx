@@ -1,10 +1,11 @@
+import { courtWords } from "@/words/courts";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ComponentProps, ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { queryOf } from "@/lib/__mocks__/landed";
-import type { CourtClash } from "@/lib/social";
+import { describeCourt, type CourtClash } from "@/lib/social";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
@@ -46,11 +47,13 @@ export const New: Story = {
     await expect(canvas.queryByRole("group", { name: "Round 1" })).toBeNull();
     // No court picked yet; a closed one can be, its days beside it.
     await expect(canvas.queryByRole("list", { name: "Picked, the top court first" })).toBeNull();
-    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toBeEnabled();
-    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toHaveAccessibleDescription("Closed 14–20 December");
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toBeEnabled();
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toHaveAccessibleDescription(
+      courtWords.closed("14–20 December"),
+    );
     // Picked, they go in number order.
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 3 · Astro · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[3]) }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[2]) }));
     await expect(sent(canvasElement)).toEqual([3, 4]);
     await expect(canvas.getByText(/4 rounds of 30 minutes, on 2 courts, for up to 8 players/)).toBeVisible();
   },
@@ -59,8 +62,8 @@ export const New: Story = {
 export const River: Story = {
   args: CREATE,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 1 · Acrylic · Lights" }));
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[0]) }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[1]) }));
     await userEvent.selectOptions(canvas.getByLabelText("How the games are drawn"), "UpAndDownTheRiver");
     await expect(canvas.getByLabelText("How the games are drawn")).toHaveAccessibleDescription(/winners go up a court/);
     await expect(canvas.getByRole("radio", { name: "By level" })).toBeChecked();
@@ -147,14 +150,14 @@ export const CourtOrder: Story = {
     await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(
       /^Played in this order: the first is the top court/,
     );
-    await expect(picked(canvasElement)).toEqual(["Court 1 · Acrylic · Lights", "Court 2 · Acrylic · Lights"]);
-    await expect(canvas.getByRole("button", { name: "Move Court 1 up" })).toBeDisabled();
-    await userEvent.click(canvas.getByRole("button", { name: "Move Court 2 up" }));
-    await expect(picked(canvasElement)).toEqual(["Court 2 · Acrylic · Lights", "Court 1 · Acrylic · Lights"]);
-    await expect(canvas.getByRole("button", { name: "Move Court 2 down" })).toHaveFocus();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
+    await expect(picked(canvasElement)).toEqual([describeCourt(CLUB_COURTS[0]), describeCourt(CLUB_COURTS[1])]);
+    await expect(canvas.getByRole("button", { name: courtWords.up(1) })).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: courtWords.up(2) }));
+    await expect(picked(canvasElement)).toEqual([describeCourt(CLUB_COURTS[1]), describeCourt(CLUB_COURTS[0])]);
+    await expect(canvas.getByRole("button", { name: courtWords.down(2) })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) }));
     await expect(sent(canvasElement)).toEqual([2, 1, 5]);
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 1 · Acrylic · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[0]) }));
     await expect(sent(canvasElement)).toEqual([2, 5]);
     await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
   },
@@ -163,8 +166,11 @@ export const CourtOrder: Story = {
 export const ClosedCourt: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courts: courtsOf(3, 6) } },
   play: async ({ canvas, canvasElement }) => {
-    await expect(picked(canvasElement)).toEqual(["Court 3 · Astro · Lights", "Court 6 · AstroClosed 14–20 December"]);
-    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toBeChecked();
+    await expect(picked(canvasElement)).toEqual([
+      describeCourt(CLUB_COURTS[2]),
+      `${describeCourt(CLUB_COURTS[5])}${courtWords.closed("14–20 December")}`,
+    ]);
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toBeChecked();
     await expect(canvas.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
     await expect(sent(canvasElement)).toEqual([3, 6]);
     await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
@@ -185,15 +191,15 @@ export const ClashingCourt: Story = {
     social: FRIDAY_MORNINGS,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByRole("checkbox", { name: "Court 1 · Acrylic · Lights" })).not.toHaveAccessibleDescription();
-    await expect(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" })).toHaveAccessibleDescription(
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[0]) })).not.toHaveAccessibleDescription();
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[1]) })).toHaveAccessibleDescription(
       "Heads-up: Friday Juniors has Court 2 then too.",
     );
     // Court 5 says nothing until it's picked, then names both.
-    await expect(canvas.getByRole("checkbox", { name: "Court 5 · Astro" })).not.toHaveAccessibleDescription();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) })).not.toHaveAccessibleDescription();
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) }));
     await expect(canvas.getByText("Heads-up: Friday Juniors and Cardio Tennis have Court 5 then too.")).toBeVisible();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 2 · Acrylic · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[1]) }));
     await expect(canvas.queryByText(/Court 2 then too/)).toBeNull();
     await expect(sent(canvasElement)).toEqual([1, 5]);
     await expect(canvas.getByRole("button", { name: "Save the settings" })).toBeEnabled();
@@ -229,7 +235,7 @@ export const Week: Story = {
     await expect(canvas.getByLabelText("Note for this week (optional)")).toHaveValue("Just court 3 this week: the juniors have the rest.");
     await expect(canvas.getByText(/4 rounds of 30 minutes, on 1 court, for up to 4 players/)).toHaveTextContent(/^This week:/);
     // Court 6's closure is a later week's.
-    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).not.toHaveAccessibleDescription();
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).not.toHaveAccessibleDescription();
     await userEvent.click(canvas.getByRole("button", { name: "Save this week" }));
     await canvas.findByText("That didn't save");
     await expect(canvas.getByLabelText("Starts")).toHaveAccessibleDescription("That time has gone already. Pick one still to come.");
@@ -255,11 +261,13 @@ export const WeekWithAClosedCourt: Story = {
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const heads = "Heads-up: a closed court you keep picked is still played on.";
-    await expect(canvas.getByRole("checkbox", { name: "Court 6 · Astro" })).toHaveAccessibleDescription("Closed 14–20 December");
+    await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toHaveAccessibleDescription(
+      courtWords.closed("14–20 December"),
+    );
     await expect(canvas.getByText(heads)).toBeVisible();
     await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 6 · Astro" }));
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[3]) }));
     await expect(sent(canvasElement)).toEqual([3, 4]);
     await expect(canvas.queryByText(heads)).toBeNull();
   },
@@ -285,12 +293,12 @@ export const WeekWithAClashingCourt: Story = {
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const heads = "Heads-up: Thursday Juniors has Court 4 then too.";
-    const four = canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" });
+    const four = canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[3]) });
     await expect(four).toHaveAccessibleDescription(heads);
     await userEvent.click(four);
     await expect(canvas.queryByText(heads)).toBeNull();
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 5 · Astro" }));
-    await userEvent.click(canvas.getByRole("checkbox", { name: "Court 4 · Astro · Lights" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[3]) }));
     await expect(sent(canvasElement)).toEqual([3, 4, 5]);
     await expect(canvas.getByText(heads)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Save this week" })).toBeEnabled();
