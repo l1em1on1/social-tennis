@@ -1,3 +1,4 @@
+import { courtName } from "@/words/courts";
 import { socialWords } from "@/words/socials";
 import type { components } from "@/lib/api/schema";
 import { describeLevels } from "@/lib/club";
@@ -37,8 +38,6 @@ export const SOCIAL_LIMITS = {
 export const COURT_NUMBERS = { min: 1, max: 99 } as const;
 
 export const COURT_SURFACES: CourtSurface[] = ["Astro", "Acrylic"];
-
-export const courtName = (number: number): string => `Court ${number}`;
 
 export const describeCourt = (court: { number: number; surface: CourtSurface; lights: boolean }): string =>
   [courtName(court.number), court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");

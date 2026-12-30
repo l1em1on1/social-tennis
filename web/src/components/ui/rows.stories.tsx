@@ -1,3 +1,5 @@
+import { ROLE_NAMES } from "@/words/club-roles";
+import { manageWords } from "@/words/manage";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 import { DivisionMark } from "../division-mark";
@@ -84,14 +86,14 @@ export const RemoveWhich: Story = {
         title="jo.bennett@example.com"
         actions={
           <RemoveSheet
-            label="Remove a role from jo.bennett@example.com"
-            title="Remove which role?"
+            label={manageWords.removeRole("jo.bennett@example.com")}
+            title={manageWords.chooseRole}
             action={act}
             fields={{ userId: "jo" }}
-            confirm="Remove as league manager"
-            or={[{ action: other, confirm: "Remove as social manager" }]}
+            confirm={manageWords.confirm(ROLE_NAMES.LeagueManager.toLowerCase())}
+            or={[{ action: other, confirm: manageWords.confirm(ROLE_NAMES.SocialManager.toLowerCase()) }]}
           >
-            Give the role back, and they run the same ones again.
+            {manageWords.removeOne({ email: "jo.bennett@example.com", club: "Riverside" })}
           </RemoveSheet>
         }
       />
@@ -100,9 +102,9 @@ export const RemoveWhich: Story = {
   play: async ({ canvas, userEvent }) => {
     act.mockClear();
     other.mockClear();
-    const remove = canvas.getByRole("button", { name: /^Remove a role/ });
+    const remove = canvas.getByRole("button", { name: manageWords.removeRole("jo.bennett@example.com") });
     await userEvent.click(remove);
-    await userEvent.click(canvas.getByRole("button", { name: "Remove as social manager" }));
+    await userEvent.click(canvas.getByRole("button", { name: manageWords.confirm(ROLE_NAMES.SocialManager.toLowerCase()) }));
     await waitFor(() => expect(remove).toHaveAttribute("aria-busy", "true"));
     await expect(other).toHaveBeenCalledOnce();
     await expect(act).not.toHaveBeenCalled();

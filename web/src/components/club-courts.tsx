@@ -1,3 +1,4 @@
+import { courtName } from "@/words/courts";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox, Field, Input } from "@/components/ui/field";
@@ -6,7 +7,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Section } from "@/components/ui/section";
 import { addClubCourt, addCourtClosure, removeCourtClosure, updateClubCourt, updateCourtClosure } from "@/lib/actions/clubs";
-import { COURT_NUMBERS, COURT_SURFACES, courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
+import { COURT_NUMBERS, COURT_SURFACES, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
 
 type Closure = ClubCourt["closures"][number];
 

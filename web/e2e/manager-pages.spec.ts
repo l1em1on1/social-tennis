@@ -1,3 +1,6 @@
+import { courtName } from "@/words/courts";
+import { clubEventWords } from "@/words/club-events";
+import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
 import { leagueWords } from "@/words/leagues";
 import { socialWords } from "@/words/socials";
@@ -55,29 +58,29 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
 
-  await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Your other clubs" }).getByRole("link")).toHaveText([HILLSIDE.name]);
+  await expect(page.getByRole("heading", { name: navigationWords.manage, level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: manageWords.other }).getByRole("link")).toHaveText([HILLSIDE.name]);
   // Each number opens what it counts.
-  const numbers = page.getByRole("list", { name: "Who's in the club" }).getByRole("link");
-  await expect(numbers).toHaveText(["6 Members", "2 Asking to join", "2 Pre-approved"]);
-  await numbers.filter({ hasText: "Asking to join" }).click();
-  await expect(page.getByRole("heading", { name: "Asking to join (2)" })).toBeInViewport();
+  const numbers = page.getByRole("list", { name: manageWords.counts }).getByRole("link");
+  await expect(numbers).toHaveText([`6 ${manageWords.members}`, `2 ${manageWords.asking}`, `2 ${manageWords.approved}`]);
+  await numbers.filter({ hasText: manageWords.asking }).click();
+  await expect(page.getByRole("heading", { name: `${manageWords.asking} (2)` })).toBeInViewport();
   await expect(page.getByRole("link", { name: "Winter Singles" })).toBeVisible();
   // Its Leagues still to end: Autumn Singles has ended, so it's behind the link.
-  await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${navigationWords.leagues} (6)` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Autumn Singles" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` })).toBeVisible();
+  await expect(page.getByRole("button", { name: manageWords.approve("Priya Shah") })).toBeVisible();
   // A Club's manager runs every Social, the ended one too.
-  await expect(page.getByRole("heading", { name: "Socials (3)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${navigationWords.socials} (3)` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
   // Its courts, each by number, surface and lights, court 6 closed for a week while it's resurfaced. Each court's
   // closures are in its sheet, so the one seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (6)", exact: true });
-  await expect(courts.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
-  await expect(courts.getByText("Court 6 · Astro", { exact: true })).toBeVisible();
+  await expect(courts.getByText(`${courtName(3)} · Astro · Lights`, { exact: true })).toBeVisible();
+  await expect(courts.getByText(`${courtName(6)} · Astro`, { exact: true })).toBeVisible();
   await expect(courts.getByText("Closed 14–20 December", { exact: true }).filter({ visible: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Change Court 6" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Change ${courtName(6)}` })).toBeVisible();
   await expect(page.getByRole("button", { name: `Add a court to ${RIVERSIDE.name}` })).toBeVisible();
   await expectButtonsApart(page, "Manage");
   await expectPhoneWidth(page, "Manage");
@@ -88,25 +91,25 @@ test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "Ended leagues (1)" }).click();
+  await page.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` }).click();
 
-  await expect(page.getByRole("heading", { name: "Ended leagues", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Ended (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: clubEventWords.endedLeagues, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${leagueWords.ended} (1)` })).toBeVisible();
   // Its last Stage has closed: "Ended" on it, not "Started".
   const autumn = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Autumn Singles" }) });
-  await expect(autumn.getByText("Ended", { exact: true })).toBeVisible();
-  await expect(autumn.getByText("Started")).toHaveCount(0);
-  await expectPhoneWidth(page, "Ended leagues");
+  await expect(autumn.getByText(leagueWords.ended, { exact: true })).toBeVisible();
+  await expect(autumn.getByText(clubEventWords.started)).toHaveCount(0);
+  await expectPhoneWidth(page, clubEventWords.endedLeagues);
   await expectNoSeriousA11yViolations(page);
 
-  await page.getByRole("link", { name: "Back to Manage" }).click();
-  await expect(page.getByRole("heading", { name: "Leagues (6)" })).toBeVisible();
+  await page.getByRole("link", { name: clubEventWords.back }).click();
+  await expect(page.getByRole("heading", { name: `${navigationWords.leagues} (6)` })).toBeVisible();
 });
 
 test("a manager reviews guest results for the right player before confirming", async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "6 Members" }).click();
+  await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
   await page.getByRole("link", { name: guestWords.open("Alex Morgan") }).click();
   await expect(page.getByLabel(guestWords.label)).toHaveValue("Alex Morgan");
   await expect(page.getByRole("button", { name: guestWords.review })).toHaveCount(0);
@@ -114,7 +117,7 @@ test("a manager reviews guest results for the right player before confirming", a
   await page.getByRole("button", { name: guestWords.review }).click();
   const review = page.getByRole("dialog", { name: guestWords.confirm("Alex Morgan", false) });
   await expect(review).toContainText("Club night");
-  await expect(review).toContainText("Court 6");
+  await expect(review).toContainText(courtName(6));
   await expect(review.getByRole("button", { name: guestWords.link })).toBeVisible();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: guestWords.linked }).click();
@@ -125,10 +128,10 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mock", "the fixed data is the mock's");
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto("/manage");
-  await page.getByRole("link", { name: "2 Pre-approved" }).click();
+  await page.getByRole("link", { name: `2 ${manageWords.approved}` }).click();
   await expect(page.getByRole("heading", { name: "Pre-approved, no player yet" })).toBeInViewport();
   await page.getByRole("link", { name: "Back to Manage" }).click();
-  await page.getByRole("link", { name: "6 Members" }).click();
+  await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
 
   await expect(page.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
   const members = page.getByRole("list", { name: /^Players of / });
@@ -178,9 +181,9 @@ test.describe("more than one Club", () => {
     await page.getByRole("link", { name: HILLSIDE.name }).click();
     await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
     // Nobody's asking: no list of them, and a number that opens nothing.
-    await expect(page.getByRole("list", { name: "Who's in the club" })).toContainText("0 Asking to join");
-    await expect(page.getByRole("link", { name: /Asking to join$/ })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: /^Asking to join/ })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: manageWords.counts })).toContainText(`0 ${manageWords.asking}`);
+    await expect(page.getByRole("link", { name: manageWords.asking })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: manageWords.asking })).toHaveCount(0);
 
     const nav = mainNav(page);
     await nav.getByRole("link", { name: navigationWords.home }).click();
@@ -197,11 +200,11 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await page.goto("/manage");
 
   // Nia runs Friday Mornings, and sees nothing of the Club's Leagues or members.
-  await expect(page.getByRole("heading", { name: "Socials (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${navigationWords.socials} (1)` })).toBeVisible();
   await expect(page.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Thursday Club Night" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /^Leagues/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Members$/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: navigationWords.leagues })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: manageWords.members })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Courts/ })).toHaveCount(0);
   await expectPhoneWidth(page, "Manage, as a Social manager");
   await expectNoSeriousA11yViolations(page);
@@ -212,12 +215,14 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_SOCIAL_MANAGER);
   await page.goto(`/manage/socials/new?club=${RIVERSIDE.id}`);
 
-  await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
-  await expect(courts.getByRole("checkbox", { name: "Court 3 · Astro · Lights", exact: true })).not.toBeChecked();
-  await expect(courts.getByRole("checkbox", { name: "Court 6 · Astro", exact: true })).toHaveAccessibleDescription("Closed 14–20 December");
+  await expect(courts.getByRole("checkbox", { name: `${courtName(3)} · Astro · Lights`, exact: true })).not.toBeChecked();
+  await expect(courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true })).toHaveAccessibleDescription(
+    "Closed 14–20 December",
+  );
   await expect(page.getByRole("button", { name: "Create social" })).toBeVisible();
   await expectButtonsApart(page, "a new social");
   await expectNoSeriousA11yViolations(page);
@@ -310,7 +315,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("link", { name: "Change this week" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel this week" })).toBeVisible();
-  await expect(page.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
+  await expect(page.getByText(`${courtName(3)} · Astro · Lights`, { exact: true })).toBeVisible();
   // Each name has its own Take off; a name tapped is picked, and the bar pinned above the nav says where to tap next.
   await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
   await onTheList(page, "Ella Grant").click();
@@ -440,7 +445,7 @@ test("changing a week, with a court closed that day, from fixed data", async ({ 
   // Court 3 alone. Court 6 is closed that day: it says so beside it, and picked, it's played on, with a heads-up.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(1);
-  const six = courts.getByRole("checkbox", { name: "Court 6 · Astro", exact: true });
+  const six = courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true });
   await expect(six).toHaveAccessibleDescription("Closed 14–20 December");
   await six.check();
   await expect(courts.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
@@ -645,8 +650,8 @@ test.describe("on a desktop screen", () => {
     await logIn(page, testInfo, FIXTURE_MANAGER);
     await page.goto("/manage");
 
-    await expect(page.getByRole("heading", { name: "Manage", level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Approve Priya Shah" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: navigationWords.manage, level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: manageWords.approve("Priya Shah") })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

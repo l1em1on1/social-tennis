@@ -1,3 +1,6 @@
+import { ROLE_NAMES } from "@/words/club-roles";
+import { manageWords } from "@/words/manage";
+import { navigationWords } from "@/words/navigation";
 import { addAccountWords } from "@/words/add-account";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -31,7 +34,7 @@ import {
 } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
-import { PRE_APPROVED, ROLE_NAMES, clubHref, membersHref } from "@/lib/club";
+import { PRE_APPROVED, clubHref, membersHref } from "@/lib/club";
 import { cx } from "@/lib/cx";
 import { joinPath } from "@/lib/join";
 import { managedClubs } from "@/lib/managed-clubs";
@@ -42,7 +45,7 @@ import { PageTitle } from "@/components/shell/page-title";
 import { TextLink } from "@/components/ui/text-link";
 import { Section } from "@/components/ui/section";
 
-export const metadata: Metadata = { title: "Manage" };
+export const metadata: Metadata = { title: navigationWords.manage };
 
 type Schemas = components["schemas"];
 type Club = Schemas["ClubSummary"];
@@ -63,7 +66,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
 
   return (
     <>
-      <PageTitle>Manage</PageTitle>
+      <PageTitle>{navigationWords.manage}</PageTitle>
 
       {clubs.length > 1 && (
         <>
@@ -82,8 +85,8 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/man
 
 function OtherClubs({ clubs }: { clubs: Club[] }): ReactNode {
   return (
-    <nav aria-label="Your other clubs" className="flex flex-wrap items-center gap-x-4">
-      <span className="text-fg-muted">Your other clubs:</span>
+    <nav aria-label={manageWords.other} className="flex flex-wrap items-center gap-x-4">
+      <span className="text-fg-muted">{manageWords.other}:</span>
       {clubs.map((club) => (
         <TextLink key={club.id} href={clubHref(club.id)}>
           {club.name}
@@ -161,12 +164,12 @@ async function ClubForItsHelpers({ club }: { club: Club }): Promise<ReactNode> {
 function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetClubResponse"] }): ReactNode {
   const members = membersHref(clubId);
   const numbers = [
-    { label: "Members", count: people.memberCount, href: members },
-    { label: "Asking to join", count: people.pendingMembers.length, href: people.pendingMembers.length > 0 && "#asking" },
-    { label: "Pre-approved", count: people.inviteCount, href: people.inviteCount > 0 && `${members}#${PRE_APPROVED}` },
+    { label: manageWords.members, count: people.memberCount, href: members },
+    { label: manageWords.asking, count: people.pendingMembers.length, href: people.pendingMembers.length > 0 && "#asking" },
+    { label: manageWords.approved, count: people.inviteCount, href: people.inviteCount > 0 && `${members}#${PRE_APPROVED}` },
   ];
   return (
-    <ul aria-label="Who's in the club" className="grid grid-cols-3 gap-2">
+    <ul aria-label={manageWords.counts} className="grid grid-cols-3 gap-2">
       {numbers.map(({ label, count, href }) => {
         const number = (
           <>
@@ -196,14 +199,14 @@ function ClubNumbers({ clubId, people }: { clubId: string; people: Schemas["GetC
 
 function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNode {
   return (
-    <Section id="join-link" title="Join link">
+    <Section id="join-link" title={manageWords.link}>
       <JoinLinkSwitch clubId={club.id} on={code !== null} />
       {code && (
         <>
           <CopyField
             id="join-link-url"
-            label={`Link to ask to join ${club.name}`}
-            hint="Share it in the club's chat or by email."
+            label={manageWords.linkLabel(club.name)}
+            hint={manageWords.share}
             value={publicUrl(joinPath(code))}
           />
           <div>
@@ -218,7 +221,7 @@ function JoinLink({ club, code }: { club: Club; code: string | null }): ReactNod
 function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["PendingClubMember"][] }): ReactNode {
   return (
     // Its heading is what the number above goes to, below the page's sticky header.
-    <Section id="asking" title="Asking to join" count={asking.length}>
+    <Section id="asking" title={manageWords.asking} count={asking.length}>
       <ul aria-labelledby="asking" className="divide-y divide-border">
         {asking.map((player) => {
           const fields = { clubId, playerId: player.playerId };
@@ -228,8 +231,8 @@ function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["Pen
               title={player.name}
               answers={
                 <>
-                  <Approve action={approveClubMember} fields={fields} label={`Approve ${player.name}`} />
-                  <Decline action={removeClubMember} fields={fields} label={`Decline ${player.name}`} />
+                  <Approve action={approveClubMember} fields={fields} label={manageWords.approve(player.name)} />
+                  <Decline action={removeClubMember} fields={fields} label={manageWords.decline(player.name)} />
                 </>
               }
             >
@@ -256,11 +259,8 @@ function byPerson(roles: Role[]): [string, Role[]][] {
 function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode {
   const people = byPerson(roles);
   return (
-    <Section id="managers" title="Managers" count={people.length}>
-      <p className="text-sm text-fg-muted">
-        Managers run the club, and an Admin chooses them. League managers create leagues, and run those they create or are given. Social
-        managers create socials, and run those they create or are given. Coaching managers look after the coaching.
-      </p>
+    <Section id="managers" title={manageWords.managers} count={people.length}>
+      <p className="text-sm text-fg-muted">{manageWords.roles}</p>
       <ul className="divide-y divide-border">
         {people.map(([userId, held]) => {
           const { email } = held[0];
@@ -278,7 +278,7 @@ function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode
                 />
               }
             >
-              <ul aria-label={`Roles of ${email}`} className="flex flex-wrap gap-1 pt-1">
+              <ul aria-label={manageWords.rolesOf(email)} className="flex flex-wrap gap-1 pt-1">
                 {held.map(({ role }) => (
                   <li key={role}>
                     <Badge tone={role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role]}</Badge>
@@ -294,9 +294,9 @@ function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode
 }
 
 const REMOVALS = {
-  LeagueManager: { action: removeLeagueManagerRole, runs: "create or run leagues", back: "they run the same ones again" },
-  SocialManager: { action: removeSocialManagerRole, runs: "create or run socials", back: "they run the same ones again" },
-  CoachingManager: { action: removeCoachingManagerRole, runs: "look after the coaching", back: "they can do it again" },
+  LeagueManager: removeLeagueManagerRole,
+  SocialManager: removeSocialManagerRole,
+  CoachingManager: removeCoachingManagerRole,
 } as const;
 
 /** Someone with a few has one button too, and its sheet asks which. */
@@ -313,22 +313,20 @@ function RemoveRole({
 }): ReactNode {
   const [first, ...others] = roles.map((role) => {
     const name = ROLE_NAMES[role].toLowerCase();
-    return { ...REMOVALS[role], name, confirm: `Remove as ${name}` };
+    return { action: REMOVALS[role], role, name, confirm: manageWords.confirm(name) };
   });
   if (!first) return null;
   const several = others.length > 0;
   return (
     <RemoveSheet
-      label={several ? `Remove a role from ${email}` : `Remove ${email} as ${first.name}`}
-      title={several ? "Remove which role?" : `Remove as ${first.name}?`}
+      label={several ? manageWords.removeRole(email) : manageWords.remove({ email, role: first.name })}
+      title={several ? manageWords.chooseRole : manageWords.removeTitle(first.name)}
       action={first.action}
       fields={{ clubId: club.id, userId }}
       confirm={first.confirm}
       or={others.map(({ action, confirm }) => ({ action, confirm }))}
     >
-      {several
-        ? `${email} won't do that job at ${club.name} any more. They keep the roles you don't remove. Give it back, and they pick up where they left off.`
-        : `${email} won't ${first.runs} at ${club.name} any more. Give the role back, and ${first.back}.`}
+      {several ? manageWords.removeOne({ email, club: club.name }) : manageWords.removeOnly[first.role]({ email, club: club.name })}
     </RemoveSheet>
   );
 }
@@ -336,17 +334,17 @@ function RemoveRole({
 /** A name adds that Player now; none pre-approves the email. */
 function AddSomeone({ clubId }: { clubId: string }): ReactNode {
   return (
-    <Section id="add" title="Add someone">
+    <Section id="add" title={manageWords.addSomeone}>
       <form action={addToClub} className="flex flex-col gap-3">
         <input type="hidden" name="clubId" value={clubId} />
-        <Field id="add-email" label="Their email address">
+        <Field id="add-email" label={manageWords.email}>
           {(control) => <Input {...control} name="email" type="email" required autoComplete="off" />}
         </Field>
-        <Field id="add-name" label="Name (optional)" hint={addAccountWords.nameHint}>
+        <Field id="add-name" label={manageWords.name} hint={addAccountWords.nameHint}>
           {(control) => <Input {...control} name="name" maxLength={100} autoComplete="off" />}
         </Field>
-        <SubmitButton variant="secondary" pendingLabel="Adding…">
-          Add
+        <SubmitButton variant="secondary" pendingLabel={addAccountWords.adding}>
+          {manageWords.add}
         </SubmitButton>
       </form>
     </Section>

@@ -4,13 +4,6 @@ import type { Query } from "@/lib/writes/core";
 
 type Schemas = components["schemas"];
 
-export const ROLE_NAMES: Record<Schemas["ClubRoleKind"], string> = {
-  Manager: "Manager",
-  LeagueManager: "League manager",
-  SocialManager: "Social manager",
-  CoachingManager: "Coaching manager",
-};
-
 /** The API's `Player.MinLevel` to `MaxLevel`, 5 the strongest. */
 export const LEVELS = [1, 2, 3, 4, 5];
 

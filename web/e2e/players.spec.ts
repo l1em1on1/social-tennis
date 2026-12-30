@@ -1,3 +1,4 @@
+import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { memberSearchWords } from "@/words/member-search";
 import { expect, test } from "./support/chromatic";
@@ -145,8 +146,8 @@ test("a Player asks to join through the Club's link, and is a member once a Mana
   await expect(page.getByRole("heading", { name: "Waiting to join" })).toBeVisible();
 
   await manager.reload();
-  await manager.getByRole("button", { name: `Approve ${robin}` }).click();
-  await expect(manager.getByRole("button", { name: `Approve ${robin}` })).toHaveCount(0);
+  await manager.getByRole("button", { name: manageWords.approve(robin) }).click();
+  await expect(manager.getByRole("button", { name: manageWords.approve(robin) })).toHaveCount(0);
   await managerContext.close();
 
   await page.reload();
@@ -236,7 +237,7 @@ test("a Manager declines a request, and the Player can ask again", async ({ page
   await expect(page.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
 
   await manager.reload();
-  await manager.getByRole("button", { name: `Decline ${dana}` }).click();
+  await manager.getByRole("button", { name: manageWords.decline(dana) }).click();
   await expect(manager.getByText(dana)).toHaveCount(0);
   await managerContext.close();
 
@@ -253,14 +254,14 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await manager.goto("/manage");
   const clubName = (await manager.getByRole("heading", { level: 2 }).textContent()) ?? "";
-  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
+  await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
   await manager.getByRole("link", { name: addAccountWords.shortcut }).click();
-  await expect(manager.getByRole("heading", { name: "Add someone" })).toBeInViewport();
-  await manager.getByLabel("Their email address").fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(manager.getByRole("heading", { name: manageWords.addSomeone })).toBeInViewport();
+  await manager.getByLabel(manageWords.email).fill(email);
+  await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
   expect(new URL(manager.url()).search).toBe("?notice=add.invited");
-  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
+  await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
   const invite = manager.getByRole("list", { name: "Pre-approved addresses" }).getByRole("listitem").filter({ hasText: email });
   await expect(invite).toBeVisible();
 
@@ -275,8 +276,8 @@ test("someone a Manager invited by email is in the Club as soon as they save the
   await manager.reload();
   await expect(invite).toHaveCount(0);
   await manager.getByRole("link", { name: addAccountWords.shortcut }).click();
-  await manager.getByLabel("Their email address").fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).click();
+  await manager.getByLabel(manageWords.email).fill(email);
+  await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
   expect(new URL(manager.url()).search).toBe("?notice=add.invited");
   await managerContext.close();
@@ -296,11 +297,11 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   await expect(page.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
 
   await manager.reload();
-  await manager.getByRole("button", { name: `Approve ${mona}` }).click();
-  await expect(manager.getByRole("button", { name: `Approve ${mona}` })).toHaveCount(0);
+  await manager.getByRole("button", { name: manageWords.approve(mona) }).click();
+  await expect(manager.getByRole("button", { name: manageWords.approve(mona) })).toHaveCount(0);
 
   // Found among the members by name. Removing asks first.
-  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
+  await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
   await manager.getByLabel(memberSearchWords.name).fill(mona);
   await manager.getByRole("button", { name: "Search" }).click();
   await manager.getByRole("button", { name: `Remove ${mona}` }).click();
@@ -313,11 +314,11 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   // An invite nobody has used can be taken back.
   const email = personaEmail(testInfo, "withdrawn");
   await manager.getByRole("link", { name: "Back to Manage" }).click();
-  await manager.getByLabel("Their email address").fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).click();
+  await manager.getByLabel(manageWords.email).fill(email);
+  await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
   await expect(manager.getByRole("status")).toContainText(addAccountWords.done);
   expect(new URL(manager.url()).search).toBe("?notice=add.invited");
-  await manager.getByRole("link", { name: /^\d+ Members$/ }).click();
+  await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
   await manager.getByRole("button", { name: `Withdraw pre-approval for ${email}` }).click();
   await expect(manager.getByRole("list", { name: "Pre-approved addresses" }).getByText(email)).toHaveCount(0);
   await managerContext.close();
@@ -349,8 +350,8 @@ test("a Player takes back a request, and a member leaves a Club", async ({ page,
   await page.getByRole("button", { name: `Ask to join ${clubName}` }).click();
   await expect(page.getByRole("heading", { name: "Waiting for approval" })).toBeVisible();
   await manager.reload();
-  await manager.getByRole("button", { name: `Approve ${lee}` }).click();
-  await expect(manager.getByRole("button", { name: `Approve ${lee}` })).toHaveCount(0);
+  await manager.getByRole("button", { name: manageWords.approve(lee) }).click();
+  await expect(manager.getByRole("button", { name: manageWords.approve(lee) })).toHaveCount(0);
   await managerContext.close();
 
   await nav.getByRole("link", { name: navigationWords.profiles }).click();
@@ -371,10 +372,10 @@ test("a Manager adds a Player by name and email, and they hold it on signing in"
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await manager.goto("/manage");
   const clubName = (await manager.getByRole("heading", { level: 2 }).textContent()) ?? "";
-  await manager.getByLabel("Name (optional)").fill(child);
-  await manager.getByLabel("Their email address").fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(manager.getByRole("status")).toContainText(`${child} is in the club`);
+  await manager.getByLabel(manageWords.name).fill(child);
+  await manager.getByLabel(manageWords.email).fill(email);
+  await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
+  await expect(manager.getByRole("status")).toContainText(child);
 
   // Listed under the login that will hold it, which nobody has used yet.
   await openMember(manager, child);

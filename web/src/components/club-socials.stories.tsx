@@ -1,3 +1,6 @@
+import { clubEventWords } from "@/words/club-events";
+import { socialWords } from "@/words/socials";
+import { navigationWords } from "@/words/navigation";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
@@ -74,11 +77,11 @@ export const ClubManager: Story = {
     const rows = canvas.getAllByRole("listitem");
     await expect(rows).toHaveLength(3);
     await expect(rows[0]).toHaveTextContent("Thursdays, 19:00–21:00 · Anyone");
-    await expect(rows[0]).toHaveTextContent("Next: 26 Nov 2026 · 1 court");
+    await expect(rows[0]).toHaveTextContent(clubEventWords.next({ date: "26 Nov 2026", courts: "1 court" }));
     await expect(within(rows[1]).getByText("Under way")).toBeVisible();
     await expect(rows[1]).toHaveTextContent("Levels 2–4 · Women");
-    await expect(within(rows[2]).getByText("Ended")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "New social" })).toBeVisible();
+    await expect(within(rows[2]).getByText(socialWords.ended)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: clubEventWords.newSocial })).toBeVisible();
   },
 };
 
@@ -106,7 +109,7 @@ export const SocialManager: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Socials (1)" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: `${navigationWords.socials} (1)` })).toBeVisible();
     await expect(canvas.getByRole("link", { name: "Friday Mornings" })).toBeVisible();
     await expect(canvas.queryByRole("link", { name: "Thursday Club Night" })).toBeNull();
   },
@@ -115,6 +118,6 @@ export const SocialManager: Story = {
 export const NoneYet: Story = {
   args: { club: { id: "00000000-0000-4000-8000-000000000001", canManage: false, canCreateSocials: true, socials: [] } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("You don't run a social here yet.")).toBeVisible();
+    await expect(canvas.getByText(clubEventWords.noSocialsToRun)).toBeVisible();
   },
 };

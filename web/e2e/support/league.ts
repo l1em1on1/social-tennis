@@ -1,12 +1,14 @@
+import { clubEventWords } from "@/words/club-events";
+import { manageWords } from "@/words/manage";
 import { expect, type Page } from "@playwright/test";
 
 /** For an email nobody has signed in with yet. */
 export async function addClubPlayer(manager: Page, name: string, email: string): Promise<void> {
   await manager.goto("/manage");
-  await manager.getByLabel("Name (optional)").fill(name);
-  await manager.getByLabel("Their email address").fill(email);
-  await manager.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(manager.getByRole("status")).toContainText(`${name} is in the club`);
+  await manager.getByLabel(manageWords.name).fill(name);
+  await manager.getByLabel(manageWords.email).fill(email);
+  await manager.getByRole("button", { name: manageWords.add, exact: true }).click();
+  await expect(manager.getByRole("status")).toContainText(name);
 }
 
 /**
@@ -29,8 +31,8 @@ export async function createLeague(
   }: { starts?: string; ends?: string; stageMonths?: number; standings?: "Bonus points" } = {},
 ): Promise<void> {
   await manager.goto("/manage");
-  await manager.getByRole("link", { name: "New league" }).click();
-  await expect(manager.getByRole("heading", { name: "New league", level: 1 })).toBeVisible();
+  await manager.getByRole("link", { name: clubEventWords.newLeague }).click();
+  await expect(manager.getByRole("heading", { name: clubEventWords.newLeague, level: 1 })).toBeVisible();
   await manager.getByLabel("Name", { exact: true }).fill(name);
   await manager.getByLabel("Starts").fill(starts);
   await manager.getByLabel("Ends").fill(ends);

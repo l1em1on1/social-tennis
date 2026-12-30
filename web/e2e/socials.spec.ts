@@ -1,3 +1,6 @@
+import { courtName } from "@/words/courts";
+import { clubEventWords } from "@/words/club-events";
+import { grantRole, ROLE_NAMES } from "@/words/club-roles";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords } from "@/words/navigation";
 import { clubStatsWords } from "@/words/club-stats";
@@ -45,8 +48,8 @@ async function createSocial(
   courts = [courtLabel(1), courtLabel(2)],
 ): Promise<{ socialId: string; date: string }> {
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await page.getByRole("link", { name: "New social" }).click();
-  await expect(page.getByRole("heading", { name: "New social", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: clubEventWords.newSocial }).click();
+  await expect(page.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("Day", { exact: true }).selectOption(weekdayAhead());
@@ -211,9 +214,9 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await manager.getByRole("button", { name: `Role for ${email}` }).click();
   await manager
     .getByRole("dialog", { name: `Role for ${runner}` })
-    .getByRole("button", { name: /^Make social manager/ })
+    .getByRole("button", { name: grantRole("SocialManager") })
     .click();
-  await expect(manager.getByText("Social manager", { exact: true })).toBeVisible();
+  await expect(manager.getByText(ROLE_NAMES.SocialManager, { exact: true })).toBeVisible();
   await managerContext.close();
 
   // They create a Social from Manage: its first week is open at once.
@@ -656,7 +659,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await ben.page.goto(`/socials/${socialId}/weeks/${date}`);
   const night = ben.page.getByRole("list", { name: `${ben.name}'s night` }).getByRole("listitem");
   await expect(night).toHaveCount(4);
-  for (const words of ["19:00", socialDrawWords.round(1), "Court 1", `with ${partner}`, `${opponents[0]} & ${opponents[1]}`]) {
+  for (const words of ["19:00", socialDrawWords.round(1), courtName(1), `with ${partner}`, `${opponents[0]} & ${opponents[1]}`]) {
     await expect(night.first()).toContainText(words);
   }
   const board = ben.page.getByRole("table", { name: socialDrawWords.caption });
@@ -1017,7 +1020,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
 
   // Drawn, its court 1 is the top court, court 7, on the managers' page and to a screen reader.
   await page.getByRole("button", { name: socialDrawWords.make }).click();
-  await expect(page.getByRole("list", { name: "Round 1's courts" }).getByText("Court 7", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Round 1's courts" }).getByText(courtName(7), { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: `${gil.name}, round 1, Court 7`, exact: true })).toBeVisible();
 
   // Gil reads it on his night's cards, the board, and on Home.
@@ -1027,8 +1030,13 @@ test("its manager picks a week's courts in its own order, and the draw, a member
       .getByRole("list", { name: `${gil.name}'s night` })
       .getByRole("listitem")
       .first(),
-  ).toContainText("Court 7");
-  await expect(gil.page.getByRole("table", { name: socialDrawWords.caption }).getByRole("cell", { name: "Court 7" }).first()).toBeVisible();
+  ).toContainText(courtName(7));
+  await expect(
+    gil.page
+      .getByRole("table", { name: socialDrawWords.caption })
+      .getByRole("cell", { name: courtName(7) })
+      .first(),
+  ).toBeVisible();
   await expect(gil.page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
   await mainNav(gil.page).getByRole("link", { name: navigationWords.home }).click();
   await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 7 at 19:00.");
@@ -1049,7 +1057,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   // No courts yet: a new social's form says where they come from.
   await page.goto("/manage");
   await expect(page.getByRole("heading", { name: "Courts (0)", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "New social" }).click();
+  await page.getByRole("link", { name: clubEventWords.newSocial }).click();
   await expect(
     page.getByText("This club has no courts yet. Its managers add them on Manage, and then you can pick them here."),
   ).toBeVisible();
@@ -1063,8 +1071,8 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await adding.getByRole("checkbox", { name: /^Lights/ }).check();
   await expectNoSeriousA11yViolations(page);
   await adding.getByRole("button", { name: "Add the court" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4 is saved." })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Courts (1)", exact: true })).toContainText("Court 4 · Acrylic · Lights");
+  await expect(page.getByRole("status").filter({ hasText: courtName(4) })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Courts (1)", exact: true })).toContainText(`${courtName(4)} · Acrylic · Lights`);
   await page.getByRole("button", { name: `Add a court to ${clubName}` }).click();
   await adding.getByLabel("Number").fill("4");
   await adding.getByRole("button", { name: "Add the court" }).click();
@@ -1074,23 +1082,23 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
 
   // A Social picks both.
   const { socialId, date } = await createSocial(page, uniqueName(testInfo, "Courtside Night"), [
-    "Court 4 · Acrylic · Lights",
-    "Court 5 · Astro",
+    `${courtName(4)} · Acrylic · Lights`,
+    `${courtName(5)} · Astro`,
   ]);
-  await expect(page.getByText("Court 4 · Acrylic · Lights", { exact: true })).toBeVisible();
+  await expect(page.getByText(`${courtName(4)} · Acrylic · Lights`, { exact: true })).toBeVisible();
 
   // Court 4 closes on the week's day. It stays the Social's, and the week still plays on it: its managers get a
   // heads-up, with the way to pick another.
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
-  await page.getByRole("button", { name: "Change Court 4" }).click();
-  const four = page.getByRole("dialog", { name: "Court 4", exact: true });
+  await page.getByRole("button", { name: `Change ${courtName(4)}` }).click();
+  const four = page.getByRole("dialog", { name: courtName(4), exact: true });
   await expect(four.getByLabel("Number")).toHaveValue("4");
   const closing = four.getByRole("group", { name: "Close it", exact: true });
   await closing.getByLabel("First day").fill(date);
   await closing.getByLabel("Last day").fill(date);
   await expectNoSeriousA11yViolations(page);
-  await closing.getByRole("button", { name: "Close Court 4" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Got it! Court 4's closure is saved." })).toBeVisible();
+  await closing.getByRole("button", { name: `Close ${courtName(4)}` }).click();
+  await expect(page.getByRole("status").filter({ hasText: courtName(4) })).toBeVisible();
   // Each court's closures are in its sheet, so the one seen is the badge.
   const courts = page.getByRole("region", { name: "Courts (2)", exact: true });
   await expect(courts.getByText(/^Closed /).filter({ visible: true })).toHaveCount(1);
@@ -1099,8 +1107,10 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await expect(page.getByRole("main")).toContainText(/Heads-up: Court 4 is closed \d+ \w+\./);
   await expect(page.getByRole("main")).toContainText("This week still plays on it, unless you pick another.");
   await page.getByRole("link", { name: "Pick another court" }).click();
-  await expect(page.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true })).toBeChecked();
-  await expect(page.getByRole("checkbox", { name: "Court 4 · Acrylic · Lights", exact: true })).toHaveAccessibleDescription(/^Closed /);
+  await expect(page.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · Lights`, exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · Lights`, exact: true })).toHaveAccessibleDescription(
+    /^Closed /,
+  );
   await expect(page.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -1134,7 +1144,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await expect(page.getByText(heads, { exact: true })).toBeVisible();
   await page.goto(`/manage/socials/${socialId}/edit`);
   await expect(page.getByText(heads, { exact: true })).toBeVisible();
-  await expect(page.getByRole("checkbox", { name: "Court 5 · Astro", exact: true })).toHaveAccessibleDescription("");
+  await expect(page.getByRole("checkbox", { name: `${courtName(5)} · Astro`, exact: true })).toHaveAccessibleDescription("");
   await expectPhoneWidth(page, "changing a social, with a heads-up of another on its court");
 });
 

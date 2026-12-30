@@ -1,3 +1,7 @@
+import { endedLeaguesHref } from "@/lib/club";
+import { clubEventWords } from "@/words/club-events";
+import { leagueWords } from "@/words/leagues";
+import { navigationWords } from "@/words/navigation";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import type { components } from "@/lib/api/schema";
@@ -59,43 +63,46 @@ type Story = StoryObj<typeof meta>;
 
 export const StillToEnd: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Leagues (3)" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: `${navigationWords.leagues} (3)` })).toBeVisible();
     const asked = canvas.getByRole("link", { name: "Autumn Doubles" }).closest("li")!;
-    await expect(asked).toHaveTextContent("Ended");
-    await expect(asked).toHaveTextContent("1 asking");
-    await expect(asked).not.toHaveTextContent("Started");
-    await expect(canvas.getByRole("link", { name: "Ended leagues (1)" })).toHaveAttribute("href", `/manage/clubs/${CLUB.id}/ended-leagues`);
+    await expect(asked).toHaveTextContent(leagueWords.ended);
+    await expect(asked).toHaveTextContent(clubEventWords.asking(1));
+    await expect(asked).not.toHaveTextContent(clubEventWords.started);
+    await expect(canvas.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` })).toHaveAttribute(
+      "href",
+      `/manage/clubs/${CLUB.id}/ended-leagues`,
+    );
   },
 };
 
 export const AllEnded: Story = {
   args: { leagues: [], endedCount: 3 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("None running or still to start.")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Ended leagues (3)" })).toBeVisible();
+    await expect(canvas.getByText(clubEventWords.noActiveLeagues)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: `${clubEventWords.endedLeagues} (3)` })).toBeVisible();
   },
 };
 
 export const RunsOnlyEnded: Story = {
   args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 1 },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("None running or still to start.")).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
-    await expect(canvas.queryByRole("link", { name: "New league" })).toBeNull();
+    await expect(canvas.getByText(clubEventWords.noActiveLeagues)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` })).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: clubEventWords.newLeague })).toBeNull();
   },
 };
 
 export const RunsNone: Story = {
   args: { club: { ...CLUB, canManage: false, canCreateLeagues: false }, leagues: [], endedCount: 0 },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("heading", { name: /^Leagues/ })).toBeNull();
+    await expect(canvas.queryByRole("heading")).toBeNull();
   },
 };
 
 export const NoneEnded: Story = {
   args: { endedCount: 0 },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("link", { name: /^Ended leagues/ })).toBeNull();
+    await expect(canvas.queryAllByRole("link").map((link) => link.getAttribute("href"))).not.toContain(endedLeaguesHref(CLUB.id));
   },
 };
 
@@ -103,7 +110,7 @@ export const EndedRows: Story = {
   render: () => <LeagueRows leagues={[AUTUMN]} />,
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("link", { name: "Autumn Singles" })).toBeVisible();
-    await expect(canvas.getByText("Ended")).toBeVisible();
-    await expect(canvas.queryByText("Started")).toBeNull();
+    await expect(canvas.getByText(leagueWords.ended)).toBeVisible();
+    await expect(canvas.queryByText(clubEventWords.started)).toBeNull();
   },
 };

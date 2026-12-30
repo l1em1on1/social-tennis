@@ -1,3 +1,6 @@
+import { clubEventWords } from "@/words/club-events";
+import { socialWords } from "@/words/socials";
+import { navigationWords } from "@/words/navigation";
 import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
 import { Badge } from "@/components/ui/badge";
@@ -17,9 +20,9 @@ export function ClubSocials({
 }): ReactNode {
   const run = club.socials.filter((social) => social.canManage);
   return (
-    <Section id={`socials-${club.id}`} title="Socials" count={run.length}>
+    <Section id={`socials-${club.id}`} title={navigationWords.socials} count={run.length}>
       {run.length === 0 ? (
-        <p className="text-sm text-fg-muted">{club.canManage ? "No socials yet." : "You don't run a social here yet."}</p>
+        <p className="text-sm text-fg-muted">{club.canManage ? clubEventWords.noSocials : clubEventWords.noSocialsToRun}</p>
       ) : (
         <ul className="divide-y divide-border">
           {run.map((social) => {
@@ -31,7 +34,7 @@ export function ClubSocials({
                 title={social.name}
                 aside={
                   social.endedAt ? (
-                    <Badge>Ended</Badge>
+                    <Badge>{socialWords.ended}</Badge>
                   ) : (
                     next && <Badge tone={WEEK_STATUS[next.status].tone}>{WEEK_STATUS[next.status].label}</Badge>
                   )
@@ -42,7 +45,7 @@ export function ClubSocials({
                 </p>
                 {!social.endedAt && next && (
                   <p>
-                    <Phrases>{`Next: ${formatDate(next.date)} · ${courtCount(next.courts.length)}`}</Phrases>
+                    <Phrases>{clubEventWords.next({ date: formatDate(next.date), courts: courtCount(next.courts.length) })}</Phrases>
                   </p>
                 )}
               </LinkRow>
@@ -52,7 +55,7 @@ export function ClubSocials({
       )}
       {club.canCreateSocials && (
         <ButtonLink href={`/manage/socials/new?club=${club.id}`} variant="secondary">
-          New social
+          {clubEventWords.newSocial}
         </ButtonLink>
       )}
     </Section>

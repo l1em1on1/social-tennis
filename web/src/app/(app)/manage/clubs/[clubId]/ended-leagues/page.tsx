@@ -1,3 +1,5 @@
+import { clubEventWords } from "@/words/club-events";
+import { leagueWords } from "@/words/leagues";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,7 +13,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Ended leagues" };
+export const metadata: Metadata = { title: clubEventWords.endedLeagues };
 
 /**
  * All of them for its managers, and their own for a League manager, as the API
@@ -41,15 +43,15 @@ export default async function EndedLeaguesPage({ params }: PageProps<"/manage/cl
 
   return (
     <>
-      <BackLink href={clubHref(club.id)}>Back to Manage</BackLink>
+      <BackLink href={clubHref(club.id)}>{clubEventWords.back}</BackLink>
       <div>
-        <PageTitle>Ended leagues</PageTitle>
+        <PageTitle>{clubEventWords.endedLeagues}</PageTitle>
         <p className="text-fg-muted">{club.name}</p>
       </div>
 
-      <Card title={`Ended (${leagueList.leagues.length})`}>
+      <Card title={`${leagueWords.ended} (${leagueList.leagues.length})`}>
         {leagueList.leagues.length === 0 ? (
-          <p className="text-sm text-fg-muted">None has ended yet.</p>
+          <p className="text-sm text-fg-muted">{clubEventWords.noEndedLeagues}</p>
         ) : (
           <LeagueRows leagues={leagueList.leagues} />
         )}

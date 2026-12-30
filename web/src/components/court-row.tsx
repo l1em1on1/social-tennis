@@ -1,8 +1,9 @@
 // For `CourtPicker` alone, so not an entry of its own ("use client").
+import { courtName } from "@/words/courts";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
-import { courtName, describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
+import { describeClosure, describeCourt, type ClubCourt } from "@/lib/social";
 
 /** The button's id, for focus to follow a move. */
 export const moveButtonId = (pickerId: string, courtId: string, direction: "up" | "down"): string => `${pickerId}-${courtId}-${direction}`;

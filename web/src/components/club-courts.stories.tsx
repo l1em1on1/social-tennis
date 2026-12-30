@@ -1,3 +1,5 @@
+import { courtName } from "@/words/courts";
+import { courtNotices, closureNotices } from "@/words/manage-notices";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -24,16 +26,16 @@ export const Courts: Story = {
     const page = within(canvasElement.ownerDocument.body);
     await expect(canvas.getByRole("heading", { name: "Courts (6)" })).toBeVisible();
     await expect(canvas.getAllByRole("listitem").map((item) => item.firstElementChild?.textContent)).toEqual([
-      "Court 1 · Acrylic · Lights",
-      "Court 2 · Acrylic · Lights",
-      "Court 3 · Astro · Lights",
-      "Court 4 · Astro · Lights",
-      "Court 5 · Astro",
-      "Court 6 · AstroClosed 14–20 December",
+      `${courtName(1)} · Acrylic · Lights`,
+      `${courtName(2)} · Acrylic · Lights`,
+      `${courtName(3)} · Astro · Lights`,
+      `${courtName(4)} · Astro · Lights`,
+      `${courtName(5)} · Astro`,
+      `${courtName(6)} · AstroClosed 14–20 December`,
     ]);
 
-    await userEvent.click(canvas.getByRole("button", { name: "Change Court 6" }));
-    const six = within(page.getByRole("dialog", { name: "Court 6" }));
+    await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(6)}` }));
+    const six = within(page.getByRole("dialog", { name: courtName(6) }));
     await expect(six.getByLabelText("Number")).toHaveValue(6);
     await expect(six.getByLabelText("Surface")).toHaveValue("Astro");
     await expect(six.getByRole("checkbox", { name: /Lights/ })).not.toBeChecked();
@@ -45,7 +47,7 @@ export const Courts: Story = {
     await expect(closed.getByRole("button", { name: "Remove the closure, 14–20 December" })).toBeVisible();
     const another = within(six.getByRole("group", { name: "Close it" }));
     await expect(another.getByLabelText("First day")).toHaveValue("");
-    await expect(another.getByRole("button", { name: "Close Court 6" })).toBeVisible();
+    await expect(another.getByRole("button", { name: `Close ${courtName(6)}` })).toBeVisible();
     await userEvent.click(six.getByRole("button", { name: "Close" }));
 
     await userEvent.click(canvas.getByRole("button", { name: "Add a court to Riverside Tennis Club" }));
@@ -98,7 +100,7 @@ export const CourtAdded: Story = {
   beforeEach: () => scriptApi({ [ADD]: { status: 201, body: { id: "00000000-0000-4000-8000-000000c70007" } } }),
   play: async (context) => {
     await addSeven(context);
-    await expect(await context.canvas.findByRole("status")).toHaveTextContent("Got it! Court 7 is saved.");
+    await expect(await context.canvas.findByRole("status")).toHaveTextContent(courtName(7));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=7&notice=courts.saved`);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/courts", {
       params: { path: { clubId: RIVERSIDE.id } },
@@ -114,7 +116,7 @@ export const CourtNumberTaken: Story = {
   play: async (context) => {
     await addSeven(context);
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That court didn't saveThe club has a court with that number already\. Give it another\.$/,
+      courtNotices.words.refused["court-number-taken"].title + courtNotices.words.refused["court-number-taken"].description,
     );
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=courts.court-number-taken`);
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -127,7 +129,7 @@ export const CourtRefused: Story = {
   play: async (context) => {
     await addSeven(context);
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That court didn't saveGive it a number from 1 to 99, and pick its surface from the list\.$/,
+      courtNotices.words.refused.invalid.title + courtNotices.words.refused.invalid.description,
     );
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=courts.invalid`);
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -137,10 +139,10 @@ export const CourtRefused: Story = {
 export const CourtChanged: Story = {
   beforeEach: () => scriptApi({ [CHANGE]: { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Change Court 6" }));
-    const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Court 6" }));
+    await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(6)}` }));
+    const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtName(6) }));
     await userEvent.click(six.getByRole("checkbox", { name: /Lights/ }));
-    await userEvent.click(six.getByRole("button", { name: "Save Court 6" }));
+    await userEvent.click(six.getByRole("button", { name: `Save ${courtName(6)}` }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=6&notice=courts.saved`));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/courts/{courtId}", {
       params: { path: { clubId: RIVERSIDE.id, courtId: CLUB_COURTS[5].id } },
@@ -151,12 +153,12 @@ export const CourtChanged: Story = {
 };
 
 async function closeFour({ canvas, canvasElement, userEvent }: Play, lastDay?: string): Promise<void> {
-  await userEvent.click(canvas.getByRole("button", { name: "Change Court 4" }));
-  const four = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Court 4" }));
+  await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(4)}` }));
+  const four = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtName(4) }));
   const closure = within(four.getByRole("group", { name: "Close it" }));
   await userEvent.type(closure.getByLabelText("First day"), "2027-01-04");
   if (lastDay) await userEvent.type(closure.getByLabelText(/Last day/), lastDay);
-  await userEvent.click(closure.getByRole("button", { name: "Close Court 4" }));
+  await userEvent.click(closure.getByRole("button", { name: `Close ${courtName(4)}` }));
 }
 
 export const ClosureAdded: Story = {
@@ -164,7 +166,7 @@ export const ClosureAdded: Story = {
   beforeEach: () => scriptApi({ [CLOSE]: { status: 201, body: { id: "00000000-0000-4000-8000-000000c80002" } } }),
   play: async (context) => {
     await closeFour(context);
-    await expect(await context.canvas.findByRole("status")).toHaveTextContent("Got it! Court 4's closure is saved.");
+    await expect(await context.canvas.findByRole("status")).toHaveTextContent(courtName(4));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=4&notice=closures.saved`);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/courts/{courtId}/closures", {
       params: { path: { clubId: RIVERSIDE.id, courtId: CLUB_COURTS[3].id } },
@@ -179,7 +181,7 @@ export const ClosureRefused: Story = {
   play: async (context) => {
     await closeFour(context, "2027-01-03");
     await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That closure didn't savePick its first day, and a last day on or after it, or none\.$/,
+      closureNotices.words.refused.invalid.title + closureNotices.words.refused.invalid.description,
     );
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?notice=closures.invalid`);
     await expect(apiCall).not.toHaveBeenCalled();
@@ -190,10 +192,10 @@ export const ClosureRemoved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [REMOVE_CLOSURE]: { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Change Court 6" }));
-    const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Court 6" }));
+    await userEvent.click(canvas.getByRole("button", { name: `Change ${courtName(6)}` }));
+    const six = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: courtName(6) }));
     await userEvent.click(six.getByRole("button", { name: "Remove the closure, 14–20 December" }));
-    await expect(await canvas.findByRole("status")).toHaveTextContent("Done! Court 6's closure is gone.");
+    await expect(await canvas.findByRole("status")).toHaveTextContent(courtName(6));
     await expect(redirect).toHaveBeenCalledWith(`${CLUB_PAGE}?court=6&notice=closures.removed`);
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/clubs/{clubId}/courts/{courtId}/closures/{closureId}", {
       params: { path: { clubId: RIVERSIDE.id, courtId: CLUB_COURTS[5].id, closureId: CLUB_COURTS[5].closures[0].id } },

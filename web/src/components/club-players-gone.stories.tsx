@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { ClubPlayersGone } from "./club-players-gone";
@@ -17,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 export const PlacesHeld: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Left the club, still in a league" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: clubEventWords.left })).toBeVisible();
     const rows = canvas.getAllByRole("listitem");
     await expect(rows).toHaveLength(2);
     await expect(within(rows[0]).getByRole("link", { name: "Winter Doubles" })).toHaveAttribute(

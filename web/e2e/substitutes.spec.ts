@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import { standingsWords } from "@/words/standings";
 import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
@@ -38,7 +39,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   for (const { name, email } of [una, vic, sam]) await addClubPlayer(manager, name, email);
   await manager.goto("/manage");
-  await manager.getByRole("link", { name: "New league" }).click();
+  await manager.getByRole("link", { name: clubEventWords.newLeague }).click();
   await expect(manager.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
   await createLeague(manager, league, undefined, datesFor("under way"));
   const leagueUrl = manager.url();

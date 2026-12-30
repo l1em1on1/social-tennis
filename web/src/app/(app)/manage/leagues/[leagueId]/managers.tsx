@@ -1,3 +1,4 @@
+import { grantRole } from "@/words/club-roles";
 import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
 import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/leagues";
@@ -55,7 +56,7 @@ export function LeagueManagers({
           }
           placeholder={league.runsClub ? "Pick a member…" : "Pick a league manager…"}
           candidates={couldManage}
-          submitLabel={league.runsClub ? "Make league manager" : "Give them the league"}
+          submitLabel={league.runsClub ? grantRole("LeagueManager") : "Give them the league"}
         />
       )}
     </ManagersCard>

@@ -1,3 +1,4 @@
+import { grantRole } from "@/words/club-roles";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -216,14 +217,14 @@ const assignForm = (
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="userId" value={SAM} />
     <SubmitButton variant="secondary" pendingLabel="Saving…">
-      Make league manager
+      {grantRole("LeagueManager")}
     </SubmitButton>
   </form>
 );
 
 export const NoPlayerInClub = refusedOnManagerPage({
   form: assignForm,
-  press: "Make league manager",
+  press: grantRole("LeagueManager"),
   script: { [ASSIGN]: { status: 409, body: { type: "no-player-in-club" } } },
   landed: `${PAGE}?notice=managers.no-player-in-club`,
   says: /^That didn't saveOnly someone with a player in the club can run one of its leagues, and they may have left it since\.$/,
@@ -231,7 +232,7 @@ export const NoPlayerInClub = refusedOnManagerPage({
 
 export const NotALeagueManager = refusedOnManagerPage({
   form: assignForm,
-  press: "Make league manager",
+  press: grantRole("LeagueManager"),
   script: { [ASSIGN]: { status: 409, body: { type: "not-a-league-manager" } } },
   landed: `${PAGE}?notice=managers.not-a-league-manager`,
   says: /^That didn't saveThey aren't a league manager here any more\. Only a manager of the club can make them one again\.$/,
@@ -245,7 +246,7 @@ export const RunsItNoLonger: Story = {
   render: () => onManagerPage(assignForm),
   beforeEach: () => scriptApi({ [ASSIGN]: { status: 403 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Make league manager" }));
+    await userEvent.click(canvas.getByRole("button", { name: grantRole("LeagueManager") }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(PAGE));
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
     await expect(canvas.queryByRole("alert")).toBeNull();

@@ -1,3 +1,4 @@
+import { clubEventWords } from "@/words/club-events";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav, adminLinks } from "./support/nav";
@@ -826,7 +827,7 @@ test.describe("a League manager who plays too", () => {
     await as(page, testInfo, FIXTURE_LEAGUE_MANAGER, "/manage");
     await expect(page.getByRole("link", { name: "Summer Ladder" })).toBeVisible();
     // Jo's other League, Autumn Singles, has ended.
-    await expect(page.getByRole("link", { name: "Ended leagues (1)" })).toBeVisible();
+    await expect(page.getByRole("link", { name: `${clubEventWords.endedLeagues} (1)` })).toBeVisible();
   });
 
   test("a new League", async ({ page }, testInfo) => {
@@ -1061,7 +1062,7 @@ test.describe("on a desktop screen", () => {
 test("a page another opened starts with the way back, above its title", async ({ page }, testInfo) => {
   await as(page, testInfo, FIXTURE_MANAGER, "/manage");
   const opened = await Promise.all(
-    ["New league", "New social"].map((name) => page.getByRole("link", { name, exact: true }).getAttribute("href")),
+    [clubEventWords.newLeague, clubEventWords.newSocial].map((name) => page.getByRole("link", { name, exact: true }).getAttribute("href")),
   );
   for (const path of [
     ...opened.map(String),

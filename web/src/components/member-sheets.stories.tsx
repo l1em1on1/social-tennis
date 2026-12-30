@@ -1,3 +1,4 @@
+import { grantRole, roleAccount } from "@/words/club-roles";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { MemberSheets, RemoveButton, RoleButton } from "./member-sheets";
@@ -53,16 +54,18 @@ export const OneSheetOfEachKind: Story = {
     await expect(canvas.queryByRole("button", { name: "Role for ann@example.com" })).toBeNull();
 
     await userEvent.click(canvas.getByRole("button", { name: "Role for jo@example.com" }));
+    const bennettAccount = roleAccount({ club: CLUB.name, email: BENNETTS.email });
     const bennetts = page.getByRole("dialog", { name: "Role for Jo Bennett, Max Bennett" });
-    await expect(within(bennetts).getByRole("button", { name: /^Make league manager/ })).toBeVisible();
-    await expect(within(bennetts).getByRole("button", { name: /^Make social manager/ })).toBeVisible();
-    await expect(within(bennetts).getByRole("button", { name: /^Make coaching manager/ })).toBeVisible();
+    await expect(within(bennetts).getByRole("button", { name: `${grantRole("LeagueManager")} ${bennettAccount}` })).toBeVisible();
+    await expect(within(bennetts).getByRole("button", { name: `${grantRole("SocialManager")} ${bennettAccount}` })).toBeVisible();
+    await expect(within(bennetts).getByRole("button", { name: `${grantRole("CoachingManager")} ${bennettAccount}` })).toBeVisible();
     await userEvent.click(within(bennetts).getByRole("button", { name: "Close" }));
 
     await userEvent.click(canvas.getByRole("button", { name: "Role for sam@example.com" }));
+    const samAccount = roleAccount({ club: CLUB.name, email: SAM.email });
     const sam = page.getByRole("dialog", { name: "Role for Sam Lee" });
-    await expect(within(sam).queryByRole("button", { name: /^Make league manager/ })).toBeNull();
-    await expect(within(sam).getByRole("button", { name: "Make social manager of Riverside (sam@example.com)" })).toBeVisible();
+    await expect(within(sam).queryByRole("button", { name: `${grantRole("LeagueManager")} ${samAccount}` })).toBeNull();
+    await expect(within(sam).getByRole("button", { name: `${grantRole("SocialManager")} ${samAccount}` })).toBeVisible();
     await userEvent.click(within(sam).getByRole("button", { name: "Close" }));
 
     await userEvent.click(canvas.getByRole("button", { name: "Remove Max Bennett" }));
