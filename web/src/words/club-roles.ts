@@ -10,11 +10,15 @@ export const ROLE_NAMES: Record<components["schemas"]["ClubRoleKind"], string> =
 export const grantRole = (role: keyof typeof ROLE_NAMES): string => `Make ${ROLE_NAMES[role].toLowerCase()}`;
 export const roleAccount = ({ club, email }: { club: string; email: string }): string => `of ${club} (${email})`;
 
+const socialRole = "A social manager does the same for its socials.";
+const roleLimit = "None of them manages the club or its members.";
 export const memberActionWords = {
+  roleLimit,
+  socialRole,
   role: "Role",
   roleFor: (who: string) => `Role for ${who}`,
   aboutRoles: (club: string) =>
-    `A league manager creates leagues at ${club}, and runs those they create or are given. A social manager does the same for its socials. A coaching manager looks after its coaching. None of them manages the club or its members.`,
+    `A league manager creates leagues at ${club}, and runs those they create or are given. ${socialRole} A coaching manager looks after its coaching. ${roleLimit}`,
   saving: "Saving…",
   remove: "Remove",
   removePlayer: (name: string) => `Remove ${name}`,

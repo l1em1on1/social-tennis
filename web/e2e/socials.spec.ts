@@ -1096,7 +1096,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
   await page.getByRole("button", { name: courtWords.edit(4) }).click();
   const four = page.getByRole("dialog", { name: courtName(4), exact: true });
-  await expect(four.getByLabel("Number")).toHaveValue("4");
+  await expect(four.getByLabel(courtWords.number)).toHaveValue("4");
   const closing = four.getByRole("group", { name: courtWords.close, exact: true });
   await closing.getByLabel(courtWords.first).fill(date);
   await closing.getByLabel(courtWords.last).fill(date);

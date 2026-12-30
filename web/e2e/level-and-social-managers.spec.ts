@@ -100,7 +100,7 @@ test("a Club's manager makes a member a Social manager and a League manager, and
   await openMember(manager, name);
   await manager.getByRole("button", { name: memberActionWords.roleFor(email) }).click();
   const sheet = manager.getByRole("dialog", { name: memberActionWords.roleFor(name) });
-  await expect(sheet).toContainText("A social manager does the same for its socials.");
+  await expect(sheet).toContainText(memberActionWords.socialRole);
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: grantRole("SocialManager") }).click();
   await expect(manager.getByText(ROLE_NAMES.SocialManager, { exact: true })).toBeVisible();

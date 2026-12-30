@@ -1,4 +1,4 @@
-import { courtWords } from "@/words/courts";
+import { courtName, courtWords } from "@/words/courts";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ComponentProps, ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -150,10 +150,16 @@ export const CourtOrder: Story = {
     await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(
       /^Played in this order: the first is the top court/,
     );
-    await expect(picked(canvasElement)).toEqual([describeCourt(CLUB_COURTS[0]), describeCourt(CLUB_COURTS[1])]);
+    await expect(picked(canvasElement)).toEqual([
+      `${courtName(1)} · Acrylic · ${courtWords.lights}`,
+      `${courtName(2)} · Acrylic · ${courtWords.lights}`,
+    ]);
     await expect(canvas.getByRole("button", { name: courtWords.up(1) })).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: courtWords.up(2) }));
-    await expect(picked(canvasElement)).toEqual([describeCourt(CLUB_COURTS[1]), describeCourt(CLUB_COURTS[0])]);
+    await expect(picked(canvasElement)).toEqual([
+      `${courtName(2)} · Acrylic · ${courtWords.lights}`,
+      `${courtName(1)} · Acrylic · ${courtWords.lights}`,
+    ]);
     await expect(canvas.getByRole("button", { name: courtWords.down(2) })).toHaveFocus();
     await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) }));
     await expect(sent(canvasElement)).toEqual([2, 1, 5]);
@@ -167,8 +173,8 @@ export const ClosedCourt: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, courts: courtsOf(3, 6) } },
   play: async ({ canvas, canvasElement }) => {
     await expect(picked(canvasElement)).toEqual([
-      describeCourt(CLUB_COURTS[2]),
-      `${describeCourt(CLUB_COURTS[5])}${courtWords.closed("14–20 December")}`,
+      `${courtName(3)} · Astro · ${courtWords.lights}`,
+      `${courtName(6)} · Astro${courtWords.closed("14–20 December")}`,
     ]);
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toBeChecked();
     await expect(canvas.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();

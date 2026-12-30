@@ -35,7 +35,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await openMember(manager, name);
   await manager.getByRole("button", { name: memberActionWords.roleFor(email) }).click();
   const sheet = manager.getByRole("dialog", { name: memberActionWords.roleFor(name) });
-  await expect(sheet).toContainText("None of them manages the club or its members.");
+  await expect(sheet).toContainText(memberActionWords.roleLimit);
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: grantRole("LeagueManager") }).click();
   await expect(manager.getByText(ROLE_NAMES.LeagueManager, { exact: true })).toBeVisible();

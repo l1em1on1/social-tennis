@@ -69,7 +69,7 @@ const courts: { number: number; surface: components["schemas"]["CourtSurface"]; 
   { number: 3, surface: "Acrylic", lights: true },
 ];
 const courtLabel = ({ number, surface, lights }: { number: number; surface: string; lights: boolean }): string =>
-  [`Court ${number}`, surface, ...(lights ? ["Lights"] : [])].join(" · ");
+  [courtName(number), surface, ...(lights ? [courtWords.lights] : [])].join(" · ");
 
 function londonNow(): { weekday: components["schemas"]["Weekday"]; minutes: number } {
   const parts = new Intl.DateTimeFormat("en-GB", {
