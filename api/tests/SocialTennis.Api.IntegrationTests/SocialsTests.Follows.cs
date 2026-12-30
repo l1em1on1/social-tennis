@@ -55,7 +55,7 @@ public partial class SocialsTests
         Assert.Equal(HttpStatusCode.BadRequest, (await SetFollowAsync(ann, created.Id, ann.PlayerId, null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SetFollowAsync(ann, created.Id, bob.PlayerId, true)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SetFollowAsync(ann, hidden.Id, ann.PlayerId, true)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SetFollowAsync(eve, created.Id, eve.PlayerId, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SetFollowAsync(eve, created.Id, eve.PlayerId, true)).StatusCode);
         Assert.False(await FollowsAsync(bob, created.Id));
         // With no Player in the Club, there's nobody to follow it for.
         Assert.Empty(await FollowsAsync(manager, created.Id));
