@@ -12,7 +12,7 @@ namespace SocialTennis.Api.IntegrationTests;
 /// <summary>The arithmetic is RatingReplayTests'.</summary>
 public partial class SocialsTests
 {
-    /// <summary>In the list's order: "A 1012", or "Lou -" for none.</summary>
+    /// <summary>In the list's order: "A 1620", or "Lou -" for none.</summary>
     private static async Task<string> SocialRatingsAsync(HttpClient client, Guid socialId) =>
         string.Join(", ", (await InsAsync(client, socialId, Today)).Select(e => $"{e.Name.Split(' ')[0]} {(e.SocialRating is { } rating ? $"{rating}" : "-")}"));
 
@@ -41,27 +41,27 @@ public partial class SocialsTests
         var secondGame = await DrawnWithLouAsync(manager, second);
         factory.Clock.Now = London(Today, 19, 15);
 
-        // Everyone at 1,000, A and Lou win 6–2: 16 × 1.5 × ½ = 12 in the Social, and half that toward the Club's Rating.
+        // Everyone at 1,500, A and Lou win: in full in the Social, and as half a game toward the Club's Rating.
         await ScoredAsync(manager, first, Today, firstGame, 6, 2);
         Assert.Equal("A -, B -, C -, Lou -", await SocialRatingsAsync(manager, first));
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, first));
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, first));
         Assert.Equal("A -, B -, C -, Lou -", await SocialRatingsAsync(manager, second));
         var club = await WorkedOutAsync(manager, clubId);
-        Assert.Equal(new int?[] { 1_006, 994, 994 }, "ABC".Select(p => club[people[p].PlayerId]));
+        Assert.Equal(new int?[] { 1_564, 1_436, 1_436 }, "ABC".Select(p => club[people[p].PlayerId]));
 
-        // The second's game, 0–6, moves its own ratings alone: 16 × 2 × ½ = 16.
+        // The second's game, 0–6, moves its own ratings alone.
         await ScoredAsync(manager, second, Today, secondGame, 0, 6);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, first));
-        Assert.Equal("A 984, B 1016, C 1016, Lou -", await SocialRatingsAsync(manager, second));
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, first));
+        Assert.Equal("A 1380, B 1620, C 1620, Lou -", await SocialRatingsAsync(manager, second));
         Assert.Equal(club.OrderBy(r => r.Key), (await WorkedOutAsync(manager, clubId)).OrderBy(r => r.Key));
 
         // The first's score corrected to 2–6: the next run follows it.
         var version = (await GameAsync(manager, first, Today, 1, 1)).Score!.Version;
         await ScoredAsync(manager, first, Today, firstGame, 2, 6, version);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal("A 988, B 1012, C 1012, Lou -", await SocialRatingsAsync(manager, first));
+        Assert.Equal("A 1380, B 1620, C 1620, Lou -", await SocialRatingsAsync(manager, first));
 
         // Scored 0–0, it's a game nobody played: no number, rather than a start.
         version = (await GameAsync(manager, first, Today, 1, 1)).Score!.Version;
@@ -75,7 +75,7 @@ public partial class SocialsTests
     {
         var shown = With(Settings(), ("keepScores", true), ("showRatingsToMembers", true));
         var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
-        // B is at Level 2, so starts at 1,400: the guest Lou and A, at 1,000, beat a Side at 1,200.
+        // B is at Level 2, so starts at 1,300: the guest Lou and A, at 1,500, beat a Side at 1,400.
         (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{people['B'].PlayerId}/level", new { level = 2 })).EnsureSuccessStatusCode();
         await factory.WorkedOutAsync(clubId, people['B'].PlayerId, 2_999);
         var gameId = await DrawnWithLouAsync(manager, socialId);
@@ -83,8 +83,8 @@ public partial class SocialsTests
         await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        // 16 × 1.5 × (1 − 1 / (1 + 10^(200/400))) = 18.2 each way.
-        const string ratings = "A 1018, B 1382, C 982, Lou -";
+        // Expected to win, they gain less than from an even game.
+        const string ratings = "A 1594, B 1206, C 1406, Lou -";
         Assert.Equal(ratings, await SocialRatingsAsync(manager, socialId));
         Assert.Equal([1, 1, 1, 0], (await InsAsync(manager, socialId, Today)).Select(e => e.Details!.SocialGames));
 
@@ -105,7 +105,7 @@ public partial class SocialsTests
         Assert.All(await InsAsync(people['C'].Client, socialId, Today), entry => Assert.Null(entry.Details));
         // On the Social, their own, with how many games it's from; someone with none there gets nothing.
         var yours = Assert.Single((await SocialAsync(people['C'].Client, socialId)).YourRatings);
-        Assert.Equal(new YourSocialRating(people['C'].PlayerId, "C", 982, 1), yours);
+        Assert.Equal(new YourSocialRating(people['C'].PlayerId, "C", 1_406, 1), yours);
         var dan = await MemberAsync(manager, clubId, "Dan");
         Assert.Empty((await SocialAsync(dan.Client, socialId)).YourRatings);
 
@@ -125,13 +125,13 @@ public partial class SocialsTests
         factory.Clock.Now = London(Today, 19, 15);
         await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
 
         // A leaves the Club: theirs goes there and then, and isn't worked out again, while the others still played them.
         (await manager.DeleteAsync($"/clubs/{clubId}/members/{people['A'].PlayerId}")).EnsureSuccessStatusCode();
-        Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal("A -, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal("A -, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
         Assert.Single((await SocialAsync(people['B'].Client, socialId)).YourRatings);
 
         // It stops keeping scores, so shows none, and has them back when it does again.
@@ -139,33 +139,49 @@ public partial class SocialsTests
         Assert.Equal("A -, B -, C -, Lou -", await SocialRatingsAsync(manager, socialId));
         Assert.Empty((await SocialAsync(people['B'].Client, socialId)).YourRatings);
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(Settings(), ("keepScores", true), ("showRatingsToMembers", true)))).StatusCode);
-        Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal("A -, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
     }
 
     [Fact]
-    public async Task A_Level_saved_moves_the_rating_in_a_Social_at_once_and_a_run_it_was_saved_during_keeps_to_it()
+    public async Task A_first_Level_is_where_the_rating_in_a_Social_starts_and_a_later_one_leaves_it_alone()
     {
         var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
         var gameId = await DrawnWithLouAsync(manager, socialId);
         factory.Clock.Now = London(Today, 19, 15);
         await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
 
-        // Up to Level 3's start, then down to Level 1's: nobody else's moves.
-        var level = $"/clubs/{clubId}/members/{people['C'].PlayerId}/level";
-        (await manager.PutAsJsonAsync(level, new { level = 3 })).EnsureSuccessStatusCode();
-        Assert.Equal("A 1012, B 988, C 1800, Lou -", await SocialRatingsAsync(manager, socialId));
-        (await manager.PutAsJsonAsync(level, new { level = 1 })).EnsureSuccessStatusCode();
-        Assert.Equal("A 1012, B 988, C 1000, Lou -", await SocialRatingsAsync(manager, socialId));
+        // C's first Level waits for the next run, which replays C's games from it. So does putting it right that day.
+        async Task LevelAsync(char name, int level) =>
+            (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{people[name].PlayerId}/level", new { level })).EnsureSuccessStatusCode();
+        await LevelAsync('C', 1);
+        await LevelAsync('C', 5);
+        await LevelAsync('A', 3);
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal("A 1675, B 1325, C 1725, Lou -", await SocialRatingsAsync(manager, socialId));
 
-        // A run reads A's Level, then waits for a save of it, held open as another request would.
+        // The next day, down to 1: C has played, so nothing moves, then or in the next run.
+        factory.Clock.Now = London(Today.AddDays(1), 9, 0);
+        await LevelAsync('C', 1);
+        Assert.Equal("A 1675, B 1325, C 1725, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal("A 1675, B 1325, C 1725, Lou -", await SocialRatingsAsync(manager, socialId));
+    }
+
+    [Fact]
+    public async Task A_run_keeps_the_start_a_Level_saved_meanwhile_gave()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var dan = await MemberAsync(manager, clubId, "Dan");
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        // The run reads Dan with no Level, then waits for a save of one, held open as another request would.
         await using (var save = await db.Database.BeginTransactionAsync())
         {
             await db.Database.ExecuteSqlAsync(
-                $"""UPDATE "ClubMemberships" SET "Level" = 2 WHERE "ClubId" = {clubId} AND "PlayerId" = {people['A'].PlayerId}""");
+                $"""UPDATE "ClubMemberships" SET "Level" = 5, "WorkedOutRating" = 1900 WHERE "ClubId" = {clubId} AND "PlayerId" = {dan.PlayerId}""");
             var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
             var run = WorkOutRatingsAsync();
             await factory.WaitingOnAsync(holder);
@@ -173,8 +189,7 @@ public partial class SocialsTests
             Assert.Equal(JobRunner.Succeeded, await run);
         }
 
-        // Worked out from no Level it's 1,012: fitted to the one saved meanwhile, Level 2's start.
-        Assert.Equal(1_400, (await InsAsync(manager, socialId, Today))[0].SocialRating);
+        Assert.Equal(1_900, (await WorkedOutAsync(manager, clubId))[dan.PlayerId]);
     }
 
     /// <summary>As a nightly run would have.</summary>

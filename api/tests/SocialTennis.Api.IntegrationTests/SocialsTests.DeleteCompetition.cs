@@ -81,8 +81,8 @@ public partial class SocialsTests
         Assert.False(await db.UserNotifications.AnyAsync(n => n.GameId == gameId || n.LeagueId == leagueId));
 
         (await admin.PostAsync($"/clubs/{clubId}/recalculate-ratings", null)).EnsureSuccessStatusCode();
-        Assert.Equal("A 1012, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
-        Assert.Equal(1_006, (await WorkedOutAsync(manager, clubId))[first.PlayerId]);
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Equal(1_564, (await WorkedOutAsync(manager, clubId))[first.PlayerId]);
     }
 
     [Fact]
@@ -128,6 +128,6 @@ public partial class SocialsTests
         Assert.False(await db.UserNotifications.AnyAsync(n => n.SocialId == socialId));
         Assert.True(await db.SocialReplies.AnyAsync(r => r.SocialId == other.Id && r.PlayerId == member.PlayerId));
         (await admin.PostAsync($"/clubs/{clubId}/recalculate-ratings", null)).EnsureSuccessStatusCode();
-        Assert.Equal(1_000, (await WorkedOutAsync(manager, clubId))[member.PlayerId]);
+        Assert.Equal(1_500, (await WorkedOutAsync(manager, clubId))[member.PlayerId]);
     }
 }

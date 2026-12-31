@@ -20,7 +20,7 @@ const meta = {
       playerId: "00000000-0000-4000-8000-0000000000b1",
       name: "Alex Morgan",
       level: 3,
-      workedOutRating: 1_842,
+      workedOutRating: 1_542,
     },
     view: "level=3",
   },
@@ -35,7 +35,7 @@ export const Given: Story = {
     await expect(canvas.getByText(levelWords.hint)).toBeVisible();
     await expect(canvas.queryByRole("spinbutton")).toBeNull();
     await expect(canvas.getByRole("term")).toHaveTextContent(levelWords.rating);
-    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
+    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^1,542$/);
     await expect(canvas.getByText(levelWords.guide)).toBeVisible();
     await userEvent.selectOptions(level, "5");
     await expect(canvas.getByRole("button", { name: saveLevelLabel("Alex Morgan") })).toBeEnabled();

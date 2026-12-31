@@ -574,15 +574,15 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}`);
     await expect(page.getByRole("link", { name: socialStatsWords.title })).toBeInViewport();
     await expect(page.getByRole("list", { name: socialWords.ratings }).getByRole("listitem")).toHaveText([
-      `Alex Morgan 1809 ${socialWords.fromGames(6)}`,
-      `Sam Morgan 991 ${socialWords.fromGames(6)}`,
+      `Alex Morgan 1509 ${socialWords.fromGames(6)}`,
+      `Sam Morgan 1491 ${socialWords.fromGames(6)}`,
     ]);
     await expectPhoneWidth(page, "a social that keeps scores");
     await expectNoSeriousA11yViolations(page);
     await page.goto(`/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_PLAYED_WEEK}`);
     // Nia, whom they don't hold: the number by the name, and nothing of how many games it's from.
     const nia = page.getByRole("list", { name: "Playing" }).getByRole("listitem").filter({ hasText: "Nia Brooks" });
-    await expect(nia).toContainText("rating 1794");
+    await expect(nia).toContainText("rating 1494");
     await expect(nia).not.toContainText("games");
   });
 

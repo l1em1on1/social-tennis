@@ -1,8 +1,8 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The worked-out Rating applies each at its time (<see cref="RatingReplay"/>), so it's written wherever a Level is
-/// set, and only when it changes.
+/// The worked-out Rating starts at the one a Player had when they first played (<see cref="RatingReplay"/>), so it's
+/// written wherever a Level is set, and only when it changes.
 /// </summary>
 public class LevelChange
 {

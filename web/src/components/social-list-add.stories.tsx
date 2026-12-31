@@ -46,7 +46,7 @@ export const MembersAndGuests: Story = {
     const level = sheet.getByLabelText(listAddWords.level);
     await expect(level).not.toBeRequired();
     await expect(level).toHaveValue("");
-    await expect(level).toHaveAccessibleDescription(/Not sure\? They count as level 1\./);
+    await expect(level).toHaveAccessibleDescription(listAddWords.levelHint);
     await expect(
       within(level)
         .getAllByRole("option")

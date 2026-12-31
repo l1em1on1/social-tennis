@@ -14,7 +14,7 @@ import { cx } from "@/lib/cx";
 type Entry = components["schemas"]["SocialListEntry"];
 
 /**
- * "L3 · F · R1800 · Provisional · here 1823 (14 games) · singles" as shown, and the same in
+ * "L3 · F · R1500 · Provisional · here 1523 (14 games) · singles" as shown, and the same in
  * words for a screen reader. Never an email.
  */
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {

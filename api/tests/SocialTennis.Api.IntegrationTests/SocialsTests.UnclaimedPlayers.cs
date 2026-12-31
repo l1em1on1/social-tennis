@@ -23,27 +23,27 @@ public partial class SocialsTests
     public async Task Saving_past_results_makes_an_unclaimed_Player_for_each_new_name_which_the_run_rates_from_its_Level()
     {
         var (clubId, manager) = await ClubAsync();
-        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 3);
-        // Today: Mo, at 1,800, loses 4–6 to Nell, given Level 3 here, so at 1,800 too: 16 × 1.2 × (0 − ½) = −9.6. Pip
-        // and Rex, with no Level, at 1,000: Pip wins 6–0, 16 × 2 × ½ = 16.
+        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 4);
+        // Today: Mo, at 1,700, loses to Nell, given Level 4 here, so at 1,700 too. Pip beats Rex, both with no Level, at
+        // 1,500.
         var id = await PreviewAsync(clubId, SinglesOnly(
             [InWords(Today), "Mo Sloe", "Nell  Oak", 4, 6],
             [InWords(Today), "Pip Quill", "Rex Sage", 6, 0]));
         Assert.Equal(["Nell Oak", "Pip Quill", "Rex Sage"], (await PastResultsAsync(clubId)).Preview!.NewNames);
 
         Assert.Empty(await UnclaimedAsync(manager, clubId));
-        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([new("nell oak", 3)], []))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([new("nell oak", 4)], []))).StatusCode);
 
         var unclaimed = await UnclaimedAsync(manager, clubId);
         Assert.Equal(
-            [("Nell Oak", (int?)3, (int?)null), ("Pip Quill", null, null), ("Rex Sage", null, null)],
+            [("Nell Oak", (int?)4, (int?)null), ("Pip Quill", null, null), ("Rex Sage", null, null)],
             unclaimed.Select(p => (p.Name, p.Level, p.WorkedOutRating)));
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        Assert.Equal(1_790, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_538, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
         Assert.Equal(
-            [("Nell Oak", (int?)1_810), ("Pip Quill", 1_016), ("Rex Sage", 984)],
+            [("Nell Oak", (int?)1_862), ("Pip Quill", 1_662), ("Rex Sage", 1_338)],
             (await UnclaimedAsync(manager, clubId)).Select(p => (p.Name, p.WorkedOutRating)));
 
         // Only its managers see them: not among the members, and not for a member.
@@ -76,7 +76,7 @@ public partial class SocialsTests
     public async Task A_manager_gives_an_unclaimed_Player_to_someone_by_email_who_holds_it_with_its_Level_and_results()
     {
         var (clubId, manager) = await ClubAsync();
-        // Nell, at Level 2's 1,400, beats Pip, at 1,000, 6–0: 16 × 2 × (1 − 0.909) = 2.9.
+        // Nell, at Level 2's 1,300, beats Pip, at 1,500.
         await SavedAsync(clubId, SinglesOnly([InWords(Today), "Nell Oak", "Pip Quill", 6, 0]), new([new("Nell Oak", 2)], []));
         var nell = await UnclaimedIdAsync(manager, clubId, "Nell Oak");
         var email = $"nell-{Guid.NewGuid():N}@example.test";
@@ -93,7 +93,7 @@ public partial class SocialsTests
 
         // Their past results stay theirs.
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_403, (await WorkedOutAsync(manager, clubId))[nell]);
+        Assert.Equal(1_532, (await WorkedOutAsync(manager, clubId))[nell]);
 
         // An address that already has a player of that name isn't given a second.
         var pip = await UnclaimedIdAsync(manager, clubId, "Pip Quill");

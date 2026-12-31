@@ -10,9 +10,8 @@ namespace SocialTennis.Api.Jobs;
 /// A full replay each run, so a corrected Score changes the Ratings at the next one, with nothing to undo, and running
 /// it twice, or late, gives the same.
 /// Who played is what each Score kept: a guest whose name has since been taken off a week counts as someone new.
-/// Within a date Past results go first, by destination, sheet and row, then League Games by id, then each Social's games by round
-/// and court, so the same results always give the same Ratings. A Social that stopped keeping scores still counts its
-/// scored games, by the weight it kept.
+/// A date's games are weighed together. They're still read in a fixed order, so the same results always add up to the
+/// same Ratings. A Social that stopped keeping scores still counts its scored games, by the weight it kept.
 /// </summary>
 public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
 {
@@ -43,19 +42,18 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var levels = members.ToDictionary(m => m.PlayerId, m => m.Level);
         var past = await PastGamesAsync(clubId, members.Select(m => (m.PlayerId, m.Name)), cancellationToken);
         var socials = await SocialGamesAsync(clubId, cancellationToken);
-        // On a date they share, they came before the Club's own games.
         var games = past
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
             .Concat(socials.Select(s => s.Game)).ToList();
-        var given = RatingReplay.FirstLevelsBefore(await LevelsAsync(clubId, timeZone, cancellationToken), past).ToList();
-        var ratings = RatingReplay.Replay(RatingFormula.Main, levels.Keys, games, given);
+        var given = await LevelsAsync(clubId, timeZone, cancellationToken);
+        var ratings = RatingReplay.Replay(levels.Keys, games, given);
 
         // Keep these figures with the rating from this same replay. A Social with no Club weight
         // can change its own rating, but contributes nothing to this one.
         var history = RatingReplay.ClubHistory(games);
 
         // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
-        // after the save commits, preserving the Rating fitted to the new Level (PostgreSQL docs, "Read Committed").
+        // after the save commits, preserving the start the save gave (PostgreSQL docs, "Read Committed").
         var rated = 0;
         foreach (var (playerId, rating) in ratings)
         {
@@ -70,7 +68,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                     .SetProperty(m => m.LastRatedOn, results.Last), cancellationToken);
         }
 
-        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), levels, cancellationToken);
+        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return rated;
     }
@@ -84,7 +82,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             .. socials.GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.SocialOwnWeight }).SelectMany(social =>
             {
                 var counted = RatingReplay.GamesCounted(social);
-                return RatingReplay.Replay(RatingFormula.Social, counted.Keys, social, given).Select(rating => new SocialRating
+                return RatingReplay.Replay(counted.Keys, social, given).Select(rating => new SocialRating
                 {
                     SocialId = social.Key,
                     PlayerId = rating.Key,
@@ -95,30 +93,19 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             }),
         ];
 
-    /// <summary>
-    /// One worked out from a Level that has changed since the Levels were read is fitted to the new one, as the save
-    /// fitted the rating this replaces.
-    /// </summary>
-    private async Task StoreSocialRatingsAsync(
-        Guid clubId, List<SocialRating> ratings, IReadOnlyDictionary<Guid, int?> levels, CancellationToken cancellationToken)
+    private async Task StoreSocialRatingsAsync(Guid clubId, List<SocialRating> ratings, CancellationToken cancellationToken)
     {
         // Held until the commit, so nobody leaves between this read and their rating's insert, which would fail the
-        // Club's run, and no Level is saved (MembershipLock takes the same lock; PostgreSQL docs, "Row-Level Locks").
+        // Club's run (MembershipLock takes the same lock; PostgreSQL docs, "Row-Level Locks").
         var members = (await db.ClubMemberships
                 .FromSql($"""SELECT * FROM "ClubMemberships" WHERE "ClubId" = {clubId} ORDER BY "PlayerId" FOR NO KEY UPDATE""")
                 .AsNoTracking()
                 .ToListAsync(cancellationToken))
             .Where(m => m.Status == ClubMembershipStatus.Active)
-            .ToDictionary(m => m.PlayerId, m => m.Level);
-        var stored = ratings.Where(r => members.ContainsKey(r.PlayerId)).ToList();
-        foreach (var rating in stored)
-        {
-            rating.Rating = RatingReplay.Stored(
-                RatingFormula.Social.Fit(rating.Rating, levels.GetValueOrDefault(rating.PlayerId), members[rating.PlayerId]));
-        }
-
+            .Select(m => m.PlayerId)
+            .ToHashSet();
         await db.SocialRatings.Where(r => r.ClubId == clubId).ExecuteDeleteAsync(cancellationToken);
-        db.SocialRatings.AddRange(stored);
+        db.SocialRatings.AddRange(ratings.Where(r => members.Contains(r.PlayerId)));
         await db.SaveChangesAsync(cancellationToken);
     }
 

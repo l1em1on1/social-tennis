@@ -64,9 +64,9 @@ public partial class SocialsTests
 
         // Not one of the first Club's Ratings stayed, the one the database took neither.
         Assert.All((await WorkedOutAsync(stuck.Manager, stuck.ClubId)).Values, rating => Assert.Null(rating));
-        Assert.All((await WorkedOutAsync(other.Manager, other.ClubId)).Values, rating => Assert.Equal(1_000, rating));
+        Assert.All((await WorkedOutAsync(other.Manager, other.ClubId)).Values, rating => Assert.Equal(1_500, rating));
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.All((await WorkedOutAsync(stuck.Manager, stuck.ClubId)).Values, rating => Assert.Equal(1_000, rating));
+        Assert.All((await WorkedOutAsync(stuck.Manager, stuck.ClubId)).Values, rating => Assert.Equal(1_500, rating));
     }
 }

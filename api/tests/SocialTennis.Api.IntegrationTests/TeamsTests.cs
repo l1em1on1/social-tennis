@@ -118,14 +118,14 @@ public class TeamsTests(AuthTestFactory factory) : LeagueArrangements, IClassFix
         var leagueId = await CreateLeagueAsync(manager, clubId, "DoublesMen");
         var (_, first) = await ParticipantAsync(manager, clubId, leagueId, "First");
         var (_, second) = await ParticipantAsync(manager, clubId, leagueId, "Second");
-        // The Club goes by Level: Level 4's start, 2,200, and 1,000 for none.
+        // The Club goes by Level: Level 4's start, 1,700, and 1,500 for none.
         (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{first}/level", new { level = 4 })).EnsureSuccessStatusCode();
         (await PairAsync(manager, leagueId, first, second)).EnsureSuccessStatusCode();
 
         Assert.Equal(1_600, Assert.Single((await LeagueAsync(manager, leagueId)).Teams).Rating);
 
         (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{second}/level", new { level = 2 })).EnsureSuccessStatusCode();
-        Assert.Equal(1_800, Assert.Single((await LeagueAsync(manager, leagueId)).Teams).Rating);
+        Assert.Equal(1_500, Assert.Single((await LeagueAsync(manager, leagueId)).Teams).Rating);
     }
 
     [Fact]

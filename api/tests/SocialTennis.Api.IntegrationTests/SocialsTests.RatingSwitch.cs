@@ -46,15 +46,15 @@ public partial class SocialsTests
     public async Task Switched_off_the_draw_goes_by_Level_and_on_by_the_worked_out_Rating_or_the_Levels_start_for_none_yet()
     {
         // By Level, A is the strongest and D the weakest. Worked out, D, C and B are the other way round, and A has none
-        // yet: at Level 5, A counts as 2,600, the strongest again.
+        // yet: at Level 5, A counts as 1,900, the strongest again.
         var (clubId, manager) = await ClubAsync();
         var a = await MemberAsync(manager, clubId, "A", level: 5);
         var b = await MemberAsync(manager, clubId, "B", level: 4);
         var c = await MemberAsync(manager, clubId, "C", level: 3);
         var d = await MemberAsync(manager, clubId, "D", level: 2);
-        await factory.WorkedOutAsync(clubId, b.PlayerId, 1_100);
-        await factory.WorkedOutAsync(clubId, c.PlayerId, 1_200);
-        await factory.WorkedOutAsync(clubId, d.PlayerId, 1_300);
+        await factory.WorkedOutAsync(clubId, b.PlayerId, 1_600);
+        await factory.WorkedOutAsync(clubId, c.PlayerId, 1_650);
+        await factory.WorkedOutAsync(clubId, d.PlayerId, 1_700);
         var created = await CreatedAsync(manager, clubId);
         foreach (var person in new[] { a, b, c, d })
         {
@@ -64,14 +64,14 @@ public partial class SocialsTests
         // Round 1 by strength: the best and the weakest against the two in the middle.
         await MadeDrawAsync(manager, created.Id, Today);
         Assert.Equal("AD-BC", (await RoundsAsync(manager, created.Id, Today))[0]);
-        Assert.Equal([2_600, 2_200, 1_800, 1_400], (await InsAsync(manager, created.Id, Today)).Select(e => e.Details!.Rating));
+        Assert.Equal([1_900, 1_700, 1_500, 1_300], (await InsAsync(manager, created.Id, Today)).Select(e => e.Details!.Rating));
 
         await SwitchedAsync(manager, clubId, true);
         await MadeDrawAsync(manager, created.Id, Today);
 
-        // Read as a 1,000, A would be the weakest: "DA-CB".
+        // Read as one with no Level, 1,500, A would be the weakest: "DA-CB".
         Assert.Equal("AB-DC", (await RoundsAsync(manager, created.Id, Today))[0]);
-        Assert.Equal([2_600, 1_100, 1_200, 1_300], (await InsAsync(manager, created.Id, Today)).Select(e => e.Details!.Rating));
+        Assert.Equal([1_900, 1_600, 1_650, 1_700], (await InsAsync(manager, created.Id, Today)).Select(e => e.Details!.Rating));
     }
 
     [Fact]
@@ -104,33 +104,33 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task A_guest_is_added_with_a_Level_switched_off_or_on_and_counts_as_its_start_or_as_1000_with_none()
+    public async Task A_guest_is_added_with_a_Level_switched_off_or_on_and_counts_as_its_start_or_as_1500_with_none()
     {
-        // A and D are members at Levels 5 and 2, worked out at 2,000 and 900. Gil, a guest at Level 3, counts as 1,800,
-        // and Hal, a guest with none, as 1,000: below D by Level, above D worked out.
+        // A and D are members at Levels 5 and 2, worked out at 2,000 and 1,600. Gil, a guest at Level 4, counts as
+        // 1,700, and Hal, a guest with none, as 1,500: above D by Level, below D worked out.
         var (clubId, manager) = await ClubAsync();
         var a = await MemberAsync(manager, clubId, "A", level: 5);
         var d = await MemberAsync(manager, clubId, "D", level: 2);
         await factory.WorkedOutAsync(clubId, a.PlayerId, 2_000);
-        await factory.WorkedOutAsync(clubId, d.PlayerId, 900);
+        await factory.WorkedOutAsync(clubId, d.PlayerId, 1_600);
         var created = await CreatedAsync(manager, clubId);
         await RepliedAsync(a, created.Id, Today, "In");
         await RepliedAsync(d, created.Id, Today, "In");
 
         Assert.Equal(["level"], await ErrorKeysAsync(await AddGuestAsync(manager, created.Id, Today, new { name = "Gil Guest", level = 6 })));
-        (await AddGuestAsync(manager, created.Id, Today, new { name = "Gil Guest", level = 3 })).EnsureSuccessStatusCode();
+        (await AddGuestAsync(manager, created.Id, Today, new { name = "Gil Guest", level = 4 })).EnsureSuccessStatusCode();
         (await AddGuestAsync(manager, created.Id, Today, new { name = "Hal Guest" })).EnsureSuccessStatusCode();
         await MadeDrawAsync(manager, created.Id, Today);
 
-        // Read as none, Gil would be level with Hal, below D: "AH-DG".
-        Assert.Equal("AH-GD", (await RoundsAsync(manager, created.Id, Today))[0]);
-        List<(string Name, int? Level, int Rating)> guests = [("Gil Guest", 3, 1_800), ("Hal Guest", null, 1_000)];
+        Assert.Equal("AD-GH", (await RoundsAsync(manager, created.Id, Today))[0]);
+        List<(string Name, int? Level, int Rating)> guests = [("Gil Guest", 4, 1_700), ("Hal Guest", null, 1_500)];
         Assert.Equal(guests, (await InsAsync(manager, created.Id, Today)).Where(e => e.Guest).Select(e => (e.Name, e.Details!.Level, e.Details.Rating)));
 
         await SwitchedAsync(manager, clubId, true);
         await MadeDrawAsync(manager, created.Id, Today);
 
-        Assert.Equal("AD-GH", (await RoundsAsync(manager, created.Id, Today))[0]);
+        // Read as none, Gil would be level with Hal, below D: "AH-DG".
+        Assert.Equal("AH-GD", (await RoundsAsync(manager, created.Id, Today))[0]);
         Assert.Equal(guests, (await InsAsync(manager, created.Id, Today)).Where(e => e.Guest).Select(e => (e.Name, e.Details!.Level, e.Details.Rating)));
     }
 
@@ -138,9 +138,9 @@ public partial class SocialsTests
     public async Task The_nightly_run_starts_a_guest_at_the_Level_given_on_the_week()
     {
         // As in the run's first test, A and Lou beat B and C 6–2 at a Social. The run reads the Level given on the week:
-        // Lou starts at Level 3's 1,800.
+        // Lou starts at Level 5's 1,900.
         var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
-        (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest", level = 3 })).EnsureSuccessStatusCode();
+        (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest", level = 5 })).EnsureSuccessStatusCode();
         await MadeDrawAsync(manager, socialId, Today);
         var round = (await DrawAsync(manager, socialId, Today)).Rounds[0];
         Assert.Equal("AL-BC", Show(round));
@@ -149,9 +149,9 @@ public partial class SocialsTests
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        // A and Lou, at 1,400 on average, were expected to win 10 games in 11, so they gain 16 × 1.5 × ½ × 1/11, about 1:
-        // from 1,000, as the others did, Lou would have made it 6.
+        // A and Lou, at 1,700 on average, were expected to win: from 1,500, as the others did, Lou would have made it 64
+        // each way.
         var worked = await WorkedOutAsync(manager, clubId);
-        Assert.Equal((1_001, 999, 999), (worked[people['A'].PlayerId], worked[people['B'].PlayerId], worked[people['C'].PlayerId]));
+        Assert.Equal((1_538, 1_462, 1_462), (worked[people['A'].PlayerId], worked[people['B'].PlayerId], worked[people['C'].PlayerId]));
     }
 }

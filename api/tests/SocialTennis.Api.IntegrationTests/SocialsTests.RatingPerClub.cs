@@ -62,7 +62,7 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task A_Player_who_left_the_Club_stays_on_the_list_at_1000()
+    public async Task A_Player_who_left_the_Club_stays_on_the_list_at_1500()
     {
         var (clubId, manager) = await ClubAsync();
         var leaver = await MemberAsync(manager, clubId, "Lee Leaver", level: 3);
@@ -75,6 +75,6 @@ public partial class SocialsTests
 
         // Their reply stays, and their Level and Rating went with the membership: they read as anyone new does.
         var entry = Assert.Single(await InsAsync(manager, created.Id, Today));
-        Assert.Equal(("Lee Leaver", null, 1_000), (entry.Name, entry.Details!.Level, entry.Details.Rating));
+        Assert.Equal(("Lee Leaver", null, 1_500), (entry.Name, entry.Details!.Level, entry.Details.Rating));
     }
 }

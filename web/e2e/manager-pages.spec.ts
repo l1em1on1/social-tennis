@@ -177,7 +177,7 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   const grading = page.getByRole("dialog", { name: levelWords.title("Alex Morgan") });
   await expect(grading.getByLabel(memberSearchWords.level, { exact: true })).toHaveValue("3");
   await expect(grading.getByRole("term")).toHaveText(levelWords.rating);
-  await expect(grading.getByRole("definition").first()).toHaveText("1,842");
+  await expect(grading.getByRole("definition").first()).toHaveText("1,542");
   await grading.getByRole("button", { name: closeWord }).click();
   await expect(grading).toBeHidden();
   await expect(page.getByRole("list", { name: memberWords.addresses }).getByRole("listitem")).toHaveCount(2);
@@ -308,7 +308,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
     "2 waiting",
   ]);
   await expect(listed(page).nth(3)).toContainText("Pat Visitor");
-  await expect(page.getByText("L4 · M · R2200", { exact: true })).toBeVisible();
+  await expect(page.getByText("L4 · M · R1700", { exact: true })).toBeVisible();
   await expect(page.getByText("Just court 3 this week: the juniors have the rest.")).toBeVisible();
   // Its draw, round by round, a card a court: each name a toggle to swap, those not in it to give a place to.
   await expect(page.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();

@@ -46,16 +46,16 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
         var leagueId = await CreateLeagueAsync(manager, clubId);
-        var (_, early) = await ParticipantAsync(manager, clubId, leagueId, "Early", level: 3);
+        var (_, early) = await ParticipantAsync(manager, clubId, leagueId, "Early", level: 4);
         var (_, best) = await ParticipantAsync(manager, clubId, leagueId, "Best", level: 5);
-        var (_, late) = await ParticipantAsync(manager, clubId, leagueId, "Late", level: 3);
+        var (_, late) = await ParticipantAsync(manager, clubId, leagueId, "Late", level: 4);
         var (_, lowest) = await ParticipantAsync(manager, clubId, leagueId, "Lowest");
 
         var proposal = await ProposalAsync(manager, leagueId);
 
-        // The Club goes by Level: each Level's start, and 1,000 for none.
+        // The Club goes by Level: each Level's start, and 1,500 for none.
         Assert.Equal([best, early, late, lowest], proposal.Competitors.Select(c => Assert.Single(c.Players).PlayerId));
-        Assert.Equal([2_600.0, 1_800, 1_800, 1_000], proposal.Competitors.Select(c => c.Rating));
+        Assert.Equal([1_900.0, 1_700, 1_700, 1_500], proposal.Competitors.Select(c => c.Rating));
         Assert.Empty(proposal.Unpaired);
         Assert.Equal(0, proposal.WaitingRequestCount);
         Assert.Equal(4, proposal.DivisionSize);
@@ -93,10 +93,10 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
 
         // Read as a 5, Alex would come first.
         Assert.Equal([best, alexId], proposal.Competitors.Select(c => Assert.Single(c.Players).PlayerId));
-        Assert.Equal([1_800.0, 1_400], proposal.Competitors.Select(c => c.Rating));
-        Assert.Equal(1_400, league.Participants.Single(p => p.PlayerId == alexId).Rating);
-        Assert.Equal(1_400, league.Teams.Single(t => t.PlayerIds.Contains(alexId)).Rating);
-        Assert.Equal(1_400, league.JoinRequests.Single(r => r.PlayerId == askerId).Rating);
+        Assert.Equal([1_500.0, 1_300], proposal.Competitors.Select(c => c.Rating));
+        Assert.Equal(1_300, league.Participants.Single(p => p.PlayerId == alexId).Rating);
+        Assert.Equal(1_300, league.Teams.Single(t => t.PlayerIds.Contains(alexId)).Rating);
+        Assert.Equal(1_300, league.JoinRequests.Single(r => r.PlayerId == askerId).Rating);
     }
 
     [Fact]
@@ -105,10 +105,10 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         using var manager = await factory.CreateManagerClientAsync();
         var clubId = await NewClubAsync(manager);
         var leagueId = await CreateLeagueAsync(manager, clubId);
-        // By Level, Best leads, then Alex and Cal, by join time. Worked out, Alex leads, then Cal, who has none yet and
-        // counts as Level 2's 1,400 either way, then Best. Dee, a Level 5, has left the Club since joining the League,
-        // so reads as anyone new, 1,000, either way.
-        var (_, best) = await ParticipantAsync(manager, clubId, leagueId, "Best", level: 3);
+        // By Level, Best leads, and Alex and Cal come last, by join time. Worked out, Alex leads, and Cal, who has none
+        // yet, counts as Level 2's 1,300 either way, above Best. Dee, a Level 5, has left the Club since joining the League,
+        // so reads as anyone new, 1,500, either way.
+        var (_, best) = await ParticipantAsync(manager, clubId, leagueId, "Best", level: 4);
         var (_, alex) = await ParticipantAsync(manager, clubId, leagueId, "Alex", level: 2);
         var (_, cal) = await ParticipantAsync(manager, clubId, leagueId, "Cal", level: 2);
         var (deeClient, dee) = await ParticipantAsync(manager, clubId, leagueId, "Dee", level: 5);
@@ -119,15 +119,15 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         async Task<List<(Guid PlayerId, double Rating)>> LadderAsync() =>
             [.. (await ProposalAsync(manager, leagueId)).Competitors.Select(c => (Assert.Single(c.Players).PlayerId, c.Rating))];
 
-        List<(Guid, double)> byLevel = [(best, 1_800), (alex, 1_400), (cal, 1_400), (dee, 1_000)];
+        List<(Guid, double)> byLevel = [(best, 1_700), (dee, 1_500), (alex, 1_300), (cal, 1_300)];
         Assert.Equal(byLevel, await LadderAsync());
 
         (await manager.PutAsJsonAsync($"/clubs/{clubId}/rating-switch", new { usesWorkedOutRating = true })).EnsureSuccessStatusCode();
 
-        List<(Guid, double)> workedOut = [(alex, 2_000), (cal, 1_400), (best, 1_100), (dee, 1_000)];
+        List<(Guid, double)> workedOut = [(alex, 2_000), (dee, 1_500), (cal, 1_300), (best, 1_100)];
         Assert.Equal(workedOut, await LadderAsync());
         // The League's page shows the same, a Team's Rating included.
-        Assert.Equal(1_400, (await LeagueAsync(manager, leagueId)).Teams.Single(t => t.PlayerIds.Contains(cal)).Rating);
+        Assert.Equal(1_300, (await LeagueAsync(manager, leagueId)).Teams.Single(t => t.PlayerIds.Contains(cal)).Rating);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
 
         (await asker.PostAsJsonAsync($"/leagues/{leagueId}/join-requests/{askerId}", new { partnerId })).EnsureSuccessStatusCode();
 
-        Assert.Equal(2_200, (await LeagueAsync(manager, leagueId)).JoinRequests.Single(r => r.PlayerId == askerId).Partner!.Rating);
+        Assert.Equal(1_700, (await LeagueAsync(manager, leagueId)).JoinRequests.Single(r => r.PlayerId == askerId).Partner!.Rating);
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
 
         var proposal = await ProposalAsync(manager, leagueId);
 
-        Assert.Equal([2_200.0, 1_800], proposal.Competitors.Select(t => t.Rating));
+        Assert.Equal([1_700.0, 1_500], proposal.Competitors.Select(t => t.Rating));
         Assert.Equal(new[] { c, d }.Order(), proposal.Competitors[0].Players.Select(p => p.PlayerId).Order());
         Assert.Equal([alone], proposal.Unpaired.Select(p => p.PlayerId));
         Assert.Equal(1, proposal.WaitingRequestCount);

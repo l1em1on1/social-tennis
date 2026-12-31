@@ -207,16 +207,16 @@ public partial class SocialsTests
         var added = await AddGuestAsync(manager, created.Id, Today, new { name = "  Gus Guest " });
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
         var gusId = (await added.Content.ReadFromJsonAsync<AddGuestToSocialListResponse>())!.Id;
-        (await AddGuestAsync(manager, created.Id, Today, new { name = "Gail Guest", level = 3 })).EnsureSuccessStatusCode();
+        (await AddGuestAsync(manager, created.Id, Today, new { name = "Gail Guest", level = 4 })).EnsureSuccessStatusCode();
 
         var ins = await InsAsync(manager, created.Id, Today);
         Assert.Equal(
             [("Ann", false, (Guid?)ann.PlayerId), ("Gus Guest", true, null), ("Gail Guest", true, null)],
             ins.Select(e => (e.Name, e.Guest, e.PlayerId)));
         Assert.Equal(gusId, ins[1].Id);
-        // The Club goes by Level: Gus counts as 1,000, with none, and Gail at Level 3's start.
+        // The Club goes by Level: Gus counts as 1,500, with none, and Gail at Level 4's start.
         Assert.Equal(
-            [((int?)null, (PlayerGender?)null, 1_000, false), (3, null, 1_800, false)],
+            [((int?)null, (PlayerGender?)null, 1_500, false), (4, null, 1_700, false)],
             ins.Skip(1).Select(e => (e.Details!.Level, e.Details.Gender, e.Details.Rating, e.Details.GenderUnset)));
 
         // Members see guests by name too.
@@ -365,7 +365,7 @@ public partial class SocialsTests
         foreach (var runs in new[] { sam.Client, manager })
         {
             var entry = Assert.Single(await InsAsync(runs, created.Id, Today));
-            Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 2_200, null, 0, false), entry.Details);
+            Assert.Equal(new SocialListDetails(4, PlayerGender.Female, 1_700, null, 0, false), entry.Details);
             Assert.DoesNotContain("@", await runs.GetStringAsync($"/socials/{created.Id}/sessions/{Iso(Today)}"));
         }
 

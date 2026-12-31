@@ -56,7 +56,7 @@ export const uploadWords = {
   noLevel: "no level",
   players: "New players",
   playerHelp:
-    "Give each a level if you know it, and their rating starts there. Left blank, they start where level 1 does. Only the club's managers see them, and they can give each to the person by email.",
+    "Give each a level if you know it, and their rating starts there. Left blank, they start where level 3 does. Only the club's managers see them, and they can give each to the person by email.",
   levelEmpty: "No level",
   checkTitle: "Check before saving",
   newNames: "new: saving adds each as a player of the club",

@@ -86,7 +86,7 @@ public partial class SocialsTests
         Assert.Equal(JobRunner.Succeeded, await JobRunner.RunAsync(factory.Services, "purge-inactive-accounts", CancellationToken.None));
 
         var old = Assert.Single(await InsAsync(manager, created.Id, created.FirstDate));
-        Assert.Equal(("Guest", true, 1_000), (old.Name, old.Guest, old.Details!.Rating));
+        Assert.Equal(("Guest", true, 1_500), (old.Name, old.Guest, old.Details!.Rating));
         Assert.Equal(["Later Guest"], await InNamesAsync(manager, created.Id, later.Date));
         Assert.Equal(
             [null, "Later Guest"],
