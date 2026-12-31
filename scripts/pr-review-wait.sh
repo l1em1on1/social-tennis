@@ -37,7 +37,7 @@ summary="$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
 [ -n "$summary" ] || { echo "The run passed but posted no review: gh run view $run" >&2; exit 1; }
 printf '== Review\n%s\n' "$summary"
 
-# Anyone can comment on a public PR, and an agent reads this, so a stranger's thread is only a link.
+# Anyone can comment on a public PR, and an agent reads this, so a stranger's comment is only a link.
 echo "== Open threads (comment id, author, place, comment)"
 # shellcheck disable=SC2016 # GraphQL's variables, not the shell's
 gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -F pr="$pr" -f query='
@@ -45,16 +45,22 @@ gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -F pr="$pr" -f que
     repository(owner: $owner, name: $repo) { pullRequest(number: $pr) {
       reviewThreads(first: 100, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
-        nodes { isResolved comments(first: 1) { nodes { databaseId url path line body authorAssociation author { __typename login } } } }
+        nodes { isResolved comments(first: 100) { nodes { databaseId replyTo { databaseId } url path line body authorAssociation author { __typename login } } } }
       }
     } }
-  }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | .comments.nodes[0]
+  }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | .comments.nodes[]
     | (.author.login // "ghost") as $author
     | if (.author.__typename == "Bot" and ($author | IN("github-actions", "chatgpt-codex-connector")))
         or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
-      then "\(.databaseId) \($author) \(.path):\(.line // "outdated")\n\(.body)\n"
+      then "\(.databaseId)\(if .replyTo then " reply" else "" end) \($author) \(.path):\(.line // "outdated")\n\(.body)\n"
       else "Not shown, from outside the project: \(.url)\n" end'
 
 echo "== Checks not passed (Chromatic's wait for the owner)"
 gh pr checks "$pr" --json name,bucket,link \
   --jq '.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.bucket) \(.name) \(.link)"'
+
+# The workflow stays green when the review stops short, at a usage limit say, and comments that it did.
+if grep -qE '^The code review (did not complete|finished without)' <<< "$summary"; then
+  echo "The review didn't complete: its comment above says why." >&2
+  exit 1
+fi
