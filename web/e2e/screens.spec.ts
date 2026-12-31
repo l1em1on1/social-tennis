@@ -1,3 +1,4 @@
+import { closeWord, stepperWords } from "@/words/controls";
 import { socialListWords } from "@/words/social-list";
 import { socialScoreNotices } from "@/words/social-score-notices";
 import { weekNow } from "@/words/social-running";
@@ -71,6 +72,7 @@ import { profileWords, usualWeekWords } from "@/words/profiles";
 import { gamesOf } from "./support/score";
 import { scoreFormWords } from "@/words/score-entry";
 import { arrangeWords, arrangementNotices, gameStatusWords, gameWords, resultWords, scoreFormClosedNotices, subWords } from "@/words/game";
+import { conflictWords } from "@/words/writes";
 
 /**
  * The app's screens, from the mock API's fixed world: one test per
@@ -393,8 +395,8 @@ test.describe("a member, with a child on the same login", () => {
   test("Your usual week, as a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
     await expect(h1(page, usualWeekWords.title)).toBeVisible();
-    await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
-    await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
+    await expect(page.getByLabel(availabilityWords.fromFor("Monday"))).toHaveValue("18:00");
+    await expect(page.getByLabel(availabilityWords.fromFor("Saturday"))).not.toBeVisible();
     // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).
     const monday = page.getByRole("group", { name: "Monday" });
     const [anyTime, window] = await Promise.all([
@@ -415,7 +417,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("entering a score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-    const more = gamesOf(page, "Alex Morgan").getByRole("button", { name: "One more" });
+    const more = gamesOf(page, "Alex Morgan").getByRole("button", { name: stepperWords.more });
     for (let games = 0; games < 6; games++) await more.click();
     await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("0–6");
     await expectNoSeriousA11yViolations(page);
@@ -472,9 +474,8 @@ test.describe("a member, with a child on the same login", () => {
 
   test.describe("a write that conflicted, with no words for why", () => {
     test("says so above the page", async ({ page }, testInfo) => {
-      const said = "Things moved while you were looking. Have a look and try again.";
       await as(page, testInfo, FIXTURE_MEMBER, "/leagues?notice=page.conflict");
-      await expect(page.getByRole("alert").filter({ hasText: "That didn't go through" })).toContainText(said);
+      await expect(page.getByRole("alert").filter({ hasText: conflictWords.title })).toContainText(conflictWords.description);
     });
   });
 
@@ -659,7 +660,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(sheet).toContainText(socialScoreWords.howManyRiver);
     await expectNoSeriousA11yViolations(page);
     // Sam's sheet for the same game has boxes of its own, each by its side's names, Sam's side said from Sam's card.
-    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.getByRole("button", { name: closeWord }).click();
     const sams = page.getByRole("list", { name: "Sam Morgan's night" }).getByRole("listitem").nth(1);
     await sams
       .getByRole("button", { name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 2, court: courtName(1) }) })

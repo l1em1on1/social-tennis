@@ -1,6 +1,6 @@
 import { SOCIAL_ENDED } from "@/words/social-ended";
 import { socialFormWords } from "@/words/social-form";
-import { THINGS_MOVED } from "@/lib/writes/core";
+import { THINGS_MOVED } from "@/words/writes";
 import type { RefusalCode } from "@/lib/writes";
 
 const REFUSALS = {

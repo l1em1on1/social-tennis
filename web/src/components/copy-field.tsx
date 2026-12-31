@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWords as words } from "@/words/controls";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/field";
@@ -37,7 +38,7 @@ export function CopyField({ id, label, hint, value }: { id: string; label: strin
             }
           }}
         >
-          {copied ? "Copied" : copied === false ? "Selected: copy it from the box" : "Copy link"}
+          {copied ? words.copied : copied === false ? words.refused : words.copy}
         </Button>
       )}
     </div>

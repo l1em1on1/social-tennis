@@ -2,7 +2,8 @@ import { socialWords } from "@/words/socials";
 import type { CoachingAudience } from "@/lib/coaching";
 import { formatShortDay } from "@/lib/dates";
 import { hhmm, type Weekday } from "@/lib/times";
-import { didntSave, notices, type RefusedWords } from "@/lib/writes/core";
+import { notices, type RefusedWords } from "@/lib/writes/core";
+import { didntSave } from "@/words/writes";
 
 export const audienceWords: Record<CoachingAudience, string> = { Adults: "Adults", Juniors: "Juniors" };
 

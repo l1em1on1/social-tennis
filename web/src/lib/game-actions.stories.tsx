@@ -19,8 +19,10 @@ import { queryOf } from "@/lib/__mocks__/landed";
 import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
 import type { SetEntry } from "@/lib/score";
-import { didntSave, type Query } from "@/lib/writes/core";
+import type { Query } from "@/lib/writes/core";
+import { didntSave } from "@/words/writes";
 import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
+import { stepperWords } from "@/words/controls";
 
 /**
  * The Game actions (ADR-0042) that land on the Match screen, and the days and
@@ -134,7 +136,7 @@ const scoreForm = (mode: ScoreEntryMode): ReactNode => (
 );
 
 const sixFour = async ({ canvas, userEvent }: Play): Promise<void> => {
-  await userEvent.click(canvas.getAllByRole("button", { name: "One more" })[0]);
+  await userEvent.click(canvas.getAllByRole("button", { name: stepperWords.more })[0]);
 };
 
 const entry = {

@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The web app's lib/score.ts mirrors these, message for message: change one, change the other.
+/// The web app's lib/score.ts mirrors these, and its words/score-rules.ts their messages: change one, change the other.
 /// A Set of N games is won at N with a lead of two or more, or N–(N−1) on a tiebreak at (N−1)–(N−1): first to 7 points
 /// and 2 clear, ending as soon as someone is. A Match Tiebreak is first to 10 points and 2 clear, the same way. A
 /// Retirement keeps the Sets as they stood: its last may be unfinished, and they mustn't already finish the Game.

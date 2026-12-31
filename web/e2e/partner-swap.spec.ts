@@ -13,6 +13,7 @@ import { datesFor } from "./support/scenarios";
 import { gamesOf } from "./support/score";
 import { scoreFormWords } from "@/words/score-entry";
 import { resultWords } from "@/words/game";
+import { stepperWords } from "@/words/controls";
 
 async function fitsAPhone(page: Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
@@ -134,7 +135,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
     .getByRole("link", { name: new RegExp(`^${annBob} v ${catDan}`) })
     .click();
   await manager.getByRole("link", { name: resultWords.none.record }).click();
-  const more = gamesOf(manager, annBob).getByRole("button", { name: "One more" });
+  const more = gamesOf(manager, annBob).getByRole("button", { name: stepperWords.more });
   for (let i = 0; i < 6; i++) await more.click();
   await manager.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(manager.getByRole("region", { name: resultWords.score.title })).toContainText("recorded by a manager");

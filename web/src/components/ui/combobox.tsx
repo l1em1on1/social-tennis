@@ -1,5 +1,6 @@
 "use client";
 
+import { comboboxWords as words } from "@/words/controls";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import type { FieldControlProps } from "./field";
@@ -41,9 +42,9 @@ export function Combobox({
   name,
   options,
   placeholder,
-  listLabel = "Suggestions",
-  noMatches = "No one by that name.",
-  pickMessage = "Pick a name from the list, or clear the box.",
+  listLabel = words.list,
+  noMatches = words.noMatches,
+  pickMessage = words.pick,
   ...described
 }: ComboboxProps): ReactNode {
   const listId = `${useId()}-options`;

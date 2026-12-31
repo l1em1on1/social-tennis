@@ -1,3 +1,4 @@
+import { pickWords, searchWord } from "@/words/controls";
 import { socialListWords } from "@/words/social-list";
 import { socialCourtWords } from "@/words/social-courts";
 import { socialScoreNotices } from "@/words/social-score-notices";
@@ -987,7 +988,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
     const memberEntry = page.getByRole("link", { name: guestWords.open(name) });
     await memberEntry.click();
     await page.getByLabel(guestWords.label).fill(formerGuest.name);
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: searchWord, exact: true }).click();
     await expect(choices).toHaveCount(2);
     return memberEntry;
   };
@@ -1032,13 +1033,13 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   // order, then court 7 moved up to be the top court. Four play, so on court 7 alone.
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto(`/manage/socials/${socialId}/weeks/${date}/edit`);
-  const courts = page.getByRole("group", { name: "Courts", exact: true });
+  const courts = page.getByRole("group", { name: courtWords.title, exact: true });
   await courts.getByRole("checkbox", { name: courtLabel(1), exact: true }).uncheck();
   await courts.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
   await courts.getByRole("checkbox", { name: courtLabel(7), exact: true }).check();
   // Each by its name: its up and down buttons are named, not worded, and a heads-up of another Social with it then
   // (the suite's Socials share its courts) is beside the name.
-  const picked = courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem").locator("label");
+  const picked = courts.getByRole("list", { name: courtWords.picker.picked }).getByRole("listitem").locator("label");
   await expect(picked).toHaveText([courtLabel(3), courtLabel(7)]);
   await courts.getByRole("button", { name: courtWords.up(7) }).click();
   await expect(picked).toHaveText([courtLabel(7), courtLabel(3)]);
@@ -1093,9 +1094,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await page.goto("/manage");
   await expect(page.getByRole("heading", { name: `${courtWords.title} (0)`, exact: true })).toBeVisible();
   await page.getByRole("link", { name: clubEventWords.newSocial }).click();
-  await expect(
-    page.getByText("This club has no courts yet. Its managers add them on Manage, and then you can pick them here."),
-  ).toBeVisible();
+  await expect(page.getByText(courtWords.picker.none)).toBeVisible();
 
   // They add court 4 on Manage. A second court 4 is refused: each has its own number.
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
@@ -1148,7 +1147,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await expect(
     page.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · ${courtWords.lights}`, exact: true }),
   ).toHaveAccessibleDescription(courtWords.closed(formatDayAndMonth(date)));
-  await expect(page.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
+  await expect(page.getByText(courtWords.picker.closedPicked)).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
   // Another Social has court 4 that night from 20:00: beside it, on the week's form and the Social's, a heads-up
@@ -1229,7 +1228,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await expect(page.getByRole("list", { name: listPlannerWords.list })).not.toHaveAttribute("aria-busy");
   // A drag isn't a tap: nothing's picked once it's dropped.
   await expect(onTheList(page, names[5])).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: pickWords.cancel, exact: true })).toHaveCount(0);
   expect(await cspViolations(page), "the page's policy blocked nothing").toEqual([]);
 
   await page.reload();
@@ -1283,7 +1282,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await page.getByRole("list", { name: listPlannerWords.list }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   await holdOn(names[3]);
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: pickWords.cancel, exact: true })).toBeVisible();
   // A drag given up, Bob taken down a place and put back, moves nobody and keeps the pick.
   const bob = (await onTheList(page, names[1]).boundingBox())!;
   const bobAt = bob.y + bob.height / 2;
@@ -1298,5 +1297,5 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await holdOn(names[0]);
   await expect(page.getByRole("status").filter({ hasText: `${names[3]} moved up to place 3, playing.` })).toBeAttached();
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: pickWords.cancel, exact: true })).toHaveCount(0);
 });

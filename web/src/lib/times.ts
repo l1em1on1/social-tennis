@@ -1,3 +1,4 @@
+import { availabilityWords } from "@/words/availability";
 import type { components } from "@/lib/api/schema";
 
 export type Weekday = components["schemas"]["Weekday"];
@@ -13,7 +14,8 @@ export const WEEKDAYS: Weekday[] = ["Monday", "Tuesday", "Wednesday", "Thursday"
 export const hhmm = (time: string): string => time.slice(0, 5);
 
 /** "18:00–22:00", or "any time" when a window has neither end. */
-export const describeWindow = (from?: string | null, to?: string | null): string => (from && to ? `${hhmm(from)}–${hhmm(to)}` : "any time");
+export const describeWindow = (from?: string | null, to?: string | null): string =>
+  from && to ? `${hhmm(from)}–${hhmm(to)}` : availabilityWords.any;
 
 export const isTime = (value: unknown): value is string => typeof value === "string" && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
 
@@ -32,12 +34,12 @@ export function summariseDefaults(days: { weekday: Weekday; from: string | null;
   const byDay = new Map(days.map((day) => [day.weekday, describeWindow(day.from, day.to)]));
   const runs: { time: string; first: number; last: number }[] = [];
   WEEKDAYS.forEach((weekday, index) => {
-    const time = byDay.get(weekday) ?? "any time";
+    const time = byDay.get(weekday) ?? availabilityWords.any;
     const run = runs.at(-1);
     if (run && run.time === time) run.last = index;
     else runs.push({ time, first: index, last: index });
   });
-  if (runs.length === 1) return `Every day ${runs[0].time}`;
+  if (runs.length === 1) return availabilityWords.everyDay(runs[0].time);
   const short = (index: number): string => WEEKDAYS[index].slice(0, 3);
   return runs.map((run) => `${short(run.first)}${run.last > run.first ? `–${short(run.last)}` : ""} ${run.time}`).join(" · ");
 }

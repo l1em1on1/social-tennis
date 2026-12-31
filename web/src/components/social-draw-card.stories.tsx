@@ -1,3 +1,4 @@
+import { pickWords } from "@/words/controls";
 import { socialCourtWords } from "@/words/social-courts";
 import { addGameWords, socialScoreWords } from "@/words/social-scores";
 import { socialWeekWords } from "@/words/social-week";
@@ -176,7 +177,7 @@ export const PickedBar: Story = {
   play: async ({ canvas, userEvent }) => {
     const jo = canvas.getByRole("button", { name: "Jo Bennett, round 2, Court 3" });
     await userEvent.click(jo);
-    const cancel = canvas.getByRole("button", { name: "Cancel" });
+    const cancel = canvas.getByRole("button", { name: pickWords.cancel });
     await expect(cancel).toBeVisible();
     await expect(cancel).toHaveAccessibleDescription(
       drawTapWords(false).placePicked({ name: "Jo Bennett", round: 2, someoneWaiting: true }),
@@ -185,8 +186,8 @@ export const PickedBar: Story = {
     await userEvent.click(cancel);
     await expect(jo).toHaveAttribute("aria-pressed", "false");
     await expect(jo).toHaveFocus();
-    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
-    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+    await expect(canvas.queryByRole("button", { name: pickWords.cancel })).toBeNull();
+    await expect(canvas.getByRole("status")).toHaveTextContent(pickWords.nothing);
   },
 };
 
@@ -194,7 +195,7 @@ export const PickedBarEscape: Story = {
   play: async ({ canvas, userEvent }) => {
     const ella = canvas.getByRole("button", { name: socialDrawWords.waitingName("Ella Grant") });
     await userEvent.click(ella);
-    canvas.getByRole("button", { name: "Cancel" }).focus();
+    canvas.getByRole("button", { name: pickWords.cancel }).focus();
     await userEvent.keyboard("{Escape}");
     await expect(ella).toHaveAttribute("aria-pressed", "false");
     await expect(ella).toHaveFocus();
@@ -209,7 +210,7 @@ export const SwapByKeyboard: Story = {
     await expect(alex).toHaveAttribute("aria-pressed", "true");
     await userEvent.keyboard("{Escape}");
     await expect(alex).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(pickWords.nothing);
 
     await userEvent.keyboard("{Enter}");
     await userEvent.tab();

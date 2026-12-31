@@ -1,5 +1,5 @@
 "use client";
-import { APP_NAME } from "@/lib/app";
+import { APP_NAME } from "@/words/app";
 import { pageErrorWords } from "@/words/page-errors";
 
 import type { ReactNode } from "react";

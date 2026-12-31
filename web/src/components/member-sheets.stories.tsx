@@ -1,3 +1,4 @@
+import { closeWord } from "@/words/controls";
 import { grantRole, roleAccount, memberActionWords } from "@/words/club-roles";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
@@ -59,14 +60,14 @@ export const OneSheetOfEachKind: Story = {
     await expect(within(bennetts).getByRole("button", { name: `${grantRole("LeagueManager")} ${bennettAccount}` })).toBeVisible();
     await expect(within(bennetts).getByRole("button", { name: `${grantRole("SocialManager")} ${bennettAccount}` })).toBeVisible();
     await expect(within(bennetts).getByRole("button", { name: `${grantRole("CoachingManager")} ${bennettAccount}` })).toBeVisible();
-    await userEvent.click(within(bennetts).getByRole("button", { name: "Close" }));
+    await userEvent.click(within(bennetts).getByRole("button", { name: closeWord }));
 
     await userEvent.click(canvas.getByRole("button", { name: memberActionWords.roleFor("sam@example.com") }));
     const samAccount = roleAccount({ club: CLUB.name, email: SAM.email });
     const sam = page.getByRole("dialog", { name: memberActionWords.roleFor("Sam Lee") });
     await expect(within(sam).queryByRole("button", { name: `${grantRole("LeagueManager")} ${samAccount}` })).toBeNull();
     await expect(within(sam).getByRole("button", { name: `${grantRole("SocialManager")} ${samAccount}` })).toBeVisible();
-    await userEvent.click(within(sam).getByRole("button", { name: "Close" }));
+    await userEvent.click(within(sam).getByRole("button", { name: closeWord }));
 
     await userEvent.click(canvas.getByRole("button", { name: memberActionWords.removePlayer("Max Bennett") }));
     const remove = page.getByRole("dialog", { name: memberActionWords.confirmTitle("Max Bennett") });

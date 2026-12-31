@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialScores } from "./social-scores";
 import { CLUB_NIGHT_DRAW, CLUB_NIGHT_COURTS_DRAW, RIVER_PLAYED_DRAW, RIVER_SCORED_DRAW } from "./social-story-data";
+import { versusWord } from "@/words/controls";
 
 const meta = {
   title: "Socials/SocialScores",
@@ -46,7 +47,7 @@ export const SomeStillToCome: Story = {
   args: { date: "2026-11-20", draw: RIVER_SCORED_DRAW },
   play: async ({ canvas }) => {
     const second = within(canvas.getByRole("list", { name: socialDrawWords.courts(2) }));
-    await expect(second.getByText("v")).toBeVisible();
+    await expect(second.getByText(versusWord)).toBeVisible();
     await expect(second.queryByText("won")).toBeNull();
   },
 };

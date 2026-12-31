@@ -1,3 +1,4 @@
+import { versusWord } from "@/words/controls";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
@@ -9,7 +10,7 @@ function Ball({ className }: { className: string }): ReactNode {
         className,
       )}
     >
-      v
+      {versusWord}
     </span>
   );
 }

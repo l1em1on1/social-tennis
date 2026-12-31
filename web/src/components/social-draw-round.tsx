@@ -7,6 +7,7 @@ import type { PlaceTaps } from "@/components/use-social-draw";
 import { cx } from "@/lib/cx";
 import { courtLabel, type DrawPlace, inTheRiver, scoreText, type SocialDraw } from "@/lib/social";
 import { hhmm } from "@/lib/times";
+import { versusWord } from "@/words/controls";
 
 type Game = Round["games"][number];
 
@@ -129,7 +130,7 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
       </p>
       <Side round={round} court={label} places={game.side1} taps={taps} won={showWinner && score.side1 > score.side2} />
       <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
-        <span aria-hidden="true">{words.versus}</span>
+        <span aria-hidden="true">{versusWord}</span>
         <span className="sr-only">{words.against}</span>
       </p>
       <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />

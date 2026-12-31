@@ -1,3 +1,4 @@
+import { pagerWords, pickWords, searchWord, closeWord } from "@/words/controls";
 import { drawNotices, listNotices } from "@/words/social-week-notices";
 import { socialFormModeWords } from "@/words/social-form";
 import { socialManagerWords } from "@/words/social-management";
@@ -150,16 +151,16 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   const members = page.getByRole("list", { name: memberWords.playersOf("") });
   const levelFilter = page.getByLabel(memberSearchWords.level, { exact: true });
   await levelFilter.selectOption({ label: memberSearchWords.noLevel });
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: searchWord }).click();
   const family = page.getByRole("list", { name: memberWords.playersOf("alex.morgan@example.com") });
   await expect(family.getByRole("listitem")).toHaveText([/^Sam Morgan/]);
 
   // Two at level 3: Alex without Sam, who shares the login.
   await levelFilter.selectOption("3");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: searchWord }).click();
   await expect(members).toHaveText([/^Alex Morgan/, /^Nia Brooks/]);
   await page.getByLabel(memberSearchWords.name).fill("brooks");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: searchWord }).click();
   await expect(page.getByRole("status")).toHaveText(
     `${memberSearchWords.results({ range: "1–1 of 1", matching: `${memberSearchWords.quoted("brooks")}, ${memberSearchWords.levelFilter(3)}` })} ${memberSearchWords.clear}`,
   );
@@ -177,7 +178,7 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   await expect(grading.getByLabel(memberSearchWords.level, { exact: true })).toHaveValue("3");
   await expect(grading.getByRole("term")).toHaveText(levelWords.rating);
   await expect(grading.getByRole("definition").first()).toHaveText("1,842");
-  await grading.getByRole("button", { name: "Close" }).click();
+  await grading.getByRole("button", { name: closeWord }).click();
   await expect(grading).toBeHidden();
   await expect(page.getByRole("list", { name: memberWords.addresses }).getByRole("listitem")).toHaveCount(2);
   await expectButtonsApart(page, "a Club's members");
@@ -229,7 +230,7 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
-  const courts = page.getByRole("group", { name: "Courts", exact: true });
+  const courts = page.getByRole("group", { name: courtWords.title, exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
   await expect(courts.getByRole("checkbox", { name: `${courtName(3)} · Astro · ${courtWords.lights}`, exact: true })).not.toBeChecked();
   await expect(courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true })).toHaveAccessibleDescription(
@@ -253,7 +254,7 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
   await expect(toCome.first()).toContainText("Open");
   await expect(toCome.nth(1)).toContainText("Cancelled");
   await expect(toCome.last()).toContainText("Thu 17 Dec 2026");
-  await expect(page.getByRole("navigation", { name: "Pages of weeks to come" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: pagerWords.label("weeks to come") })).toHaveCount(0);
   await expect(page.getByRole("list", { name: socialWords.past }).getByRole("listitem").first()).toContainText("Thu 19 Nov 2026");
   // Jo runs it; a Club's manager could give it to Nia, the other Social manager.
   await expect(page.getByRole("list", { name: socialManagerWords.list("Thursday Club Night") })).toContainText("Jo Bennett");
@@ -332,7 +333,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await expect(page.getByRole("button", { name: listPlannerWords.takeOff("Ella Grant"), exact: true })).toBeVisible();
   await onTheList(page, "Ella Grant").click();
   await expect(onTheList(page, "Ella Grant")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: pickWords.cancel, exact: true })).toBeVisible();
   await expectButtonsApart(page, "an open week's page, with its week open and a name picked");
   await expectNoSeriousA11yViolations(page);
 
@@ -343,10 +344,10 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await expect(adding.getByRole("button", { name: listAddWords.submitGuest })).toBeVisible();
   await expectButtonsApart(page, "the sheet to add to a week's list");
   await expectNoSeriousA11yViolations(page);
-  await adding.getByRole("button", { name: "Close" }).click();
+  await adding.getByRole("button", { name: closeWord }).click();
   await expect(adding).toBeHidden();
   // Let go and closed again, so the snapshot shows the page at rest.
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: pickWords.cancel, exact: true }).click();
   await expect(onTheList(page, "Ella Grant")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("link", { name: socialRunningWords.edit })).toBeHidden();
@@ -453,12 +454,12 @@ test("changing a week, with a court closed that day, from fixed data", async ({ 
 
   await expect(page.getByRole("heading", { name: "Change Thursday 17 December 2026", level: 1 })).toBeVisible();
   // Court 3 alone. Court 6 is closed that day: it says so beside it, and picked, it's played on, with a heads-up.
-  const courts = page.getByRole("group", { name: "Courts", exact: true });
-  await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(1);
+  const courts = page.getByRole("group", { name: courtWords.title, exact: true });
+  await expect(courts.getByRole("list", { name: courtWords.picker.picked }).getByRole("listitem")).toHaveCount(1);
   const six = courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true });
   await expect(six).toHaveAccessibleDescription(courtWords.closed("14–20 December"));
   await six.check();
-  await expect(courts.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
+  await expect(courts.getByText(courtWords.picker.closedPicked)).toBeVisible();
   await expect(courts.getByRole("button", { name: courtWords.up(6) })).toBeEnabled();
   await expectButtonsApart(page, "changing a week, with a court closed that day");
   await expectPhoneWidth(page, "changing a week, with a court closed that day");

@@ -1,3 +1,4 @@
+import { closeWord } from "@/words/controls";
 import { levelWords } from "@/words/members";
 import { memberSearchWords } from "@/words/member-search";
 import { clubRatingsWords } from "@/words/club-ratings";
@@ -48,7 +49,7 @@ export const OneSheetForEveryone: Story = {
     const alex = page.getByRole("dialog", { name: levelWords.title("Alex Morgan") });
     await expect(within(alex).getByLabelText(memberSearchWords.level)).toHaveValue("3");
     await expect(within(alex).getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
-    await userEvent.click(within(alex).getByRole("button", { name: "Close" }));
+    await userEvent.click(within(alex).getByRole("button", { name: closeWord }));
 
     await userEvent.click(canvas.getByRole("button", { name: levelWords.open("Sam Lee") }));
     const sam = page.getByRole("dialog", { name: levelWords.title("Sam Lee") });

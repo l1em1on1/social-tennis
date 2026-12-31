@@ -1,5 +1,6 @@
 "use client";
 
+import { stepperWords as words } from "@/words/controls";
 import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
@@ -21,14 +22,14 @@ const step = cx(
 export function Stepper({ label, value, max, onChange, className }: StepperProps): ReactNode {
   return (
     <div role="group" aria-label={label} className={cx("inline-flex items-center gap-2", className)}>
-      <button type="button" className={step} aria-label="One less" disabled={value <= 0} onClick={() => onChange(value - 1)}>
+      <button type="button" className={step} aria-label={words.less} disabled={value <= 0} onClick={() => onChange(value - 1)}>
         −
       </button>
       {/* Announced as it changes; a plain span, not <output>, so the form's own status stays the only one. */}
       <span aria-live="polite" className="w-8 text-center text-xl font-bold tabular-nums">
         {value}
       </span>
-      <button type="button" className={step} aria-label="One more" disabled={value >= max} onClick={() => onChange(value + 1)}>
+      <button type="button" className={step} aria-label={words.more} disabled={value >= max} onClick={() => onChange(value + 1)}>
         +
       </button>
     </div>

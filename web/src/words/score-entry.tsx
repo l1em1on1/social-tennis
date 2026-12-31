@@ -1,3 +1,4 @@
+import { NOT_OFFERED } from "@/words/writes";
 import { notices } from "@/lib/writes/core";
 
 const underYourName = "It's saved under your name, with the score it replaces, and everyone in the league can see it.";
@@ -79,7 +80,7 @@ export const scoreFormWords = {
   },
   pending: "Saving…",
   changed: { what: "Someone changed this score while you had it open.", next: "Here it is now: make your change again." },
-  invalid: "Some of the values weren't ones this form offers. Reload and try again.",
+  invalid: NOT_OFFERED.values,
 };
 
 /**

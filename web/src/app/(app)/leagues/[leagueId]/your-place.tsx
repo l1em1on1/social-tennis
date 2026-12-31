@@ -4,7 +4,7 @@ import Link from "next/link";
 import { DoneState } from "@/components/ui/states";
 import { formatDate } from "@/lib/dates";
 import { andList } from "@/lib/list";
-import { describeStanding } from "@/lib/ordinal";
+import { describeStanding } from "@/words/ordinal";
 import { names, teamsOf, type Division, type Ladder } from "./teams";
 
 /** The Acting Player's place on the ladder, or why they have none. */

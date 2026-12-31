@@ -1,4 +1,4 @@
-import { APP_NAME } from "@/lib/app";
+import { APP_NAME } from "@/words/app";
 import { signInWords } from "@/words/sign-in";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";

@@ -1,11 +1,13 @@
+import { scoreRuleWords as words } from "@/words/score-rules";
 import type { components } from "@/lib/api/schema";
 
 type Schemas = components["schemas"];
 
 /**
- * A Score's rules, mirrored from the API's `ScoreRules` message for
- * message: the entry screen's hints use them, and the API stays the
- * authority. Change both together (ScoreRulesTests pins the API's).
+ * A Score's rules, mirrored from the API's `ScoreRules`: the entry
+ * screen's hints use them, and the API stays the authority. Change both
+ * together (ScoreRulesTests pins the API's), their messages too
+ * (`words/score-rules.ts`).
  */
 
 export type ScoreFormat = Schemas["ScoreFormat"];
@@ -38,14 +40,12 @@ type NotWon = Exclude<SetResult, { state: "won" }>;
 
 function race(high: number, low: number, target: number, name: string): NotWon | null {
   if (high < target) {
-    return { state: "unfinished", message: `A ${name} is first to ${target} points.` };
+    return { state: "unfinished", message: words.firstTo({ name, target }) };
   }
   if (high > target && high - low > 2) {
-    return { state: "impossible", message: `Past ${target}, a ${name} ends as soon as someone is 2 points clear.` };
+    return { state: "impossible", message: words.overshot({ name, target }) };
   }
-  return high - low < 2
-    ? { state: "unfinished", message: `A ${name} needs a 2-point lead, like ${target}–${target - 2} or ${target + 1}–${target - 1}.` }
-    : null;
+  return high - low < 2 ? { state: "unfinished", message: words.lead({ name, target }) } : null;
 }
 
 export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: boolean): SetResult {
@@ -55,28 +55,28 @@ export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: bool
   const hasPoints = set.firstTiebreak !== null || set.secondTiebreak !== null;
   if (matchTiebreak) {
     if (hasPoints) {
-      return { state: "impossible", message: "A match tiebreak's points are its score: it has no tiebreak of its own." };
+      return { state: "impossible", message: words.matchTiebreakPoints };
     }
-    return race(high, low, MATCH_TIEBREAK_POINTS, "match tiebreak") ?? { state: "won", winner: leader };
+    return race(high, low, MATCH_TIEBREAK_POINTS, words.matchTiebreak) ?? { state: "won", winner: leader };
   }
 
   const games = format.gamesPerSet;
   if (high > games) {
-    return { state: "impossible", message: `A set ends at ${games} games.` };
+    return { state: "impossible", message: words.tooManyGames(games) };
   }
 
   if (high === games && low === games - 1) {
     if (set.firstTiebreak === null || set.secondTiebreak === null) {
       return {
         state: "impossible",
-        message: `A ${games}–${games - 1} set was won on a tiebreak at ${games - 1}–${games - 1}: enter its points.`,
+        message: words.tiebreakMissing(games),
       };
     }
     const problem = race(
       Math.max(set.firstTiebreak, set.secondTiebreak),
       Math.min(set.firstTiebreak, set.secondTiebreak),
       TIEBREAK_POINTS,
-      "tiebreak",
+      words.tiebreak,
     );
     if (problem) {
       // Unfinished points can't have won the Set.
@@ -84,15 +84,15 @@ export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: bool
     }
     return (set.firstTiebreak > set.secondTiebreak ? 1 : 2) === leader
       ? { state: "won", winner: leader }
-      : { state: "impossible", message: "The side that won the tiebreak wins the set." };
+      : { state: "impossible", message: words.tiebreakLost };
   }
 
   if (high === games - 1 && low === games - 1) {
     if (!hasPoints) {
-      return { state: "unfinished", message: `At ${games - 1}–${games - 1} the set goes to a tiebreak: enter its points.` };
+      return { state: "unfinished", message: words.tiebreakToPlay(games) };
     }
     if (set.firstTiebreak === null || set.secondTiebreak === null) {
-      return { state: "impossible", message: "Enter both sides' tiebreak points." };
+      return { state: "impossible", message: words.onePointMissing };
     }
     // A tiebreak still being played, in a Retirement; a finished one wins the Set.
     return (
@@ -100,35 +100,33 @@ export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: bool
         Math.max(set.firstTiebreak, set.secondTiebreak),
         Math.min(set.firstTiebreak, set.secondTiebreak),
         TIEBREAK_POINTS,
-        "tiebreak",
+        words.tiebreak,
       ) ?? {
         state: "impossible",
-        message: `A finished tiebreak wins the set ${games}–${games - 1}.`,
+        message: words.tiebreakFinished(games),
       }
     );
   }
 
   if (hasPoints) {
-    return { state: "impossible", message: `Only a set won ${games}–${games - 1} has tiebreak points.` };
+    return { state: "impossible", message: words.noTiebreak(games) };
   }
   if (high === games) {
-    return low <= games - 2
-      ? { state: "won", winner: leader }
-      : { state: "impossible", message: `${games}–${games} can't happen: at ${games - 1}–${games - 1} the set goes to a tiebreak.` };
+    return low <= games - 2 ? { state: "won", winner: leader } : { state: "impossible", message: words.bothWon(games) };
   }
-  return { state: "unfinished", message: `A set ends at ${games} games, or ${games}–${games - 1} on a tiebreak.` };
+  return { state: "unfinished", message: words.unfinishedSet(games) };
 }
 
 /** `retirementWinner` is null for a Game played out. */
 export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinner: Side | null): ScoreCheck {
   if (sets.length === 0) {
-    return { ok: false, field: "sets", message: "Enter the score of each set." };
+    return { ok: false, field: "sets", message: words.noSets };
   }
   if (sets.length > format.setsPerGame) {
     return {
       ok: false,
       field: "sets",
-      message: format.setsPerGame === 1 ? "This league plays one set." : "This league plays best of three sets.",
+      message: format.setsPerGame === 1 ? words.oneSetOnly : words.threeSetsAtMost,
     };
   }
 
@@ -136,7 +134,7 @@ export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinn
   const won = [0, 0];
   for (let index = 0; index < sets.length; index++) {
     if (Math.max(...won) === toWin) {
-      return { ok: false, field: `sets[${index}]`, message: "The game was already won: there's no set after that." };
+      return { ok: false, field: `sets[${index}]`, message: words.alreadyWon };
     }
     const set = checkSet(format, sets[index], isMatchTiebreak(format, index));
     const lastOfRetirement = retirementWinner !== null && index === sets.length - 1;
@@ -149,13 +147,9 @@ export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinn
 
   const finished = Math.max(...won) === toWin;
   if (retirementWinner !== null) {
-    return finished
-      ? { ok: false, field: "sets", message: "These sets finish the game, so it wasn't a retirement." }
-      : { ok: true, winner: retirementWinner };
+    return finished ? { ok: false, field: "sets", message: words.notARetirement } : { ok: true, winner: retirementWinner };
   }
-  return finished
-    ? { ok: true, winner: won[0] === toWin ? 1 : 2 }
-    : { ok: false, field: "sets", message: "The game isn't finished: enter the rest of the sets, or record a retirement." };
+  return finished ? { ok: true, winner: won[0] === toWin ? 1 : 2 } : { ok: false, field: "sets", message: words.unfinishedGame };
 }
 
 /** A Set as the app shows it: 6–4, 6–5(4) with the loser's tiebreak points, [10–7] for a Match Tiebreak. */
@@ -224,7 +218,7 @@ export function recordedSet(format: ScoreFormat, entry: SetEntry, index: number)
   if (entry.first !== entry.second) {
     return { first: entry.first, second: entry.second, firstTiebreak: firstPoints, secondTiebreak: secondPoints };
   }
-  const finished = race(Math.max(firstPoints, secondPoints), Math.min(firstPoints, secondPoints), TIEBREAK_POINTS, "tiebreak") === null;
+  const finished = race(Math.max(firstPoints, secondPoints), Math.min(firstPoints, secondPoints), TIEBREAK_POINTS, words.tiebreak) === null;
   const games = format.gamesPerSet;
   return finished
     ? {

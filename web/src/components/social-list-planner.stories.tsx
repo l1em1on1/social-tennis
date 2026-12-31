@@ -1,3 +1,4 @@
+import { pickWords } from "@/words/controls";
 import { listPlannerWords, describeMove, whatTakingOffDoes } from "@/words/social-list-planner";
 import { socialListWords } from "@/words/social-list";
 import { listNotices } from "@/words/social-week-notices";
@@ -154,7 +155,7 @@ export const TapToMove: Story = {
     await userEvent.click(toggle(canvas, "Ella Grant"));
     await expect(toggle(canvas, "Ella Grant")).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByRole("status")).toHaveTextContent(listPlannerWords.picked({ name: "Ella Grant", place: 5 }));
-    await expect(canvas.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: pickWords.cancel })).toBeVisible();
     await userEvent.click(toggle(canvas, "Alex Morgan"));
     await waitFor(() => expect(rows(canvas)[2]).toBe("3 Ella Grant · L2 · F · R1 · singles"));
     await expect(toggle(canvas, "Ella Grant")).toHaveFocus();
@@ -162,7 +163,7 @@ export const TapToMove: Story = {
     await expect(rows(canvas)[3]).toBe("4 Alex Morgan · L3 · F · R1");
     await expect(rows(canvas)[4]).toBe("5 Pat Visitor · Guest · R3 · waiting");
     await expect(canvas.getByRole("status")).toHaveTextContent("Ella Grant moved up to place 3, playing.");
-    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: pickWords.cancel })).toBeNull();
   },
 };
 
@@ -172,12 +173,12 @@ export const Unpicked: Story = {
     await userEvent.click(jo);
     await userEvent.click(jo);
     await expect(jo).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(pickWords.nothing);
     await userEvent.click(jo);
     await userEvent.keyboard("{Escape}");
     await expect(jo).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(jo);
-    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(canvas.getByRole("button", { name: pickWords.cancel }));
     await expect(jo).toHaveAttribute("aria-pressed", "false");
     await expect(jo).toHaveFocus();
     await expect(rows(canvas)[0]).toBe("1 Jo Bennett · L4 · M · R12");

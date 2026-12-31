@@ -5,6 +5,7 @@ import type { components } from "@/lib/api/schema";
 import { courtLabel, inTheRiver, nameInDraw, resultFor, type DrawPlace, type PlayerRound, type SocialDraw } from "@/lib/social";
 import { NightRow } from "./social-night-row";
 import { hhmm } from "@/lib/times";
+import { versusWord } from "@/words/controls";
 
 type YourPlayer = components["schemas"]["SocialSessionPlayer"];
 
@@ -49,7 +50,7 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
       </p>
       {round.partner && <p className="text-sm break-words">{words.partner(nameInDraw(round.partner))}</p>}
       <p className="text-sm break-words">
-        <span aria-hidden="true">{words.versus}</span>
+        <span aria-hidden="true">{versusWord}</span>
         <span className="sr-only">{words.against}</span> {round.opponents.map(nameInDraw).join(" & ")}
       </p>
       {round.score && <p className="font-mono text-lg font-black">{resultFor(round.score, round.side)}</p>}

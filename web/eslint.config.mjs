@@ -37,6 +37,11 @@ const NO_WORDS_IN_CODE = [
 
 /** Every area whose words have moved to src/words/. */
 const WORDS_MOVED = [
+  "src/components/{copy-field,court-picker,division-mark,level-range-fields,times-choice}.tsx",
+  "src/components/ui/!(icons).tsx",
+  "src/lib/{club,privacy,score,times}.ts",
+  "src/lib/writes/core.ts",
+  "src/lib/actions/leagues.ts",
   "src/app/(app)/socials/**",
   "src/app/(app)/manage/socials/**",
   "src/components/social-*",
@@ -60,7 +65,6 @@ const WORDS_MOVED = [
   "src/components/league-setup-form.tsx",
   "src/app/(app)/page.tsx",
   "src/app/(app)/join/[[]code[]]/page.tsx",
-  "src/components/ui/retry-button.tsx",
   "src/app/not-found.tsx",
   "src/app/error.tsx",
   "src/app/(app)/error.tsx",

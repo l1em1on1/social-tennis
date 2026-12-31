@@ -1,5 +1,6 @@
 "use server";
 
+import { NOT_OFFERED } from "@/words/writes";
 import { redirect } from "next/navigation";
 import { optionalForApi, wholeOrBlank } from "@/lib/form-numbers";
 import { isId } from "@/lib/ids";
@@ -18,7 +19,6 @@ import {
   socialWeekNotices,
 } from "@/words/social-week-notices";
 import { replyNotices } from "@/words/social-reply-notices";
-import { socialFormWords } from "@/words/social-form";
 import { socialFormRefusal } from "@/components/social-form-refusals";
 import { socialGameNotices, socialScoreNotices } from "@/words/social-score-notices";
 
@@ -35,7 +35,7 @@ const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const RATING_WEIGHTS = SOCIAL_RATING_WEIGHTS.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
-const NOT_OFFERED: SocialFormState = { errors: { form: [socialFormWords.notOffered] } };
+const NOT_FROM_THE_FORM: SocialFormState = { errors: { form: [NOT_OFFERED.choices] } };
 
 /**
  * A number that's blank or isn't whole goes as 0, which the API refuses with
@@ -103,7 +103,7 @@ function socialSettingsFromForm(formData: FormData): SocialSettings | null {
 }
 
 /** A 400 with no messages of the API's own: the form says what it says of a choice it doesn't offer. */
-const badInForm = ({ status }: Reply): Record<string, string[]> | undefined => (status === 400 ? NOT_OFFERED.errors : undefined);
+const badInForm = ({ status }: Reply): Record<string, string[]> | undefined => (status === 400 ? NOT_FROM_THE_FORM.errors : undefined);
 
 /** On top of the form, which keeps what was typed. */
 const refusedInForm = (reply: Reply): Record<string, string[]> | undefined =>
@@ -130,7 +130,7 @@ export async function createSocial(_previous: SocialFormState, formData: FormDat
   const weekday = formData.get("weekday");
   const settings = socialSettingsFromForm(formData);
   if (!path || !settings || !offered(WEEKDAYS, weekday)) {
-    return NOT_OFFERED;
+    return NOT_FROM_THE_FORM;
   }
 
   return writeForm((api) => api.POST("/clubs/{clubId}/socials", { params: { path }, body: { ...settings, weekday } }), {
@@ -147,7 +147,7 @@ export async function updateSocial(_previous: SocialFormState, formData: FormDat
   const path = ids(formData, "socialId");
   const settings = socialSettingsFromForm(formData);
   if (!path || !settings) {
-    return NOT_OFFERED;
+    return NOT_FROM_THE_FORM;
   }
 
   return writeForm((api) => api.PUT("/socials/{socialId}", { params: { path }, body: settings }), {
@@ -162,7 +162,7 @@ export async function updateSocialWeek(_previous: SocialFormState, formData: For
   const settings = weekSettingsFromForm(formData);
   const note = formData.get("note") ?? "";
   if (!path || !settings || typeof note !== "string") {
-    return NOT_OFFERED;
+    return NOT_FROM_THE_FORM;
   }
 
   return writeForm(

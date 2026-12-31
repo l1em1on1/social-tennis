@@ -1,3 +1,4 @@
+import { searchWord } from "@/words/controls";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
@@ -28,7 +29,7 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   await openMember(manager, name);
   const levelFilter = manager.getByLabel(memberSearchWords.level, { exact: true });
   await levelFilter.selectOption({ label: memberSearchWords.noLevel });
-  await manager.getByRole("button", { name: "Search" }).click();
+  await manager.getByRole("button", { name: searchWord }).click();
   await expect(manager.getByRole("status")).toContainText(memberSearchWords.levelFilter("none"));
   await manager.getByRole("button", { name: levelWords.open(name) }).click();
   const sheet = manager.getByRole("dialog", { name: levelWords.title(name) });

@@ -1,5 +1,6 @@
 "use server";
 
+import { NOT_OFFERED } from "@/words/writes";
 import { isDay } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
@@ -113,7 +114,7 @@ export async function createLeague(_previous: CreateLeagueState, formData: FormD
   const path = ids(formData, "clubId");
   const league = leagueFromForm(formData);
   if (!path || !league) {
-    return { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
+    return { errors: { form: [NOT_OFFERED.choices] } };
   }
   // The whole app refreshes, Manage's list of Leagues with it, then the new League's page says it's ready.
   return writeForm((api) => api.POST("/clubs/{clubId}/leagues", { params: { path }, body: league }), {
@@ -398,7 +399,7 @@ export async function closeStage(_previous: CloseStageState, formData: FormData)
   const date = (value: FormDataEntryValue | null): string | null =>
     typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
   if (!isId(leagueId) || divisions.length === 0 || divisions.some((division) => division.length === 0 || !division.every(isId))) {
-    return { errors: { form: ["Some of the values weren't ones this form offers. Reload and try again."] } };
+    return { errors: { form: [NOT_OFFERED.values] } };
   }
 
   const close = `${leaguePage(leagueId)}/close`;

@@ -14,7 +14,7 @@ import { UnderVersus, Versus } from "@/components/ui/versus";
 import type { components } from "@/lib/api/schema";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
-import { describeStanding } from "@/lib/ordinal";
+import { describeStanding } from "@/words/ordinal";
 import { formatSets } from "@/lib/score";
 
 type League = components["schemas"]["PlayerGamesLeague"];

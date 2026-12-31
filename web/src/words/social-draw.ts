@@ -33,7 +33,6 @@ export const socialDrawWords = {
   waiting: "Not in the draw",
   order: "in list order",
   against: "against",
-  versus: "v",
   together: "and",
   won: " won",
   scored: "It has a score, so changes to the list leave it as it was played.",

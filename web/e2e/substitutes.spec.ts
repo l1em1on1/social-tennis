@@ -14,6 +14,7 @@ import { datesFor } from "./support/scenarios";
 import { gamesOf } from "./support/score";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { gameWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
+import { stepperWords } from "@/words/controls";
 
 async function nameSub(page: Page, label: string, name: string): Promise<void> {
   const subs = page.getByRole("region", { name: subWords.label });
@@ -137,9 +138,9 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await standingIn.getByRole("link", { name: gameListWords.arrangeGame }).click();
   await samPage.getByRole("link", { name: resultWords.none.enter }).click();
   await expect(samPage.getByRole("heading", { name: scorePageWords.heading.enter, level: 1 })).toBeVisible();
-  const more = gamesOf(samPage, sam.name).getByRole("button", { name: "One more" });
+  const more = gamesOf(samPage, sam.name).getByRole("button", { name: stepperWords.more });
   for (let i = 0; i < 6; i++) await more.click();
-  await gamesOf(samPage, vic.name).getByRole("button", { name: "One more" }).click();
+  await gamesOf(samPage, vic.name).getByRole("button", { name: stepperWords.more }).click();
   await expect(samPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–1");
   await samPage.getByRole("button", { name: scoreFormWords.save.enter }).click();
   await expect(samPage.getByRole("status").filter({ hasText: scoreNotices.words.done.enter })).toBeVisible();

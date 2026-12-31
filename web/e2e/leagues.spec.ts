@@ -1,3 +1,4 @@
+import { pickWords, stepperWords } from "@/words/controls";
 import { leagueNotices } from "@/words/league-notices";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
@@ -9,7 +10,7 @@ import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
 import { leagueWords } from "@/words/leagues";
 import { withdrawalWords } from "@/words/league-withdrawal";
-import { availabilityWords } from "@/words/availability";
+import { availabilityWords, availabilityNotices } from "@/words/availability";
 import { standingsWords } from "@/words/standings";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav } from "./support/nav";
@@ -488,7 +489,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await expect(manager.getByRole("status").filter({ hasText: `${xan.name} moved up to place 1, Division 1.` })).toBeAttached();
   // A drag isn't a tap: nothing's picked once it's dropped.
   await expect(ladderRow(xan.name)).toHaveAttribute("aria-pressed", "false");
-  await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+  await expect(manager.getByRole("button", { name: pickWords.cancel, exact: true })).toHaveCount(0);
   expect(await cspViolations(manager), "the page's policy blocked nothing").toEqual([]);
 
   // By finger, as on a phone: a touch held on Xan's name a moment, then moved down to the bottom, back across the
@@ -531,7 +532,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // place, and focus follows Xan.
   await manager.getByRole("button", { name: leagueStartWords.fewer }).click();
   await ladderRow(xan.name).click();
-  await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(manager.getByRole("button", { name: pickWords.cancel, exact: true })).toBeVisible();
   await ladderRow(wes.name).click();
   await expect(division.getByRole("listitem")).toHaveText([una, vic, xan, wes].map(({ name }) => new RegExp(name)));
   await expect(ladderRow(xan.name)).toBeFocused();
@@ -630,7 +631,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   const save = page.getByRole("button", { name: scoreFormWords.save.enter });
   await expect(save).toBeDisabled();
   const tap = async (side: string, times: number): Promise<void> => {
-    const more = gamesOf(page, side).getByRole("button", { name: "One more" });
+    const more = gamesOf(page, side).getByRole("button", { name: stepperWords.more });
     for (let i = 0; i < times; i++) await more.click();
   };
   await tap(una.name, 6);
@@ -689,7 +690,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await vicPage.getByRole("link", { name: resultWords.score.correct }).click();
   await expect(vicPage.getByRole("heading", { name: scorePageWords.heading.correct, level: 1 })).toBeVisible();
   await expect(vicPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–3");
-  await gamesOf(vicPage, vic.name).getByRole("button", { name: "One more" }).click();
+  await gamesOf(vicPage, vic.name).getByRole("button", { name: stepperWords.more }).click();
   await expect(vicPage.getByLabel(scoreFormWords.soFar)).toHaveText("6–4");
   await vicPage.getByRole("button", { name: scoreFormWords.save.correct }).click();
   await expect(vicPage.getByRole("status").filter({ hasText: scoreNotices.words.done.correct })).toBeVisible();
@@ -702,7 +703,7 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expectNoSeriousA11yViolations(vicPage);
 
   // Una's form was opened before Vic's correction: saving it is refused, and the form reopens with Vic's score.
-  await gamesOf(page, vic.name).getByRole("button", { name: "One less" }).click();
+  await gamesOf(page, vic.name).getByRole("button", { name: stepperWords.less }).click();
   await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("6–2");
   await page.getByRole("button", { name: scoreFormWords.save.correct }).click();
   await expect(page.getByRole("note")).toContainText(scoreFormWords.changed.what);
@@ -731,8 +732,8 @@ test("a Player enters a Game's score set by set, and the League sees it on the G
   await expect(managerPage.getByRole("heading", { name: scorePageWords.heading.override, level: 1 })).toBeVisible();
   // 6–4 becomes 4–6: Vic's win.
   for (let i = 0; i < 2; i++) {
-    await gamesOf(managerPage, una.name).getByRole("button", { name: "One less" }).click();
-    await gamesOf(managerPage, vic.name).getByRole("button", { name: "One more" }).click();
+    await gamesOf(managerPage, una.name).getByRole("button", { name: stepperWords.less }).click();
+    await gamesOf(managerPage, vic.name).getByRole("button", { name: stepperWords.more }).click();
   }
   await expect(managerPage.getByLabel(scoreFormWords.soFar)).toHaveText("4–6");
   await managerPage.getByRole("button", { name: scoreFormWords.save.override }).click();
@@ -828,7 +829,7 @@ test.describe("with a Player whose name is one long word", () => {
       [una.name, 3],
       [long.name, 6],
     ] as const) {
-      const more = gamesOf(longPage, side).getByRole("button", { name: "One more" });
+      const more = gamesOf(longPage, side).getByRole("button", { name: stepperWords.more });
       for (let i = 0; i < games; i++) await more.click();
     }
     await expect(longPage.getByLabel(scoreFormWords.soFar)).toHaveText(/^(3–6|6–3)$/);
@@ -856,7 +857,7 @@ test.describe("with a Player whose name is one long word", () => {
     // Your usual week, with a window's two time boxes showing.
     await longPage.getByRole("link", { name: usualWeekWords.title }).click();
     await longPage.getByRole("group", { name: "Monday" }).getByText(usualWeekWords.window).click();
-    await expect(longPage.getByLabel("Monday, from")).toBeVisible();
+    await expect(longPage.getByLabel(availabilityWords.fromFor("Monday"))).toBeVisible();
     await expectNoSidewaysScroll(longPage, usualWeekWords.title);
     // Your availability in the League, with a picked day open at a time of its own.
     await longPage.goto(`${ladderUrl}/availability`);
@@ -902,7 +903,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   await page.getByRole("link", { name: resultWords.none.record }).click();
   await expect(page.getByRole("heading", { name: scorePageWords.heading.record, level: 1 })).toBeVisible();
   await expectButtonsApart(page, "score entry");
-  const more = gamesOf(page, ada.name).getByRole("button", { name: "One more" });
+  const more = gamesOf(page, ada.name).getByRole("button", { name: stepperWords.more });
   for (let i = 0; i < 6; i++) await more.click();
   await page.getByRole("button", { name: scoreFormWords.save.record }).click();
   await expect(page.getByRole("status").filter({ hasText: scoreNotices.words.done.record })).toBeVisible();
@@ -980,8 +981,8 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
     .getByRole("link")
     .click();
   await otherTab.getByRole("link", { name: resultWords.score.override }).click();
-  const abeLess = gamesOf(otherTab, abe.name).getByRole("button", { name: "One less" });
-  const boMore = gamesOf(otherTab, bo.name).getByRole("button", { name: "One more" });
+  const abeLess = gamesOf(otherTab, abe.name).getByRole("button", { name: stepperWords.less });
+  const boMore = gamesOf(otherTab, bo.name).getByRole("button", { name: stepperWords.more });
   for (let i = 0; i < 6; i++) await abeLess.click();
   for (let i = 0; i < 6; i++) await boMore.click();
   await expect(otherTab.getByLabel(scoreFormWords.soFar)).toHaveText("0–6");
@@ -1144,7 +1145,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await expect(page.getByRole("heading", { name: `${ann.name} & ${dan.name} v ${bob.name} & ${cat.name}`, level: 1 })).toBeVisible();
   await page.getByRole("link", { name: resultWords.none.record }).click();
   const tap = async (side: string, times: number): Promise<void> => {
-    const more = gamesOf(page, side).getByRole("button", { name: "One more" });
+    const more = gamesOf(page, side).getByRole("button", { name: stepperWords.more });
     for (let i = 0; i < times; i++) await more.click();
   };
   await tap(`${ann.name} & ${dan.name}`, 6);
@@ -1270,8 +1271,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   const ownTime = async (who: Page, day: string, from: string, to: string): Promise<void> => {
     await who.getByRole("button", { name: availabilityWords.editDay(day) }).click();
     await who.getByRole("group", { name: day }).getByText("From – to").click();
-    await who.getByLabel(`${day}, from`).fill(from);
-    await who.getByLabel(`${day}, to`).fill(to);
+    await who.getByLabel(availabilityWords.fromFor(day)).fill(from);
+    await who.getByLabel(availabilityWords.toFor(day)).fill(to);
   };
   const save = async (who: Page): Promise<void> => {
     // Its own answer, not just "Got it!": after the first save that's on the page already, so a second save would
@@ -1293,8 +1294,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   await unaPage.getByRole("link", { name: usualWeekWords.title }).click();
   await expect(unaPage.getByRole("heading", { name: usualWeekWords.title, level: 1 })).toBeVisible();
   await unaPage.getByRole("group", { name: "Thursday" }).getByText(usualWeekWords.window).click();
-  await unaPage.getByLabel("Thursday, from").fill("18:00");
-  await unaPage.getByLabel("Thursday, to").fill("22:00");
+  await unaPage.getByLabel(availabilityWords.fromFor("Thursday")).fill("18:00");
+  await unaPage.getByLabel(availabilityWords.toFor("Thursday")).fill("22:00");
   await unaPage.getByRole("button", { name: usualWeekWords.submit }).click();
   await expect(unaPage.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
   await expectNoSeriousA11yViolations(unaPage);
@@ -1330,7 +1331,9 @@ test("two Players say when they're free, see the time that suits both, and agree
   await tick(vicPage, named(sat));
   await ownTime(vicPage, named(sat), "20:00", "18:00");
   await vicPage.getByRole("button", { name: availabilityWords.save }).click();
-  await expect(vicPage.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText("ends before it starts");
+  await expect(vicPage.getByRole("alert").filter({ hasText: availabilityNotices.words.refused.invalid.title })).toContainText(
+    availabilityNotices.words.refused.invalid.description,
+  );
   await vicPage.reload();
   await expect(vicPage.getByRole("checkbox", { name: named(sat) })).not.toBeChecked();
   // He picks the Thursday from 19:00 to 23:00, and the Friday at his default, any time.

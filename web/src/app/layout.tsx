@@ -3,7 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { Big_Shoulders, Figtree, Geist_Mono } from "next/font/google";
 import { connection } from "next/server";
 import { ServiceWorkerKeeper } from "@/components/shell/service-worker-keeper";
-import { APP_DESCRIPTION, APP_NAME } from "@/lib/app";
+import { APP_DESCRIPTION, APP_NAME } from "@/words/app";
 import "./globals.css";
 
 // The text face. Variable fonts, so no weights to list.

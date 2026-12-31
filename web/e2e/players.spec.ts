@@ -1,3 +1,4 @@
+import { searchWord } from "@/words/controls";
 import { memberActionWords } from "@/words/club-roles";
 import { homeWords, welcomeNotices } from "@/words/home";
 import { pageErrorWords } from "@/words/page-errors";
@@ -309,7 +310,7 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   // Found among the members by name. Removing asks first.
   await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
   await manager.getByLabel(memberSearchWords.name).fill(mona);
-  await manager.getByRole("button", { name: "Search" }).click();
+  await manager.getByRole("button", { name: searchWord }).click();
   await manager.getByRole("button", { name: memberActionWords.removePlayer(mona) }).click();
   const sheet = manager.getByRole("dialog", { name: memberActionWords.confirmTitle(mona) });
   await expect(sheet).toBeVisible();

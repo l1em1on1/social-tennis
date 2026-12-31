@@ -36,6 +36,7 @@ import {
 } from "@/lib/actions/leagues";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { pageNotices, type Query } from "@/lib/writes/core";
+import { conflictWords } from "@/words/writes";
 
 /** The League actions whose forms sit in a page, not a component (ADR-0042). */
 const meta = {
@@ -124,9 +125,7 @@ export const RenameConflict: Story = {
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}": { status: 409, body: { type: "something-new" } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.save }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      /^That didn't go throughThings moved while you were looking\. Have a look and try again\.$/,
-    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(refusalText(conflictWords));
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=page.conflict`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

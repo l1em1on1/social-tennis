@@ -1,3 +1,4 @@
+import { requestWords as words } from "@/words/controls";
 import type { ReactNode } from "react";
 import { ButtonRow } from "./button-stack";
 import { type FormFields, HiddenFields } from "./hidden-fields";
@@ -27,8 +28,8 @@ export function Approve({ action, fields, label }: AnswerProps): ReactNode {
   return (
     <form action={action}>
       <HiddenFields fields={fields} />
-      <SubmitButton variant="secondary" pendingLabel="Approving…" aria-label={label}>
-        Approve
+      <SubmitButton variant="secondary" pendingLabel={words.approving} aria-label={label}>
+        {words.approve}
       </SubmitButton>
     </form>
   );
@@ -38,8 +39,8 @@ export function Decline({ action, fields, label }: AnswerProps): ReactNode {
   return (
     <form action={action}>
       <HiddenFields fields={fields} />
-      <SubmitButton variant="ghost" pendingLabel="Declining…" aria-label={label}>
-        Decline
+      <SubmitButton variant="ghost" pendingLabel={words.declining} aria-label={label}>
+        {words.decline}
       </SubmitButton>
     </form>
   );

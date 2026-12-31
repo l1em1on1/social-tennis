@@ -1,3 +1,4 @@
+import { pickWords } from "@/words/controls";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -99,14 +100,14 @@ export const TapToMove: Story = {
     await userEvent.click(toggle(canvas, "Omar Ali"));
     await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "true");
     await expect(canvas.getByRole("status")).toHaveTextContent("Omar Ali picked, at place 2. Now tap where they go.");
-    await expect(canvas.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: pickWords.cancel })).toBeVisible();
     await userEvent.click(toggle(canvas, "Gus Ward"));
     await waitFor(() => expect(namesIn(canvas, 2)).toEqual(["Gus Ward", "Omar Ali", "Dev Shah"]));
     await expect(namesIn(canvas, 1)).toEqual(["Tom Reid", "Josh Lee", "Ravi Rao"]);
     await expect(toggle(canvas, "Omar Ali")).toHaveFocus();
     await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "false");
     await expect(canvas.getByRole("status")).toHaveTextContent("Omar Ali moved down to place 5, Division 2.");
-    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: pickWords.cancel })).toBeNull();
   },
 };
 
@@ -116,12 +117,12 @@ export const Unpicked: Story = {
     await userEvent.click(tom);
     await userEvent.click(tom);
     await expect(tom).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Nothing picked.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(pickWords.nothing);
     await userEvent.click(tom);
     await userEvent.keyboard("{Escape}");
     await expect(tom).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(tom);
-    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(canvas.getByRole("button", { name: pickWords.cancel }));
     await expect(tom).toHaveAttribute("aria-pressed", "false");
     await expect(tom).toHaveFocus();
     await expect(namesIn(canvas, 1)[0]).toBe("Tom Reid");
@@ -133,7 +134,7 @@ export const LeaveOutPicked: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(toggle(canvas, "Omar Ali"));
     await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Omar Ali") }));
-    await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: pickWords.cancel })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.restoreNamed("Omar Ali") }));
     await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "false");
     await expect(toggle(canvas, "Omar Ali")).toHaveFocus();

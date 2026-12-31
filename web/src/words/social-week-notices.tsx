@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { didntSave, notices, THINGS_MOVED, type RefusedWords } from "@/lib/writes/core";
+import { notices, type RefusedWords } from "@/lib/writes/core";
+import { didntSave, THINGS_MOVED } from "@/words/writes";
 import { socialDrawWords } from "@/words/social-draw";
 import { DRAW_MOVED, SOCIAL_ENDED } from "@/words/social-ended";
 import { socialFormWords } from "@/words/social-form";

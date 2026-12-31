@@ -1,3 +1,4 @@
+import { closeWord } from "@/words/controls";
 import { manageWords } from "@/words/manage";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -31,7 +32,7 @@ export const AsksBeforeOff: Story = {
 export const ChangesTheirMind: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("switch"));
-    await userEvent.click(canvas.getByRole("button", { name: "Close" }));
+    await userEvent.click(canvas.getByRole("button", { name: closeWord }));
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("switch")).toBeChecked();
     await expect(apiCall).not.toHaveBeenCalled();

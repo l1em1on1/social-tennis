@@ -35,6 +35,7 @@ import { socialDrawWords, drawTapWords } from "@/words/social-draw";
 import { socialReplyWords } from "@/words/social-replies";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
+import { stepperWords } from "@/words/controls";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
@@ -394,8 +395,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByRole("heading", { name: usualWeekWords.title, level: 1 })).toBeVisible();
   for (const weekday of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) {
     await alex.getByRole("group", { name: weekday }).getByText(usualWeekWords.window).click();
-    await alex.getByLabel(`${weekday}, from`).fill("18:00");
-    await alex.getByLabel(`${weekday}, to`).fill("21:00");
+    await alex.getByLabel(availabilityWords.fromFor(weekday)).fill("18:00");
+    await alex.getByLabel(availabilityWords.toFor(weekday)).fill("21:00");
   }
   await alex.getByRole("button", { name: usualWeekWords.submit }).click();
   await expect(alex.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
@@ -412,8 +413,8 @@ test("the guides' screenshots", async ({ browser }) => {
   const ownDay = longDay(alexDays[3]);
   await alex.getByRole("button", { name: `Change ${ownDay}` }).click();
   await alex.getByRole("group", { name: ownDay }).getByText("From – to").click();
-  await alex.getByLabel(`${ownDay}, from`).fill("17:00");
-  await alex.getByLabel(`${ownDay}, to`).fill("21:00");
+  await alex.getByLabel(availabilityWords.fromFor(ownDay)).fill("17:00");
+  await alex.getByLabel(availabilityWords.toFor(ownDay)).fill("21:00");
   const saveDays = alex.getByRole("button", { name: availabilityWords.save });
   await saveDays.click();
   await expect(alex.getByRole("status").filter({ hasText: "Got it!" })).toBeVisible();
@@ -459,7 +460,7 @@ test("the guides' screenshots", async ({ browser }) => {
     const more = page
       .getByRole("group", { name: new RegExp(`, ${name}$`) })
       .first()
-      .getByRole("button", { name: "One more" });
+      .getByRole("button", { name: stepperWords.more });
     for (let n = 0; n < count; n++) await more.click();
   };
   await games6(alex, people.alex.name, 6);
@@ -810,9 +811,9 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.getByLabel(socialFormWords.round, { exact: true }).fill("30");
   await shot(niaPage, "social-02-new");
   for (const court of courts) await niaPage.getByRole("checkbox", { name: courtLabel(court), exact: true }).check();
-  const picked = niaPage.getByRole("list", { name: "Picked, the top court first" });
+  const picked = niaPage.getByRole("list", { name: courtWords.picker.picked });
   await expect(picked.getByRole("listitem")).toHaveCount(courts.length);
-  await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: "Courts", exact: true }), ring: picked });
+  await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: courtWords.title, exact: true }), ring: picked });
   await niaPage.getByRole("group", { name: "Singles" }).getByText("Allowed", { exact: true }).click();
   const createSocial = niaPage.getByRole("button", { name: socialFormModeWords.create.save });
   await shot(niaPage, "social-04-format", {
@@ -1004,7 +1005,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
   await expect(niaPage.getByRole("main")).toContainText("Heads-up: Court 3 is closed");
   await niaPage.getByRole("link", { name: socialRunningWords.pickCourts(1) }).click();
-  const weekCourts = niaPage.getByRole("group", { name: "Courts", exact: true });
+  const weekCourts = niaPage.getByRole("group", { name: courtWords.title, exact: true });
   await weekCourts.getByRole("checkbox", { name: courtLabel(courts[2]), exact: true }).uncheck();
   await niaPage.getByRole("button", { name: socialFormModeWords.week.save }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();

@@ -1,3 +1,4 @@
+import { pickWords as words } from "@/words/controls";
 // For client components alone, which hand it their handlers: so not an entry of its own ("use client").
 import { type KeyboardEvent, type ReactNode, type Ref, type RefObject, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
@@ -45,7 +46,7 @@ export function PickBar({
             onClick={onCancel}
             className="min-h-11 shrink-0 rounded-md border border-[#fff]/60 px-3 font-semibold transition-colors hover:bg-[#fff]/10"
           >
-            Cancel
+            {words.cancel}
           </button>
         </div>
       </div>
@@ -89,7 +90,7 @@ export function usePick<T>({
 
   function unpick(): void {
     setHeld(null);
-    say("Nothing picked.");
+    say(words.nothing);
   }
 
   function cancel(): void {
