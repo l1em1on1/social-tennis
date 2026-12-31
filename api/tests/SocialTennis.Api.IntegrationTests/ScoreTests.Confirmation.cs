@@ -54,7 +54,7 @@ public partial class ScoreTests
         Assert.Null(await ConfirmationAsync(game.Vic.Client, game.GameId));
         Assert.Equal(
             "nothing-to-answer",
-            await ProblemTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, 1), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, 1)));
         // The other side still corrects it outright.
         var version = (await GameAsync(game.Vic.Client, game.GameId)).Score!.Version;
         (await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(2, 6)])).EnsureSuccessStatusCode();
@@ -124,7 +124,7 @@ public partial class ScoreTests
         Assert.Equal((ScoreConfirmationStatus.Confirmed, "Vic"), (confirmed.Status, confirmed.AnsweredBy));
         Assert.Equal(
             "nothing-to-answer",
-            await ProblemTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, confirmed.Version), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, confirmed.Version)));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public partial class ScoreTests
         var score = (await GameAsync(game.Vic.Client, game.GameId)).Score!.Version;
         Assert.Equal(
             "score-to-answer",
-            await ProblemTypeAsync(await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, score, [Set(2, 6)]), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, score, [Set(2, 6)])));
 
         factory.Clock.Now = asked.AnswerBy;
 
@@ -159,7 +159,7 @@ public partial class ScoreTests
         Assert.Null((await LadderOfAsync(game.Vic.Client, game.LeagueId)).Divisions.Single().Games.Single().Score!.Confirmation);
         Assert.Equal(
             "nothing-to-answer",
-            await ProblemTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version)));
         (await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, score, [Set(2, 6)])).EnsureSuccessStatusCode();
         // It's Una's to confirm now.
         Assert.Equal(1, (await ConfirmationAsync(game.Una.Client, game.GameId))!.AskedSide);
@@ -209,7 +209,7 @@ public partial class ScoreTests
 
         Assert.Equal(
             "score-changed",
-            await ProblemTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ConfirmAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, asked.Version)));
         Assert.Equal(ScoreConfirmationStatus.Waiting, await StatusAsync(game.Vic.Client, game.GameId));
     }
 
@@ -318,7 +318,7 @@ public partial class ScoreTests
         var order = Order([.. screen.Divisions.Single().Standings.Select(s => s.TeamId)]);
         Task<HttpResponseMessage> Close() => CloseAsync(game.Manager, game.LeagueId, order, start: $"{Year}-08-01", end: $"{Year}-08-31");
 
-        Assert.Equal("stage-queue-not-empty", await ProblemTypeAsync(await Close(), HttpStatusCode.Conflict));
+        Assert.Equal("stage-queue-not-empty", await ConflictTypeAsync(await Close()));
 
         var version = (await GameAsync(game.Una.Client, game.GameId)).Score!.Version;
         (await CorrectAsync(game.Una.Client, game.GameId, game.Una.PlayerId, version, [Set(6, 3)])).EnsureSuccessStatusCode();

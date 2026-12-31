@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
@@ -58,9 +57,8 @@ public partial class ScoreTests
         // The order by wins isn't the Standings' order.
         Assert.Equal(
             "standings-changed",
-            await ProblemTypeAsync(
-                await CloseAsync(manager, leagueId, Order([teams[0], teams[2], teams[1]], [teams[3], teams[4], teams[5]]), start: start, end: end),
-                HttpStatusCode.Conflict));
+            await ConflictTypeAsync(
+                await CloseAsync(manager, leagueId, Order([teams[0], teams[2], teams[1]], [teams[3], teams[4], teams[5]]), start: start, end: end)));
         (await CloseAsync(manager, leagueId, Order([teams[1], teams[0], teams[2]], [teams[3], teams[4], teams[5]]), start: start, end: end))
             .EnsureSuccessStatusCode();
 

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatDates } from "@/lib/dates";
-import { describeScoreFormat, describeStructure } from "@/lib/league";
+import { describeScoreFormat, describeStructure } from "@/words/league-setup";
 
 export function LeagueSetupLines({ setup }: { setup: components["schemas"]["LeagueSetup"] }): ReactNode {
   return (

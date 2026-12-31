@@ -56,9 +56,9 @@ public partial class SocialsTests
         Assert.Equal((12, CourtSurface.Acrylic, true), (await CourtsOfAsync(manager, clubId)).Where(c => c.Id == id).Select(c => (c.Number, c.Surface, c.Lights)).Single());
 
         var taken = await AddCourtAsync(manager, clubId, 12);
-        Assert.Equal((HttpStatusCode.Conflict, "court-number-taken"), (taken.StatusCode, await ProblemTypeAsync(taken)));
+        Assert.Equal("court-number-taken", await ConflictTypeAsync(taken));
         taken = await ChangeCourtAsync(manager, clubId, id, 3);
-        Assert.Equal((HttpStatusCode.Conflict, "court-number-taken"), (taken.StatusCode, await ProblemTypeAsync(taken)));
+        Assert.Equal("court-number-taken", await ConflictTypeAsync(taken));
 
         Assert.Equal(HttpStatusCode.NoContent, (await ChangeCourtAsync(manager, clubId, id, 10, "Astro", lights: false)).StatusCode);
         Assert.Equal((10, CourtSurface.Astro, false), (await CourtsOfAsync(manager, clubId)).Where(c => c.Id == id).Select(c => (c.Number, c.Surface, c.Lights)).Single());

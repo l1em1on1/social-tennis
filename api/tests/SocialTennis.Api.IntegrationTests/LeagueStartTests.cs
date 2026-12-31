@@ -28,12 +28,6 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
             $"/leagues/{leagueId}/start",
             new { ladder, divisions = divisions ?? [ladder.Count()], leftOut = leftOut ?? [], removed = removed ?? [] });
 
-    private static async Task<string?> ConflictTypeAsync(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
-    }
-
     private async Task<List<(int Division, Guid First, Guid Second)>> GamesAsync(Guid leagueId)
     {
         using var scope = factory.Services.CreateScope();

@@ -1,3 +1,5 @@
+import { ladderWords } from "@/words/ladder";
+import { stageCloseWords } from "@/words/stage-close";
 import { gameListWords } from "@/words/game-lists";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
@@ -22,7 +24,7 @@ test("a League asks the other side to confirm: they query the score, and the sid
   await league.manager.signIn(manager);
 
   await manager.goto(league.managePage);
-  await manager.getByRole("switch", { name: "The other side confirms each score" }).click();
+  await manager.getByRole("switch", { name: ladderWords.confirm }).click();
   await expect(status(manager, "the other side is asked to confirm each score")).toBeVisible();
 
   const entered = await (
@@ -49,7 +51,7 @@ test("a League asks the other side to confirm: they query the score, and the sid
   await manager.goto(league.managePage);
   await expect(manager.getByRole("list", { name: "Scores the two sides don't agree on" }).getByRole("link")).toHaveCount(1);
   await manager.goto(league.closePage);
-  await expect(manager.getByRole("list", { name: "Scores not agreed" }).getByRole("link")).toHaveCount(1);
+  await expect(manager.getByRole("list", { name: stageCloseWords.disputed }).getByRole("link")).toHaveCount(1);
 
   const unaContext = await browser.newContext();
   const unaPage = await unaContext.newPage();

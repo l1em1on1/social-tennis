@@ -434,10 +434,10 @@ public partial class ScoreTests
         (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
         (await SubmitAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
 
-        Assert.Equal("already-scored", await ProblemTypeAsync(await NameAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, game.Vic.PlayerId, tom.PlayerId), HttpStatusCode.Conflict));
-        Assert.Equal("already-scored", await ProblemTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, tom.PlayerId), HttpStatusCode.Conflict));
-        Assert.Equal("already-scored", await ProblemTypeAsync(await RemoveAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId), HttpStatusCode.Conflict));
-        Assert.Equal("already-scored", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Una.PlayerId, null, tom.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("already-scored", await ConflictTypeAsync(await NameAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, game.Vic.PlayerId, tom.PlayerId)));
+        Assert.Equal("already-scored", await ConflictTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, tom.PlayerId)));
+        Assert.Equal("already-scored", await ConflictTypeAsync(await RemoveAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId)));
+        Assert.Equal("already-scored", await ConflictTypeAsync(await NameAsync(game.Manager, game.GameId, game.Una.PlayerId, null, tom.PlayerId)));
         Assert.Equal([["Sam"], ["Vic"]], await PlayersOfAsync(game.Vic.Client, game.GameId));
     }
 
@@ -451,9 +451,9 @@ public partial class ScoreTests
 
         (await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/substitutes", new { allowed = false })).EnsureSuccessStatusCode();
 
-        Assert.Equal("substitutes-off", await ProblemTypeAsync(await NameAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, game.Vic.PlayerId, tom.PlayerId), HttpStatusCode.Conflict));
-        Assert.Equal("substitutes-off", await ProblemTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, tom.PlayerId), HttpStatusCode.Conflict));
-        Assert.Equal("substitutes-off", await ProblemTypeAsync(await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("substitutes-off", await ConflictTypeAsync(await NameAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, game.Vic.PlayerId, tom.PlayerId)));
+        Assert.Equal("substitutes-off", await ConflictTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, tom.PlayerId)));
+        Assert.Equal("substitutes-off", await ConflictTypeAsync(await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId)));
         Assert.Equal([["Sam"], ["Vic"]], await PlayersOfAsync(game.Vic.Client, game.GameId));
         Assert.Equal(HttpStatusCode.NoContent, (await RemoveAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId)).StatusCode);
         Assert.Equal([["Una"], ["Vic"]], await PlayersOfAsync(game.Vic.Client, game.GameId));
@@ -479,14 +479,14 @@ public partial class ScoreTests
         Assert.Equal(HttpStatusCode.NotFound, (await RemoveAsync(game.Una.Client, game.GameId, game.Wes.PlayerId, game.Una.PlayerId)).StatusCode);
 
         // Already playing, on either Side, or the Player replaced; and someone of another Club.
-        Assert.Equal("already-in-game", await ProblemTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, game.Vic.PlayerId), HttpStatusCode.Conflict));
-        Assert.Equal("already-in-game", await ProblemTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, game.Una.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("already-in-game", await ConflictTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, game.Vic.PlayerId)));
+        Assert.Equal("already-in-game", await ConflictTypeAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, game.Una.PlayerId)));
         Assert.Equal(["Pick a member of the Club."], (await ErrorsAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, stranger.PlayerId)))["substituteId"]);
         Assert.Contains("substituteId", (await ErrorsAsync(await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, Guid.Empty))).Keys);
 
         // Sam stands in for Una, then can't stand in for Vic too.
         (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).EnsureSuccessStatusCode();
-        Assert.Equal("already-in-game", await ProblemTypeAsync(await NameAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, game.Vic.PlayerId, sam.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("already-in-game", await ConflictTypeAsync(await NameAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, game.Vic.PlayerId, sam.PlayerId)));
 
         // Sam sees the Game now, but standing in makes nobody a regular: he can't name another for Una.
         var tom = await MemberAsync(game.Manager, game.ClubId, "Tom");
@@ -514,9 +514,9 @@ public partial class ScoreTests
 
         // Not once the Game is marked not played, or its Stage has closed.
         (await game.Manager.PutAsync($"/games/{game.GameId}/not-played", null)).EnsureSuccessStatusCode();
-        Assert.Equal("not-played", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("not-played", await ConflictTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId)));
         await CloseStageAsync(game.LeagueId);
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId)));
     }
 
     [Fact]
@@ -535,7 +535,7 @@ public partial class ScoreTests
         Assert.Equal("not-on-side", await ProblemTypeAsync(await NameAsync(cat.Client, gameId, ann.PlayerId, cat.PlayerId, sue.PlayerId), HttpStatusCode.Forbidden));
         Assert.Equal("not-on-side", await ProblemTypeAsync(await RemoveAsync(cat.Client, gameId, ann.PlayerId, cat.PlayerId), HttpStatusCode.Forbidden));
         // A regular of the Team is already in the Game, replaced or not.
-        Assert.Equal("already-in-game", await ProblemTypeAsync(await NameAsync(cat.Client, gameId, dan.PlayerId, cat.PlayerId, bob.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("already-in-game", await ConflictTypeAsync(await NameAsync(cat.Client, gameId, dan.PlayerId, cat.PlayerId, bob.PlayerId)));
     }
 
     [Fact]
@@ -546,7 +546,7 @@ public partial class ScoreTests
         var league = await LeagueAsync(game.Manager, game.LeagueId);
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
 
-        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("team-withdrawn", await ConflictTypeAsync(await NameAsync(game.Manager, game.GameId, game.Vic.PlayerId, null, sam.PlayerId)));
         // The other Side isn't withdrawn, though its Game won't be played: settling that is the Manager's.
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(game.Una.Client, game.GameId, game.Una.PlayerId, game.Una.PlayerId, sam.PlayerId)).StatusCode);
         // So the Game offers it to Una and the Manager, not to Vic, whose every name would be refused.
@@ -554,7 +554,7 @@ public partial class ScoreTests
         Assert.True((await GameAsync(game.Una.Client, game.GameId)).CanNameSubstitutes);
         Assert.True((await GameAsync(game.Manager, game.GameId)).CanNameSubstitutes);
         // Nor does Vic get the Club's members to pick from: there's nobody on Vic's Side to name one for.
-        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await CandidatesAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("team-withdrawn", await ConflictTypeAsync(await CandidatesAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId)));
         Assert.Equal(HttpStatusCode.OK, (await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId)).StatusCode);
     }
 
@@ -571,7 +571,7 @@ public partial class ScoreTests
 
         Assert.True((await GameAsync(ann.Client, abVcd.Id)).CanNameSubstitutes);
         Assert.Equal(HttpStatusCode.OK, (await CandidatesAsync(ann.Client, abVcd.Id, ann.PlayerId)).StatusCode);
-        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await NameAsync(ann.Client, abVcd.Id, ann.PlayerId, ann.PlayerId, sam.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("team-withdrawn", await ConflictTypeAsync(await NameAsync(ann.Client, abVcd.Id, ann.PlayerId, ann.PlayerId, sam.PlayerId)));
         Assert.Equal(HttpStatusCode.NoContent, (await NameAsync(ann.Client, abVcd.Id, bob.PlayerId, ann.PlayerId, sam.PlayerId)).StatusCode);
     }
 
@@ -606,7 +606,7 @@ public partial class ScoreTests
         Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(sam.Client, game.GameId, sam.PlayerId)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await CandidatesAsync(game.Una.Client, Guid.NewGuid(), game.Una.PlayerId)).StatusCode);
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 3)])).EnsureSuccessStatusCode();
-        Assert.Equal("already-scored", await ProblemTypeAsync(await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("already-scored", await ConflictTypeAsync(await CandidatesAsync(game.Una.Client, game.GameId, game.Una.PlayerId)));
     }
 
     private static async Task<GetPlayerGamesResponse> HomeOfAsync((HttpClient Client, Guid PlayerId) player) =>

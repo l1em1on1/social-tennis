@@ -1,3 +1,4 @@
+import { leagueStartWords, startNotices } from "@/words/league-start";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -5,18 +6,18 @@ import { LeagueStartForm } from "@/components/league-start-form";
 import { ErrorState } from "@/components/ui/states";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
-import { typeLabel } from "@/lib/league";
+import { typeLabel } from "@/words/league-setup";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
-import { startNotices } from "./notices";
+
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Start the league" };
+export const metadata: Metadata = { title: leagueStartWords.title };
 
 const CANT_START: Record<string, string> = {
-  "already-started": "This league has already started.",
-  "knockout-not-yet": "Starting a knockout league isn't built yet.",
+  "already-started": leagueStartWords.started,
+  "knockout-not-yet": leagueStartWords.knockout,
 };
 
 /**
@@ -40,13 +41,13 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
   if (!league) {
     throw new Error(`GET /leagues/${leagueId} failed with ${response.status}`);
   }
-  const back = <BackLink href={`/manage/leagues/${league.id}`}>Back to {league.name}</BackLink>;
+  const back = <BackLink href={`/manage/leagues/${league.id}`}>{leagueStartWords.back(league.name)}</BackLink>;
 
   const cantStart = (reason: string): ReactNode => (
     <PageColumn>
       {back}
-      <PageTitle>Start {league.name}</PageTitle>
-      <ErrorState title="This league can't start" description={reason} />
+      <PageTitle>{leagueStartWords.heading(league.name)}</PageTitle>
+      <ErrorState title={leagueStartWords.cannotStart} description={reason} />
     </PageColumn>
   );
   const start = await api.GET("/leagues/{leagueId}/start", { params: { path: { leagueId } } });
@@ -67,27 +68,18 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
     <PageColumn>
       {back}
       <div className="flex flex-col gap-1">
-        <PageTitle>Start {league.name}</PageTitle>
+        <PageTitle>{leagueStartWords.heading(league.name)}</PageTitle>
         <p className="text-fg-muted">
           {league.clubName} · {typeLabel(league.type)}
         </p>
       </div>
-      <p className="text-sm">
-        {byJoinTime ? "Proposed in the order players joined" : "Proposed by rating, then the order players joined"}
-        {foursomes
-          ? ", in Divisions of 4. Move anyone up or down, or leave them out, then confirm."
-          : `, in Divisions of about ${String(divisionSize)}. Move anyone up or down, leave them out, or change where the Divisions split, then confirm.`}
-      </p>
+      <p className="text-sm">{leagueStartWords.proposed({ byJoinTime, foursomes, divisionSize })}</p>
       {notice && <ErrorState {...notice.words} />}
       {competitors.length < 2 ? (
         <ErrorState
           // In doubles the ladder is Teams: with players to pair, it's teams that are missing.
-          title={unpaired.length > 0 ? "Not enough teams yet" : "Not enough players yet"}
-          description={
-            unpaired.length > 0
-              ? "A ladder needs at least two teams. Pair the players without a partner first."
-              : "A ladder needs at least two on it. Approve requests or add players first."
-          }
+          title={unpaired.length > 0 ? leagueStartWords.shortTeams : leagueStartWords.shortPlayers}
+          description={unpaired.length > 0 ? leagueStartWords.needPairs : leagueStartWords.needPlayers}
         />
       ) : (
         // Keyed by the proposal, so after a refused start the form begins again from the new one.

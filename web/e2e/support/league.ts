@@ -1,3 +1,4 @@
+import { leagueSetupWords, type STANDINGS_MODES } from "@/words/league-setup";
 import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
 import { expect, type Page } from "@playwright/test";
@@ -28,17 +29,17 @@ export async function createLeague(
     ends = "2027-03-31",
     stageMonths,
     standings,
-  }: { starts?: string; ends?: string; stageMonths?: number; standings?: "Bonus points" } = {},
+  }: { starts?: string; ends?: string; stageMonths?: number; standings?: (typeof STANDINGS_MODES)[number]["label"] } = {},
 ): Promise<void> {
   await manager.goto("/manage");
   await manager.getByRole("link", { name: clubEventWords.newLeague }).click();
   await expect(manager.getByRole("heading", { name: clubEventWords.newLeague, level: 1 })).toBeVisible();
-  await manager.getByLabel("Name", { exact: true }).fill(name);
-  await manager.getByLabel("Starts").fill(starts);
-  await manager.getByLabel("Ends").fill(ends);
-  if (stageMonths) await manager.getByLabel("Stage length", { exact: true }).fill(String(stageMonths));
-  if (type) await manager.getByLabel("Type").selectOption(type);
-  if (standings) await manager.getByRole("group", { name: "Standings" }).getByText(standings).click();
-  await manager.getByRole("button", { name: "Create League" }).click();
+  await manager.getByLabel(leagueSetupWords.name, { exact: true }).fill(name);
+  await manager.getByLabel(leagueSetupWords.starts).fill(starts);
+  await manager.getByLabel(leagueSetupWords.ends).fill(ends);
+  if (stageMonths) await manager.getByLabel(leagueSetupWords.stageLength, { exact: true }).fill(String(stageMonths));
+  if (type) await manager.getByLabel(leagueSetupWords.type).selectOption(type);
+  if (standings) await manager.getByRole("group", { name: leagueSetupWords.standings }).getByText(standings).click();
+  await manager.getByRole("button", { name: leagueSetupWords.create }).click();
   await expect(manager.getByRole("heading", { name, level: 1 })).toBeVisible();
 }

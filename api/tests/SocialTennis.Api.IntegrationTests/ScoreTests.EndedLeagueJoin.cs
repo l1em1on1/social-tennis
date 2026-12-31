@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -96,8 +95,8 @@ public partial class ScoreTests
         }
         Assert.Equal(LeagueJoinRequestStatus.Rejected, (await MyLeagueAsync(hal, leagueId)).JoinRequest!.Status);
         Assert.True((await MyLeagueAsync(ivy, leagueId)).Ended);
-        Assert.Equal("league-ended", await ProblemTypeAsync(await AskToJoinAsync(gil, leagueId), HttpStatusCode.Conflict));
-        Assert.Equal("league-ended", await ProblemTypeAsync(await AskToJoinAsync(eve, leagueId, fay.PlayerId), HttpStatusCode.Conflict));
+        Assert.Equal("league-ended", await ConflictTypeAsync(await AskToJoinAsync(gil, leagueId)));
+        Assert.Equal("league-ended", await ConflictTypeAsync(await AskToJoinAsync(eve, leagueId, fay.PlayerId)));
         Assert.Equal([.. new[] { hal.PlayerId, ivy.PlayerId }.Order()], (await JoinRequestsAsync(leagueId)).Select(r => r.PlayerId));
 
         // A request still waiting from before closes deleted them keeps the League on the Player's list, to take back.

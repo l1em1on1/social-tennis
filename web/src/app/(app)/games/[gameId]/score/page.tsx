@@ -7,7 +7,7 @@ import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { operationsFor, scoreEntryMode, turnOf } from "@/lib/game";
 import { isId } from "@/lib/ids";
-import { describeScoreFormat } from "@/lib/league";
+import { describeScoreFormat } from "@/words/league-setup";
 import { entryOf } from "@/lib/score";
 import { getViewer } from "@/lib/viewer";
 import { refuse } from "@/lib/writes";
