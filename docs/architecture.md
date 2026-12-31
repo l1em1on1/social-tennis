@@ -330,7 +330,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   ├── e2e/                    the Playwright specs and support/; logic/ calls src/lib's pure functions; guide/ takes the how-to guides' pictures
 │   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
 ├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
-├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines
+├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines, waiting for a PR's review and answering it
 ├── .github/                    the workflows ("CI", "Release flow"), the reviews' brief (review/), Dependabot, CODEOWNERS, CodeQL's model packs
 ├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
 ├── .agents/skills/             the skills, for any agent
@@ -572,6 +572,7 @@ flowchart LR
 | The checks, job by job | `.github/workflows/api.yml`, `web.yml`, `infra.yml` | ADR-0028 |
 | CI's checks, run locally | `scripts/check.sh` | #597 |
 | Claude's review on request, and its one-time setup | `.github/workflows/review.yml` | ADR-0028 |
+| Waiting for that review, and answering its comments | `scripts/pr-review-wait.sh`, `scripts/pr-review-reply.sh` | |
 | Review criteria and Actions reporting | [Code Review Rules](../AGENTS.md#code-review-rules) and `.github/review/brief.md` | #557 |
 | The how-to guides, on GitHub Pages | `.github/workflows/pages.yml` | |
 | Releases, and the uptime check | `deploy.yml`, `uptime.yml`: "Deployment (PoC)", above | |
