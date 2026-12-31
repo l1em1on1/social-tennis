@@ -1,3 +1,4 @@
+import { pageErrorWords } from "@/words/page-errors";
 import { manageWords } from "@/words/manage";
 import { expect, test } from "./support/chromatic";
 import { club, clubManager, clubPlayer, unstartedLeague } from "./support/scenarios";
@@ -18,12 +19,12 @@ test("a manager of one Club can't open another Club's League, whether or not the
 
   // A stranger to that Club: the League isn't there (the API answers 404).
   await page.goto(league.managePage);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 
   // In that Club as a Player, they can see it but not run it (403): the page says the same.
   await clubPlayer(league.manager, "Elsie Where", elsie.email);
   for (const path of [league.managePage, league.startPage, league.closePage]) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { name: "Page not found" }), path).toBeVisible();
+    await expect(page.getByRole("heading", { name: pageErrorWords.missing }), path).toBeVisible();
   }
 });

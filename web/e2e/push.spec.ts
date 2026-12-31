@@ -1,3 +1,4 @@
+import { homeWords } from "@/words/home";
 import type { BrowserContext, Page, TestInfo, Locator } from "@playwright/test";
 import { addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
@@ -110,7 +111,7 @@ test.describe("a browser that allows notifications", () => {
     const email = personaEmail(testInfo, "player");
     await logIn(page, testInfo, email);
     await openHome(page);
-    await expect(page.getByLabel("Your name")).toBeVisible();
+    await expect(page.getByLabel(homeWords.name)).toBeVisible();
     await expect(offer(page)).toHaveCount(0);
     await addFirstPlayer(page, "Pat");
     await expect(offer(page)).toBeVisible();

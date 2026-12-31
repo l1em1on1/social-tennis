@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
-import { welcomeNotices } from "@/app/(app)/notices";
+import { welcomeNotices, homeWords } from "@/words/home";
 import { playerFormWords as words, playerNotices, profileWords } from "@/words/profiles";
 import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";
@@ -16,13 +16,13 @@ const { add, edit } = profileWords.players;
 const meta = {
   title: "Forms/PlayerForm",
   component: PlayerForm,
-  args: { id: "player", label: "Your name", submitLabel: "Save name", from: "/" },
+  args: { id: "player", label: homeWords.name, submitLabel: "Save name", from: "/" },
 } satisfies Meta<typeof PlayerForm>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const FirstSignIn: Story = {
-  args: { hint: add.yourselfHint, submitLabel: "Save" },
+  args: { hint: add.yourselfHint, submitLabel: homeWords.save },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText(words.gender.label)).toHaveValue("");
     await expect(canvas.getByLabelText(words.gender.label)).not.toBeRequired();
@@ -146,7 +146,7 @@ export const WelcomeNameRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: NAME_REFUSED }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByLabelText("Your name"), "Sam Morgan");
+    await userEvent.type(canvas.getByLabelText(homeWords.name), "Sam Morgan");
     await userEvent.click(canvas.getByRole("button", { name: "Save name" }));
     const alert = await canvas.findByRole("alert");
     await expect(alert).toHaveTextContent(said(welcomeNotices.words.refused.name));
