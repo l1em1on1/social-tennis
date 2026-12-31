@@ -88,5 +88,5 @@ public static class Substitutions
         Refusals.Conflict(RefusalCode.SubstitutesOff, "The League doesn't allow Substitutes.");
 
     public static ProblemHttpResult AlreadyInGame() =>
-        Refusals.Conflict(RefusalCode.AlreadyInGame, "The Substitute is already in the game.");
+        Refusals.Conflict(RefusalCode.AlreadyInGame, "The Player is already in the game.");
 }
