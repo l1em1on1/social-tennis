@@ -27,8 +27,7 @@ public partial class SocialsTests
 
     private static async Task AssertRefusedAsync(HttpResponseMessage response, string type)
     {
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(type, await ProblemTypeAsync(response));
+        Assert.Equal(type, await ConflictTypeAsync(response));
     }
 
     [Fact]

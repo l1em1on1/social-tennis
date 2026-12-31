@@ -204,9 +204,7 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
 
         var eleventh = await client.PostAsJsonAsync("/players", new { name = "One too many" });
 
-        Assert.Equal(HttpStatusCode.Conflict, eleventh.StatusCode);
-        var problem = await eleventh.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Equal("player-limit", problem!.Type);
+        Assert.Equal("player-limit", await ConflictTypeAsync(eleventh));
         Assert.Equal(Player.MaxPerUser, (await PlayersAsync(client)).Count);
     }
 
@@ -225,8 +223,7 @@ public class HardeningTests(AuthTestFactory factory) : LeagueArrangements, IClas
         using var parent = await factory.CreateSignedInClientAsync(email);
         var ownAdd = await parent.PostAsJsonAsync("/players", new { name = "One more" });
 
-        Assert.Equal(HttpStatusCode.Conflict, ownAdd.StatusCode);
-        Assert.Equal("player-limit", (await ownAdd.Content.ReadFromJsonAsync<ProblemDetails>())!.Type);
+        Assert.Equal("player-limit", await ConflictTypeAsync(ownAdd));
 
         var managerAdd = await manager.PostAsJsonAsync($"/clubs/{clubId}/players", new { name = "Junior 11", email });
         Assert.Equal(HttpStatusCode.Created, managerAdd.StatusCode);

@@ -102,12 +102,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         return (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors;
     }
 
-    private static async Task<string?> ProblemTypeAsync(HttpResponseMessage response, HttpStatusCode status)
-    {
-        Assert.Equal(status, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
-    }
-
     [Fact]
     public async Task A_Player_who_played_enters_the_Score_and_the_League_sees_it_on_the_Game_and_the_ladder()
     {
@@ -281,7 +275,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
         var again = await SubmitAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, [Set(1, 6)]);
 
-        Assert.Equal("already-scored", await ProblemTypeAsync(again, HttpStatusCode.Conflict));
+        Assert.Equal("already-scored", await ConflictTypeAsync(again));
         Assert.Equal(1, (await GameAsync(game.Vic.Client, game.GameId)).Score!.Winner);
     }
 
@@ -441,7 +435,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         // Una saves what she opened before Vic's correction.
         var stale = await CorrectAsync(game.Una.Client, game.GameId, game.Una.PlayerId, opened, [Set(6, 2)]);
 
-        Assert.Equal("score-changed", await ProblemTypeAsync(stale, HttpStatusCode.Conflict));
+        Assert.Equal("score-changed", await ConflictTypeAsync(stale));
         Assert.Equal(2, (await GameAsync(game.Una.Client, game.GameId)).Score!.Winner);
         Assert.Equal(2, await ChangesAsync(game.GameId));
     }
@@ -495,7 +489,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var game = await SinglesAsync(OneSetOf6);
         var sets = new[] { Set(6, 1) };
 
-        Assert.Equal("not-scored", await ProblemTypeAsync(await CorrectAsync(game.Una.Client, game.GameId, game.Una.PlayerId, 0, sets), HttpStatusCode.Conflict));
+        Assert.Equal("not-scored", await ConflictTypeAsync(await CorrectAsync(game.Una.Client, game.GameId, game.Una.PlayerId, 0, sets)));
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
         var version = (await GameAsync(game.Una.Client, game.GameId)).Score!.Version;
 
@@ -538,7 +532,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     public async Task Only_a_Manager_overrides_a_Score_the_Game_has_from_its_current_version()
     {
         var game = await SinglesAsync(OneSetOf6);
-        Assert.Equal("not-scored", await ProblemTypeAsync(await OverrideAsync(game.Manager, game.GameId, 0, [Set(6, 1)]), HttpStatusCode.Conflict));
+        Assert.Equal("not-scored", await ConflictTypeAsync(await OverrideAsync(game.Manager, game.GameId, 0, [Set(6, 1)])));
         (await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, [Set(6, 4)])).EnsureSuccessStatusCode();
         var version = (await GameAsync(game.Una.Client, game.GameId)).Score!.Version;
 
@@ -550,7 +544,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         (await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(4, 6)])).EnsureSuccessStatusCode();
         Assert.Equal(
             "score-changed",
-            await ProblemTypeAsync(await OverrideAsync(game.Manager, game.GameId, version, [Set(6, 1)]), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await OverrideAsync(game.Manager, game.GameId, version, [Set(6, 1)])));
         Assert.Equal(2, await ChangesAsync(game.GameId));
     }
 
@@ -634,7 +628,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Equal((ScoreChangeKind.Recorded, (string?)null), (seen.History.Single().Kind, seen.History.Single().By));
         (await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, seen.Score.Version, [Set(3, 6)])).EnsureSuccessStatusCode();
         // But not recorded twice, nor by a Player, nor for a Game there isn't.
-        Assert.Equal("already-scored", await ProblemTypeAsync(await RecordAsync(game.Manager, game.GameId, [Set(6, 1)]), HttpStatusCode.Conflict));
+        Assert.Equal("already-scored", await ConflictTypeAsync(await RecordAsync(game.Manager, game.GameId, [Set(6, 1)])));
         Assert.Equal(HttpStatusCode.Forbidden, (await RecordAsync(game.Una.Client, game.GameId, [Set(6, 1)])).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await RecordAsync(game.Manager, Guid.NewGuid(), [Set(6, 1)])).StatusCode);
     }
@@ -683,10 +677,10 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         (await VoidAsync(game.Manager, game.GameId)).EnsureSuccessStatusCode();
         await CloseStageAsync(game.LeagueId);
 
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await UnvoidAsync(game.Manager, game.GameId), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await UnvoidAsync(game.Manager, game.GameId)));
         var other = await SinglesAsync(OneSetOf6);
         await CloseStageAsync(other.LeagueId);
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await VoidAsync(other.Manager, other.GameId), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await VoidAsync(other.Manager, other.GameId)));
     }
 
     [Fact]
@@ -837,18 +831,18 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         // A Division that isn't there at all is a malformed request, not a server error.
         var holed = await manager.PostAsJsonAsync($"/leagues/{leagueId}/close", new { divisions = new Guid[]?[] { null, order[1] }, joining = Array.Empty<Guid>() });
         Assert.Equal(["Every Division, in its final order."], (await ErrorsAsync(holed))["divisions"]);
-        Assert.Equal("stage-queue-not-empty", await ProblemTypeAsync(await CloseAsync(manager, leagueId, order, start: start, end: end), HttpStatusCode.Conflict));
+        Assert.Equal("stage-queue-not-empty", await ConflictTypeAsync(await CloseAsync(manager, leagueId, order, start: start, end: end)));
         (await SubmitAsync(players[0].Client, top, players[0].PlayerId, [Set(6, 4), Set(6, 4)])).EnsureSuccessStatusCode();
         (await SubmitAsync(players[2].Client, bottom, players[2].PlayerId, [Set(6, 4), Set(6, 4)])).EnsureSuccessStatusCode();
 
         // An order that the Standings don't give: what the Manager saw has changed.
         Assert.Equal(
             "standings-changed",
-            await ProblemTypeAsync(await CloseAsync(manager, leagueId, Order([teams[1], teams[0]], [teams[2], teams[3]]), start: start, end: end), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await CloseAsync(manager, leagueId, Order([teams[1], teams[0]], [teams[2], teams[3]]), start: start, end: end)));
         // A Team joining that isn't waiting.
         Assert.Equal(
             "league-changed",
-            await ProblemTypeAsync(await CloseAsync(manager, leagueId, order, [teams[0]], start, end), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await CloseAsync(manager, leagueId, order, [teams[0]], start, end)));
         // Dates: after Stage 1, inside the League, and both of them.
         Assert.Equal(
             ["The next Stage starts after this one ends: on 1 Aug " + Year + " or later."],
@@ -883,7 +877,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
         var ended = await LadderOfAsync(players[0].Client, leagueId);
         Assert.Equal(1, (int)ended.Stage!.Number);
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await manager.GetAsync($"/leagues/{leagueId}/close"), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await manager.GetAsync($"/leagues/{leagueId}/close")));
     }
 
     [Fact]
@@ -904,13 +898,13 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
         if (close.IsSuccessStatusCode)
         {
-            Assert.Equal("stage-closed", await ProblemTypeAsync(correct, HttpStatusCode.Conflict));
+            Assert.Equal("stage-closed", await ConflictTypeAsync(correct));
             Assert.Equal(2, (await GameAsync(players[0].Client, top)).Score!.Winner);
         }
         else
         {
             Assert.Equal(HttpStatusCode.NoContent, correct.StatusCode);
-            Assert.Equal("standings-changed", await ProblemTypeAsync(close, HttpStatusCode.Conflict));
+            Assert.Equal("standings-changed", await ConflictTypeAsync(close));
             Assert.Equal(1, (int)(await LadderOfAsync(manager, leagueId)).Stage!.Number);
         }
     }
@@ -1022,11 +1016,11 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         Assert.Equal(["It's in Division 2 already."], (await ErrorsAsync(await MoveAsync(manager, leagueId, teams[2], 2)))["toDivision"]);
         Assert.Equal(["This ladder has 2 Divisions."], (await ErrorsAsync(await MoveAsync(manager, leagueId, teams[2], 3)))["toDivision"]);
         // Ann's Division has two: it can't lose one.
-        Assert.Equal("division-too-small", await ProblemTypeAsync(await MoveAsync(manager, leagueId, teams[0], 2), HttpStatusCode.Conflict));
+        Assert.Equal("division-too-small", await ConflictTypeAsync(await MoveAsync(manager, leagueId, teams[0], 2)));
         // Dee has played: results stay where they were played.
         var deeEve = ladder.Divisions[1].Games.Single(g => g.FirstTeamId == teams[3] && g.SecondTeamId == teams[4]).Id;
         (await SubmitAsync(players[3].Client, deeEve, players[3].PlayerId, [Set(6, 2)])).EnsureSuccessStatusCode();
-        Assert.Equal("team-has-results", await ProblemTypeAsync(await MoveAsync(manager, leagueId, teams[3], 1), HttpStatusCode.Conflict));
+        Assert.Equal("team-has-results", await ConflictTypeAsync(await MoveAsync(manager, leagueId, teams[3], 1)));
         Assert.Equal(2, (await LadderOfAsync(manager, leagueId)).Divisions[0].Competitors.Count);
 
         // Once the League has ended, nobody moves.
@@ -1037,7 +1031,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
             (await VoidAsync(ended.Manager, game.Id)).EnsureSuccessStatusCode();
         }
         (await CloseAsync(ended.Manager, ended.LeagueId, Order([ended.Teams[0], ended.Teams[1]], [ended.Teams[2], ended.Teams[3]]))).EnsureSuccessStatusCode();
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await MoveAsync(ended.Manager, ended.LeagueId, ended.Teams[2], 1), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await MoveAsync(ended.Manager, ended.LeagueId, ended.Teams[2], 1)));
         Assert.Equal(
             [[ended.Teams[0], ended.Teams[1]], [ended.Teams[2], ended.Teams[3]]],
             (await LadderOfAsync(ended.Manager, ended.LeagueId)).Divisions.Select(d => d.Competitors.Select(c => c.TeamId).ToArray()));
@@ -1045,7 +1039,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         // A Team off the ladder isn't moved: it's added at the close.
         var waiting = await SinglesAsync(OneSetOf6);
         var wes = TeamOf(await LeagueAsync(waiting.Manager, waiting.LeagueId), waiting.Wes.PlayerId);
-        Assert.Equal("not-on-the-ladder", await ProblemTypeAsync(await MoveAsync(waiting.Manager, waiting.LeagueId, wes, 1), HttpStatusCode.Conflict));
+        Assert.Equal("not-on-the-ladder", await ConflictTypeAsync(await MoveAsync(waiting.Manager, waiting.LeagueId, wes, 1)));
     }
 
     [Fact]
@@ -1056,7 +1050,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[2]}/withdrawal", null)).EnsureSuccessStatusCode();
         var before = await LadderOfAsync(manager, leagueId);
 
-        Assert.Equal("team-withdrawn", await ProblemTypeAsync(await MoveAsync(manager, leagueId, teams[2], 1), HttpStatusCode.Conflict));
+        Assert.Equal("team-withdrawn", await ConflictTypeAsync(await MoveAsync(manager, leagueId, teams[2], 1)));
 
         // Nothing moved, and Cal's Games are still there to be marked not played.
         var after = await LadderOfAsync(manager, leagueId);
@@ -1074,7 +1068,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var (manager, leagueId, _, teams) = await FiveAsync();
         (await manager.PutAsync($"/leagues/{leagueId}/teams/{teams[4]}/withdrawal", null)).EnsureSuccessStatusCode();
 
-        Assert.Equal("division-too-small", await ProblemTypeAsync(await MoveAsync(manager, leagueId, teams[2], 1), HttpStatusCode.Conflict));
+        Assert.Equal("division-too-small", await ConflictTypeAsync(await MoveAsync(manager, leagueId, teams[2], 1)));
         Assert.Equal(
             [[teams[0], teams[1]], [teams[2], teams[3], teams[4]]],
             (await LadderOfAsync(manager, leagueId)).Divisions.Select(d => d.Competitors.Select(c => c.TeamId).ToArray()));
@@ -1110,7 +1104,7 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
 
         // What the screen showed before the move no longer matches the Divisions.
         var stale = before.Divisions.Select(d => d.Standings.Select(s => s.TeamId).ToArray()).ToArray();
-        Assert.Equal("standings-changed", await ProblemTypeAsync(await CloseAsync(manager, leagueId, stale, start: start, end: end), HttpStatusCode.Conflict));
+        Assert.Equal("standings-changed", await ConflictTypeAsync(await CloseAsync(manager, leagueId, stale, start: start, end: end)));
 
         // As it stands: Ann beat Bea and Cal, Bea beat Cal; Dee beat Eve.
         (await CloseAsync(manager, leagueId, Order([teams[0], teams[1], teams[2]], [teams[3], teams[4]]), start: start, end: end))

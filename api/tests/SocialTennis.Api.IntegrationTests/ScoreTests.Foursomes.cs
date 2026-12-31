@@ -201,7 +201,7 @@ public partial class ScoreTests
 
         var moved = await manager.PostAsJsonAsync($"/leagues/{leagueId}/moves", new { teamId = teams[0], toDivision = 2 });
 
-        Assert.Equal("foursomes-fixed", await ProblemTypeAsync(moved, HttpStatusCode.Conflict));
+        Assert.Equal("foursomes-fixed", await ConflictTypeAsync(moved));
     }
 
     private static Task<HttpResponseMessage> MarkAsync((HttpClient Client, Guid PlayerId) player, Guid leagueId, int division, string place, Guid teamId) =>
@@ -312,7 +312,7 @@ public partial class ScoreTests
         var ladder = await LadderOfAsync(manager, leagueId);
         // After one Game, Cat and Dan share last, but two Games are still to play.
         (await SubmitAsync(players[0].Client, PairedGame(ladder.Divisions[0], teams, 0, 1).Id, players[0].PlayerId, [Set(6, 2)])).EnsureSuccessStatusCode();
-        Assert.Equal("no-tie-to-mark", await ProblemTypeAsync(await MarkAsync(players[2], leagueId, 1, "Down", teams[2]), HttpStatusCode.Conflict));
+        Assert.Equal("no-tie-to-mark", await ConflictTypeAsync(await MarkAsync(players[2], leagueId, 1, "Down", teams[2])));
 
         // Division 2 with a Game not played is the Manager's alone.
         foreach (var partner in new[] { 5, 6 })
@@ -321,7 +321,7 @@ public partial class ScoreTests
         }
         (await VoidAsync(manager, PairedGame(ladder.Divisions[1], teams, 4, 7).Id)).EnsureSuccessStatusCode();
         Assert.Empty((await LadderOfAsync(manager, leagueId)).Divisions[1].PlayersTies);
-        Assert.Equal("no-tie-to-mark", await ProblemTypeAsync(await MarkAsync(players[5], leagueId, 2, "Up", teams[5]), HttpStatusCode.Conflict));
+        Assert.Equal("no-tie-to-mark", await ConflictTypeAsync(await MarkAsync(players[5], leagueId, 2, "Up", teams[5])));
 
         // Someone from another Division, or someone not level there, can't settle it.
         var (_, otherLeague, others, otherTeams, _) = await LevelForLastAsync();
@@ -336,7 +336,7 @@ public partial class ScoreTests
         var (manager, leagueId, players, teams, _) = await LevelForLastAsync(endDate: $"{Year}-07-31");
         (await CloseAsync(manager, leagueId, Order([.. teams[..4]], [.. teams[4..]]))).EnsureSuccessStatusCode();
 
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await MarkAsync(players[1], leagueId, 1, "Down", teams[1]), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await MarkAsync(players[1], leagueId, 1, "Down", teams[1])));
     }
 
     [Fact]

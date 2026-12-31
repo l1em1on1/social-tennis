@@ -101,8 +101,7 @@ public partial class SocialsTests
 
         (await CancelAsync(manager, created.Id, Week(3))).EnsureSuccessStatusCode();
         var cancelled = await OpenAsync(manager, created.Id, Week(3));
-        Assert.Equal(HttpStatusCode.Conflict, cancelled.StatusCode);
-        Assert.Equal("session-cancelled", await ProblemTypeAsync(cancelled));
+        Assert.Equal("session-cancelled", await ConflictTypeAsync(cancelled));
     }
 
     [Fact]
@@ -250,8 +249,7 @@ public partial class SocialsTests
                      await OpenAsync(manager, created.Id, Week(0)),
                  })
         {
-            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-            Assert.Equal("session-started", await ProblemTypeAsync(refused));
+            Assert.Equal("session-started", await ConflictTypeAsync(refused));
         }
 
         // A change to the Social leaves it as it started.
@@ -305,9 +303,8 @@ public partial class SocialsTests
         Assert.Equal(((DateTimeOffset?)factory.Clock.Now, (SocialSessionSummary?)null), (listed.EndedAt, listed.NextSession));
 
         var refused = await UpdateAsync(manager, created.Id, Settings());
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Equal("social-ended", await ProblemTypeAsync(refused));
-        Assert.Equal("social-ended", await ProblemTypeAsync(await EditWeekAsync(manager, created.Id, Week(0), WeekSettings())));
+        Assert.Equal("social-ended", await ConflictTypeAsync(refused));
+        Assert.Equal("social-ended", await ConflictTypeAsync(await EditWeekAsync(manager, created.Id, Week(0), WeekSettings())));
         Assert.Equal(HttpStatusCode.NoContent, (await manager.PostAsync($"/socials/{created.Id}/end", null)).StatusCode);
         Assert.Equal(social.EndedAt, (await SocialAsync(manager, created.Id)).EndedAt);
     }
@@ -578,7 +575,7 @@ public partial class SocialsTests
             rows.Select(r => (r.Date, r.OpenedAt is not null)));
 
         // A change to a week long past is refused as it always was, and to the Social still reaches every week played.
-        Assert.Equal("session-started", await ProblemTypeAsync(await CancelAsync(manager, created.Id, Week(-40))));
+        Assert.Equal("session-started", await ConflictTypeAsync(await CancelAsync(manager, created.Id, Week(-40))));
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 30)))).StatusCode);
         Assert.Equal(20, (await SessionAsync(manager, created.Id, Week(-40))).RoundMinutes);
         Assert.Equal(30, (await SessionAsync(manager, created.Id, Week(1))).RoundMinutes);

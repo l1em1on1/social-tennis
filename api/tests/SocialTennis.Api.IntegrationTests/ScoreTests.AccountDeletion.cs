@@ -253,10 +253,10 @@ public partial class ScoreTests
     {
         var admin = await factory.AdminClientAsync();
         var own = await admin.DeleteAsync($"/users/{await UserIdAsync(admin)}");
-        Assert.Equal("own-account", await ProblemTypeAsync(own, HttpStatusCode.Conflict));
+        Assert.Equal("own-account", await ConflictTypeAsync(own));
         // Listed in Auth:AdminEmails beside the factory's Admin.
         using var configured = await factory.CreateSignedInClientAsync("someone@example.test");
-        Assert.Equal("admin-by-setting", await ProblemTypeAsync(await DeleteUserAsync(await UserIdAsync(configured)), HttpStatusCode.Conflict));
+        Assert.Equal("admin-by-setting", await ConflictTypeAsync(await DeleteUserAsync(await UserIdAsync(configured))));
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteUserAsync(Guid.NewGuid())).StatusCode);
 
         using var manager = await factory.CreateManagerClientAsync();

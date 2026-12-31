@@ -29,7 +29,7 @@ public partial class ScoreTests
         var game = await SinglesAsync(OneSetOf6);
 
         (await AskToWithdrawAsync(game.Una, game.LeagueId)).EnsureSuccessStatusCode();
-        Assert.Equal("already-asked", await ProblemTypeAsync(await AskToWithdrawAsync(game.Una, game.LeagueId), HttpStatusCode.Conflict));
+        Assert.Equal("already-asked", await ConflictTypeAsync(await AskToWithdrawAsync(game.Una, game.LeagueId)));
         var waiting = (await LeagueAsync(game.Manager, game.LeagueId)).WithdrawalRequests.Single();
         Assert.StartsWith("Una", waiting.PlayerName);
         Assert.Equal(WithdrawalStatus.Pending, (await MyWithdrawalAsync(game.Una, game.LeagueId))!.Status);
@@ -48,7 +48,7 @@ public partial class ScoreTests
         var missing = await game.Manager.PutAsJsonAsync($"/leagues/{game.LeagueId}/withdrawals/{first.Id}", new { });
         Assert.True((await ErrorsAsync(missing)).ContainsKey("accept"));
         (await DecideAsync(game.Manager, game.LeagueId, first.Id, false)).EnsureSuccessStatusCode();
-        Assert.Equal("already-decided", await ProblemTypeAsync(await DecideAsync(game.Manager, game.LeagueId, first.Id, true), HttpStatusCode.Conflict));
+        Assert.Equal("already-decided", await ConflictTypeAsync(await DecideAsync(game.Manager, game.LeagueId, first.Id, true)));
         Assert.Equal(WithdrawalStatus.Declined, (await MyWithdrawalAsync(game.Una, game.LeagueId))!.Status);
         Assert.False((await LadderOfAsync(game.Una.Client, game.LeagueId)).Divisions.Single().Competitors.Single(c => c.Players.Any(p => p.PlayerId == game.Una.PlayerId)).Withdrawn);
 
@@ -61,7 +61,7 @@ public partial class ScoreTests
         Assert.True(league.Teams.Single(t => t.Id == TeamOf(league, game.Una.PlayerId)).Withdrawn);
         Assert.True((await LadderOfAsync(game.Vic.Client, game.LeagueId)).Divisions.Single().Competitors.Single(c => c.Players.Any(p => p.PlayerId == game.Una.PlayerId)).Withdrawn);
         Assert.Equal(WithdrawalStatus.Accepted, (await MyWithdrawalAsync(game.Una, game.LeagueId))!.Status);
-        Assert.Equal("already-withdrawn", await ProblemTypeAsync(await AskToWithdrawAsync(game.Una, game.LeagueId), HttpStatusCode.Conflict));
+        Assert.Equal("already-withdrawn", await ConflictTypeAsync(await AskToWithdrawAsync(game.Una, game.LeagueId)));
     }
 
     [Fact]
@@ -70,12 +70,12 @@ public partial class ScoreTests
         var game = await SinglesAsync(OneSetOf6);
 
         // Wes was left out at the start: the Manager removes him instead.
-        Assert.Equal("not-on-the-ladder", await ProblemTypeAsync(await AskToWithdrawAsync(game.Wes, game.LeagueId), HttpStatusCode.Conflict));
+        Assert.Equal("not-on-the-ladder", await ConflictTypeAsync(await AskToWithdrawAsync(game.Wes, game.LeagueId)));
         // Someone else's Player, or a League they're not in: as if it weren't there.
         Assert.Equal(HttpStatusCode.NotFound, (await game.Vic.Client.PostAsync($"/leagues/{game.LeagueId}/players/{game.Una.PlayerId}/withdrawal", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await AskToWithdrawAsync(game.Una, Guid.NewGuid())).StatusCode);
         var league = await LeagueAsync(game.Manager, game.LeagueId);
-        Assert.Equal("not-on-the-ladder", await ProblemTypeAsync(await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Wes.PlayerId)}/withdrawal", null), HttpStatusCode.Conflict));
+        Assert.Equal("not-on-the-ladder", await ConflictTypeAsync(await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Wes.PlayerId)}/withdrawal", null)));
     }
 
     [Fact]
@@ -103,8 +103,8 @@ public partial class ScoreTests
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{TeamOf(league, game.Vic.PlayerId)}/withdrawal", null)).EnsureSuccessStatusCode();
 
         // Either Side: the Game won't be played.
-        Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 21)), HttpStatusCode.Conflict));
-        Assert.Equal("side-withdrawn", await ProblemTypeAsync(await ArrangeAsync(game.Vic, game.GameId, null), HttpStatusCode.Conflict));
+        Assert.Equal("side-withdrawn", await ConflictTypeAsync(await ArrangeAsync(game.Una, game.GameId, Day(7, 21))));
+        Assert.Equal("side-withdrawn", await ConflictTypeAsync(await ArrangeAsync(game.Vic, game.GameId, null)));
         var seen = await GameAsync(game.Una.Client, game.GameId);
         Assert.Equal(On(7, 20), seen.Date);
         // The Match read says so before anyone tries, and that its Score may still go in.
@@ -126,7 +126,7 @@ public partial class ScoreTests
 
         Assert.Equal(HttpStatusCode.Forbidden, (await game.Una.Client.PutAsync($"/leagues/{game.LeagueId}/teams/{vic}/withdrawal", null)).StatusCode);
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{vic}/withdrawal", null)).EnsureSuccessStatusCode();
-        Assert.Equal("already-withdrawn", await ProblemTypeAsync(await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{vic}/withdrawal", null), HttpStatusCode.Conflict));
+        Assert.Equal("already-withdrawn", await ConflictTypeAsync(await game.Manager.PutAsync($"/leagues/{game.LeagueId}/teams/{vic}/withdrawal", null)));
         // Vic sees what happened, though he never asked.
         var withdrawal = (await MyWithdrawalAsync(game.Vic, game.LeagueId))!;
         Assert.Equal(WithdrawalStatus.Accepted, withdrawal.Status);
@@ -239,7 +239,7 @@ public partial class ScoreTests
 
         // Only a withdrawn Team is replaced, and only by a Team off the ladder.
         Assert.True((await ErrorsAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[1], teams[6])]))).ContainsKey("replacements"));
-        Assert.Equal("league-changed", await ProblemTypeAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[4])]), HttpStatusCode.Conflict));
+        Assert.Equal("league-changed", await ConflictTypeAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[4])])));
         // Cat named twice, or a replacement that isn't there, is a malformed request, not a server error.
         Assert.True((await ErrorsAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[6]), new(teams[2], teams[5])]))).ContainsKey("replacements"));
         var holed = await manager.PostAsJsonAsync(
@@ -247,7 +247,7 @@ public partial class ScoreTests
             new { divisions = order, joining = Array.Empty<Guid>(), nextStartDate = $"{Year}-08-01", nextEndDate = $"{Year}-08-31", replacements = new CloseReplacement?[] { null } });
         Assert.True((await ErrorsAsync(holed)).ContainsKey("replacements"));
         // Gus can't both join and replace Cat: he would hold two places in the next Stage.
-        Assert.Equal("league-changed", await ProblemTypeAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[6])], joining: [teams[6]]), HttpStatusCode.Conflict));
+        Assert.Equal("league-changed", await ConflictTypeAsync(await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[6])], joining: [teams[6]])));
 
         // Gus takes the place Cat goes down to: the top of Division 2.
         (await CloseWithAsync(manager, leagueId, order, [new(teams[2], teams[6])])).EnsureSuccessStatusCode();

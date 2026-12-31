@@ -72,6 +72,6 @@ public partial class ScoreTests
         var corrected = await CorrectAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(1, 6)]);
         Assert.Equal(
             read.GetProperty("operations").GetProperty("correctScore").GetString(),
-            await ProblemTypeAsync(corrected, HttpStatusCode.Conflict));
+            await ConflictTypeAsync(corrected));
     }
 }

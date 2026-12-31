@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -104,8 +103,7 @@ public class SocialManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         foreach (var userId in new[] { stranger, waiting.UserId })
         {
             var response = await SocialAsync(manager, clubId, userId);
-            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-            Assert.Equal("no-player-in-club", (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type);
+            Assert.Equal("no-player-in-club", await ConflictTypeAsync(response));
         }
 
         Assert.Equal(HttpStatusCode.NotFound, (await SocialAsync(manager, clubId, Guid.NewGuid())).StatusCode);
