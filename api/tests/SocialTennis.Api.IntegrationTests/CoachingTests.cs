@@ -70,8 +70,7 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     private static async Task RefusedAsync(string code, Task<HttpResponseMessage> request)
     {
         var response = await request;
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal(code, (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type);
+        Assert.Equal(code, await ConflictTypeAsync(response));
     }
 
     [Fact]

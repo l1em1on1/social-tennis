@@ -21,12 +21,6 @@ public class TeamsTests(AuthTestFactory factory) : LeagueArrangements, IClassFix
     private static Task<HttpResponseMessage> PairAsync(HttpClient manager, Guid leagueId, Guid first, Guid second) =>
         manager.PostAsJsonAsync($"/leagues/{leagueId}/teams", new { firstPlayerId = first, secondPlayerId = second });
 
-    private static async Task<string?> ConflictTypeAsync(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
-    }
-
     [Fact]
     public async Task A_singles_participant_is_a_Team_of_one_whether_approved_or_added()
     {

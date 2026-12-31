@@ -27,12 +27,6 @@ public class JoinAsTeamTests(AuthTestFactory factory) : LeagueArrangements, ICla
     private static async Task<IReadOnlyList<LeaguePartner>> PartnersAsync(HttpClient client, Guid leagueId, Guid playerId) =>
         (await SeenByAsync(client, playerId, leagueId)).PartnerCandidates!;
 
-    private static async Task<string?> ConflictTypeAsync(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
-    }
-
     [Fact]
     public async Task A_pair_asks_together_and_approval_puts_both_in_as_a_Team()
     {
