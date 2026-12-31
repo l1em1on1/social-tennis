@@ -1,3 +1,4 @@
+import type { components } from "@/lib/api/schema";
 import { notices } from "@/lib/writes/core";
 
 const failed = "The Stage didn't close";
@@ -36,7 +37,7 @@ export const stageCloseWords = {
   settleHint: "A Stage closes only when every game has a score or is marked not played, so nobody moves on a missing result.",
   disputed: "Scores not agreed",
   disputeHint: "The two sides have different scores for these. Open each one and pick the right score.",
-  games: ({ games, mark }: { games: number; mark?: string }) =>
+  games: ({ games, mark }: { games: number; mark?: components["schemas"]["TieMarkPlace"] }) =>
     `${games} games${mark ? ` · the players say ${mark === "Up" ? "up" : "down"}` : ""}`,
   points: (points: number) => `${points} pts`,
   failed,
