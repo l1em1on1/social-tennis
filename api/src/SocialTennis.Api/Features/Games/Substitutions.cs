@@ -87,9 +87,6 @@ public static class Substitutions
     public static ProblemHttpResult Off() =>
         Refusals.Conflict(RefusalCode.SubstitutesOff, "The League doesn't allow Substitutes.");
 
-    public static ProblemHttpResult TeamWithdrawn() =>
-        Refusals.Conflict(RefusalCode.TeamWithdrawn, "The Team has withdrawn.");
-
     public static ProblemHttpResult AlreadyInGame() =>
         Refusals.Conflict(RefusalCode.AlreadyInGame, "The Substitute is already in the game.");
 }

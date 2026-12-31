@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Socials.Contracts;
 
 namespace SocialTennis.Api.Features.Socials;
@@ -73,7 +74,7 @@ public static class ScoreSocialGame
 
             if (request.Version != game.Version)
             {
-                return ScoreChanged();
+                return GameScores.ScoreChanged();
             }
         }
 
@@ -92,7 +93,4 @@ public static class ScoreSocialGame
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
     }
-
-    private static ProblemHttpResult ScoreChanged() =>
-        Refusals.Conflict(RefusalCode.ScoreChanged, "The score has a newer version.");
 }

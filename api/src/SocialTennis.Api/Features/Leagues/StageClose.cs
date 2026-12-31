@@ -39,7 +39,7 @@ public static class StageClose
         Refusals.Conflict(RefusalCode.StageQueueNotEmpty, "The Stage has games with no score.");
 
     public static ProblemHttpResult ScoresQueried() =>
-        Refusals.Conflict(RefusalCode.StageQueueNotEmpty, "The Stage has disputed scores.");
+        Refusals.Conflict(RefusalCode.StageQueueNotEmpty, "The Stage has queried scores.");
 
     public static ProblemHttpResult StandingsChanged() =>
         Refusals.Conflict(RefusalCode.StandingsChanged, "The Standings changed since they were read.");

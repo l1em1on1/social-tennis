@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Membership;
 using SocialTennis.Api.Notifications;
 
@@ -57,7 +58,7 @@ public static class NameSubstitute
 
         if (lineup!.Regulars.Single(e => e.PlayerId == replacedPlayerId).Withdrawn)
         {
-            return Substitutions.TeamWithdrawn();
+            return LeagueLadder.TeamWithdrawn();
         }
 
         // A regular, the replaced Player too, or standing in for someone else. Naming the same one again changes
