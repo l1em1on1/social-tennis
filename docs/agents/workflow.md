@@ -18,9 +18,9 @@
 4. **Open the PR without asking,** under the headings of `.github/pull_request_template.md` (`gh pr create --body` doesn't fill them in).
 5. **Run the review loop on every PR,** however small, without being asked:
    1. **Add the `claude-review` label** as soon as the PR is open. It uses [Code Review Rules](../../AGENTS.md#code-review-rules) and reports through [the Actions brief](../../.github/review/brief.md). Codex's review is the owner's to ask for, by commenting `@codex review`: don't ask for it or wait for it, but answer what it posts as you do Claude's.
-   2. **Wait for that run in the same turn.** Find it with `gh run list --workflow review.yml --branch <branch> --json databaseId,createdAt,status,conclusion`: the newest created after the label that isn't `skipped`, then `gh run watch <id>`. Any label starts a run, skipped unless it's this one and the PR isn't a draft: only skipped runs means no review ran. Don't wait for all of `gh pr checks`: Chromatic's publish stays pending until the owner approves it.
-   3. **Read what it posted:** the summary (`gh pr view <n> --comments`) and the line comments (`gh api --paginate repos/{owner}/{repo}/pulls/<n>/comments`). A passed check only says the run finished, not that it found nothing.
-   4. **Answer every finding:** fix it (with a test that fails without the fix, where one applies) or say why not, reply, and resolve the thread.
+   2. **Wait for that run in the same turn,** with `scripts/pr-review-wait.sh <n>`. It prints the review's summary, the threads still open and the checks that haven't passed. Don't wait for all of `gh pr checks`: Chromatic's publish stays pending until the owner approves it.
+   3. **Read what it posted.** A passed check only says the run finished, not that it found nothing. A draft PR isn't reviewed.
+   4. **Answer every finding:** fix it (with a test that fails without the fix, where one applies) or say why not, then reply and resolve the thread with `scripts/pr-review-reply.sh <n> <comment id> <file>`.
    5. **Fix what failed in the other checks too,** in the same push.
    6. **After any push, add the label again.** Repeat until the latest commit's review is clean, or every finding left in it was answered without a change, and its checks pass, apart from Chromatic's, which wait for the owner: five rounds at most unless the owner grants more. Then say the PR is ready, which findings you declined, and whether Chromatic waits for their approval.
 
