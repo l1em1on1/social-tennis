@@ -1,3 +1,5 @@
+import { homeWords } from "@/words/home";
+import { pageErrorWords } from "@/words/page-errors";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
@@ -66,7 +68,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(page.getByRole("link", { name: clubs.name })).toHaveCount(0);
   // Another's League in the Club: they can see there is one (403), and it isn't theirs to open.
   await page.goto(clubs.managePage);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 
   // A manager of the Club can take it back, and the role stays: they may create another.
   await manager.goto(ownPath);
@@ -80,7 +82,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await asks.getByRole("button", { name: "Remove as a manager" }).click();
   await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
   await page.goto(ownPath);
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 
   await manager.goto("/manage");
   await manager.getByRole("button", { name: manageWords.remove({ email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }).click();
@@ -92,7 +94,7 @@ test("a Club's manager makes a member a League manager, who creates a League and
     manager.getByRole("button", { name: manageWords.remove({ email, role: ROLE_NAMES.LeagueManager.toLowerCase() }) }),
   ).toHaveCount(0);
   await page.goto("/manage");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 });
 
 test("a League given to a member names them to its Players, is theirs to run, and makes them a League manager", async ({
@@ -240,9 +242,9 @@ test("a League manager who isn't in the Club is told how to get in, not to pre-a
 
   // They manage something, so Manage is there; but they can't let anyone into a Club, themselves included.
   await expect(mainNav(page).getByRole("link", { name: navigationWords.manage })).toBeVisible();
-  await expect(page.getByText(/Ask your club's manager for its join link/)).toBeVisible();
-  await expect(page.getByText(/to your club on Manage/)).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Go to Manage" })).toHaveCount(0);
+  await expect(page.getByText(homeWords.askLink(lee.email))).toBeVisible();
+  await expect(page.getByText(homeWords.addSelf(lee))).toHaveCount(0);
+  await expect(page.getByRole("link", { name: homeWords.manage })).toHaveCount(0);
 
   // Manage has the Club whose role they hold, and no League of theirs in it yet.
   await page.goto("/manage");

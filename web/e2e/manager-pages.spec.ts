@@ -1,4 +1,5 @@
 import { courtName, courtWords } from "@/words/courts";
+import { homeWords } from "@/words/home";
 import { leagueStartWords } from "@/words/league-start";
 import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
@@ -189,7 +190,7 @@ test.describe("more than one Club", () => {
 
     const nav = mainNav(page);
     await nav.getByRole("link", { name: navigationWords.home }).click();
-    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
     await nav.getByRole("link", { name: navigationWords.manage }).click();
     await expect(page.getByRole("heading", { name: HILLSIDE.name, level: 2 })).toBeVisible();
     await expect(page.getByRole("link", { name: RIVERSIDE.name })).toBeVisible();

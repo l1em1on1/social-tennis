@@ -1,4 +1,6 @@
 "use client";
+import { APP_NAME } from "@/lib/app";
+import { pageErrorWords } from "@/words/page-errors";
 
 import type { ReactNode } from "react";
 import { RetryButton } from "@/components/ui/retry-button";
@@ -14,8 +16,8 @@ import { PageTitle } from "@/components/shell/page-title";
 export default function RootError({ retry }: { error: Error & { digest?: string }; retry: () => void }): ReactNode {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4 py-8">
-      <PageTitle>Hits & Giggles</PageTitle>
-      <ErrorState title="The app didn't load" description="Give it a moment, then tap Try again." action={<RetryButton retry={retry} />} />
+      <PageTitle>{APP_NAME}</PageTitle>
+      <ErrorState title={pageErrorWords.app} description={pageErrorWords.retryHint} action={<RetryButton retry={retry} />} />
     </main>
   );
 }

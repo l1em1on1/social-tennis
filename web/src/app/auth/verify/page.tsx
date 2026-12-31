@@ -1,3 +1,5 @@
+import { APP_NAME } from "@/lib/app";
+import { signInWords } from "@/words/sign-in";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -11,7 +13,7 @@ import { BallMark } from "@/components/shell/ball-mark";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sign in",
+  title: signInWords.signIn,
   // The address of this page is the credential until the button is pressed.
   referrer: "no-referrer",
   robots: { index: false },
@@ -52,15 +54,15 @@ export default async function VerifyPage({ searchParams }: PageProps<"/auth/veri
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-4 py-8">
       <h1 className="flex items-center gap-3 font-display text-4xl leading-none font-black text-accent uppercase">
         <BallMark className="size-9" />
-        Hits & Giggles
+        {APP_NAME}
       </h1>
-      <Card title="Finish signing in">
-        <p className="text-fg-muted">Nearly there! Tap Sign in to finish signing in on this device.</p>
+      <Card title={signInWords.finish}>
+        <p className="text-fg-muted">{signInWords.device}</p>
         <form action={signIn} className="mt-4">
           <input type="hidden" name="token" value={token} />
           {isJoinCode(join) && <input type="hidden" name="join" value={join} />}
-          <SubmitButton fullWidth pendingLabel="Signing in…">
-            Sign in
+          <SubmitButton fullWidth pendingLabel={signInWords.signingIn}>
+            {signInWords.signIn}
           </SubmitButton>
         </form>
       </Card>

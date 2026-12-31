@@ -1,3 +1,5 @@
+import { homeWords } from "@/words/home";
+import { pageErrorWords } from "@/words/page-errors";
 import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
@@ -143,7 +145,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   await resetting.getByRole("button", { name: manageWords.resetConfirm }).click();
   await expect(field).not.toHaveValue(first);
   await page.goto(new URL(first).pathname);
-  await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.expired })).toBeVisible();
 
   // Off: no link at all. Manage opens at the Club it was left at.
   await page.goto("/manage");
@@ -322,7 +324,7 @@ test("an Admin makes a User a manager of one Club, and it takes effect without s
   await adminContext.close();
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 });
 
 test("an Admin makes another User an Admin from their roles sheet, and can take it back", async ({ page, browser }) => {
@@ -356,7 +358,7 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   const { email, signIn } = await user();
   await signIn(page);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 
   const adminContext = await browser.newContext();
   const adminPage = await adminContext.newPage();
@@ -519,5 +521,5 @@ test("an Admin pages through a search with Next and Previous", async ({ page }) 
 test("a Manager can't open the Admin page", async ({ page }) => {
   await (await clubManager()).signIn(page);
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: pageErrorWords.missing })).toBeVisible();
 });
