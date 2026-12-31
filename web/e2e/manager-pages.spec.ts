@@ -693,7 +693,7 @@ test.describe("on a desktop screen", () => {
 
     await expect(page.getByText("1–11 of 11.")).toBeVisible();
     // Every name starts at the same place, whatever badges and icons its row holds.
-    const names = await page.getByText(/^(Chris Lee|Priya Shah|No player yet)$/).all();
+    const names = await page.getByText(new RegExp(`^(Chris Lee|Priya Shah|${adminWords.noPlayer})$`)).all();
     expect(names.length).toBeGreaterThan(3);
     const lefts = await Promise.all(names.map(async (name) => Math.round((await name.boundingBox())!.x)));
     expect(new Set(lefts).size).toBe(1);
