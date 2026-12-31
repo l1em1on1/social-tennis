@@ -9,8 +9,6 @@ namespace SocialTennis.Api.Notifications;
 public abstract record Notification
 {
     public abstract NotificationGroups Group { get; }
-
-    public virtual Guid? MutedWithSocial => null;
 }
 
 /// <summary>

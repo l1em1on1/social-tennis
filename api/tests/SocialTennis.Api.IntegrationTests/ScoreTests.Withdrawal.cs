@@ -171,7 +171,11 @@ public partial class ScoreTests
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
 
         var result = await StageClose.CloseAsync(
-            db, game.LeagueId, [[una, vic]], [], new DateOnly(Year, 8, 1), new DateOnly(Year, 8, 31), factory.Clock, CancellationToken.None);
+            db,
+            game.LeagueId,
+            new CloseStageRequest([[una, vic]], [], new DateOnly(Year, 8, 1), new DateOnly(Year, 8, 31)),
+            factory.Clock,
+            CancellationToken.None);
 
         // Refused before the Stage was touched: whatever saves on this context next, as the auto-roll job's
         // next League would if it didn't clear the tracker, can't close the Stage or open the next.

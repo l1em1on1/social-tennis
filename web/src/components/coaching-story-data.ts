@@ -3,6 +3,7 @@ import type { ManagedSession, MemberClubCoaching } from "@/lib/coaching";
 export const RIVERSIDE_ID = "00000000-0000-4000-8000-0000000000c1";
 export const ALEX = { id: "00000000-0000-4000-8000-0000000000a1", name: "Alex Morgan" };
 export const SAM = { id: "00000000-0000-4000-8000-0000000000a2", name: "Sam Morgan" };
+export const JO = { id: "00000000-0000-4000-8000-0000000000a3", name: "Jo Bennett" };
 
 export const COACH = {
   id: "00000000-0000-4000-8000-0000000000d1",
@@ -41,6 +42,7 @@ export const RIVERSIDE_COACHING: MemberClubCoaching = {
     {
       ...IMPROVERS,
       yourPlayerIds: [ALEX.id, SAM.id],
+      followingPlayerIds: [ALEX.id],
       weeks: [
         { date: "2026-11-24", cancelled: false, started: false, playersIn: 2, yourReplies: [{ playerId: ALEX.id, answer: "In" }] },
         { date: "2026-12-01", cancelled: true, started: false, playersIn: 1, yourReplies: [{ playerId: ALEX.id, answer: "Maybe" }] },

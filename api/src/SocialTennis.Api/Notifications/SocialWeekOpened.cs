@@ -2,9 +2,8 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Notifications;
 
-public sealed record SocialWeekOpened(Guid SocialId, DateOnly Date) : Notification
+/// <summary>The first of a Social anyone can join announces it, to more than its followers.</summary>
+public sealed record SocialWeekOpened(Guid SocialId, DateOnly Date, bool Announces = false) : Notification
 {
     public override NotificationGroups Group => NotificationGroups.Socials;
-
-    public override Guid? MutedWithSocial => SocialId;
 }

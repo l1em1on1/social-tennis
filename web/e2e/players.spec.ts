@@ -1,3 +1,4 @@
+import { memberActionWords } from "@/words/club-roles";
 import { homeWords, welcomeNotices } from "@/words/home";
 import { pageErrorWords } from "@/words/page-errors";
 import { signInWords } from "@/words/sign-in";
@@ -309,11 +310,11 @@ test("a Manager removes a member, and withdraws an invite", async ({ page, brows
   await manager.getByRole("list", { name: manageWords.counts }).getByRole("link", { name: manageWords.members }).click();
   await manager.getByLabel(memberSearchWords.name).fill(mona);
   await manager.getByRole("button", { name: "Search" }).click();
-  await manager.getByRole("button", { name: `Remove ${mona}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Remove ${mona}?` });
+  await manager.getByRole("button", { name: memberActionWords.removePlayer(mona) }).click();
+  const sheet = manager.getByRole("dialog", { name: memberActionWords.confirmTitle(mona) });
   await expect(sheet).toBeVisible();
   await expectNoSeriousA11yViolations(manager);
-  await sheet.getByRole("button", { name: "Remove from club" }).click();
+  await sheet.getByRole("button", { name: memberActionWords.confirm }).click();
   await expect(manager.getByRole("status")).toContainText(memberSearchWords.noMatch(memberSearchWords.quoted(mona)));
 
   // An invite nobody has used can be taken back.

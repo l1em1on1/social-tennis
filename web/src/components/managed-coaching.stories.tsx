@@ -3,18 +3,19 @@ import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { manageCoachingWords as words } from "@/words/coaching";
-import { ALEX, COACH, MANAGED_IMPROVERS, RIVERSIDE_ID, SAM } from "./coaching-story-data";
+import { otherReplyWords } from "@/words/replies";
+import { ALEX, COACH, JO, MANAGED_IMPROVERS, RIVERSIDE_ID, SAM } from "./coaching-story-data";
 import { CoachingTimetable, ManagedCoaches } from "./managed-coaching";
 import { ManagedCoachingWeeks } from "./managed-coaching-weeks";
 
 const CANCELLED = "/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled";
-const [NEXT, OFF] = MANAGED_IMPROVERS.weeks;
+const [NEXT, OFF, LAST] = MANAGED_IMPROVERS.weeks;
 const SESSION_PAGE = `/manage/clubs/${RIVERSIDE_ID}/coaching/sessions/${MANAGED_IMPROVERS.id}`;
 
 const meta = {
   title: "Manage/Coaching",
   component: ManagedCoachingWeeks,
-  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS },
+  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS, others: [{ date: LAST.date, outs: [JO], noReply: [SAM] }] },
 } satisfies Meta<typeof ManagedCoachingWeeks>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -26,6 +27,12 @@ export const WhosComing: Story = {
     await expect(canvas.getByText(words.session.maybes(SAM.name))).toBeVisible();
     await expect(canvas.getByRole("button", { name: `${words.session.bringBack}${words.session.onDay(OFF.date)}` })).toBeVisible();
     await expect(canvas.getByText(words.session.nobody)).toBeVisible();
+    await expect(
+      canvas.getByRole("list", { name: `${otherReplyWords.out(1)}${words.session.onDay(LAST.date)}`, hidden: true }),
+    ).toHaveTextContent(JO.name);
+    await expect(
+      canvas.getByRole("list", { name: `${otherReplyWords.noReply(1)}${words.session.onDay(LAST.date)}`, hidden: true }),
+    ).toHaveTextContent(SAM.name);
   },
 };
 
@@ -33,7 +40,7 @@ export const JustToRead: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
       <CoachingTimetable clubId={RIVERSIDE_ID} sessions={[{ ...MANAGED_IMPROVERS, takesReplies: false }]} />
-      <ManagedCoachingWeeks clubId={RIVERSIDE_ID} session={{ ...MANAGED_IMPROVERS, takesReplies: false }} />
+      <ManagedCoachingWeeks clubId={RIVERSIDE_ID} session={{ ...MANAGED_IMPROVERS, takesReplies: false }} others={[]} />
     </div>
   ),
   play: async ({ canvas }) => {

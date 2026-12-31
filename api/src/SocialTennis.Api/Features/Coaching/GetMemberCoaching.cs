@@ -52,6 +52,13 @@ public static class GetMemberCoaching
             })
             .ToDictionaryAsync(w => (w.SessionId, w.Date), cancellationToken);
 
+        var following = (await db.CoachingFollows
+                .Where(f => f.Following && f.Membership.Player.UserId == userId)
+                .OrderBy(f => f.PlayerId)
+                .Select(f => new { f.SessionId, f.PlayerId })
+                .ToListAsync(cancellationToken))
+            .ToLookup(f => f.SessionId, f => f.PlayerId);
+
         static bool StillComing(MemberCoachingSession session) =>
             session.Weeks.Any(week => week.YourReplies.Any(reply => reply.Answer != SocialAnswer.Out));
 
@@ -75,6 +82,7 @@ public static class GetMemberCoaching
                         .Select(s => new MemberCoachingSession(
                             s.Id, s.Name, s.Audience, s.Weekday, s.StartTime, s.EndTime, s.Places, s.Note, s.MinLevel, s.MaxLevel, s.TakesReplies,
                             [.. yours[club.Id].Where(player => s.IsFor(player.Level)).Select(player => player.PlayerId)],
+                            [.. following[s.Id]],
                             [.. CoachingWeeks.Upcoming(s, club.TimeZone, now).Select(date => Week(s, date, club.TimeZone))]))
                         .Where(s => s.YourPlayerIds.Count > 0 || StillComing(s)),
                 ],

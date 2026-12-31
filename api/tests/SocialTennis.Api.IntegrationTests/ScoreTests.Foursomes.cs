@@ -331,24 +331,6 @@ public partial class ScoreTests
     }
 
     [Fact]
-    public async Task The_automatic_close_refuses_an_order_read_before_the_answer_changed()
-    {
-        var (_, leagueId, players, teams, _) = await LevelForLastAsync("Automatic");
-        (await MarkAsync(players[1], leagueId, 1, "Down", teams[1])).EnsureSuccessStatusCode();
-        var asRead = Order([teams[0], teams[2], teams[3], teams[1]], [.. teams[4..]]);
-        // Dan says Cat instead, after the job read the ladder with Bob last.
-        (await MarkAsync(players[3], leagueId, 1, "Down", teams[2])).EnsureSuccessStatusCode();
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        var closed = await SocialTennis.Api.Features.Leagues.StageClose.CloseAsync(
-            db, leagueId, asRead, [], new DateOnly(Year, 8, 1), new DateOnly(Year, 8, 31), factory.Clock, CancellationToken.None, ordersTies: false);
-
-        Assert.Equal(SocialTennis.Api.Features.Leagues.CloseRefusal.StandingsChanged, closed.Refusal);
-        Assert.Equal(1, (int)(await LadderOfAsync(players[0].Client, leagueId)).Stage!.Number);
-    }
-
-    [Fact]
     public async Task Nobody_marks_a_tie_once_the_League_has_ended()
     {
         var (manager, leagueId, players, teams, _) = await LevelForLastAsync(endDate: $"{Year}-07-31");

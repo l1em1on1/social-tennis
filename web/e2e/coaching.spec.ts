@@ -1,4 +1,4 @@
-import { grantRole, ROLE_NAMES } from "@/words/club-roles";
+import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
 import { levelWords, saveLevelLabel } from "@/words/members";
@@ -10,7 +10,8 @@ import { addClubPlayer } from "./support/league";
 import { weekdayAhead } from "./support/socials";
 import { openMember } from "./support/members";
 import { coachingWords as words, manageCoachingWords as manage, manageCoachingNotices, audienceWords } from "@/words/coaching";
-import { replyWords } from "@/words/replies";
+import { followWords } from "@/words/follow";
+import { otherReplyWords, replyWords } from "@/words/replies";
 
 test.use({ disableAutoSnapshot: true });
 
@@ -40,9 +41,9 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await addClubPlayer(manager, coachName, coachEmail);
   await addClubPlayer(manager, memberName, memberEmail);
   await openMember(manager, coachName);
-  await manager.getByRole("button", { name: `Role for ${coachEmail}` }).click();
+  await manager.getByRole("button", { name: memberActionWords.roleFor(coachEmail) }).click();
   await manager
-    .getByRole("dialog", { name: `Role for ${coachName}` })
+    .getByRole("dialog", { name: memberActionWords.roleFor(coachName) })
     .getByRole("button", { name: grantRole("CoachingManager") })
     .click();
   await expect(manager.getByText(ROLE_NAMES.CoachingManager, { exact: true })).toBeVisible();
@@ -74,6 +75,7 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await reply.getByRole("button", { name: "Maybe" }).click();
   await expect(reply.getByRole("button", { name: `Maybe${replyWords.now}` })).toBeVisible();
   await expect(card.getByText("0 coming · 1 place left").first()).toBeVisible();
+  await expect(card.getByRole("button", { name: followWords.unfollow })).toBeVisible();
   await reply.getByRole("button", { name: "In" }).click();
   await expect(card.getByText("1 coming · Full")).toBeVisible();
   await page.goto("/");
@@ -84,7 +86,10 @@ test("a coaching manager sets the timetable, a member replies, sees it on Home, 
   await expect(card).toBeVisible();
 
   await coach.getByRole("link", { name: session }).click();
-  await expect(coach.getByText(memberName)).toBeVisible();
+  await expect(coach.getByText(memberName).first()).toBeVisible();
+  // In for the next week, and following, so waited for in those after it.
+  await coach.getByText(otherReplyWords.noReply(1)).first().click();
+  await expect(coach.getByRole("list", { name: otherReplyWords.noReply(1) }).first()).toContainText(memberName);
   await coach.getByRole("button", { name: manage.session.callOff }).first().click();
   await expect(said(coach, manageCoachingNotices.words.done["called-off"])).toBeVisible();
 
@@ -134,6 +139,11 @@ test("coaching works without script, and only for those who manage it", async ({
   expect((await plain.goto(COACHING))?.status()).toBe(404);
   const { data } = await asAdmin().GET("/clubs/{clubId}/coaching", { params: { path: { clubId: process.env.E2E_CLUB_ID! } } });
   expect(data!.sessions.find((found) => found.name === session)?.weeks.flatMap((week) => week.players)).toEqual([]);
+  // Whoever runs it sees who said Out.
+  await page.goto(COACHING);
+  await page.getByRole("link", { name: session }).click();
+  await page.getByText(otherReplyWords.out(1)).click();
+  await expect(page.getByRole("list", { name: otherReplyWords.out(1) })).toHaveText(name);
 });
 
 test("a session for some levels is there only for players at them, and one without replies is just to read", async ({

@@ -6,7 +6,7 @@ import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { grantCoachingManagerRole, grantLeagueManagerRole, grantSocialManagerRole, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
-import { grantRole, roleAccount } from "@/words/club-roles";
+import { grantRole, roleAccount, memberActionWords } from "@/words/club-roles";
 
 type Schemas = components["schemas"];
 type Club = Pick<Schemas["ClubSummary"], "id" | "name">;
@@ -28,11 +28,17 @@ export function MemberSheets({ club, children }: { club: Club; children: ReactNo
   return (
     <Open.Provider value={{ role: role.open, remove: remove.open }}>
       {children}
-      <SheetDialog dialogRef={role.dialogRef} title={role.chosen ? `Role for ${role.chosen.names.join(", ")}` : "Role"}>
+      <SheetDialog
+        dialogRef={role.dialogRef}
+        title={role.chosen ? memberActionWords.roleFor(role.chosen.names.join(", ")) : memberActionWords.role}
+      >
         {/* Each keyed by whom it's for, so one person's forms never carry over to the next. */}
         {role.chosen && <RoleForms key={role.chosen.userId} club={club} login={role.chosen} />}
       </SheetDialog>
-      <SheetDialog dialogRef={remove.dialogRef} title={remove.chosen ? `Remove ${remove.chosen.name}?` : "Remove"}>
+      <SheetDialog
+        dialogRef={remove.dialogRef}
+        title={remove.chosen ? memberActionWords.confirmTitle(remove.chosen.name) : memberActionWords.remove}
+      >
         {remove.chosen && <RemoveForm key={remove.chosen.playerId} club={club} member={remove.chosen} />}
       </SheetDialog>
     </Open.Provider>
@@ -46,7 +52,15 @@ export function RoleButton({ login }: { login: Login }): ReactNode {
   const open = useContext(Open);
   const { roles } = login;
   if (roles.includes("Manager") || GRANTS.every(({ role }) => roles.includes(role))) return null;
-  return <IconButton icon="more" word="Role" label={`Role for ${login.email}`} aria-haspopup="dialog" onClick={() => open?.role(login)} />;
+  return (
+    <IconButton
+      icon="more"
+      word={memberActionWords.role}
+      label={memberActionWords.roleFor(login.email)}
+      aria-haspopup="dialog"
+      onClick={() => open?.role(login)}
+    />
+  );
 }
 
 /** Behind a sheet, so a slip on a name in a list removes no one. */
@@ -56,8 +70,8 @@ export function RemoveButton({ member }: { member: Member }): ReactNode {
     <IconButton
       icon="trash"
       tone="danger"
-      word="Remove"
-      label={`Remove ${member.name}`}
+      word={memberActionWords.remove}
+      label={memberActionWords.removePlayer(member.name)}
       aria-haspopup="dialog"
       onClick={() => open?.remove(member)}
     />
@@ -68,15 +82,12 @@ function RoleForms({ club, login: { email, userId, roles } }: { club: Club; logi
   const ofWhom = <span className="sr-only"> {roleAccount({ club: club.name, email })}</span>;
   return (
     <>
-      <p className="text-fg-muted">
-        A league manager creates leagues at {club.name}, and runs those they create or are given. A social manager does the same for its
-        socials. A coaching manager looks after its coaching. None of them manages the club or its members.
-      </p>
+      <p className="text-fg-muted">{memberActionWords.aboutRoles(club.name)}</p>
       {GRANTS.filter(({ role }) => !roles.includes(role)).map(({ role, grant }, index) => (
         <form key={role} action={grant}>
           <input type="hidden" name="clubId" value={club.id} />
           <input type="hidden" name="userId" value={userId} />
-          <SubmitButton variant={index === 0 ? "primary" : "secondary"} fullWidth pendingLabel="Saving…">
+          <SubmitButton variant={index === 0 ? "primary" : "secondary"} fullWidth pendingLabel={memberActionWords.saving}>
             {grantRole(role)}
             {ofWhom}
           </SubmitButton>
@@ -89,14 +100,12 @@ function RoleForms({ club, login: { email, userId, roles } }: { club: Club; logi
 function RemoveForm({ club, member }: { club: Club; member: Member }): ReactNode {
   return (
     <>
-      <p className="text-fg-muted">
-        {member.name} won&apos;t be a member of {club.name} any more. They can ask to join again.
-      </p>
+      <p className="text-fg-muted">{memberActionWords.consequence({ name: member.name, club: club.name })}</p>
       <form action={removeClubMember}>
         <input type="hidden" name="clubId" value={club.id} />
         <input type="hidden" name="playerId" value={member.playerId} />
-        <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-          Remove from club
+        <SubmitButton variant="danger" fullWidth pendingLabel={memberActionWords.removing}>
+          {memberActionWords.confirm}
         </SubmitButton>
       </form>
     </>

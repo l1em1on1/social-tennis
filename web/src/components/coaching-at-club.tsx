@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 import { AnswerButtons } from "@/components/answer-buttons";
+import { FollowPlayers } from "@/components/follow-players";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { HiddenFields } from "@/components/ui/hidden-fields";
+import { followCoaching } from "@/lib/actions/follows";
 import { replyToCoachingWeek } from "@/lib/actions/coaching";
 import {
   ANSWER_TONES,
@@ -17,6 +19,7 @@ import { describeLevels } from "@/lib/club";
 import { formatShortDay } from "@/lib/dates";
 import { SOCIAL_ANSWERS } from "@/lib/social";
 import { audienceWords, coachingWords as words } from "@/words/coaching";
+import { followWords } from "@/words/follow";
 
 interface YourPlayer {
   id: string;
@@ -176,6 +179,9 @@ function SessionCard({
   hasCoach: boolean;
 }): ReactNode {
   const levels = describeLevels(session);
+  const follows = players
+    .map(({ id, name }) => ({ playerId: id, name, following: session.followingPlayerIds.includes(id) }))
+    .filter(({ playerId, following }) => following || session.yourPlayerIds.includes(playerId));
   return (
     <Card title={session.name} aria-label={session.name} aside={<Badge tone="accent">{audienceWords[session.audience]}</Badge>}>
       <div className="flex flex-col gap-3">
@@ -185,7 +191,20 @@ function SessionCard({
         </div>
         {session.note && <p className="text-sm break-words whitespace-pre-line">{session.note}</p>}
         {session.takesReplies ? (
-          <Replies clubId={clubId} session={session} players={players} hasCoach={hasCoach} />
+          <>
+            <Replies clubId={clubId} session={session} players={players} hasCoach={hasCoach} />
+            {follows.length > 0 && (
+              <section aria-label={followWords.title} className="border-t border-border pt-3">
+                <FollowPlayers
+                  players={follows}
+                  named={players.length > 1}
+                  hint={followWords.hint.coaching}
+                  fields={{ clubId, sessionId: session.id }}
+                  action={followCoaching}
+                />
+              </section>
+            )}
+          </>
         ) : (
           <WeeksOff session={session} />
         )}

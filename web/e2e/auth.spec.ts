@@ -152,9 +152,10 @@ test("a link a mail scanner has already fetched still signs the User in", async 
 });
 
 test("logging in lands on Home, and logging out ends the session", async ({ page }, testInfo) => {
-  await logIn(page, testInfo, personaEmail(testInfo, "player"));
+  const email = personaEmail(testInfo, "player");
+  await logIn(page, testInfo, email);
   await expect(page).toHaveTitle(APP_NAME);
-  await expect(page.getByText(profileWords.account.signedInAs(personaEmail(testInfo, "player")))).toBeVisible();
+  await expect(page.getByText(profileWords.account.signedInAs(email))).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
   await page.getByRole("link", { name: "Profiles" }).click();
