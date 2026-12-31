@@ -1,3 +1,4 @@
+import { pageErrorWords } from "@/words/page-errors";
 import { weekShareWords } from "@/words/social-week-share";
 import { clubStatsWords } from "@/words/club-stats";
 import { expect, test } from "./support/chromatic";
@@ -106,7 +107,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   await expect(ned.page.getByRole("region", { name: social })).toHaveCount(0);
   for (const path of [`/socials/${socialId}`, shared]) {
     await ned.page.goto(path);
-    await expect(ned.page.getByRole("heading", { name: "Page not found" }), path).toBeVisible();
+    await expect(ned.page.getByRole("heading", { name: pageErrorWords.missing }), path).toBeVisible();
   }
 
   for (const member of [ivy, ned]) await member.close();

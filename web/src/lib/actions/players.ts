@@ -8,7 +8,7 @@ import { ACTING_PLAYER_COOKIE, LAST_CLUB_COOKIE, cookieOptions, sessionCookie } 
 import { getViewer } from "@/lib/viewer";
 import { WEEKDAYS, windowOf } from "@/lib/times";
 import { ids, refuse, write } from "@/lib/writes";
-import { welcomeNotices } from "@/app/(app)/notices";
+import { welcomeNotices } from "@/words/home";
 import { playerNotices, weekNotices } from "@/words/profiles";
 
 /** An id the User doesn't hold is ignored, not stored. */

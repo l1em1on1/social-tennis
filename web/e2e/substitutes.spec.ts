@@ -1,3 +1,4 @@
+import { homeWords } from "@/words/home";
 import { clubEventWords } from "@/words/club-events";
 import { standingsWords } from "@/words/standings";
 import { gameListWords } from "@/words/game-lists";
@@ -93,7 +94,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   // Her Home says so, and owes nothing.
   await page.goto("/");
   await expect(page.getByRole("list", { name: gameListWords.arrange.label })).toContainText(gameListWords.playingForYou(sam.name));
-  await expect(page.getByText("no scores owed")).toBeVisible();
+  await expect(page.getByText(homeWords.none)).toBeVisible();
 
   // The Manager turns subs off: Sam still plays, nobody new can be named, and Una can still take Sam out.
   await manager.goto(leagueUrl);

@@ -1,3 +1,4 @@
+import { APP_NAME } from "@/lib/app";
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { FooterLinks } from "@/components/shell/footer-links";
@@ -32,7 +33,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         <div className="mx-auto flex min-h-14 max-w-md items-center justify-between gap-3 px-4 md:max-w-5xl">
           <span className="flex shrink-0 items-center gap-2 font-display text-2xl font-black tracking-wide text-ball uppercase">
             <BallMark />
-            Hits & Giggles
+            {APP_NAME}
           </span>
           <BottomNav keys={nav} />
           <div className="flex min-w-0 items-center gap-1">

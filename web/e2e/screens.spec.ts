@@ -1,4 +1,7 @@
 import { courtName, courtWords } from "@/words/courts";
+import { homeWords } from "@/words/home";
+import { pageErrorWords } from "@/words/page-errors";
+import { signInWords } from "@/words/sign-in";
 import { clubEventWords } from "@/words/club-events";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import { navigationWords, switcherWords } from "@/words/navigation";
@@ -86,26 +89,26 @@ async function as(page: Page, testInfo: TestInfo, email: string, path: string): 
 test.describe("signed out", () => {
   test("a signed-out visitor following a week link still needs to sign in", async ({ page }) => {
     await page.goto(`/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: signInWords.request })).toBeVisible();
     await expect(page.getByRole("heading", { name: socialDrawWords.title })).toHaveCount(0);
   });
 
   test("the login page", PICTURED, async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: signInWords.request })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("the login page once a link is sent", async ({ page }) => {
     await page.goto("/login");
-    await page.getByLabel("Email address").fill("alex.morgan@example.com");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+    await page.getByLabel(signInWords.email).fill("alex.morgan@example.com");
+    await page.getByRole("button", { name: signInWords.request }).click();
+    await expect(page.getByRole("heading", { name: signInWords.checkInbox })).toBeVisible();
   });
 
   test("the page an emailed sign-in link opens", async ({ page }) => {
     await page.goto(`/auth/verify?token=${encodeURIComponent(FIXTURE_MEMBER)}`);
-    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: signInWords.signIn, exact: true })).toBeVisible();
   });
 
   test("the privacy notice", async ({ page }) => {
@@ -115,19 +118,19 @@ test.describe("signed out", () => {
 
   test("a Club's join link, signed out", async ({ page }) => {
     await page.goto(`/join/${FIXTURE_JOIN_CODE}`);
-    await expect(page.getByText("Sign in first, then you can ask to join the club.")).toBeVisible();
+    await expect(page.getByText(signInWords.join)).toBeVisible();
   });
 });
 
 test("a join link that doesn't work", async ({ page }, testInfo) => {
   await as(page, testInfo, FIXTURE_OUTSIDER, "/join/NoSuchCodeAnyWhere123");
-  await expect(page.getByRole("heading", { name: "This link doesn't work any more" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: homeWords.expired })).toBeVisible();
 });
 
 test.describe("someone new", () => {
   test("Home on a first sign-in, asking who plays", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_NEWCOMER, "/");
-    await expect(page.getByRole("heading", { name: "Welcome! Who's playing?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: homeWords.welcome })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
@@ -138,18 +141,18 @@ test.describe("someone new", () => {
 
   test("Home for a Player in no Club", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_OUTSIDER, "/");
-    await expect(page.getByRole("heading", { name: "Join your club" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: homeWords.findClub })).toBeVisible();
   });
 
   test("a Club's join link, for a Player in no Club", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_OUTSIDER, `/join/${FIXTURE_JOIN_CODE}`);
-    await expect(page.getByRole("button", { name: `Ask to join ${RIVERSIDE.name}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: homeWords.submit(RIVERSIDE.name) })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 
   test("Home while a request to join waits", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_WAITING, "/");
-    await expect(page.getByRole("heading", { name: "Waiting to join" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: homeWords.waiting })).toBeVisible();
   });
 });
 
@@ -158,26 +161,26 @@ test.describe("a list page whose read fails", () => {
   test("shows the error boundary, with Try again", async ({ page }, testInfo) => {
     // Not logIn: it waits for Home, which is one of the pages that fails.
     await page.goto(await requestSignInLink(page, testInfo, FIXTURE_UNANSWERED));
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
     for (const path of ["/", "/leagues", "/socials"]) {
       if (path !== "/") await page.goto(path);
-      const failed = page.getByRole("alert").filter({ hasText: "This page didn't load" });
-      await expect(failed, path).toContainText("Give it a moment, then tap Try again.");
-      await expect(failed.getByRole("button", { name: "Try again" }), path).toBeVisible();
+      const failed = page.getByRole("alert").filter({ hasText: pageErrorWords.page });
+      await expect(failed, path).toContainText(pageErrorWords.retryHint);
+      await expect(failed.getByRole("button", { name: pageErrorWords.retry }), path).toBeVisible();
     }
     await expectNoSeriousA11yViolations(page);
   });
 
   test("a Game page whose ladder or subs don't load shows the error boundary too", async ({ page }, testInfo) => {
     await page.goto(await requestSignInLink(page, testInfo, FIXTURE_UNANSWERED));
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
     // Signed in once Home, which fails too, says so.
-    await expect(page.getByRole("alert").filter({ hasText: "This page didn't load" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: pageErrorWords.page })).toBeVisible();
     // A Foursomes Game reads its Division's ladder for the ties to settle; this one reads who could stand in.
     for (const gameId of [FIXTURE_FOURSOMES_GAME_IDS.joAlex, FIXTURE_RUNNING_GAME_IDS.chrisAlex]) {
       await page.goto(`/games/${gameId}`);
-      const failed = page.getByRole("alert").filter({ hasText: "This page didn't load" });
-      await expect(failed.getByRole("button", { name: "Try again" }), gameId).toBeVisible();
+      const failed = page.getByRole("alert").filter({ hasText: pageErrorWords.page });
+      await expect(failed.getByRole("button", { name: pageErrorWords.retry }), gameId).toBeVisible();
     }
   });
 });
