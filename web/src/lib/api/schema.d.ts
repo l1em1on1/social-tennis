@@ -3809,6 +3809,8 @@ export interface components {
             /** Format: int32 */
             rating: number;
             /** Format: int32 */
+            ratingResults: null | number;
+            /** Format: int32 */
             socialGames: number;
             genderUnset: boolean;
         };

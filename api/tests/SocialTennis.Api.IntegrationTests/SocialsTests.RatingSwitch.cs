@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Jobs;
 
@@ -71,6 +72,35 @@ public partial class SocialsTests
         // Read as a 1,000, A would be the weakest: "DA-CB".
         Assert.Equal("AB-DC", (await RoundsAsync(manager, created.Id, Today))[0]);
         Assert.Equal([2_600, 1_100, 1_200, 1_300], (await InsAsync(manager, created.Id, Today)).Select(e => e.Details!.Rating));
+    }
+
+    [Fact]
+    public async Task Whoever_runs_it_sees_how_many_results_the_Rating_its_draws_go_by_is_from()
+    {
+        // A and B are worked out, from 9 results and 30. C isn't yet, and Lou is a guest. B also has 12 games here.
+        var kept = With(Settings(), ("keepScores", true));
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        await factory.WorkedOutAsync(clubId, people['A'].PlayerId, 1_600, results: 9);
+        await factory.WorkedOutAsync(clubId, people['B'].PlayerId, 1_700, results: 30);
+        await InDatabaseAsync(db => db.ClubMemberships
+            .Where(m => m.ClubId == clubId && m.PlayerId == people['C'].PlayerId)
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, (int?)null)));
+        await RatedInSocialAsync(clubId, socialId, (people['A'], 1_500, 9), (people['B'], 1_500, 12));
+        (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
+
+        async Task<IEnumerable<int?>> ReadAsync() => (await InsAsync(manager, socialId, Today)).Select(e => e.Details!.RatingResults);
+
+        await SwitchedAsync(manager, clubId, false);
+        Assert.Equal([null, null, null, null], await ReadAsync());
+        await SwitchedAsync(manager, clubId, true);
+        Assert.Equal([9, 30, null, null], await ReadAsync());
+
+        // By the Social's own, for whoever has enough games there.
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(kept, ("drawsUseSocialRating", true)))).StatusCode);
+        Assert.Equal([9, 12, null, null], await ReadAsync());
+
+        // Members don't see it.
+        Assert.All(await InsAsync(people['A'].Client, socialId, Today), entry => Assert.Null(entry.Details));
     }
 
     [Fact]

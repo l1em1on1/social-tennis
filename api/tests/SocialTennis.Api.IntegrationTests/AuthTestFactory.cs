@@ -198,12 +198,14 @@ public class AuthTestFactory : WebApplicationFactory<Program>
         await client.AskThroughJoinLinkAsync(await JoinCodeAsync(clubId), playerId);
 
     /// <summary>As a night's run would leave it, without the games behind it.</summary>
-    public async Task WorkedOutAsync(Guid clubId, Guid playerId, int rating)
+    public async Task WorkedOutAsync(Guid clubId, Guid playerId, int rating, int results = 0)
     {
         using var scope = Services.CreateScope();
         var updated = await scope.ServiceProvider.GetRequiredService<TennisDbContext>().ClubMemberships
             .Where(m => m.ClubId == clubId && m.PlayerId == playerId)
-            .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, rating));
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(m => m.WorkedOutRating, rating)
+                .SetProperty(m => m.RatingResults, results));
         Assert.Equal(1, updated);
     }
 

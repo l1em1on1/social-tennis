@@ -34,12 +34,15 @@ internal static class SocialList
         public int? Level => InClub?.Level ?? GuestLevel;
 
         /// <summary>One who has left the Club since has no Level there, so reads as anyone new does.</summary>
-        public int Rating => DrawsUseSocialRating && InSocial is { } own && own.Games >= SocialRating.MinGamesToDraw
-            ? own.Rating
-            : ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
+        public int Rating => OwnInUse?.Rating ?? ClubRatings.InUse(UsesWorkedOutRating, InClub?.WorkedOutRating, Level);
+
+        public int? RatingResults => OwnInUse?.Games
+            ?? (UsesWorkedOutRating && InClub?.WorkedOutRating is not null ? InClub.RatingResults : null);
+
+        private InSocial? OwnInUse => DrawsUseSocialRating && InSocial?.Games >= SocialRating.MinGamesToDraw ? InSocial : null;
     }
 
-    internal sealed record InClub(int? Level, int? WorkedOutRating);
+    internal sealed record InClub(int? Level, int? WorkedOutRating, int? RatingResults);
 
     internal sealed record InSocial(int Rating, int Games);
 
@@ -72,7 +75,7 @@ internal static class SocialList
             r.Player!.Name,
             db.ClubMemberships
                 .Where(m => m.PlayerId == r.PlayerId && db.Socials.Any(s => s.Id == r.SocialId && s.ClubId == m.ClubId))
-                .Select(m => new InClub(m.Level, m.WorkedOutRating))
+                .Select(m => new InClub(m.Level, m.WorkedOutRating, m.RatingResults))
                 .FirstOrDefault(),
             r.Session.Social.Club.UsesWorkedOutRating,
             db.SocialRatings
@@ -100,6 +103,7 @@ internal static class SocialList
                         name.Level,
                         name.Gender,
                         name.Rating,
+                        name.RatingResults,
                         name.InSocial?.Games ?? 0,
                         name.Held && name.Gender is null && social.Gender is not null)
                     : null);
