@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { setNotificationGroup, setNotifications, setSocialNotifications } from "@/lib/actions/notifications";
+import { setNotificationGroup, setNotifications } from "@/lib/actions/notifications";
 import type { NotificationGroup } from "@/lib/notification-groups";
 import type { Written } from "@/lib/writes";
 import { notificationWords } from "@/words/notifications";
@@ -68,14 +68,6 @@ function PreferenceSwitch({
       <SwitchStatus said={said && SAID[said]} />
     </div>
   );
-}
-
-/**
- * On unless they turn it off, for every Player they hold. The Socials group, in
- * Profiles, stands above it.
- */
-export function SocialNotificationSwitch({ socialId, on }: { socialId: string; on: boolean }): ReactNode {
-  return <PreferenceSwitch {...switches.social} on={on} save={(next) => setSocialNotifications(socialId, next)} />;
 }
 
 /**

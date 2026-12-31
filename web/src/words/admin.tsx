@@ -71,6 +71,7 @@ export const adminWords = {
   clubHint: "Its players, those asking to join, and whoever manages it.",
   all: "All clubs",
   you: " (you)",
+  role: "Admin",
   noPlayer: "No player yet",
   unsigned: "Not signed in yet",
   roles:

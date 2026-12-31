@@ -1,16 +1,17 @@
 import { socialWords as words } from "@/words/socials";
 import { StatsBanner } from "@/components/stats-banner";
 import type { ReactNode } from "react";
-import { notificationWords } from "@/words/notifications";
+import { followWords } from "@/words/follow";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { SocialNotificationSwitch } from "@/components/notification-switch";
+import { FollowPlayers } from "@/components/follow-players";
 import { SocialRatingCard } from "@/components/social-rating-card";
 import { SocialSettingsCard } from "@/components/social-settings-card";
 import { SocialWeeks } from "@/components/social-weeks";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
+import { followSocial } from "@/lib/actions/follows";
 import { apiWithSession } from "@/lib/api/server";
 import { isId } from "@/lib/ids";
 import { WEEKS_TO_COME, comingUp, describeWhen } from "@/lib/social";
@@ -65,9 +66,15 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         <div className="flex flex-col gap-4">
           {!ended && <SocialWeeks basePath={basePath} title={words.coming} weeks={comingUp(toCome.sessions)} empty={words.noFuture} />}
           <SocialRatingCard ratings={social.yourRatings} />
-          {!ended && social.notificationsOn !== null && (
-            <Card title={notificationWords.title}>
-              <SocialNotificationSwitch socialId={socialId} on={social.notificationsOn} />
+          {!ended && social.yourFollows.length > 0 && (
+            <Card title={followWords.title}>
+              <FollowPlayers
+                players={social.yourFollows}
+                named={social.yourFollows.length > 1}
+                hint={followWords.hint.social}
+                fields={{ socialId }}
+                action={followSocial}
+              />
             </Card>
           )}
         </div>

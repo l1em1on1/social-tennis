@@ -404,7 +404,7 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
-    public async Task Its_manager_sees_who_is_out()
+    public async Task Its_manager_sees_who_is_out_and_which_followers_havent_said()
     {
         var (clubId, manager) = await ClubAsync();
         var ann = await MemberAsync(manager, clubId, "Ann");
@@ -415,6 +415,10 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
         (await MaybeAsync(bob, clubId, sessionId, Today)).EnsureSuccessStatusCode();
         (await OutAsync(cat, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        var dan = await MemberAsync(manager, clubId, "Dan", level: 2);
+        await FollowAsync(dan, clubId, sessionId);
+        // Neither Cat, who only said Out, nor Eve follows it.
+        await MemberAsync(manager, clubId, "Eve");
 
         async Task<IReadOnlyList<CoachingWeekOtherReplies>> WeeksAsync() =>
             (await manager.GetFromJsonAsync<GetCoachingOtherRepliesResponse>($"{path}/other-replies"))!.Weeks;
@@ -423,10 +427,55 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         Assert.Equal([Today, Today.AddDays(7), Today.AddDays(14), Today.AddDays(21)], weeks.Select(w => w.Date));
         Assert.Equal(["Cat"], weeks[0].Outs.Select(p => p.Name));
         Assert.All(weeks.Skip(1), week => Assert.Empty(week.Outs));
+        Assert.Equal(["Dan"], weeks[0].NoReply.Select(p => p.Name));
+        Assert.All(weeks.Skip(1), week => Assert.Equal(["Ann", "Bob", "Dan"], week.NoReply.Select(p => p.Name)));
+
+        // A week called off waits for nobody, and nor does any for a Player whose Level it isn't for.
+        (await manager.PutAsync($"{PathOf(clubId, sessionId, Today.AddDays(7))}/cancelled", null)).EnsureSuccessStatusCode();
+        (await manager.PutAsJsonAsync(path, ASession(minLevel: 2, maxLevel: 2))).EnsureSuccessStatusCode();
+        weeks = await WeeksAsync();
+        Assert.Empty(weeks[1].NoReply);
+        Assert.Equal(["Dan"], weeks[2].NoReply.Select(p => p.Name));
         Assert.Equal(HttpStatusCode.Forbidden, (await ann.Client.GetAsync($"{path}/other-replies")).StatusCode);
 
         (await manager.PutAsJsonAsync(path, ASession(takesReplies: false))).EnsureSuccessStatusCode();
         Assert.Empty(await WeeksAsync());
+    }
+
+    private static Task<HttpResponseMessage> SetFollowAsync(Person person, Guid clubId, Guid sessionId, Guid playerId, bool? following) =>
+        person.Client.PutAsJsonAsync($"/clubs/{clubId}/coaching/sessions/{sessionId}/followers/{playerId}", new { following });
+
+    private static async Task FollowAsync(Person person, Guid clubId, Guid sessionId, bool following = true) =>
+        Assert.Equal(HttpStatusCode.NoContent, (await SetFollowAsync(person, clubId, sessionId, person.PlayerId, following)).StatusCode);
+
+    [Fact]
+    public async Task An_In_or_a_Maybe_follows_a_session_until_they_unfollow_and_then_only_they_can_again()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var ann = await MemberAsync(manager, clubId, "Ann");
+        var bob = await MemberAsync(manager, clubId, "Bob");
+        var sessionId = await SessionAsync(manager, clubId);
+        async Task<bool> FollowsAsync(Person person) => (await SeenAsync(person.Client)).FollowingPlayerIds.Contains(person.PlayerId);
+
+        (await OutAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.False(await FollowsAsync(ann));
+        (await MaybeAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.True(await FollowsAsync(ann));
+        (await OutAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.True(await FollowsAsync(ann));
+
+        await FollowAsync(ann, clubId, sessionId, false);
+        (await InAsync(ann, clubId, sessionId, Today)).EnsureSuccessStatusCode();
+        Assert.False(await FollowsAsync(ann));
+        await FollowAsync(ann, clubId, sessionId);
+        Assert.True(await FollowsAsync(ann));
+        Assert.False(await FollowsAsync(bob));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await SetFollowAsync(ann, clubId, sessionId, ann.PlayerId, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SetFollowAsync(ann, clubId, sessionId, bob.PlayerId, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SetFollowAsync(ann, clubId, Guid.NewGuid(), ann.PlayerId, true)).StatusCode);
+        var (elsewhere, _) = await ClubAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await SetFollowAsync(ann, elsewhere, sessionId, ann.PlayerId, true)).StatusCode);
     }
 
     [Fact]

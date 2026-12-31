@@ -83,6 +83,11 @@ public static class ReplyToSocialSession
         await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         reply = await SocialList.AnswerAsync(db, socialId, date, playerId, reply, answer, now, cancellationToken);
         reply.HappyToPlaySingles = answer != SocialAnswer.Out && request.HappyToPlaySingles;
+        if (answer != SocialAnswer.Out)
+        {
+            await SocialFollows.FollowAsync(db, schedule.Social, playerId, cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await places.TakeBackAsync(cancellationToken);

@@ -91,6 +91,11 @@ public static class ReplyToCoachingWeek
 
         reply.Answer = answer;
         reply.RepliedAt = now;
+        if (answer != SocialAnswer.Out)
+        {
+            await CoachingFollows.FollowAsync(db, session, playerId, cancellationToken);
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();

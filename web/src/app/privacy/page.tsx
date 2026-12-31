@@ -66,13 +66,17 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             player invited in the app.
           </li>
           <li>
+            Which socials and coaching sessions each of your players follows, or has unfollowed, until they leave the club. Saying in or
+            maybe follows one, and so does an invitation to a social. We use it to tell you when a social&apos;s new week opens, and to show
+            whoever runs it who hasn&apos;t replied.
+          </li>
+          <li>
             The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
             name the other players in the game or, for a club&apos;s managers and for Admins, whoever&apos;s asking to join a club. For a
             league&apos;s managers and its club&apos;s, they can name whoever&apos;s asking to join the league, any partner they named, and
             whoever&apos;s asking to withdraw. When a club or a league answers, whoever asked gets an update naming that player and saying
             whether they&apos;re in. In doubles, a partner let in with them gets it too, and both partners get the answer when either asks
-            to withdraw. These name both, and who asked. Only you see yours. We also keep which kinds you&apos;ve turned off, and which
-            socials.
+            to withdraw. These name both, and who asked. Only you see yours. We also keep which kinds you&apos;ve turned off.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
@@ -173,12 +177,13 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           <li>
             Social managers: the names of the club&apos;s members, to add them to a social, and which of them are social managers too, to
             run a social with them; and the level, gender and rating of the players on the lists of the socials they run, and who&apos;s
-            invited to those socials, by name. For each week they see who said they&apos;re out and, for a social only those invited can
-            see, who hasn&apos;t replied, by name, as the club&apos;s managers and Admins do. Never an email address.
+            invited to those socials, by name. For each week they see who said they&apos;re out and who hasn&apos;t replied, of those who
+            follow the social or, if only those invited can see it, of everyone invited, by name, as the club&apos;s managers and Admins do.
+            Never an email address.
           </li>
           <li>
-            Coaching managers, the club&apos;s managers and Admins: who&apos;s in, a maybe or out for each week of coaching, by name. A
-            session can be for some levels only, which gives a rough idea of theirs.
+            Coaching managers, the club&apos;s managers and Admins: who&apos;s in, a maybe or out for each week of coaching, and which of
+            those who follow it haven&apos;t replied, by name. A session can be for some levels only, which gives a rough idea of theirs.
           </li>
           <li>
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A

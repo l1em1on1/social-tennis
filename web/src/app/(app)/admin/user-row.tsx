@@ -43,7 +43,7 @@ export function UserRow({ user, you, clubs, view }: UserRowProps): ReactNode {
           <p className="truncate text-sm text-fg-muted">
             {user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : adminWords.noPlayer}
           </p>
-          {user.admin && <Badge tone="accent">{adminWords.title}</Badge>}
+          {user.admin && <Badge tone="accent">{adminWords.role}</Badge>}
           {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">{ROLE_NAMES.Manager}</Badge>}
           {!user.signedIn && <Badge>{adminWords.unsigned}</Badge>}
         </div>

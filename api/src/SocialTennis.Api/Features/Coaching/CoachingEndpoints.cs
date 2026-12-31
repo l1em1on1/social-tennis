@@ -1,4 +1,5 @@
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Features.Coaching.Contracts;
 using SocialTennis.Api.OpenApi;
 using SocialTennis.Api.Validation;
@@ -55,6 +56,11 @@ public static class CoachingEndpoints
             .ValidatesBody<ReplyToCoachingWeekRequest, ReplyToCoachingWeekRequest.Validator>()
             .ProducesRefusal()
             .WithName(nameof(ReplyToCoachingWeek));
+
+        // The same check in the handler.
+        club.MapPut("/sessions/{sessionId:guid}/followers/{playerId:guid}", SetCoachingFollow.HandleAsync)
+            .ValidatesBody<SetFollowRequest, SetFollowRequest.Validator>()
+            .WithName(nameof(SetCoachingFollow));
 
         club.MapPost("/coaches", AddCoach.HandleAsync)
             .RequireAuthorization(Policies.CoachingManager)

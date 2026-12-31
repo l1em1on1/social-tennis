@@ -1,3 +1,4 @@
+import { courtName, courtWords } from "@/words/courts";
 import { asAdmin } from "./api";
 
 type Surface = "Astro" | "Acrylic";
@@ -17,7 +18,7 @@ export const SUITE_COURTS: { number: number; surface: Surface; lights: boolean }
 export function courtLabel(number: number): string {
   const court = SUITE_COURTS.find((each) => each.number === number);
   if (!court) throw new Error(`The suite's Club has no court ${number}`);
-  return [`Court ${number}`, court.surface, ...(court.lights ? ["Lights"] : [])].join(" · ");
+  return [courtName(number), court.surface, ...(court.lights ? [courtWords.lights] : [])].join(" · ");
 }
 
 /** In the order given: what a Social or a week sends as `courtIds`. */

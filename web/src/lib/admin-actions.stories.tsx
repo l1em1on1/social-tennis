@@ -85,7 +85,7 @@ const AdminUserForm = ({
 
 const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={revokeAdmin} view={view}>
-    <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
+    <SubmitButton variant="secondary" fullWidth pendingLabel={adminWords.removing}>
       {adminWords.revoke}
       <span className="sr-only">{adminWords.from("sam@example.test")}</span>
     </SubmitButton>
@@ -94,7 +94,7 @@ const RevokeAdminForm = ({ view }: { view: AdminView }): ReactNode => (
 
 const RemoveUserForm = ({ view }: { view: AdminView }): ReactNode => (
   <AdminUserForm action={deleteUser} view={view}>
-    <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
+    <SubmitButton variant="danger" fullWidth pendingLabel={adminWords.removing}>
       {adminWords.remove}
     </SubmitButton>
   </AdminUserForm>

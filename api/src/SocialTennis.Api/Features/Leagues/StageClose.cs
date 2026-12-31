@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
@@ -61,24 +62,87 @@ public static class StageClose
             detail: "Look at the close again.");
 
     /// <summary>
-    /// The auto-roll job passes ordersTies false: a tie that decides who moves is the Manager's to order. The close
-    /// screen checks the replacements first, as this refuses them (web/src/components/stage-close-form.tsx, stage-close-sections.tsx): change
-    /// one, change the other.
+    /// As the Manager decided it. The close screen checks the replacements first, as this refuses them
+    /// (web/src/components/stage-close-form.tsx, stage-close-sections.tsx): change one, change the other.
     /// </summary>
     public static async Task<CloseResult> CloseAsync(
-        TennisDbContext db,
-        Guid leagueId,
-        IReadOnlyList<IReadOnlyList<Guid>> order,
-        IReadOnlyList<Guid> joining,
-        DateOnly? nextStartDate,
-        DateOnly? nextEndDate,
-        TimeProvider clock,
-        CancellationToken cancellationToken,
-        bool ordersTies = true,
-        IReadOnlyList<CloseReplacement>? replacements = null)
+        TennisDbContext db, Guid leagueId, CloseStageRequest decided, TimeProvider clock, CancellationToken cancellationToken)
     {
-        await using var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
+        await using var transaction = await LockAsync(db, leagueId, cancellationToken);
+        if (await CurrentAsync(db, leagueId, cancellationToken) is not { } current)
+        {
+            return new CloseResult(CloseRefusal.NotFound);
+        }
+
+        if (current.Stage.ClosedAt is not null)
+        {
+            return new CloseResult(CloseRefusal.AlreadyClosed);
+        }
+
+        if (await StageLadder.BuildAsync(db, current.Stage.Id, clock.GetUtcNow(), cancellationToken) is not { } standings)
+        {
+            return new CloseResult(CloseRefusal.NotFound);
+        }
+
+        var (divisions, awaiting, _) = standings;
+        if (HoldsUpAManager(awaiting) is { } heldUp)
+        {
+            return new CloseResult(heldUp);
+        }
+
+        return FollowsStandings(divisions, decided.Divisions)
+            ? await CloseAsDecidedAsync(db, transaction, current, divisions, decided, clock, cancellationToken)
+            : new CloseResult(CloseRefusal.StandingsChanged);
+    }
+
+    /// <summary>
+    /// By the Standings alone, on the dates that follow. Whatever needs a Manager's decision is refused. The Stage is the
+    /// one found due: a Manager may have closed it since.
+    /// </summary>
+    public static async Task<CloseResult> CloseAutomaticallyAsync(
+        TennisDbContext db, Guid leagueId, Guid stageId, TimeProvider clock, CancellationToken cancellationToken)
+    {
+        await using var transaction = await LockAsync(db, leagueId, cancellationToken);
+        if (await CurrentAsync(db, leagueId, cancellationToken) is not { } current)
+        {
+            return new CloseResult(CloseRefusal.NotFound);
+        }
+
+        if (current.Stage.Id != stageId || current.Stage.ClosedAt is not null)
+        {
+            return new CloseResult(CloseRefusal.AlreadyClosed);
+        }
+
+        if (await StageLadder.BuildAsync(db, stageId, clock.GetUtcNow(), cancellationToken) is not { } standings)
+        {
+            return new CloseResult(CloseRefusal.NotFound);
+        }
+
+        var (divisions, awaiting, _) = standings;
+        if (HoldsUpTheRoll(awaiting) is { } heldUp)
+        {
+            return new CloseResult(heldUp);
+        }
+
+        var byStandings = new CloseStageRequest(
+            [.. divisions.Select(d => (IReadOnlyList<Guid>)[.. d.Standings.Select(s => s.TeamId)])], [], current.Next?.Start, current.Next?.End);
+        return await CloseAsDecidedAsync(db, transaction, current, divisions, byStandings, clock, cancellationToken);
+    }
+
+    /// <summary>Next is null when this Stage is the League's last.</summary>
+    private sealed record Current(Guid LeagueId, LeagueType Type, DateOnly LeagueEnds, Stage Stage, (DateOnly Start, DateOnly End)? Next);
+
+    private sealed record Opening(DateOnly StartDate, DateOnly EndDate, IReadOnlyList<IReadOnlyList<Guid>> Ladder);
+
+    private static async Task<IDbContextTransaction> LockAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken)
+    {
+        var transaction = await LeagueEntryLock.BeginAsync(db, leagueId, cancellationToken);
         await LeagueResultsLock.TakeAsync(db, leagueId, cancellationToken);
+        return transaction;
+    }
+
+    private static async Task<Current?> CurrentAsync(TennisDbContext db, Guid leagueId, CancellationToken cancellationToken)
+    {
         var league = await db.Leagues
             .Where(l => l.Id == leagueId)
             .Select(l => new { l.Type, l.EndDate, l.StageLength })
@@ -87,35 +151,38 @@ public static class StageClose
             .Where(s => s.LeagueId == leagueId)
             .OrderByDescending(s => s.Number)
             .FirstOrDefaultAsync(cancellationToken);
-        if (league is null || stage is null)
-        {
-            return new CloseResult(CloseRefusal.NotFound);
-        }
+        return league is null || stage is null
+            ? null
+            : new Current(leagueId, league.Type, league.EndDate, stage, StageDates.Next(stage.EndDate, league.EndDate, league.StageLength));
+    }
 
-        if (stage.ClosedAt is not null)
-        {
-            return new CloseResult(CloseRefusal.AlreadyClosed);
-        }
+    /// <summary>Not a tie: the Manager's order settles it.</summary>
+    private static CloseRefusal? HoldsUpAManager(LadderAwaiting awaiting) =>
+        awaiting.UnscoredGameIds.Count > 0 ? CloseRefusal.QueueNotEmpty
+        : awaiting.QueriedGameIds.Count > 0 ? CloseRefusal.ScoresQueried
+        : awaiting.PartnersLeaving.Count > 0 ? CloseRefusal.PartnersLeaving
+        : null;
 
-        if (await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken) is not { } standings)
-        {
-            return new CloseResult(CloseRefusal.NotFound);
-        }
+    /// <summary>Not a queried Score: it counts as entered.</summary>
+    private static CloseRefusal? HoldsUpTheRoll(LadderAwaiting awaiting) =>
+        awaiting.UnscoredGameIds.Count > 0 ? CloseRefusal.QueueNotEmpty
+        : awaiting.Ties.Count > 0 ? CloseRefusal.TiesOpen
+        : awaiting.PartnersLeaving.Count > 0 ? CloseRefusal.PartnersLeaving
+        : null;
 
-        var (divisions, awaiting, _) = standings;
-        if (HeldUpBy(awaiting, ordersTies) is { } heldUp)
-        {
-            return new CloseResult(heldUp);
-        }
-
-        if (!Follows(divisions, order, ordersTies))
-        {
-            return new CloseResult(CloseRefusal.StandingsChanged);
-        }
-
-        var next = StageDates.Next(stage.EndDate, league.EndDate, league.StageLength);
-        var offLadder = next is null ? [] : await OffLadderAsync(db, leagueId, stage.Id, league.Type, cancellationToken);
-        var waiting = Waiting(league.Type, offLadder);
+    private static async Task<CloseResult> CloseAsDecidedAsync(
+        TennisDbContext db,
+        IDbContextTransaction transaction,
+        Current current,
+        IReadOnlyList<LadderDivision> divisions,
+        CloseStageRequest decided,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var (leagueId, type, leagueEnds, stage, next) = current;
+        var joining = decided.Joining;
+        var offLadder = next is null ? [] : await OffLadderAsync(db, leagueId, stage.Id, type, cancellationToken);
+        var waiting = Waiting(type, offLadder);
         if (joining.Distinct().Count() != joining.Count
             || !joining.All(team => waiting.Any(w => w.TeamId == team)))
         {
@@ -123,7 +190,7 @@ public static class StageClose
         }
 
         var withdrawn = divisions.SelectMany(d => d.Competitors).Where(c => c.Withdrawn).Select(c => c.TeamId).ToHashSet();
-        var given = replacements ?? [];
+        var given = decided.Replacements ?? [];
         // Checked before the map is built, which a Team named twice would throw on.
         if (!ReplacementsFit(given, withdrawn))
         {
@@ -137,16 +204,16 @@ public static class StageClose
             return new CloseResult(CloseRefusal.LeagueChanged);
         }
 
-        if (DateErrors(stage.EndDate, league.EndDate, last: next is null, nextStartDate, nextEndDate) is { Count: > 0 } errors)
+        if (DateErrors(stage.EndDate, leagueEnds, last: next is null, decided.NextStartDate, decided.NextEndDate) is { Count: > 0 } errors)
         {
             return new CloseResult(CloseRefusal.InvalidDates, errors);
         }
 
         Opening? opening = null;
-        if (nextStartDate is { } opensOn && nextEndDate is { } endsOn)
+        if (decided.NextStartDate is { } opensOn && decided.NextEndDate is { } endsOn)
         {
-            var ladder = NextLadder(order, joining, withdrawn, replacing);
-            if (Unfilled(ladder, withdrawn, replacing, league.Type) is { } unfilled)
+            var ladder = NextLadder(decided.Divisions, joining, withdrawn, replacing);
+            if (Unfilled(ladder, withdrawn, replacing, type) is { } unfilled)
             {
                 return InvalidReplacements(unfilled);
             }
@@ -156,31 +223,12 @@ public static class StageClose
 
         // Every refusal is behind us: only now does anything change, so a refused close leaves the context as it found
         // it, whatever else is saved on it next.
-        var opened = await CloseAndOpenAsync(db, leagueId, stage, league.Type, opening, clock.GetUtcNow(), cancellationToken);
+        var opened = await CloseAndOpenAsync(db, leagueId, stage, type, opening, clock.GetUtcNow(), cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         var news = opened is null ? null : await StageNews.OfAsync(db, leagueId, opened.Id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new CloseResult(CloseRefusal.None, Opened: news);
     }
-
-    private sealed record Opening(DateOnly StartDate, DateOnly EndDate, IReadOnlyList<IReadOnlyList<Guid>> Ladder);
-
-    /// <summary>The automatic close orders no ties, and lets a queried Score stand as entered.</summary>
-    private static CloseRefusal? HeldUpBy(LadderAwaiting awaiting, bool ordersTies) =>
-        awaiting.UnscoredGameIds.Count > 0 ? CloseRefusal.QueueNotEmpty
-        : !ordersTies && awaiting.Ties.Count > 0 ? CloseRefusal.TiesOpen
-        : ordersTies && awaiting.QueriedGameIds.Count > 0 ? CloseRefusal.ScoresQueried
-        : awaiting.PartnersLeaving.Count > 0 ? CloseRefusal.PartnersLeaving
-        : null;
-
-    /// <summary>
-    /// The automatic close's order must be the Standings' exactly, as rebuilt under the locks, so a Players' mark
-    /// changed since it read the ladder can't be passed over.
-    /// </summary>
-    private static bool Follows(IReadOnlyList<LadderDivision> divisions, IReadOnlyList<IReadOnlyList<Guid>> order, bool ordersTies) =>
-        ordersTies
-            ? FollowsStandings(divisions, order)
-            : divisions.Count == order.Count && divisions.Select((d, i) => d.Standings.Select(s => s.TeamId).SequenceEqual(order[i])).All(same => same);
 
     private static bool ReplacementsFit(IReadOnlyList<CloseReplacement> given, HashSet<Guid> withdrawn) =>
         given.DistinctBy(r => r.TeamId).Count() == given.Count

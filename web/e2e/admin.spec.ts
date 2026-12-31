@@ -234,7 +234,7 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await expect(page.getByText(/2 names are new/)).toBeVisible();
   await page.getByRole("combobox", { name: "Nell Oak" }).selectOption("3");
   await page.getByRole("button", { name: uploadWords.saveResults }).click();
-  await expect(page.getByText(/Results saved.*Recalculate ratings on Admin/)).toBeVisible();
+  await expect(page.getByText(pastResultsNotices.words.done.saved)).toBeVisible();
 
   // A rating from before the first run that stores the count and date.
   const existing = await clubPlayer(manager, "Rae", undefined, clubId);
@@ -348,13 +348,13 @@ test("an Admin makes another User an Admin from their roles sheet, and can take 
   await expect(sheet).toContainText(adminWords.roles);
   await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: adminWords.grant + adminWords.ofUser(email) }).click();
-  await expect(row.getByText(adminWords.title, { exact: true })).toBeVisible();
+  await expect(row.getByText(adminWords.role, { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(mainNav(page).getByRole("link")).toHaveText(adminLinks);
 
   await (await rolesOf(adminPage, email)).getByRole("button", { name: adminWords.revoke + adminWords.from(email) }).click();
-  await expect(row.getByText(adminWords.title, { exact: true })).toHaveCount(0);
+  await expect(row.getByText(adminWords.role, { exact: true })).toHaveCount(0);
   await adminContext.close();
 
   await page.reload();
@@ -371,8 +371,8 @@ test("an Admin removes a User after confirming: their row goes, and their sign-i
   const adminPage = await adminContext.newPage();
   await (await admin()).signIn(adminPage);
   const row = await findUser(adminPage, email);
-  await row.getByRole("button", { name: `Remove ${email}` }).click();
-  const sheet = adminPage.getByRole("dialog", { name: `Remove ${email}?` });
+  await row.getByRole("button", { name: adminWords.removeUser(email) }).click();
+  const sheet = adminPage.getByRole("dialog", { name: adminWords.confirmRemove(email) });
   await expect(sheet).toContainText(adminWords.consequences);
   await expectNoSeriousA11yViolations(adminPage);
   await sheet.getByRole("button", { name: adminWords.remove }).click();
@@ -388,8 +388,8 @@ test("an Admin can't remove themselves", async ({ page }) => {
   const { email, signIn } = await admin();
   await signIn(page);
   const row = await findUser(page, email);
-  await expect(row).toContainText("(you)");
-  await expect(row.getByRole("button", { name: `Remove ${email}` })).toHaveCount(0);
+  await expect(row).toContainText(adminWords.you);
+  await expect(row.getByRole("button", { name: adminWords.removeUser(email) })).toHaveCount(0);
 });
 
 test("an Admin adds an existing account to a club with all its players, without a role", async ({ page }) => {
@@ -419,12 +419,12 @@ test("the Admin set in the app's configuration can't be demoted here", async ({ 
   // admin@example.com: listed in the api's Auth__AdminEmails (docker-compose.yml).
   // A whole email is listed first, whatever other addresses contain it.
   const row = await findUser(page, "admin@example.com");
-  await expect(row.getByText(adminWords.title, { exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: "Remove admin@example.com" })).toHaveCount(0);
+  await expect(row.getByText(adminWords.role, { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: adminWords.removeUser("admin@example.com") })).toHaveCount(0);
   await row.getByRole("button", { name: addAccountWords.menu("admin@example.com") }).click();
   const sheet = page.getByRole("dialog", { name: /^Clubs and roles for / });
-  await expect(sheet).toContainText("An Admin in the app's configuration");
-  await expect(sheet.getByRole("button", { name: /Remove admin|Make admin/ })).toHaveCount(0);
+  await expect(sheet).toContainText(adminWords.configured);
+  await expect(sheet.getByRole("button", { name: new RegExp(`${adminWords.revoke}|${adminWords.grant}`) })).toHaveCount(0);
 });
 
 test("an Admin finds a User by searching, one page at a time", async ({ page }) => {
@@ -433,7 +433,7 @@ test("an Admin finds a User by searching, one page at a time", async ({ page }) 
   await signIn(page);
 
   const row = await findUser(page, email);
-  await expect(row).toContainText("(you)");
+  await expect(row).toContainText(adminWords.you);
   await expect(page.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Pages of users" })).toHaveCount(0);
 });

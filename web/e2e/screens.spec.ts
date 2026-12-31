@@ -1,3 +1,4 @@
+import { courtName, courtWords } from "@/words/courts";
 import { uploadWords } from "@/words/past-upload";
 import { clubEventWords } from "@/words/club-events";
 import { socialWords, socialSettingsWords } from "@/words/socials";
@@ -538,7 +539,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(firstRound.getByText("Pat Visitor")).toBeVisible();
     await expect(firstRound.getByText("Nia Brooks")).toBeVisible();
     // The week's settings say its court, its surface and its lights.
-    await expect(page.getByText("Court 3 · Astro · Lights", { exact: true })).toBeVisible();
+    await expect(page.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`, { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sam Morgan's night" })).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button", { name: /round \d/ })).toHaveCount(0);
     await expectPhoneWidth(page, "a week's page with its draw, as a member");

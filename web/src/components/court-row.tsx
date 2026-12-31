@@ -1,5 +1,5 @@
 // For `CourtPicker` alone, so not an entry of its own ("use client").
-import { courtName } from "@/words/courts";
+import { courtWords } from "@/words/courts";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/icon-button";
@@ -21,20 +21,19 @@ function MoveButtons({
   isLast: boolean;
   onMove: (by: -1 | 1) => void;
 }): ReactNode {
-  const name = courtName(court.number);
   return (
     <span className="flex shrink-0 gap-1">
       <IconButton
         id={moveButtonId(pickerId, court.id, "up")}
         icon="up"
-        label={`Move ${name} up`}
+        label={courtWords.up(court.number)}
         disabled={isTop}
         onClick={() => onMove(-1)}
       />
       <IconButton
         id={moveButtonId(pickerId, court.id, "down")}
         icon="down"
-        label={`Move ${name} down`}
+        label={courtWords.down(court.number)}
         disabled={isLast}
         onClick={() => onMove(1)}
       />
@@ -82,7 +81,7 @@ export function CourtRow({
           <span id={closedId} className="flex flex-wrap gap-1">
             {closures.map((closure) => (
               <Badge key={closure.id} tone="warning">
-                Closed {describeClosure(closure)}
+                {courtWords.closed(describeClosure(closure))}
               </Badge>
             ))}
           </span>
