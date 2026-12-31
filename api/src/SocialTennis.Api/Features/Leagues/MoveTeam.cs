@@ -48,7 +48,7 @@ public static class MoveTeam
         }
 
         // Ahead of not-on-the-ladder: a withdrawn Team is on the ladder until the close and off it for good after, so
-        // that refusal's "add it at the close" would be wrong for it.
+        // the web's words for that refusal, which say to add it at the close, would be wrong for it.
         if (team.Withdrawn)
         {
             return LeagueLadder.TeamWithdrawn();

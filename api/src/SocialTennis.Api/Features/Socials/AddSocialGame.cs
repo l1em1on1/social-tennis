@@ -109,7 +109,7 @@ public static class AddSocialGame
         var replaced = round.Where(g => g.Court == request.Court || g.Places().Any(places.Contains)).ToList();
         if (replaced.Any(g => g.Scored))
         {
-            return Refusals.Conflict(RefusalCode.GameScored, "A picked player has a scored game in that round.");
+            return Refusals.Conflict(RefusalCode.GameScored, "The court, or a picked player, has a scored game in that round.");
         }
 
         schedule.KeepOpen(db, now);

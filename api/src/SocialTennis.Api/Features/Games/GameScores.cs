@@ -11,17 +11,6 @@ namespace SocialTennis.Api.Features.Games;
 
 public static class GameScores
 {
-    public static ProblemHttpResult Refused(GameAnswer answer) => answer switch
-    {
-        { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(RefusalCode.NotInGame, "The Player isn't in the game."),
-        { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(RefusalCode.NotPlayed, "The game is marked as not played."),
-        { Refusal: RefusalCode.AlreadyScored } => Refusals.Conflict(RefusalCode.AlreadyScored, "The game has a score."),
-        { Refusal: RefusalCode.NotScored } => Refusals.Conflict(RefusalCode.NotScored, "The game has no score."),
-        { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(RefusalCode.StageClosed, "The game's Stage has closed."),
-        { Refusal: RefusalCode.ScoreToAnswer } => Refusals.Conflict(RefusalCode.ScoreToAnswer, "The other side's score is waiting for this side's answer."),
-        _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
-    };
-
     public static ProblemHttpResult ScoreChanged() =>
         Refusals.Conflict(RefusalCode.ScoreChanged, "The score has a newer version.");
 

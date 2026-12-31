@@ -142,12 +142,15 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         SocialSessionStatus.Open or SocialSessionStatus.Started => null,
         SocialSessionStatus.Upcoming => NotOpen(),
         SocialSessionStatus.Cancelled => Off(),
-        _ => Refusals.Conflict(RefusalCode.SessionEnded, "The week has ended."),
+        _ => WeekEnded(),
     };
 
     private static ProblemHttpResult NotOpen() =>
         Refusals.Conflict(RefusalCode.SessionNotOpen, "The week isn't open.");
 
-    private static ProblemHttpResult Off() =>
+    public static ProblemHttpResult WeekEnded() =>
+        Refusals.Conflict(RefusalCode.SessionEnded, "The week has ended.");
+
+    public static ProblemHttpResult Off() =>
         Refusals.Conflict(RefusalCode.SessionOff, "The week is off.");
 }

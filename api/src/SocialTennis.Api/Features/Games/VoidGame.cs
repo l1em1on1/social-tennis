@@ -31,7 +31,7 @@ public static class VoidGame
 
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         var userId = user.UserId();

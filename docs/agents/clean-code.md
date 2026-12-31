@@ -4,7 +4,7 @@ The rules the owner chose on 2026-12-10 for the code written and reviewed here (
 
 ## Both projects
 
-- **DRY: each fact or rule has one home.** Extract a repeat when the copies say the same thing and would change together. Code that only looks alike stays apart: the Socials' week-status refusals each have their own words.
+- **DRY: each fact or rule has one home.** Extract a repeat when the copies say the same thing and would change together. Code that only looks alike stays apart.
 - **YAGNI: build what the issue asks for, now.** A finding is any of: a feature added just in case, an abstraction with no use today, a requirement nobody has asked for yet, or an optimisation with no measurement behind it.
 - **KISS: a function does one job a reader can name,** and so does a class or a module. There's no line limit. A step earns its own function when it would otherwise need a heading comment.
 - **Comments say why.** Keep a reason the code can't show, a warning, or a cited doc (an ADR, a library's docs). A comment that restates the code goes, and one a name can replace becomes the name. Code explains itself: a function's name and types say what it does, so an unclear name is corrected, not explained. History lives in the commit or the PR: issue numbers and "owner, date" notes stay out of the code. Code that's no longer used is deleted, never commented out.

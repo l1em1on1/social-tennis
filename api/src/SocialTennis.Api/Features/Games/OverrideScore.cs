@@ -34,7 +34,7 @@ public static class OverrideScore
         var answer = GameRules.For(GameOperation.OverrideScore, game.State, GameCaller.Manager);
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         var today = ClubCalendar.Today(game.TimeZone, clock);

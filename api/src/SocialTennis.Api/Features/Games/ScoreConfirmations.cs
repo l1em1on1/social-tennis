@@ -100,7 +100,7 @@ public static class ScoreConfirmations
         var may = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (may.Verdict is not GameVerdict.Permitted)
         {
-            return new Answering(game, lineup, null, GameScores.Refused(may));
+            return new Answering(game, lineup, null, GameRefusals.Of(may));
         }
 
         var confirmation = await db.ScoreConfirmations.SingleOrDefaultAsync(c => c.GameId == gameId, cancellationToken);

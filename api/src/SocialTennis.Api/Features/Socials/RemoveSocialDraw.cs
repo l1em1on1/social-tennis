@@ -25,7 +25,7 @@ public static class RemoveSocialDraw
             return TypedResults.NotFound();
         }
 
-        if (SocialDrawing.RemoveClosed(schedule, week) is { } closed)
+        if (SocialDrawing.MakeClosed(schedule, week) is { } closed)
         {
             return closed;
         }

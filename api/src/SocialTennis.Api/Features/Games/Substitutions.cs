@@ -64,9 +64,9 @@ public static class Substitutions
 
         var refusal = game switch
         {
-            { Scored: true } => Refusals.Conflict(RefusalCode.AlreadyScored, "The game has a score."),
-            { Closed: true } => Refusals.Conflict(RefusalCode.StageClosed, "The game's Stage has closed."),
-            { NotPlayed: true } => Refusals.Conflict(RefusalCode.NotPlayed, "The game is marked as not played."),
+            { Scored: true } => GameRefusals.Of(RefusalCode.AlreadyScored),
+            { Closed: true } => GameRefusals.Of(RefusalCode.StageClosed),
+            { NotPlayed: true } => GameRefusals.Of(RefusalCode.NotPlayed),
             _ => null,
         };
         return new Outcome(game, lineup, Refusal: refusal);
@@ -82,7 +82,7 @@ public static class Substitutions
             .ExecuteDeleteAsync(cancellationToken);
 
     public static ProblemHttpResult NotOnSide() =>
-        Refusals.Forbidden(RefusalCode.NotOnSide, "The caller isn't on that side and doesn't manage the League.");
+        Refusals.Forbidden(RefusalCode.NotOnSide, "The Player isn't on that side, or the caller doesn't manage the League.");
 
     public static ProblemHttpResult Off() =>
         Refusals.Conflict(RefusalCode.SubstitutesOff, "The League doesn't allow Substitutes.");
