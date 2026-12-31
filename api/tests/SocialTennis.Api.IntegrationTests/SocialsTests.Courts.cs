@@ -214,6 +214,16 @@ public partial class SocialsTests
             Assert.Equal(["courtIds"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courtIds", ids)))));
         }
 
+        foreach (var refused in new[]
+        {
+            await CreateAsync(manager, clubId, With(Settings(), ("courtIds", another))),
+            await UpdateAsync(manager, created.Id, With(Settings(), ("courtIds", another))),
+            await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("courtIds", another))),
+        })
+        {
+            Assert.Equal("""{"courtIds":[{"code":"court-not-the-clubs"}]}""", await CodesAsync(refused));
+        }
+
         Assert.Equal(
             ["courtIds"],
             await ErrorKeysAsync(await CreateAsync(manager, clubId, With(Settings(), ("courtIds", Enumerable.Range(0, 31).Select(_ => one[0]).ToList())))));
