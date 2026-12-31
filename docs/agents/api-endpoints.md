@@ -13,7 +13,7 @@ api/src/SocialTennis.Api/
 │       └── <RecordName>.cs     one file per request/response record
 ├── Contracts/                  shared across features: PageInfo, SetScore, LeagueManagerName, Refusals, FieldErrors
 ├── Access/  Authentication/  Roles/  Membership/  Accounts/
-├── Email/  Notifications/  Jobs/
+├── Email/  Notifications/  Words/  Jobs/
 ├── Validation/  OpenApi/  Json/
 ├── Data/  Domain/  Migrations/
 ```

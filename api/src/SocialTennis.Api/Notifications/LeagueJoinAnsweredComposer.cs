@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -25,18 +26,11 @@ public sealed class LeagueJoinAnsweredComposer(TennisDbContext db) : Notificatio
             return null;
         }
 
-        var who = request.Partner is { } partner ? $"{request.Player} and {partner} are" : $"{request.Player} is";
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            request.Approved
+                ? LeagueWords.LetIn(request.Player, request.Partner, request.League, request.Club)
+                : LeagueWords.NotLetIn(request.Player, request.League, request.Club),
             NotificationSubject.LeagueEntry(leagueId, playerId),
-            request.Approved ? $"{who} in {request.League}" : $"{request.Player} didn't get into {request.League}",
-            request.Approved ? "You're in a league" : "A league answered your request",
-            [
-                request.Approved
-                    ? $"{(request.Partner is null ? "Your" : $"{request.Player}'s")} request to join has been approved."
-                    : "Your request to join wasn't approved. Think it's a mix-up? Have a word with whoever runs the league.",
-                request.Club,
-            ],
-            LeagueStageOpenedComposer.LinkTo(leagueId),
-            []);
+            LeagueStageOpenedComposer.PathTo(leagueId));
     }
 }

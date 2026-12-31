@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -17,19 +18,11 @@ public sealed class CoachingWeekCancelledComposer(TennisDbContext db) : Notifica
             return null;
         }
 
-        var day = GameNews.When(date, null);
-        return new NotificationMessage(
-            NotificationSubject.Coaching(sessionId, date),
-            backOn ? $"{session.Name} is back on: {day}" : $"{session.Name} is off on {day}",
-            backOn ? "Your coaching is back on" : "Your coaching is off",
+        return NotificationMessage.Of(
             backOn
-                ?
-                [
-                    $"{session.Name} at {session.ClubName} was off on {day}. Now it's on again, {GameNews.Times(session.StartTime, session.EndTime)}.",
-                    "The answer you gave still stands, so change it if you need to.",
-                ]
-                : [$"There's no {session.Name} at {session.ClubName} on {day}."],
-            new NotificationLink("See coaching", "/coaching"),
-            []);
+                ? CoachingWords.WeekBackOn(session.Name, session.ClubName, date, session.StartTime, session.EndTime)
+                : CoachingWords.WeekOff(session.Name, session.ClubName, date),
+            NotificationSubject.Coaching(sessionId, date),
+            "/coaching");
     }
 }

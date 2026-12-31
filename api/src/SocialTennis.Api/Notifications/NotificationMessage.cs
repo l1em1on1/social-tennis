@@ -1,12 +1,24 @@
+using SocialTennis.Api.Words;
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// LockScreen shows where anyone may read it: no name, place, date or time. A channel that keeps messages replaces a
-/// User's earlier one with the same Subject.
+/// Made from its <see cref="MessageWords"/>. A channel that keeps messages replaces a User's earlier one with the same
+/// Subject.
 /// </summary>
 public sealed record NotificationMessage(
     NotificationSubject Subject, string Title, string LockScreen, IReadOnlyList<string> Lines, NotificationLink? Link,
-    IReadOnlyList<NotificationAttachment> Attachments);
+    IReadOnlyList<NotificationAttachment> Attachments)
+{
+    public static NotificationMessage Of(
+        MessageWords words, NotificationSubject subject, string? path, params IReadOnlyList<NotificationAttachment> attachments) =>
+        new(
+            subject,
+            words.Title,
+            words.LockScreen,
+            words.Lines,
+            words.Link is { } text && path is not null ? new NotificationLink(text, path) : null,
+            attachments);
+}
 
 public sealed record NotificationLink(string Text, string Path);
 

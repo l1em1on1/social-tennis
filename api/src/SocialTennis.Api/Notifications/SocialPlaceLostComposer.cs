@@ -1,4 +1,5 @@
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -9,15 +10,6 @@ public sealed class SocialPlaceLostComposer(TennisDbContext db, TimeProvider clo
         var (socialId, date, playerIds) = lost;
         return await SocialPlaceNews.OfAsync(db, clock.GetUtcNow(), socialId, date, playerIds, hasPlace: false, cancellationToken) is not { } news
             ? null
-            : new NotificationMessage(
-                news.Subject,
-                $"You're back on the waiting list for {news.Social.Name}: {news.Day}",
-                "You're back on a social's waiting list",
-                [
-                    $"The draw at {news.Social.Club.Name} has changed, and {news.Who} waiting for a place again.",
-                    "Sorry about that! We'll tell you if you get one.",
-                ],
-                news.Link,
-                []);
+            : news.Message(SocialWords.PlaceLost(news.Names, news.Social.Name, news.Social.Club.Name, date));
     }
 }

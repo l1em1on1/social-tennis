@@ -1,4 +1,5 @@
 using SocialTennis.Api.Email;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Authentication;
 
@@ -25,20 +26,13 @@ public class EmailMagicLinkSender(IEmailSender emailSender) : IMagicLinkSender
         // the tests read it from there. As sent, never re-escaped through Uri.
         var body = EmailTemplate.Write(
             new Uri(new Uri(link), "/"),
-            "Here's your sign-in link",
-            // Who it's from and why they got it come first, for them and for a spam filter.
-            [
-                "Hits & Giggles is the app for tennis club leagues and socials. You're getting this email because someone asked to sign in with your address.",
-                "If that was you, tap Sign in below. The link works once, and only for a few minutes.",
-                "Or type this code into the page where you asked for this email:",
-                SignInCodes.ForReading(code),
-                "Keep the code to yourself: we'll never ask you for it. Didn't ask for this email? You can ignore it.",
-            ],
-            new EmailButton("Sign in", link),
+            EmailWords.SignInHeading,
+            EmailWords.SignIn(SignInCodes.ForReading(code)),
+            new EmailButton(EmailWords.SignInButton, link),
             canTurnOff: false);
 
         return emailSender.SendAsync(
-            new OutgoingEmail(email, "Your sign-in link for Hits & Giggles", body.PlainText, body.Html),
+            new OutgoingEmail(email, EmailWords.SignInSubject, body.PlainText, body.Html),
             cancellationToken);
     }
 }

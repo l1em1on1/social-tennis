@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -21,15 +22,9 @@ public sealed class SocialListTakenOffComposer(TennisDbContext db, TimeProvider 
         }
 
         var social = schedule.Social;
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            SocialWords.TakenOff(name, social.Name, social.Club.Name, date),
             NotificationSubject.TakenOff(socialId, date, playerId),
-            $"You're off the list for {social.Name}: {GameNews.When(date, null)}",
-            "You've been taken off a social's list",
-            [
-                $"A manager took {name} off the list at {social.Club.Name}.",
-                "Not sure why? Have a word with whoever runs it.",
-            ],
-            SocialPlaceNews.LinkTo(socialId, date),
-            []);
+            SocialPlaceNews.PathTo(socialId, date));
     }
 }

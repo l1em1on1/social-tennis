@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -15,12 +16,9 @@ public sealed class ApprovalWaitingComposer(TennisDbContext db) : NotificationCo
             .SingleOrDefaultAsync(cancellationToken);
         return request is null
             ? null
-            : new NotificationMessage(
+            : NotificationMessage.Of(
+                ClubWords.AskingToJoin(request.Name, request.ClubName),
                 NotificationSubject.Membership(clubId, playerId),
-                $"{request.Name} is asking to join {request.ClubName}",
-                "Someone's asking to join your club",
-                ["They can't play there until a manager answers.", "Approve them if you know them, or decline."],
-                new NotificationLink("See who's asking", $"/manage/clubs/{clubId}#asking"),
-                []);
+                $"/manage/clubs/{clubId}#asking");
     }
 }

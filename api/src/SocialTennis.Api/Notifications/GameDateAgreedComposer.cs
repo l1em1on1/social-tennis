@@ -1,5 +1,6 @@
 using System.Text;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -29,18 +30,10 @@ public sealed class GameDateAgreedComposer(TennisDbContext db, TimeProvider cloc
                 agreed.Court),
             clock.GetUtcNow());
 
-        var when = GameNews.When(agreed.Date, agreed.StartTime);
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            GameWords.DateAgreed(game.ChangedBy, game.Match, game.Where, agreed.Date, agreed.StartTime, agreed.Court),
             NotificationSubject.Game(agreed.GameId),
-            $"Your game's on: {when}",
-            "A game date has been agreed",
-            [
-                $"{game.ChangedBy} set the date for your game.",
-                game.Match,
-                string.IsNullOrEmpty(agreed.Court) ? when : $"{when} · {agreed.Court}",
-                game.Where,
-            ],
-            GameNews.LinkTo(agreed.GameId),
-            [new NotificationAttachment(GameCalendarFile.FileName(agreed.Date), GameCalendarFile.ContentType, Encoding.UTF8.GetBytes(calendar))]);
+            GameNews.PathTo(agreed.GameId),
+            new NotificationAttachment(GameCalendarFile.FileName(agreed.Date), GameCalendarFile.ContentType, Encoding.UTF8.GetBytes(calendar)));
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -24,20 +25,16 @@ public sealed class LeagueRequestWaitingComposer(TennisDbContext db) : Notificat
                     r => r.LeagueId == leagueId && r.PlayerId == playerId && r.Status == WithdrawalStatus.Pending),
             })
             .SingleOrDefaultAsync(cancellationToken);
-        if (asking is null || (asking.Joining is null && !asking.Withdrawing))
+        if (asking is not { Player: { } player } || (asking.Joining is null && !asking.Withdrawing))
         {
             return null;
         }
 
-        var partner = asking.Joining?.Partner is { } name ? $" with {name}" : "";
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            asking.Joining is { } joining
+                ? LeagueWords.AskingToJoin(player, joining.Partner, asking.Name, asking.Club)
+                : LeagueWords.AskingToWithdraw(player, asking.Name, asking.Club),
             NotificationSubject.LeagueEntry(leagueId, playerId),
-            asking.Joining is null
-                ? $"{asking.Player} is asking to withdraw from {asking.Name}"
-                : $"{asking.Player} is asking to join {asking.Name}{partner}",
-            "Someone's waiting for your answer",
-            [asking.Joining is null ? "They're still in it until you answer." : "They're not in it until you answer.", asking.Club],
-            new NotificationLink("Answer them", $"/manage/leagues/{leagueId}"),
-            []);
+            $"/manage/leagues/{leagueId}");
     }
 }
