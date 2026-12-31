@@ -137,6 +137,21 @@ const WORDS_MOVED = [
   "src/components/social-week-share.tsx",
   "src/components/substitutes-card.tsx",
   "src/components/use-push-device.ts",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/roster.tsx",
+  "src/components/partner-swap-sections.tsx",
+  "src/components/partner-swap-form.tsx",
+  "src/components/partner-sheet.tsx",
+  "src/components/partner-messages.tsx",
+  "src/components/withdrawal-requests.tsx",
+  "src/components/team-pairing-form.tsx",
+  "src/components/managers-card.tsx",
+  "src/components/games-to-settle.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/teams.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/stage.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/page.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/managers.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/notices.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/entry.tsx",
 ];
 
 const eslintConfig = defineConfig([

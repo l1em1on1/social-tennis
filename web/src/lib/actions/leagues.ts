@@ -22,9 +22,9 @@ import {
   subsNotices,
   teamNotices,
   withdrawalNotices,
-} from "@/app/(app)/manage/leagues/[leagueId]/notices";
+} from "@/words/league-notices";
 import { startNotices } from "@/words/league-start";
-import { partnerNotices } from "@/components/partner-messages";
+import { partnerNotices } from "@/words/league-partners";
 import { tieNotices } from "@/words/tie-mark";
 
 type Schemas = components["schemas"];

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
-import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { leagueNotices } from "@/words/league-notices";
 import { leagueStartWords, startNotices } from "@/words/league-start";
 import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";

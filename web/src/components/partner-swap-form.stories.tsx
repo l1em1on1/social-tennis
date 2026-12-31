@@ -1,3 +1,4 @@
+import { partnerWords } from "@/words/league-partners";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -6,7 +7,8 @@ import { expect, mocked } from "storybook/test";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { changePartner } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
-import { PartnerMessages, partnerNotices } from "./partner-messages";
+import { partnerNotices } from "@/words/league-partners";
+import { PartnerMessages } from "./partner-messages";
 import { PartnerSwapForm } from "./partner-swap-form";
 
 const ANN = "00000000-0000-4000-8000-0000000000a1";
@@ -38,47 +40,47 @@ type Story = StoryObj<typeof meta>;
 
 export const WhoAndWhen: Story = {
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("group", { name: "Who's leaving Ann Lee & Bob Ray?" })).toBeVisible();
+    await expect(canvas.getByRole("group", { name: partnerWords.who("Ann Lee & Bob Ray") })).toBeVisible();
     await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
-    const picker = canvas.getByLabelText("New partner");
-    await expect(canvas.getByRole("group", { name: "In the league, no partner yet" })).toBeInTheDocument();
+    const picker = canvas.getByLabelText(partnerWords.newPartner);
+    await expect(canvas.getByRole("group", { name: partnerWords.unpaired })).toBeInTheDocument();
     // Ann stays: a woman coming in makes two women, which mixed doubles warns about and still allows.
     await userEvent.selectOptions(picker, GUS);
-    await canvas.findByText(/Both are the same gender/);
-    await expect(canvas.getByRole("button", { name: "Swap in the new partner" })).toBeEnabled();
+    await canvas.findByText(partnerWords.mixed);
+    await expect(canvas.getByRole("button", { name: partnerWords.submit })).toBeEnabled();
   },
 };
 
 export const AtTheClose: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
-    await userEvent.click(canvas.getByRole("radio", { name: /At the close/ }));
-    await expect(canvas.queryByLabelText("New partner")).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Save: Bob Ray leaves at the close" })).toBeEnabled();
+    await userEvent.click(canvas.getByRole("radio", { name: new RegExp(partnerWords.close) }));
+    await expect(canvas.queryByLabelText(partnerWords.newPartner)).toBeNull();
+    await expect(canvas.getByRole("button", { name: partnerWords.saveLater("Bob Ray") })).toBeEnabled();
   },
 };
 
 export const SubsOff: Story = {
   args: { atClose: "subs-off" },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("radio", { name: /At the close/ })).toBeDisabled();
-    await expect(canvas.getByText(/Not while subs are off/)).toBeVisible();
+    await expect(canvas.getByRole("radio", { name: new RegExp(partnerWords.close) })).toBeDisabled();
+    await expect(canvas.getByText(partnerWords.noSubs)).toBeVisible();
   },
 };
 
 export const ForTheirRequest: Story = {
   args: { leaving: BOB },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("group", { name: /Who's leaving/ })).toBeNull();
-    await expect(canvas.getByRole("group", { name: "When?" })).toBeVisible();
+    await expect(canvas.queryByRole("group", { name: partnerWords.who("Ann Lee & Bob Ray") })).toBeNull();
+    await expect(canvas.getByRole("group", { name: partnerWords.when })).toBeVisible();
   },
 };
 
 export const NamingTheReplacement: Story = {
   args: { leaving: BOB, atClose: null },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("group", { name: "When?" })).toBeNull();
-    await expect(canvas.getByLabelText("New partner")).toBeVisible();
+    await expect(canvas.queryByRole("group", { name: partnerWords.when })).toBeNull();
+    await expect(canvas.getByLabelText(partnerWords.newPartner)).toBeVisible();
   },
 };
 
@@ -104,8 +106,8 @@ const landing: Story["render"] = (args) => (
 
 async function swapInHal({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
-  await userEvent.selectOptions(canvas.getByLabelText("New partner"), HAL);
-  await userEvent.click(canvas.getByRole("button", { name: "Swap in the new partner" }));
+  await userEvent.selectOptions(canvas.getByLabelText(partnerWords.newPartner), HAL);
+  await userEvent.click(canvas.getByRole("button", { name: partnerWords.submit }));
 }
 
 const swapRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
@@ -124,11 +126,9 @@ export const Swapped: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [NOW]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("New partner"), HAL);
-    await userEvent.click(canvas.getByRole("button", { name: "Swap in the new partner" }));
-    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
-      /^Done! The new partner's in, and plays the team's games still to play\. The player who left has left the league\.$/,
-    );
+    await userEvent.selectOptions(canvas.getByLabelText(partnerWords.newPartner), HAL);
+    await userEvent.click(canvas.getByRole("button", { name: partnerWords.submit }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(partnerNotices.words.done.swapped);
     await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}/close?notice=partner.swapped`);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/teams/{teamId}/partner", {
       params: { path: { leagueId: "00000000-0000-4000-8000-000000000001", teamId: "00000000-0000-4000-8000-000000000002" } },
@@ -143,11 +143,9 @@ export const LeavesAtTheClose: Story = {
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}/teams/{teamId}/leaving": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("radio", { name: "Bob Ray" }));
-    await userEvent.click(canvas.getByRole("radio", { name: /At the close/ }));
-    await userEvent.click(canvas.getByRole("button", { name: "Save: Bob Ray leaves at the close" }));
-    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
-      /^Got it! They play on, with subs when they need them\. Name the new partner before you close the Stage\.$/,
-    );
+    await userEvent.click(canvas.getByRole("radio", { name: new RegExp(partnerWords.close) }));
+    await userEvent.click(canvas.getByRole("button", { name: partnerWords.saveLater("Bob Ray") }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(partnerNotices.words.done.leaving);
     await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}?notice=partner.leaving`);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/teams/{teamId}/leaving", {
       params: { path: { leagueId: "00000000-0000-4000-8000-000000000001", teamId: "00000000-0000-4000-8000-000000000002" } },

@@ -1,4 +1,5 @@
 import { homeWords } from "@/words/home";
+import { leagueManagerWords } from "@/words/league-management";
 import { leagueSetupWords } from "@/words/league-setup";
 import { leagueStartWords } from "@/words/league-start";
 import { clubEventWords } from "@/words/club-events";
@@ -47,11 +48,11 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await createLeague(manager, league, undefined, datesFor("under way"));
   const leagueUrl = manager.url();
   for (const { name, email } of [una, vic]) {
-    await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await manager.getByRole("button", { name: "Add to league" }).click();
-    await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
+    await manager.getByLabel(leagueManagerWords.player, { exact: true }).selectOption({ label: `${name} (${email})` });
+    await manager.getByRole("button", { name: leagueManagerWords.add }).click();
+    await expect(manager.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(name);
   }
-  await manager.getByRole("link", { name: "Start the league" }).click();
+  await manager.getByRole("link", { name: leagueManagerWords.start }).click();
   await manager.getByRole("button", { name: leagueStartWords.submit }).click();
   await expect(manager.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
 
@@ -68,7 +69,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // While she picks, the Manager turns subs off: her save is refused, and the page says why.
   await manager.goto(leagueUrl);
-  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
+  await manager.getByRole("switch", { name: leagueManagerWords.allowSubs }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
   const picking = page.getByRole("region", { name: subWords.label });
   await picking.getByRole("button", { name: subWords.pick }).click();
@@ -80,7 +81,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   await expect(page.getByRole("region", { name: subWords.label })).toHaveCount(0);
   // Allowed again, she names Sam.
   await manager.goto(leagueUrl);
-  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
+  await manager.getByRole("switch", { name: leagueManagerWords.allowSubs }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await page.goto(matchUrl);
   await nameSub(page, subWords.who.forYou, sam.name);
@@ -100,7 +101,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // The Manager turns subs off: Sam still plays, nobody new can be named, and Una can still take Sam out.
   await manager.goto(leagueUrl);
-  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
+  await manager.getByRole("switch", { name: leagueManagerWords.allowSubs }).click();
   await expect(manager.getByRole("status").filter({ hasText: "No new subs from now on." })).toBeVisible();
   await page.goto(matchUrl);
   const subs = page.getByRole("region", { name: subWords.label });
@@ -115,7 +116,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
 
   // Allowed again, the Manager names Sam for Una, from either side's players.
   await manager.goto(leagueUrl);
-  await manager.getByRole("switch", { name: "Players can bring in a sub" }).click();
+  await manager.getByRole("switch", { name: leagueManagerWords.allowSubs }).click();
   await expect(manager.getByRole("status").filter({ hasText: "Players can bring in a sub now." })).toBeVisible();
   await manager.goto(matchUrl);
   await manager.getByRole("button", { name: subWords.pick }).click();

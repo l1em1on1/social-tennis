@@ -1,4 +1,6 @@
+import { leagueNotices } from "@/words/league-notices";
 import { homeWords } from "@/words/home";
+import { leagueManagerWords } from "@/words/league-management";
 import { LEAGUE_TYPES, STANDINGS_MODES, leagueSetupWords } from "@/words/league-setup";
 import { leagueStartWords } from "@/words/league-start";
 import { pageErrorWords } from "@/words/page-errors";
@@ -58,9 +60,9 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
   // The Manager sees it waiting, and approves it. No Rating on requests or players.
   await manager.reload();
   await expect(manager.getByText(/\brating\b/i)).toHaveCount(0);
-  await manager.getByRole("button", { name: `Approve ${robin}` }).click();
-  await expect(manager.getByRole("button", { name: `Approve ${robin}` })).toHaveCount(0);
-  const players = manager.getByRole("list", { name: "Players in the league" });
+  await manager.getByRole("button", { name: leagueManagerWords.approve(robin) }).click();
+  await expect(manager.getByRole("button", { name: leagueManagerWords.approve(robin) })).toHaveCount(0);
+  const players = manager.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(players).toContainText(robin);
   // A Rating would be a bare number: no element in the row is only digits.
   await expect(players.getByRole("listitem").filter({ hasText: robin }).getByText(/^\d+$/)).toHaveCount(0);
@@ -105,26 +107,26 @@ test("a rejected Player sees the outcome; a Manager adds a club member straight 
   const manager = await managerContext.newPage();
   await summer.manager.signIn(manager);
   await manager.goto(summer.managePage);
-  await manager.getByRole("button", { name: `Decline ${dana.name}` }).click();
-  await expect(manager.getByRole("list", { name: "Declined requests" })).toContainText(dana.name);
+  await manager.getByRole("button", { name: leagueManagerWords.decline(dana.name) }).click();
+  await expect(manager.getByRole("list", { name: leagueManagerWords.pastRequests })).toContainText(dana.name);
 
   // Ed never asked: the Manager puts him in.
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${ed.name} (${ed.email})` });
-  await manager.getByRole("button", { name: "Add to league" }).click();
-  const players = manager.getByRole("list", { name: "Players in the league" });
+  await manager.getByLabel(leagueManagerWords.player, { exact: true }).selectOption({ label: `${ed.name} (${ed.email})` });
+  await manager.getByRole("button", { name: leagueManagerWords.add }).click();
+  const players = manager.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(players).toContainText(ed.name);
   await expect(players).not.toContainText(dana.name);
 
   // Dana, turned down, is added and then removed. Her rejection stays, so the
   // sheet doesn't promise she can ask again, and the end of this test shows she
   // can't.
-  await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${dana.name} (${dana.email})` });
-  await manager.getByRole("button", { name: "Add to league" }).click();
+  await manager.getByLabel(leagueManagerWords.player, { exact: true }).selectOption({ label: `${dana.name} (${dana.email})` });
+  await manager.getByRole("button", { name: leagueManagerWords.add }).click();
   await expect(players).toContainText(dana.name);
-  await manager.getByRole("button", { name: `Remove ${dana.name}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Remove ${dana.name}?` });
+  await manager.getByRole("button", { name: leagueManagerWords.remove(dana.name) }).click();
+  const sheet = manager.getByRole("dialog", { name: leagueManagerWords.confirmRemove(dana.name) });
   await expect(sheet).toContainText("they can't ask again, but you can add them back");
-  await sheet.getByRole("button", { name: "Remove from league" }).click();
+  await sheet.getByRole("button", { name: leagueManagerWords.removeAction }).click();
   await expect(players).not.toContainText(dana.name);
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
@@ -190,20 +192,20 @@ test("a Manager renames a League, and its Player sees the new name", async ({ pa
   const manager = await managerContext.newPage();
   await autumn.manager.signIn(manager);
   await manager.goto(autumn.managePage);
-  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(kim.name);
+  await expect(manager.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(kim.name);
 
   // A blank name is refused, and the League keeps its name.
-  await manager.getByRole("button", { name: `Rename ${league}` }).click();
-  await manager.getByLabel("League name").fill("   ");
-  await manager.getByRole("button", { name: "Save name" }).click();
-  await expect(manager.getByText("That name didn't save")).toBeVisible();
+  await manager.getByRole("button", { name: leagueManagerWords.renameNamed(league) }).click();
+  await manager.getByLabel(leagueManagerWords.name).fill("   ");
+  await manager.getByRole("button", { name: leagueManagerWords.save }).click();
+  await expect(manager.getByText(leagueNotices.words.refused.name.title)).toBeVisible();
   await expect(manager.getByRole("heading", { name: league, level: 1 })).toBeVisible();
 
-  await manager.getByRole("button", { name: `Rename ${league}` }).click();
-  await manager.getByLabel("League name").fill(renamed);
-  await manager.getByRole("button", { name: "Save name" }).click();
+  await manager.getByRole("button", { name: leagueManagerWords.renameNamed(league) }).click();
+  await manager.getByLabel(leagueManagerWords.name).fill(renamed);
+  await manager.getByRole("button", { name: leagueManagerWords.save }).click();
   await expect(manager.getByRole("heading", { name: renamed, level: 1 })).toBeVisible();
-  await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(kim.name);
+  await expect(manager.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(kim.name);
   await expectNoSeriousA11yViolations(manager);
   await managerContext.close();
 
@@ -223,15 +225,15 @@ test("a Manager removes a Player from a League, and they can ask to join again",
   const manager = await managerContext.newPage();
   await removal.manager.signIn(manager);
   await manager.goto(removal.managePage);
-  const players = manager.getByRole("list", { name: "Players in the league" });
+  const players = manager.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(players).toContainText(lee.name);
 
-  await manager.getByRole("button", { name: `Remove ${lee.name}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Remove ${lee.name}?` });
+  await manager.getByRole("button", { name: leagueManagerWords.remove(lee.name) }).click();
+  const sheet = manager.getByRole("dialog", { name: leagueManagerWords.confirmRemove(lee.name) });
   await expect(sheet).toContainText("They can ask to join again");
   await expectNoSeriousA11yViolations(manager);
-  await sheet.getByRole("button", { name: "Remove from league" }).click();
-  await expect(manager.getByText("No players yet")).toBeVisible();
+  await sheet.getByRole("button", { name: leagueManagerWords.removeAction }).click();
+  await expect(manager.getByText(leagueManagerWords.empty)).toBeVisible();
   await managerContext.close();
 
   await lee.signIn(page);
@@ -255,26 +257,26 @@ test("a Manager pairs two Players of a doubles League into a team, and each sees
   const manager = await managerContext.newPage();
   await pairs.manager.signIn(manager);
   await manager.goto(pairs.managePage);
-  const unpaired = manager.getByRole("list", { name: "Players without a partner" });
+  const unpaired = manager.getByRole("list", { name: leagueManagerWords.singles });
   await expect(unpaired.getByRole("listitem")).toHaveCount(4);
 
   const pair = async (first: Player, second: Player): Promise<void> => {
-    await manager.getByLabel("First player").selectOption({ label: first.name });
-    await manager.getByLabel("Second player").selectOption({ label: second.name });
-    await manager.getByRole("button", { name: "Pair as a team" }).click();
-    await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(`${first.name} & ${second.name}`);
+    await manager.getByLabel(leagueManagerWords.first).selectOption({ label: first.name });
+    await manager.getByLabel(leagueManagerWords.second).selectOption({ label: second.name });
+    await manager.getByRole("button", { name: leagueManagerWords.pairTeam }).click();
+    await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(`${first.name} & ${second.name}`);
   };
   await pair(ana, ben);
   // Two are still without a partner, and the form starts again empty for them.
   await expect(unpaired.getByRole("listitem")).toHaveCount(2);
-  await expect(manager.getByLabel("First player")).toHaveValue("");
-  await expect(manager.getByLabel("Second player")).toHaveValue("");
+  await expect(manager.getByLabel(leagueManagerWords.first)).toHaveValue("");
+  await expect(manager.getByLabel(leagueManagerWords.second)).toHaveValue("");
   await pair(cal, dee);
-  await expect(manager.getByText("Everyone in the league has a partner.")).toBeVisible();
+  await expect(manager.getByText(leagueManagerWords.allPaired)).toBeVisible();
   await expectNoSeriousA11yViolations(manager);
 
   // Unpairing puts both back without a partner; then they are paired again.
-  await manager.getByRole("button", { name: `Unpair ${ana.name} & ${ben.name}` }).click();
+  await manager.getByRole("button", { name: leagueManagerWords.unpairNamed(`${ana.name} & ${ben.name}`) }).click();
   await expect(unpaired.getByRole("listitem")).toHaveCount(2);
   await pair(ana, ben);
   await managerContext.close();
@@ -327,9 +329,11 @@ test("a Player asks to join a doubles League with a partner, who can take it bac
   const manager = await managerContext.newPage();
   await partners.manager.signIn(manager);
   await manager.goto(partners.managePage);
-  await manager.getByRole("button", { name: `Approve ${eve.name} with ${fin.name}` }).click();
+  await manager
+    .getByRole("button", { name: leagueManagerWords.approve(leagueManagerWords.pair({ player: eve.name, partner: fin.name })) })
+    .click();
   // Both joined at the request time, so either may be listed first.
-  await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(
+  await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(
     new RegExp(`${eve.name} & ${fin.name}|${fin.name} & ${eve.name}`),
   );
   await managerContext.close();
@@ -387,11 +391,13 @@ test("a named partner sees the request wherever they are, and the Manager is tol
   const manager = await managerContext.newPage();
   await cases.manager.signIn(manager);
   await manager.goto(cases.managePage);
-  await manager.getByLabel("First player").selectOption({ label: gus.name });
-  await manager.getByLabel("Second player").selectOption({ label: kai.name });
-  await manager.getByRole("button", { name: "Pair as a team" }).click();
-  await expect(manager.getByRole("list", { name: "Teams in the league" })).toContainText(gus.name);
-  await manager.getByRole("button", { name: `Approve ${hal.name} with ${gus.name}` }).click();
+  await manager.getByLabel(leagueManagerWords.first).selectOption({ label: gus.name });
+  await manager.getByLabel(leagueManagerWords.second).selectOption({ label: kai.name });
+  await manager.getByRole("button", { name: leagueManagerWords.pairTeam }).click();
+  await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(gus.name);
+  await manager
+    .getByRole("button", { name: leagueManagerWords.approve(leagueManagerWords.pair({ player: hal.name, partner: gus.name })) })
+    .click();
   await expect.soft(manager.getByText("One of them already has a partner in this league.")).toBeVisible();
   await managerContext.close();
 
@@ -436,14 +442,14 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   for (const { name, email } of players) await addClubPlayer(manager, name, email);
   await createLeague(manager, league, undefined, { starts: "2030-12-01", ends: "2031-03-31" });
   for (const { name, email } of players) {
-    await manager.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await manager.getByRole("button", { name: "Add to league" }).click();
-    await expect(manager.getByRole("list", { name: "Players in the league" })).toContainText(name);
+    await manager.getByLabel(leagueManagerWords.player, { exact: true }).selectOption({ label: `${name} (${email})` });
+    await manager.getByRole("button", { name: leagueManagerWords.add }).click();
+    await expect(manager.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(name);
   }
 
   // Proposed in the order they joined, one Division of 4 (the League's size);
   // Xan moves above Wes, and Wes is left out: a Division of 3, no Bye.
-  await manager.getByRole("link", { name: "Start the league" }).click();
+  await manager.getByRole("link", { name: leagueManagerWords.start }).click();
   await expect(manager.getByRole("heading", { name: leagueStartWords.heading(league), level: 1 })).toBeVisible();
   const division = manager.getByRole("list", { name: "Division 1" });
   await expect(division.getByRole("listitem")).toHaveText(players.map(({ name }) => new RegExp(name)));
@@ -538,9 +544,9 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
 
   await expect(manager.getByRole("status").filter({ hasText: "has started" })).toContainText(`${league} has started`);
   await expect(manager.getByText("Stage 1 runs 1 Dec 2030 – 31 Dec 2030.")).toBeVisible();
-  const inLeague = manager.getByRole("list", { name: "Players in the league" });
+  const inLeague = manager.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(inLeague.getByRole("listitem").filter({ hasText: una.name })).toContainText("Division 1");
-  await expect(inLeague.getByRole("listitem").filter({ hasText: wes.name })).toContainText("Not on the ladder");
+  await expect(inLeague.getByRole("listitem").filter({ hasText: wes.name })).toContainText(leagueWords.missing);
   await expect(inLeague.getByRole("button", { name: /^Remove/ })).toHaveCount(1);
   await managerContext.close();
 
@@ -757,7 +763,7 @@ test.describe("with a Player whose name is one long word", () => {
 
     await before.manager.signIn(page);
     await page.goto(before.managePage);
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(before.players[1].name);
+    await expect(page.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(before.players[1].name);
     await expectNoSidewaysScroll(page, "a League's Manager page");
     await page.goto(before.startPage);
     await expect(page.getByRole("button", { name: leagueStartWords.leaveNamed(before.players[1].name) })).toBeVisible();
@@ -766,7 +772,10 @@ test.describe("with a Player whose name is one long word", () => {
     // Another League, started, so another Manager.
     await after.manager.signIn(page);
     await page.goto(after.managePage);
-    const long = page.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: after.players[1].name });
+    const long = page
+      .getByRole("list", { name: leagueManagerWords.inLeague })
+      .getByRole("listitem")
+      .filter({ hasText: after.players[1].name });
     await expect(long).toContainText("Division 1");
     await expectNoSidewaysScroll(page, "a started League's Manager page");
   });
@@ -876,7 +885,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
   await page.goto(leaguePage);
 
   // Three Games, none scored: all on the to-do list.
-  const toDo = page.getByRole("region", { name: "To do" }).getByRole("list", { name: "Games with no score" });
+  const toDo = page.getByRole("region", { name: leagueManagerWords.todo }).getByRole("list", { name: leagueManagerWords.unscored });
   await expect(toDo.getByRole("listitem")).toHaveText([
     new RegExp(`${ada.name} v ${ben.name}`),
     new RegExp(`${ada.name} v ${cy.name}`),
@@ -901,7 +910,7 @@ test("a Manager settles Games nobody scored from the to-do list: records one, ma
 
   // Ada v Cy: marked not played, undone, and marked again.
   await page.goto(leaguePage);
-  await toDo.getByRole("listitem").filter({ hasText: cy.name }).first().getByRole("link", { name: "Settle" }).click();
+  await toDo.getByRole("listitem").filter({ hasText: cy.name }).first().getByRole("link", { name: leagueManagerWords.settle }).click();
   await page.getByRole("button", { name: resultWords.none.markNotPlayed }).click();
   await expect(page.getByRole("region", { name: resultWords.notPlayed.title })).toBeVisible();
   await page.getByRole("button", { name: resultWords.notPlayed.undo }).click();
@@ -942,8 +951,8 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
 
   await closing.manager.signIn(page);
   await page.goto(leaguePage);
-  const toDo = page.getByRole("region", { name: "To do" });
-  await expect(toDo.getByRole("list", { name: "Ties that decide who moves" })).toContainText(`Division 2: ${cat.name}, ${di.name}`);
+  const toDo = page.getByRole("region", { name: leagueManagerWords.todo });
+  await expect(toDo.getByRole("list", { name: leagueManagerWords.ties })).toContainText(`Division 2: ${cat.name}, ${di.name}`);
 
   // The close screen: Abe stays, Bo goes down; the Manager puts Di above Cat, and ticks Ed.
   await toDo.getByRole("link", { name: stageCloseWords.heading(1) }).click();
@@ -965,7 +974,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   // Meanwhile Abe v Bo is overridden, in another tab: Bo won it after all.
   const otherTab = await page.context().newPage();
   await otherTab.goto(leaguePage);
-  await otherTab.getByRole("link", { name: "See the ladder" }).click();
+  await otherTab.getByRole("link", { name: leagueManagerWords.ladder }).click();
   await otherTab
     .getByRole("list", { name: gameListWords.divisionGames(1) })
     .getByRole("link")
@@ -1003,7 +1012,7 @@ test("a Manager closes a Stage: the top goes up, the bottom down, a tie they ord
   );
 
   // Stage 2's ladder: Bo and Di; then Abe, Cat and Ed, each pair with a Game to play.
-  await page.getByRole("link", { name: "See the ladder" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.ladder }).click();
   const standings = (n: number): Locator =>
     page
       .getByRole("table", { name: `Division ${n} standings` })
@@ -1034,11 +1043,11 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   // Em moves up: the bottom of Division 1, playing Al and Bea.
   await moving.manager.signIn(page);
   await page.goto(leaguePage);
-  const move = page.getByRole("region", { name: "Move a Team" });
+  const move = page.getByRole("region", { name: leagueManagerWords.moveTeam });
   const moveTo = async (team: string, from: number, to: number): Promise<void> => {
-    await move.getByLabel("Team").selectOption({ label: `${team} · Division ${from}` });
-    await move.getByLabel("To Division").selectOption({ label: `Division ${to}` });
-    await move.getByRole("button", { name: "Move" }).click();
+    await move.getByLabel(leagueManagerWords.team).selectOption({ label: leagueManagerWords.inDivision({ team, division: from }) });
+    await move.getByLabel(leagueManagerWords.destination).selectOption({ label: leagueManagerWords.division(to) });
+    await move.getByRole("button", { name: leagueManagerWords.move }).click();
   };
   await moveTo(em.name, 2, 1);
   await expect(move.getByRole("status")).toContainText(`${em.name} is in Division 1 now`);
@@ -1051,7 +1060,7 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   // Em goes back: a new Game against Di, waiting for a score, not the one marked not played.
   await moveTo(em.name, 1, 2);
   await expect(move.getByRole("status")).toContainText(`${em.name} is in Division 2 now`);
-  await page.getByRole("link", { name: "See the ladder" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.ladder }).click();
   await expect(page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem")).toHaveText([
     new RegExp(`${al.name} v ${bea.name}`),
   ]);
@@ -1064,19 +1073,19 @@ test("a Manager moves a Team to another Division mid-Stage, not a withdrawn one,
   // A withdrawn Team stays in its place until the close. Em withdraws in another tab while this one has her
   // picked: the move is refused in words of its own, and then she isn't offered.
   await page.goto(leaguePage);
-  await move.getByLabel("Team").selectOption({ label: `${em.name} · Division 2` });
-  await move.getByLabel("To Division").selectOption({ label: "Division 1" });
+  await move.getByLabel(leagueManagerWords.team).selectOption({ label: leagueManagerWords.inDivision({ team: em.name, division: 2 }) });
+  await move.getByLabel(leagueManagerWords.destination).selectOption({ label: leagueManagerWords.division(1) });
   const otherTab = await page.context().newPage();
   await otherTab.goto(leaguePage);
-  const emRow = otherTab.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: em.name });
-  await emRow.getByRole("button", { name: `Withdraw ${em.name}` }).click();
-  await otherTab.getByRole("button", { name: "Withdraw from the league" }).click();
-  await expect(emRow).toContainText("Withdrawn");
+  const emRow = otherTab.getByRole("list", { name: leagueManagerWords.inLeague }).getByRole("listitem").filter({ hasText: em.name });
+  await emRow.getByRole("button", { name: leagueManagerWords.withdrawNamed(em.name) }).click();
+  await otherTab.getByRole("button", { name: leagueManagerWords.leave }).click();
+  await expect(emRow).toContainText(withdrawalWords.withdrawn);
   await otherTab.close();
-  await move.getByRole("button", { name: "Move" }).click();
+  await move.getByRole("button", { name: leagueManagerWords.move }).click();
   await expect(move.getByRole("alert")).toContainText("That Team has withdrawn, so it stays where it is until the Stage closes.");
-  await expect(move.getByLabel("Team").locator("option", { hasText: em.name })).toHaveCount(0);
-  await expect(move.getByLabel("Team").locator("option", { hasText: di.name })).toHaveCount(1);
+  await expect(move.getByLabel(leagueManagerWords.team).locator("option", { hasText: em.name })).toHaveCount(0);
+  await expect(move.getByLabel(leagueManagerWords.team).locator("option", { hasText: di.name })).toHaveCount(1);
 
   // Em doesn't count toward the two a Division keeps: Di can't leave Cy the only one still playing.
   await moveTo(di.name, 2, 1);
@@ -1102,13 +1111,13 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   for (const { name, email } of players) await addClubPlayer(page, name, email);
   await createLeague(page, league, "Foursomes", datesFor("under way"));
   for (const { name, email } of players) {
-    await page.getByLabel("Player", { exact: true }).selectOption({ label: `${name} (${email})` });
-    await page.getByRole("button", { name: "Add to league" }).click();
-    await expect(page.getByRole("list", { name: "Players in the league" })).toContainText(name);
+    await page.getByLabel(leagueManagerWords.player, { exact: true }).selectOption({ label: `${name} (${email})` });
+    await page.getByRole("button", { name: leagueManagerWords.add }).click();
+    await expect(page.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(name);
   }
 
   // Five: one Division of 4, and Eve below it, to leave out before it can start.
-  await page.getByRole("link", { name: "Start the league" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.start }).click();
   await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: /Not in a Division · leave out 1, or add 3 more/ })).toBeVisible();
   const confirm = page.getByRole("button", { name: leagueStartWords.submit });
@@ -1119,10 +1128,10 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
   await expect(page.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
   const leaguePage = page.url();
   // Nobody moves Division mid-Stage in Foursomes.
-  await expect(page.getByRole("region", { name: "Move a Team" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: leagueManagerWords.moveTeam })).toHaveCount(0);
 
   // The ladder: 3 Games of rotating pairs.
-  await page.getByRole("link", { name: "See the ladder" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.ladder }).click();
   const games = page.getByRole("list", { name: gameListWords.divisionGames(1) }).getByRole("listitem");
   await expect(games).toHaveText([
     new RegExp(`^${ann.name} & ${bob.name} v ${cat.name} & ${dan.name}`),
@@ -1158,7 +1167,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
 
   // The Manager's to-do names the other two Games by their pairs; the first pair wins each 6–0.
   await page.goto(leaguePage);
-  const unscored = page.getByRole("region", { name: "To do" }).getByRole("list", { name: "Games with no score" });
+  const unscored = page.getByRole("region", { name: leagueManagerWords.todo }).getByRole("list", { name: leagueManagerWords.unscored });
   for (const [winners, losers] of [
     [`${ann.name} & ${bob.name}`, `${cat.name} & ${dan.name}`],
     [`${ann.name} & ${cat.name}`, `${bob.name} & ${dan.name}`],
@@ -1166,7 +1175,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
     await unscored
       .getByRole("listitem")
       .filter({ hasText: `${winners} v ${losers}` })
-      .getByRole("link", { name: "Settle" })
+      .getByRole("link", { name: leagueManagerWords.settle })
       .click();
     await page.getByRole("link", { name: resultWords.none.record }).click();
     await tap(winners, 6);
@@ -1177,7 +1186,7 @@ test("a Manager starts a Foursomes League in Divisions of 4, and each Player ban
 
   // The close screen gives each Player's games banked: Ann 6+6+6, Bob 6+0+3, Cat 0+6+3, Dan 0+0+6. One Division: nobody moves.
   await page
-    .getByRole("region", { name: "To do" })
+    .getByRole("region", { name: leagueManagerWords.todo })
     .getByRole("link", { name: stageCloseWords.heading(1) })
     .click();
   await expect(page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem")).toHaveText([
@@ -1223,7 +1232,7 @@ test("Foursomes Players level for last say who goes down, and the close screen k
   await ties.manager.signIn(page);
   await page.goto(ties.managePage);
   await page
-    .getByRole("region", { name: "To do" })
+    .getByRole("region", { name: leagueManagerWords.todo })
     .getByRole("link", { name: stageCloseWords.heading(1) })
     .click();
   await expect(page.getByRole("list", { name: "Division 1 order" }).getByRole("listitem").last()).toHaveText(
@@ -1446,35 +1455,37 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
 
   await leaving.manager.signIn(page);
   await page.goto(leaguePage);
-  const requests = page.getByRole("list", { name: "Requests to leave" }).getByRole("listitem");
+  const requests = page.getByRole("list", { name: leagueManagerWords.leaveRequests }).getByRole("listitem");
   await expect(requests).toHaveText([new RegExp(vic.name), new RegExp(wes.name)]);
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("button", { name: `Decline ${wes.name}'s request to leave` }).click();
+  await page.getByRole("button", { name: leagueManagerWords.declineLeaving(wes.name) }).click();
   await expect(requests).toHaveText([new RegExp(vic.name)]);
   await wesPage.reload();
   await expect(wesCard.getByText(/A manager kept you in on/)).toBeVisible();
   await wesContext.close();
 
   // The Manager approves Vic's, after a sheet that says what follows, and withdraws Xan directly.
-  await page.getByRole("button", { name: `Approve ${vic.name} leaving` }).click();
-  await expect(page.getByRole("dialog", { name: `${vic.name} leaving?` })).toContainText("Its games without a score go to your to-do");
-  await page.getByRole("button", { name: `Approve: ${vic.name} leaves the league` }).click();
-  await expect(page.getByRole("list", { name: "Requests to leave" })).toHaveCount(0);
+  await page.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed(vic.name)}` }).click();
+  await expect(page.getByRole("dialog", { name: leagueManagerWords.confirmLeaving(vic.name) })).toContainText(
+    leagueManagerWords.holdsPlace({ team: vic.name, stage: 1 }),
+  );
+  await page.getByRole("button", { name: leagueManagerWords.approveLeaving(vic.name) }).click();
+  await expect(page.getByRole("list", { name: leagueManagerWords.leaveRequests })).toHaveCount(0);
   const playerRow = (name: string): Locator =>
-    page.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: name });
-  await expect(playerRow(vic.name)).toContainText("Withdrawn");
+    page.getByRole("list", { name: leagueManagerWords.inLeague }).getByRole("listitem").filter({ hasText: name });
+  await expect(playerRow(vic.name)).toContainText(withdrawalWords.withdrawn);
   await playerRow(xan.name)
-    .getByRole("button", { name: `Withdraw ${xan.name}` })
+    .getByRole("button", { name: leagueManagerWords.withdrawNamed(xan.name) })
     .click();
-  await page.getByRole("button", { name: "Withdraw from the league" }).click();
-  await expect(playerRow(xan.name)).toContainText("Withdrawn");
-  await expect(playerRow(una.name).getByRole("button", { name: `Withdraw ${una.name}` })).toBeVisible();
-  await expect(playerRow(vic.name).getByRole("button", { name: `Withdraw ${vic.name}` })).toHaveCount(0);
+  await page.getByRole("button", { name: leagueManagerWords.leave }).click();
+  await expect(playerRow(xan.name)).toContainText(withdrawalWords.withdrawn);
+  await expect(playerRow(una.name).getByRole("button", { name: leagueManagerWords.withdrawNamed(una.name) })).toBeVisible();
+  await expect(playerRow(vic.name).getByRole("button", { name: leagueManagerWords.withdrawNamed(vic.name) })).toHaveCount(0);
 
   // Vic's card says he has left; on the ladder he's marked, and his Games say why they won't be played.
   await vicPage.reload();
   await expect(vicCard.getByText(/You left this league on .*Your place stays on the ladder until Stage 1 closes/)).toBeVisible();
-  await page.getByRole("link", { name: "See the ladder" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.ladder }).click();
   const standings = page
     .getByRole("table", { name: standingsWords.caption(1) })
     .getByRole("row")
@@ -1492,9 +1503,9 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
 
   // The Manager marks every Game left not played, then closes: Vic and Xan leave, nobody else moves.
   await page.goto(leaguePage);
-  const toDo = page.getByRole("region", { name: "To do" });
+  const toDo = page.getByRole("region", { name: leagueManagerWords.todo });
   for (let left = 6; left > 0; left--) {
-    await toDo.getByRole("link", { name: "Settle" }).first().click();
+    await toDo.getByRole("link", { name: leagueManagerWords.settle }).first().click();
     await page.getByRole("button", { name: resultWords.none.markNotPlayed }).click();
     await expect(page.getByRole("region", { name: resultWords.notPlayed.title })).toBeVisible();
     await page.goto(leaguePage);
@@ -1505,11 +1516,11 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await expect(order.filter({ hasText: xan.name })).toContainText("leaves");
   await page.getByRole("button", { name: stageCloseWords.next(1) }).click();
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toBeVisible();
-  await page.getByRole("link", { name: "See the ladder" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.ladder }).click();
   await expect(standings).toHaveText([new RegExp(una.name), new RegExp(wes.name)]);
   // On the Manager page, Vic stays as he was: Withdrawn, with nothing to press.
   await page.goto(leaguePage);
-  await expect(playerRow(vic.name)).toContainText("Withdrawn");
+  await expect(playerRow(vic.name)).toContainText(withdrawalWords.withdrawn);
   await expect(playerRow(vic.name).getByRole("button")).toHaveCount(0);
   await vicPage.reload();
   await expect(vicCard.getByText(/You left this league on .*Results you've played stay\./)).toBeVisible();
@@ -1546,7 +1557,7 @@ test("at the close, a Player waiting for a place takes a withdrawn Team's place,
   await expect(page.getByRole("status").filter({ hasText: "Stage 1 is closed" })).toBeVisible();
 
   // Stage 2: Dee in Cy's place, at the bottom where Cy was; nobody else moved.
-  await page.getByRole("link", { name: "See the ladder" }).click();
+  await page.getByRole("link", { name: leagueManagerWords.ladder }).click();
   const standings = page
     .getByRole("table", { name: standingsWords.caption(1) })
     .getByRole("row")
@@ -1579,10 +1590,13 @@ test("the Leagues page and a League's entry list say the day of a request and of
   const manager = await managerContext.newPage();
   await league.manager.signIn(manager);
   await manager.goto(league.managePage);
-  const bensRequest = manager.getByRole("region", { name: "Join requests" }).getByRole("listitem").filter({ hasText: ben.name });
+  const bensRequest = manager
+    .getByRole("region", { name: leagueManagerWords.requests })
+    .getByRole("listitem")
+    .filter({ hasText: ben.name });
   await expect(bensRequest).toContainText("Asked 15 Jan 2026");
   await expect(
-    manager.getByRole("list", { name: "Players in the league" }).getByRole("listitem").filter({ hasText: ana.name }),
+    manager.getByRole("list", { name: leagueManagerWords.inLeague }).getByRole("listitem").filter({ hasText: ana.name }),
   ).toContainText("Joined 10 Jan 2026");
   await managerContext.close();
 });

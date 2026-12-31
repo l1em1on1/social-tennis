@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import { homeWords } from "@/words/home";
 import { manageWords } from "@/words/manage";
 import { addNotices } from "@/words/manage-notices";
@@ -9,14 +10,14 @@ import { headers } from "@storybook/nextjs-vite/headers.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { ClubNotice } from "@/app/(app)/manage/clubs/[clubId]/notices";
-import { teamNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { teamNotices } from "@/words/league-notices";
 import { PlayerForm } from "@/components/player-form";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { addToClub, turnOnJoinLink } from "@/lib/actions/clubs";
 import { askToJoinClub } from "@/lib/actions/players";
 import { unpairTeam } from "@/lib/actions/leagues";
@@ -52,11 +53,13 @@ const JoinLinkForm = (): ReactNode => (
   </SwitchForm>
 );
 
+const unpairLabel = leagueManagerWords.unpairNamed("Ana Ruiz & Ben Ode");
+
 const UnpairForm = (): ReactNode => (
   <form action={unpairTeam}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="teamId" value={TEAM} />
-    <SubmitIconButton icon="unlink" word="Unpair" label="Unpair Ana Ruiz & Ben Ode" />
+    <SubmitIconButton icon="unlink" word={leagueManagerWords.unpair} label={unpairLabel} />
   </form>
 );
 
@@ -119,7 +122,7 @@ export const Unpaired: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Unpair Ana Ruiz & Ben Ode" }));
+    await userEvent.click(canvas.getByRole("button", { name: unpairLabel }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/leagues/{leagueId}/teams/{teamId}", {
       params: { path: { leagueId: LEAGUE, teamId: TEAM } },
@@ -136,7 +139,7 @@ export const UnpairOnTheLadder: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 409, body: { type: "on-the-ladder" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Unpair Ana Ruiz & Ben Ode" }));
+    await userEvent.click(canvas.getByRole("button", { name: unpairLabel }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}?notice=teams.on-the-ladder`));
     await expect(mocked(redirect).mock.results[0]?.type).toBe("throw");
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -150,7 +153,7 @@ export const UnpairConflict: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 409, body: { type: "something-new" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Unpair Ana Ruiz & Ben Ode" }));
+    await userEvent.click(canvas.getByRole("button", { name: unpairLabel }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}?notice=teams.conflict`));
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -160,7 +163,7 @@ export const UnpairedAlready: Story = {
   render: () => <UnpairForm />,
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 404 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Unpair Ana Ruiz & Ben Ode" }));
+    await userEvent.click(canvas.getByRole("button", { name: unpairLabel }));
     await waitFor(() => expect(revalidatePath).toHaveBeenCalledWith("/", "layout"));
     await expect(redirect).not.toHaveBeenCalled();
   },
@@ -194,10 +197,9 @@ export const UnpairRoundTrip: Story = {
   beforeEach: () => scriptApi({ [UNPAIR]: { status: 409, body: { type: "on-the-ladder" } } }),
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByRole("alert")).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Unpair Ana Ruiz & Ben Ode" }));
+    await userEvent.click(canvas.getByRole("button", { name: unpairLabel }));
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent("They're on the ladder");
-    await expect(alert).toHaveTextContent(/^They're on the ladderOnce the league has started, a team on its ladder stays together/);
+    await expect(alert).toHaveTextContent(refusalText(teamNotices.words.refused["on-the-ladder"]));
     await expect(getRouter().push).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}?notice=teams.on-the-ladder`, {});
   },
 };

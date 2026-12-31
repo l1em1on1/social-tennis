@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import { DivisionMark } from "./division-mark";
 import { LinkRow } from "./ui/link-row";
@@ -5,7 +6,7 @@ import { Versus } from "./ui/versus";
 
 export function GamesToSettle({
   games,
-  label = "Games with no score",
+  label = leagueManagerWords.unscored,
 }: {
   games: { id: string; division: number; sides: [first: string, second: string] }[];
   label?: string;
@@ -24,7 +25,7 @@ export function GamesToSettle({
               </span>
             </span>
           }
-          action="Settle"
+          action={leagueManagerWords.settle}
         />
       ))}
     </ul>

@@ -1,4 +1,5 @@
 "use client";
+import { partnerWords } from "@/words/league-partners";
 
 import { useState, type ReactNode } from "react";
 import { NewPartner, type When, WhenTheyLeave, WhoLeaves } from "@/components/partner-swap-sections";
@@ -77,13 +78,11 @@ export function PartnerSwapForm({
 
       {when === "now" && <NewPartner candidates={candidates} mixed={mixed} newId={newId} onChange={setNewId} />}
       <p role="status" className="text-sm text-fg-muted">
-        {when === "now" &&
-          sameGender &&
-          "Both are the same gender. A mixed doubles team is usually a man and a woman, but you can still swap them in."}
+        {when === "now" && sameGender && partnerWords.mixed}
       </p>
 
-      <SubmitButton fullWidth pendingLabel="Saving…">
-        {when === "now" ? "Swap in the new partner" : `Save: ${leaver?.name ?? "they"} leaves at the close`}
+      <SubmitButton fullWidth pendingLabel={partnerWords.saving}>
+        {when === "now" ? partnerWords.submit : partnerWords.saveLater(leaver?.name)}
       </SubmitButton>
     </form>
   );

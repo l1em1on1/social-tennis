@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import { grantRole } from "@/words/club-roles";
 import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
@@ -28,35 +29,29 @@ export function LeagueManagers({
       viewerId={viewerId}
       intro={
         league.managers.length === 0
-          ? "Run by the club's managers."
+          ? leagueManagerWords.clubRun
           : league.runsClub
-            ? "They run this league. The club's managers run it too."
-            : "Those who run this league, beside the club's managers."
+            ? leagueManagerWords.managersHint
+            : leagueManagerWords.colleagues
       }
-      listLabel="Managers of this league"
-      unnamed="manager"
+      listLabel={leagueManagerWords.managers}
+      unnamed={leagueManagerWords.manager}
       remove={unassignLeagueManager}
     >
       {couldManage.length === 0 ? (
         <NobodyToGiveTo>
-          {league.runsClub
-            ? `Everyone with a player in ${league.clubName} runs this league.`
-            : `Every league manager at ${league.clubName} runs it already. A manager of the club can make someone else one.`}
+          {league.runsClub ? leagueManagerWords.allManagers(league.clubName) : leagueManagerWords.noManagers(league.clubName)}
         </NobodyToGiveTo>
       ) : (
         <GiveToManager
           run={run}
           action={assignLeagueManager}
           id="add-manager"
-          label="Give this league to"
-          hint={
-            league.runsClub
-              ? "Anyone with a player in the club. They run this league, and become a league manager here if they aren't one."
-              : "One of the club's league managers. They run it beside you."
-          }
-          placeholder={league.runsClub ? "Pick a member…" : "Pick a league manager…"}
+          label={leagueManagerWords.give}
+          hint={league.runsClub ? leagueManagerWords.giveHint : leagueManagerWords.assignHint}
+          placeholder={league.runsClub ? leagueManagerWords.pickMember : leagueManagerWords.pickManager}
           candidates={couldManage}
-          submitLabel={league.runsClub ? grantRole("LeagueManager") : "Give them the league"}
+          submitLabel={league.runsClub ? grantRole("LeagueManager") : leagueManagerWords.assign}
         />
       )}
     </ManagersCard>

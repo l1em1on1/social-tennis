@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
-import { leagueNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import { leagueNotices } from "@/words/league-notices";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { createLeague } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";

@@ -1,4 +1,5 @@
 import { ladderWords } from "@/words/ladder";
+import { leagueManagerWords } from "@/words/league-management";
 import { grantRole } from "@/words/club-roles";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -6,12 +7,21 @@ import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
 import { expect, mocked, waitFor } from "storybook/test";
 import { joinNotices, leagueWords } from "@/words/leagues";
-import { confirmScoresNotices, LeagueRefusal, moveNotices, subsNotices } from "@/app/(app)/manage/leagues/[leagueId]/notices";
+import {
+  confirmScoresNotices,
+  entryNotices,
+  leagueNotices,
+  managerNotices,
+  moveNotices,
+  subsNotices,
+  withdrawalNotices,
+} from "@/words/league-notices";
+import { LeagueRefusal } from "@/app/(app)/manage/leagues/[leagueId]/notices";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import {
   approveLeagueJoinRequest,
   askToJoinLeague,
@@ -66,7 +76,7 @@ interface Refusal {
   press: string;
   script: ApiScript;
   landed: string;
-  says: RegExp;
+  says: string;
 }
 
 const refusedOnManagerPage = ({ form, press, script, landed, says }: Refusal): Story => ({
@@ -84,16 +94,16 @@ const renameForm = (
   <form action={renameLeague}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="name" value={"Winter\tLadder"} />
-    <SubmitButton pendingLabel="Saving…">Save name</SubmitButton>
+    <SubmitButton pendingLabel={leagueManagerWords.saving}>{leagueManagerWords.save}</SubmitButton>
   </form>
 );
 
 export const NameRefused = refusedOnManagerPage({
   form: renameForm,
-  press: "Save name",
+  press: leagueManagerWords.save,
   script: { "PUT /leagues/{leagueId}": { status: 400, body: { errors: { Name: ["A name has no tabs."] } } } },
   landed: `${PAGE}?notice=league.name`,
-  says: /^That name didn't saveGive the league a name, up to 200 characters\.$/,
+  says: refusalText(leagueNotices.words.refused.name),
 });
 
 /**
@@ -113,7 +123,7 @@ export const RenameConflict: Story = {
   ),
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}": { status: 409, body: { type: "something-new" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save name" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.save }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(
       /^That didn't go throughThings moved while you were looking\. Have a look and try again\.$/,
     );
@@ -133,7 +143,7 @@ const SubsForm = ({ allowed }: { allowed: boolean }): ReactNode => (
     <SwitchForm
       action={setSubstitutesAllowed}
       fields={{ leagueId: LEAGUE, allowed: String(allowed) }}
-      label="Players can bring in a sub"
+      label={leagueManagerWords.allowSubs}
       on={!allowed}
     >
       As it stands.
@@ -147,10 +157,8 @@ export const SubsAllowed: Story = {
   render: () => <SubsForm allowed />,
   beforeEach: () => scriptApi({ [SUBS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: "Players can bring in a sub" }));
-    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
-      /^Done! Players can bring in a sub now\.$/,
-    );
+    await userEvent.click(canvas.getByRole("switch", { name: leagueManagerWords.allowSubs }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(subsNotices.words.done.on);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=subs.on`);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/substitutes", {
       params: { path: { leagueId: LEAGUE } },
@@ -164,8 +172,8 @@ export const SubsTurnedOff: Story = {
   render: () => <SubsForm allowed={false} />,
   beforeEach: () => scriptApi({ [SUBS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: "Players can bring in a sub" }));
-    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Done! No new subs from now on\.$/);
+    await userEvent.click(canvas.getByRole("switch", { name: leagueManagerWords.allowSubs }));
+    await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(subsNotices.words.done.off);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=subs.off`);
   },
 };
@@ -184,7 +192,7 @@ const ConfirmForm = ({ confirm }: { confirm: boolean }): ReactNode => (
   </div>
 );
 
-const confirmTurned = (confirm: boolean, notice: string, words: RegExp): Story => ({
+const confirmTurned = (confirm: boolean, notice: string, words: string): Story => ({
   render: () => <ConfirmForm confirm={confirm} />,
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}/confirm-scores": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
@@ -198,13 +206,9 @@ const confirmTurned = (confirm: boolean, notice: string, words: RegExp): Story =
   },
 });
 
-export const ConfirmingTurnedOn = confirmTurned(
-  true,
-  "confirm-scores.on",
-  /^Done! From now on, the other side is asked to confirm each score\.$/,
-);
+export const ConfirmingTurnedOn = confirmTurned(true, "confirm-scores.on", confirmScoresNotices.words.done.on);
 
-export const ConfirmingTurnedOff = confirmTurned(false, "confirm-scores.off", /^Done! New scores stand as they're entered\.$/);
+export const ConfirmingTurnedOff = confirmTurned(false, "confirm-scores.off", confirmScoresNotices.words.done.off);
 
 const ASSIGN = "PUT /leagues/{leagueId}/managers/{userId}";
 
@@ -212,7 +216,7 @@ const assignForm = (
   <form action={assignLeagueManager}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="userId" value={SAM} />
-    <SubmitButton variant="secondary" pendingLabel="Saving…">
+    <SubmitButton variant="secondary" pendingLabel={leagueManagerWords.saving}>
       {grantRole("LeagueManager")}
     </SubmitButton>
   </form>
@@ -223,7 +227,7 @@ export const NoPlayerInClub = refusedOnManagerPage({
   press: grantRole("LeagueManager"),
   script: { [ASSIGN]: { status: 409, body: { type: "no-player-in-club" } } },
   landed: `${PAGE}?notice=managers.no-player-in-club`,
-  says: /^That didn't saveOnly someone with a player in the club can run one of its leagues, and they may have left it since\.$/,
+  says: refusalText(managerNotices.words.refused["no-player-in-club"]),
 });
 
 export const NotALeagueManager = refusedOnManagerPage({
@@ -231,7 +235,7 @@ export const NotALeagueManager = refusedOnManagerPage({
   press: grantRole("LeagueManager"),
   script: { [ASSIGN]: { status: 409, body: { type: "not-a-league-manager" } } },
   landed: `${PAGE}?notice=managers.not-a-league-manager`,
-  says: /^That didn't saveThey aren't a league manager here any more\. Only a manager of the club can make them one again\.$/,
+  says: refusalText(managerNotices.words.refused["not-a-league-manager"]),
 });
 
 /**
@@ -249,54 +253,58 @@ export const RunsItNoLonger: Story = {
   },
 };
 
+const removeLabel = leagueManagerWords.removeManager({ who: "Sam Lee", runName: "Winter Ladder" });
+
 export const SelfRemoval = refusedOnManagerPage({
   form: (
     <form action={unassignLeagueManager}>
       <input type="hidden" name="leagueId" value={LEAGUE} />
       <input type="hidden" name="userId" value={SAM} />
-      <SubmitIconButton icon="trash" tone="danger" label="Remove Sam Lee as a manager of Winter Ladder" />
+      <SubmitIconButton icon="trash" tone="danger" label={removeLabel} />
     </form>
   ),
-  press: "Remove Sam Lee as a manager of Winter Ladder",
+  press: removeLabel,
   script: { "DELETE /leagues/{leagueId}/managers/{userId}": { status: 409, body: { type: "self-removal" } } },
   landed: `${PAGE}?notice=managers.self-removal`,
-  says: /^That didn't saveYou can't take yourself off a league you run\. A manager of the club can\.$/,
+  says: refusalText(managerNotices.words.refused["self-removal"]),
 });
 
 const APPROVE = "PUT /leagues/{leagueId}/join-requests/{playerId}/approval";
+
+const approveLabel = leagueManagerWords.approve(leagueManagerWords.pair({ player: "Ann Lee", partner: "Bob Ray" }));
 
 const approveForm = (
   <form action={approveLeagueJoinRequest}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="playerId" value={ANN} />
-    <SubmitButton pendingLabel="Approving…" aria-label="Approve Ann Lee with Bob Ray">
-      Approve
+    <SubmitButton pendingLabel={leagueManagerWords.approving} aria-label={approveLabel}>
+      {leagueManagerWords.agree}
     </SubmitButton>
   </form>
 );
 
 export const PairCantBeApproved = refusedOnManagerPage({
   form: approveForm,
-  press: "Approve Ann Lee with Bob Ray",
+  press: approveLabel,
   script: { [APPROVE]: { status: 409, body: { type: "already-in-a-team" } } },
   landed: `${PAGE}?notice=entry.already-in-a-team`,
-  says: /^That pair can't be approvedOne of them already has a partner in this league\. Unpair them first/,
+  says: refusalText(entryNotices.words.refused["already-in-a-team"]),
 });
 
 export const PartnerLeftTheClub = refusedOnManagerPage({
   form: approveForm,
-  press: "Approve Ann Lee with Bob Ray",
+  press: approveLabel,
   script: { [APPROVE]: { status: 409, body: { type: "partner-not-a-club-member" } } },
   landed: `${PAGE}?notice=entry.partner-not-a-club-member`,
-  says: /^That pair can't be approvedThe partner they named isn't a member of the club any more\./,
+  says: refusalText(entryNotices.words.refused["partner-not-a-club-member"]),
 });
 
 export const DecidedMeanwhile = refusedOnManagerPage({
   form: approveForm,
-  press: "Approve Ann Lee with Bob Ray",
+  press: approveLabel,
   script: { [APPROVE]: { status: 409, body: { type: "join-request-decided" } } },
   landed: `${PAGE}?notice=entry.conflict`,
-  says: /^That didn't go throughSomeone else may have decided it first, or the player is no longer a member of the club\./,
+  says: refusalText(entryNotices.words.refused.conflict),
 });
 
 export const RemoveOnTheLadder = refusedOnManagerPage({
@@ -305,14 +313,14 @@ export const RemoveOnTheLadder = refusedOnManagerPage({
       <input type="hidden" name="leagueId" value={LEAGUE} />
       <input type="hidden" name="playerId" value={BOB} />
       <SubmitButton variant="danger" pendingLabel="Removing…">
-        Remove from league
+        {leagueManagerWords.removeAction}
       </SubmitButton>
     </form>
   ),
-  press: "Remove from league",
+  press: leagueManagerWords.removeAction,
   script: { "DELETE /leagues/{leagueId}/participants/{playerId}": { status: 409, body: { type: "on-the-ladder" } } },
   landed: `${PAGE}?notice=entry.on-the-ladder`,
-  says: /^They're on the ladderOnce the league has started, a team on its ladder stays together and in the league\./,
+  says: refusalText(entryNotices.words.refused["on-the-ladder"]),
 });
 
 const WITHDRAW = "PUT /leagues/{leagueId}/teams/{teamId}/withdrawal";
@@ -321,26 +329,26 @@ const withdrawForm = (
   <form action={withdrawTeam}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="teamId" value={TEAM} />
-    <SubmitButton variant="danger" pendingLabel="Withdrawing…">
-      Withdraw from the league
+    <SubmitButton variant="danger" pendingLabel={leagueManagerWords.withdrawing}>
+      {leagueManagerWords.leave}
     </SubmitButton>
   </form>
 );
 
 export const WithdrawnAlready = refusedOnManagerPage({
   form: withdrawForm,
-  press: "Withdraw from the league",
+  press: leagueManagerWords.leave,
   script: { [WITHDRAW]: { status: 409, body: { type: "already-withdrawn" } } },
   landed: `${PAGE}?notice=withdrawals.already-withdrawn`,
-  says: /^That team has withdrawn alreadyThe lists below are up to date\.$/,
+  says: refusalText(withdrawalNotices.words.refused["already-withdrawn"]),
 });
 
 export const WithdrawOffTheLadder = refusedOnManagerPage({
   form: withdrawForm,
-  press: "Withdraw from the league",
+  press: leagueManagerWords.leave,
   script: { [WITHDRAW]: { status: 409, body: { type: "not-on-the-ladder" } } },
   landed: `${PAGE}?notice=withdrawals.not-on-the-ladder`,
-  says: /^That team can't withdraw nowIt isn't on the ladder of an open Stage any more: the Stage has closed, or the league has ended\.$/,
+  says: refusalText(withdrawalNotices.words.refused["not-on-the-ladder"]),
 });
 
 const MOVE = "POST /leagues/{leagueId}/moves";
@@ -361,8 +369,8 @@ const MoveCard = (): ReactNode => (
       <input type="hidden" name="leagueId" value={LEAGUE} />
       <input type="hidden" name="teamId" value={TEAM} />
       <input type="hidden" name="toDivision" value="2" />
-      <SubmitButton variant="secondary" pendingLabel="Moving…">
-        Move
+      <SubmitButton variant="secondary" pendingLabel={leagueManagerWords.moving}>
+        {leagueManagerWords.move}
       </SubmitButton>
     </form>
   </div>
@@ -372,7 +380,7 @@ export const Moved: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Move" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.move }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
       /^Done! Ann Lee & Bob Ray is in Division 2 now, at the bottom, with a game against everyone there still playing\. Its unplayed games in its old Division are gone\.$/,
     );
@@ -389,10 +397,8 @@ export const MoveRefused: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 409, body: { type: "team-has-results" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Move" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      /^That move didn't happenThat Team has a result this Stage, so it can't move now/,
-    );
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.move }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(refusalText(moveNotices.words.refused["team-has-results"]));
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=move.team-has-results`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -402,10 +408,8 @@ export const MoveChanged: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 409, body: { type: "foursomes-fixed" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Move" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      /^That move didn't happenThings moved while you were picking\. Have a look and try again\.$/,
-    );
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.move }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(refusalText(moveNotices.words.refused.changed));
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=move.changed`);
   },
 };
@@ -414,8 +418,8 @@ export const MoveInvalid: Story = {
   render: () => <MoveCard />,
   beforeEach: () => scriptApi({ [MOVE]: { status: 400, body: { errors: { toDivision: ["That Team is in Division 2 already."] } } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Move" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(/^That move didn't happenPick a Team and a different Division\.$/);
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.move }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(refusalText(moveNotices.words.refused.invalid));
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=move.invalid`);
   },
 };

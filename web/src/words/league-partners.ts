@@ -1,0 +1,69 @@
+import { didntSave, notices } from "@/lib/writes/core";
+/**
+ * `changePartner` and `takeBackPartnerLeaving` land on the League's Manager
+ * page or its close screen (ADR-0042), so `PartnerMessages` reads these on
+ * both.
+ */
+export const partnerNotices = notices("partner", {
+  refused: {
+    "not-doubles": didntSave("Only a doubles team changes partner."),
+    "already-withdrawn": didntSave("That team has withdrawn already."),
+    "not-on-the-ladder": didntSave(
+      "That team isn't on the ladder of an open Stage any more: the Stage has closed, or the league has ended.",
+    ),
+    "not-a-club-member": didntSave("The new partner isn't a member of the club any more. Pick someone else."),
+    "in-a-team": didntSave("The new partner has a partner in this league already. Pick someone else, or unpair them first."),
+    "in-a-request": didntSave("The new partner is in a request to join this league. Decide that request first, or pick someone else."),
+    "already-in-game": didntSave(
+      "The new partner is down as a sub in one of the team's games still to play. Take them out of it first, or pick someone else.",
+    ),
+    "not-the-asker": didntSave("The other player asked to leave. Pick them as the one leaving instead, or decide their request first."),
+    "already-decided": {
+      title: "They've left already",
+      description: "Someone settled it while you were looking: the team withdrew, or the new partner's in.",
+    },
+    "already-leaving": didntSave("The other player leaves at the close already. Change them instead, or take that back first."),
+    "substitutes-off": didntSave("Subs are off in this league, so the team can't play on until the close. Swap now, or withdraw the team."),
+    "last-stage": didntSave("This is the league's last Stage, so nobody would play after the close. Swap now, or withdraw the team."),
+    pick: didntSave("Pick the new partner, then save again."),
+    invalid: didntSave("Some of the choices weren't ones this form offers. Reload and try again."),
+    // A refusal with no words of its own.
+    changed: didntSave("Things moved while you were picking. Have a look and try again."),
+  },
+  done: {
+    swapped: "Done! The new partner's in, and plays the team's games still to play. The player who left has left the league.",
+    leaving: "Got it! They play on, with subs when they need them. Name the new partner before you close the Stage.",
+    stays: "Done! They stay, and nothing waits on the close for them.",
+  },
+});
+
+export const partnerWords = {
+  who: (name: string) => `Who's leaving ${name}?`,
+  stay: (name: string) => `Staying after all? Nothing waits on the close for ${name} then.`,
+  atClose: ({ name, team }: { name: string; team: string }) =>
+    `${name} leaves ${team} at the close. Name the new partner, and they play the team's games still to play.`,
+  leaving: (name: string) => `${name} leaves at the close`,
+  leaves: ({ name, teamName }: { name: string; teamName: string }) => `${name} leaves ${teamName}`,
+  replace: (name: string) => `Who takes ${name}'s place?`,
+  change: (name: string) => `Change ${name}'s partner?`,
+  undoing: "Taking back…",
+  undo: (name: string) => `Take it back: ${name} stays`,
+  partner: "Partner",
+  trigger: (name: string) => `Partner: change ${name}'s partner`,
+  mixed: "Both are the same gender. A mixed doubles team is usually a man and a woman, but you can still swap them in.",
+  saving: "Saving…",
+  submit: "Swap in the new partner",
+  saveLater: (name: string | undefined) => `Save: ${name ?? "they"} leaves at the close`,
+  later: "They play on, with subs when they need them. You name the new partner before you close the Stage.",
+  noSubs: "Not while subs are off: the team couldn't play on without a partner.",
+  last: "Not on the league's last Stage: nobody would play after it.",
+  when: "When?",
+  now: "Now",
+  immediate: "The new partner plays the team's games still to play.",
+  close: "At the close",
+  newPartner: "New partner",
+  hint: "Anyone in the club who isn't in a team or a request to join. Someone new joins the league.",
+  pick: "Pick a player…",
+  unpaired: "In the league, no partner yet",
+  members: "Club members",
+} as const;

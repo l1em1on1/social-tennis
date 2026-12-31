@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import { PartnerSheet } from "@/components/partner-sheet";
 import { TeamPairingForm } from "@/components/team-pairing-form";
@@ -14,11 +15,11 @@ import type { PartnerSwap } from "@/components/partner-messages";
 export function TeamsCard({ league, roster, swap }: { league: League; roster: Roster; swap: PartnerSwap }): ReactNode {
   const unpaired = league.participants.filter((participant) => participant.teamId === null);
   return (
-    <Card title={`Teams (${league.teams.length})`}>
+    <Card title={leagueManagerWords.teams(league.teams.length)}>
       {league.teams.length === 0 ? (
-        <p className="text-sm text-fg-muted">No teams yet. Pair the players below.</p>
+        <p className="text-sm text-fg-muted">{leagueManagerWords.noTeams}</p>
       ) : (
-        <ul aria-label="Teams in the league" className="divide-y divide-border">
+        <ul aria-label={leagueManagerWords.roster} className="divide-y divide-border">
           {league.teams.map((team) => {
             const names = roster.teamName(team.id);
             return (
@@ -39,7 +40,7 @@ export function TeamsCard({ league, roster, swap }: { league: League; roster: Ro
                       <form action={unpairTeam}>
                         <input type="hidden" name="leagueId" value={league.id} />
                         <input type="hidden" name="teamId" value={team.id} />
-                        <SubmitIconButton icon="unlink" word="Unpair" label={`Unpair ${names}`} />
+                        <SubmitIconButton icon="unlink" word={leagueManagerWords.unpair} label={leagueManagerWords.unpairNamed(names)} />
                       </form>
                     )}
                   </>
@@ -50,11 +51,11 @@ export function TeamsCard({ league, roster, swap }: { league: League; roster: Ro
         </ul>
       )}
       <div className="mt-4">
-        <Section id="unpaired" title="Without a partner" count={unpaired.length}>
+        <Section id="unpaired" title={leagueManagerWords.withoutPartner} count={unpaired.length}>
           {unpaired.length === 0 ? (
-            <p className="text-sm text-fg-muted">Everyone in the league has a partner.</p>
+            <p className="text-sm text-fg-muted">{leagueManagerWords.allPaired}</p>
           ) : (
-            <ul aria-label="Players without a partner" className="text-sm">
+            <ul aria-label={leagueManagerWords.singles} className="text-sm">
               {unpaired.map((participant) => (
                 <li key={participant.playerId}>{participant.name}</li>
               ))}
@@ -103,7 +104,7 @@ export function WithdrawalRequestsCard({
             team={swap.team(request.teamId)}
             {...swap.sheet}
             leaving={request.playerId}
-            trigger="Keep the team, new partner"
+            trigger={leagueManagerWords.keepTeam}
           />
         ) : null
       }

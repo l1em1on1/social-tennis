@@ -1,4 +1,4 @@
-import { stageCloseWords, closeNotices } from "@/words/stage-close";
+import { closeNotices, stageCloseWords } from "@/words/stage-close";
 import type { ComponentProps, ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";

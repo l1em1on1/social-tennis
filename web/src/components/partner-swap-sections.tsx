@@ -1,5 +1,7 @@
 // For `PartnerSwapForm` alone, so not an entry of its own ("use client").
 import { useId, type ReactNode } from "react";
+import { leagueManagerWords } from "@/words/league-management";
+import { partnerWords } from "@/words/league-partners";
 import type { AtClose, SwapCandidate, SwapPlayer } from "@/components/partner-swap-form";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -19,7 +21,7 @@ export function WhoLeaves({
 }): ReactNode {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 font-semibold">Who&apos;s leaving {teamName}?</legend>
+      <legend className="mb-1 font-semibold">{partnerWords.who(teamName)}</legend>
       {players.map((player) => (
         <label key={player.playerId} className="flex min-h-11 items-center gap-3">
           <input
@@ -73,9 +75,9 @@ function WhenOption({
 }
 
 const AT_CLOSE: Record<NonNullable<AtClose>, string> = {
-  allowed: "They play on, with subs when they need them. You name the new partner before you close the Stage.",
-  "subs-off": "Not while subs are off: the team couldn't play on without a partner.",
-  "last-stage": "Not on the league's last Stage: nobody would play after it.",
+  allowed: partnerWords.later,
+  "subs-off": partnerWords.noSubs,
+  "last-stage": partnerWords.last,
 };
 
 export function WhenTheyLeave({
@@ -89,11 +91,11 @@ export function WhenTheyLeave({
 }): ReactNode {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 font-semibold">When?</legend>
-      <WhenOption value="now" title="Now" chosen={when} onChange={onChange}>
-        The new partner plays the team&apos;s games still to play.
+      <legend className="mb-1 font-semibold">{partnerWords.when}</legend>
+      <WhenOption value="now" title={partnerWords.now} chosen={when} onChange={onChange}>
+        {partnerWords.immediate}
       </WhenOption>
-      <WhenOption value="close" title="At the close" chosen={when} disabled={atClose !== "allowed"} onChange={onChange}>
+      <WhenOption value="close" title={partnerWords.close} chosen={when} disabled={atClose !== "allowed"} onChange={onChange}>
         {AT_CLOSE[atClose]}
       </WhenOption>
     </fieldset>
@@ -103,7 +105,7 @@ export function WhenTheyLeave({
 function describeCandidate(candidate: SwapCandidate, mixed: boolean): string {
   return [
     candidate.name,
-    mixed && candidate.gender ? `(${candidate.gender === "Male" ? "man" : "woman"})` : null,
+    mixed && candidate.gender ? `(${candidate.gender === "Male" ? leagueManagerWords.man : leagueManagerWords.woman})` : null,
     candidate.email ? `· ${candidate.email}` : null,
   ]
     .filter(Boolean)
@@ -137,18 +139,14 @@ export function NewPartner({
   // One per form: the same Team's sheet can be on the page twice, on its row and on a request to leave.
   const id = useId();
   return (
-    <Field id={id} label="New partner" hint="Anyone in the club who isn't in a team or a request to join. Someone new joins the league.">
+    <Field id={id} label={partnerWords.newPartner} hint={partnerWords.hint}>
       {(control) => (
         <Select {...control} name="newPlayerId" required value={newId} onChange={(event) => onChange(event.target.value)}>
           <option value="" disabled>
-            Pick a player…
+            {partnerWords.pick}
           </option>
-          <CandidateGroup
-            label="In the league, no partner yet"
-            candidates={candidates.filter((candidate) => candidate.inLeague)}
-            mixed={mixed}
-          />
-          <CandidateGroup label="Club members" candidates={candidates.filter((candidate) => !candidate.inLeague)} mixed={mixed} />
+          <CandidateGroup label={partnerWords.unpaired} candidates={candidates.filter((candidate) => candidate.inLeague)} mixed={mixed} />
+          <CandidateGroup label={partnerWords.members} candidates={candidates.filter((candidate) => !candidate.inLeague)} mixed={mixed} />
         </Select>
       )}
     </Field>

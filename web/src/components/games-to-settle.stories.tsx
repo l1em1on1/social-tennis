@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { GamesToSettle } from "./games-to-settle";
@@ -13,7 +14,7 @@ const meta = {
     ],
   },
   render: (args) => (
-    <Card title="To do before the Stage closes">
+    <Card title={leagueManagerWords.beforeClose}>
       <GamesToSettle {...args} />
     </Card>
   ),

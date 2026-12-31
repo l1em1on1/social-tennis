@@ -1,10 +1,12 @@
+import { teamNotices } from "@/words/league-notices";
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { LeagueRefusal } from "@/app/(app)/manage/leagues/[leagueId]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { scriptApi } from "@/lib/api/__mocks__/scripted";
 import { TeamPairingForm } from "./team-pairing-form";
 
@@ -32,9 +34,9 @@ export const Doubles: Story = {};
 export const MixedSameGender: Story = {
   args: { mixed: true },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("First player"), "00000000-0000-4000-8000-0000000000a1");
-    await userEvent.selectOptions(canvas.getByLabelText("Second player"), "00000000-0000-4000-8000-0000000000a3");
-    await canvas.findByText(/Both are the same gender/);
+    await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.first), "00000000-0000-4000-8000-0000000000a1");
+    await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.second), "00000000-0000-4000-8000-0000000000a3");
+    await canvas.findByText(leagueManagerWords.pairingHint);
   },
 };
 
@@ -53,9 +55,9 @@ const landing: Story["render"] = (args) => (
 );
 
 async function pair({ canvas, userEvent }: Play): Promise<void> {
-  await userEvent.selectOptions(canvas.getByLabelText("First player"), "00000000-0000-4000-8000-0000000000a1");
-  await userEvent.selectOptions(canvas.getByLabelText("Second player"), "00000000-0000-4000-8000-0000000000a2");
-  await userEvent.click(canvas.getByRole("button", { name: "Pair as a team" }));
+  await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.first), "00000000-0000-4000-8000-0000000000a1");
+  await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.second), "00000000-0000-4000-8000-0000000000a2");
+  await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.pairTeam }));
 }
 
 export const PairConflict: Story = {
@@ -63,9 +65,7 @@ export const PairConflict: Story = {
   beforeEach: () => scriptApi({ [PAIR]: { status: 409, body: { type: "not-unpaired" } } }),
   play: async (context) => {
     await pair(context);
-    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That didn't go throughSomeone else may have decided it first, or the player is no longer a member of the club\./,
-    );
+    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(refusalText(teamNotices.words.refused.conflict));
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=teams.conflict`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -76,9 +76,7 @@ export const PairRefused: Story = {
   beforeEach: () => scriptApi({ [PAIR]: { status: 400, body: { errors: { secondPlayerId: ["Pick two different players."] } } } }),
   play: async (context) => {
     await pair(context);
-    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
-      /^That pairing didn't workPick two different players who don't have a partner yet\.$/,
-    );
+    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(refusalText(teamNotices.words.refused.invalid));
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=teams.invalid`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

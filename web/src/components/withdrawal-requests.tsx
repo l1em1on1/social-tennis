@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -34,15 +35,8 @@ export function WithdrawalConsequences({
 }): ReactNode {
   return (
     <>
-      <p className="text-fg-muted">
-        {teamName} keeps its place until Stage {stageNumber} closes, so the Division keeps its shape. Its games without a score go to your
-        to-do, to mark not played. Results already played stay.
-      </p>
-      <p className="text-fg-muted">
-        {foursomes
-          ? "When you close the Stage, you name a player to take the place, so the Division stays 4."
-          : "When you close the Stage, it leaves the ladder, or you name a player waiting for a place to take it."}
-      </p>
+      <p className="text-fg-muted">{leagueManagerWords.holdsPlace({ team: teamName, stage: stageNumber })}</p>
+      <p className="text-fg-muted">{foursomes ? leagueManagerWords.foursomesClose : leagueManagerWords.ladderClose}</p>
     </>
   );
 }
@@ -66,8 +60,8 @@ export function WithdrawalRequests({
 }): ReactNode {
   if (requests.length === 0) return null;
   return (
-    <Card title="Asking to leave" aside={<Badge tone="warning">{`${requests.length} waiting`}</Badge>}>
-      <ul aria-label="Requests to leave" className="divide-y divide-border">
+    <Card title={leagueManagerWords.asking} aside={<Badge tone="warning">{leagueManagerWords.waiting(requests.length)}</Badge>}>
+      <ul aria-label={leagueManagerWords.leaveRequests} className="divide-y divide-border">
         {requests.map((request) => (
           <RequestRow
             key={request.id}
@@ -75,10 +69,11 @@ export function WithdrawalRequests({
             answers={
               <>
                 <Sheet
-                  title={`${request.teamName} leaving?`}
+                  title={leagueManagerWords.confirmLeaving(request.teamName)}
                   trigger={
                     <>
-                      Approve<span className="sr-only"> {request.teamName} leaving</span>
+                      {leagueManagerWords.agree}
+                      <span className="sr-only"> {leagueManagerWords.leavingNamed(request.teamName)}</span>
                     </>
                   }
                   triggerVariant="secondary"
@@ -86,8 +81,12 @@ export function WithdrawalRequests({
                   <WithdrawalConsequences teamName={request.teamName} stageNumber={stageNumber} foursomes={foursomes} />
                   <form action={decideWithdrawal}>
                     <HiddenFields fields={{ leagueId, requestId: request.id, accept: "true" }} />
-                    <SubmitButton fullWidth pendingLabel="Approving…" aria-label={`Approve: ${request.teamName} leaves the league`}>
-                      Approve: {request.teamName} leaves
+                    <SubmitButton
+                      fullWidth
+                      pendingLabel={leagueManagerWords.approving}
+                      aria-label={leagueManagerWords.approveLeaving(request.teamName)}
+                    >
+                      {leagueManagerWords.approveLabel(request.teamName)}
                     </SubmitButton>
                   </form>
                 </Sheet>
@@ -95,13 +94,13 @@ export function WithdrawalRequests({
                 <Decline
                   action={decideWithdrawal}
                   fields={{ leagueId, requestId: request.id, accept: "false" }}
-                  label={`Decline ${request.playerName}'s request to leave`}
+                  label={leagueManagerWords.declineLeaving(request.playerName)}
                 />
               </>
             }
           >
-            {request.teamName !== request.playerName && <>For {request.teamName}. </>}
-            Asked {formatDayOf(request.requestedAt, timeZone)}
+            {request.teamName !== request.playerName && <>{leagueManagerWords.forTeam(request.teamName)} </>}
+            {leagueManagerWords.askedOn(formatDayOf(request.requestedAt, timeZone))}
           </RequestRow>
         ))}
       </ul>
