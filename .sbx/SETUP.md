@@ -6,7 +6,7 @@ checklist, and it names the section to read.
 
 ## 1. sbx and Docker
 
-Install Docker and sbx 0.51 or later
+Install Docker and the latest sbx
 ([Get started](https://docs.docker.com/ai/sandboxes/get-started/)).
 `../sandbox.sh` checks the version.
 

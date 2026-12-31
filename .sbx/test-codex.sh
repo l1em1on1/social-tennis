@@ -21,7 +21,7 @@ cat > sbx <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >> "$LOG"
 case "$1 $2" in
-  'version ') echo v0.57.0 ;;
+  'version ') echo "${SBX_VERSION:-v0.57.0}" ;;
   'ls ') echo "${EXISTING:-}" ;;
   'secret ls') echo "(global) $4 present" ;;
   'create --name'|'run -d') ;;
@@ -130,6 +130,12 @@ if grep -Eq 'device-auth|^create |openai' calls; then exit 1; fi
 : > calls
 EXISTING='custom claude running' "${boot[@]}" --no-remote-control
 grep -q 'exec custom claude update' calls
+
+# An sbx without the security fixes starts nothing; the first with them does.
+: > calls
+if SBX_VERSION=v0.54.1 "${boot[@]}"; then exit 1; fi
+if grep -Eq '^(rm|run|exec|create|secret) ' calls; then exit 1; fi
+EXISTING='custom claude running' SBX_VERSION=v0.55.0 "${boot[@]}" --no-remote-control
 
 cat > "$HOME/.local/bin/codex" <<'FAKE'
 #!/bin/sh

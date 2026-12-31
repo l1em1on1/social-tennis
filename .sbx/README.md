@@ -108,9 +108,9 @@ there. The examples below say `../sandbox.sh`, from `.sbx/`; add
 `--workspace` when you run them from your clone. Install the boot service
 after the sandbox exists: it only starts one.
 
-`../sandbox.sh` does all of this. It needs sbx 0.51 or later, and checks the
-version. If creating fails, `../sandbox.sh --debug` passes sbx's `-D`, which
-prints each kit install hook's output and the startup log. In a sandbox that
+`../sandbox.sh` does all of this. It checks that sbx is new enough
+(`SBX_MIN_VERSION`). If creating fails, `../sandbox.sh --debug` passes sbx's
+`-D`, which prints each kit install hook's output and the startup log. In a sandbox that
 was created, the install logs are at `/var/log/sbx-kits/<kit>/install-<n>.log`
 (`sbx exec <name> cat ...`). By hand:
 
@@ -165,10 +165,23 @@ and its agent-specific kits), so a change to the other agent's setup kit doesn't
 Both agents record their kit fingerprints in `~/.claude/sandbox-kits` on creation.
 The Claude session hook checks the cached `origin/main` and installed plugins.
 
-For Claude Code, `../sandbox.sh` runs `claude update` inside the sandbox on
-every start, before attaching. Codex stays at the version its standalone kit
-carried at creation. A failed update (e.g.
-offline) prints a warning and attaches anyway.
+**Updating.** Three things have a version, and each updates on its own:
+
+- **sbx,** on the host, the way it was installed.
+- **Claude Code:** `../sandbox.sh` runs `claude update` inside the sandbox on
+  every start, before attaching. A failed update (e.g. offline) prints a
+  warning and attaches anyway. Sessions already open keep the old version.
+- **Codex** starts at the version its standalone kit pins. Update it by hand,
+  the CLI and then the Remote Control daemon, which has its own copy. The
+  second command restarts a running daemon, so let its tasks finish first:
+
+  ```bash
+  sbx exec -it social-tennis-codex project-codex update
+  sbx exec -it social-tennis-codex project-codex app-server daemon update
+  ```
+
+A changed kit needs a new sandbox: see
+[Checking installed kits](#checking-installed-kits).
 
 Each kit's `agent-context` text reaches the agent through its global
 instructions file in the sandbox: `~/.claude/CLAUDE.md` for Claude Code,
