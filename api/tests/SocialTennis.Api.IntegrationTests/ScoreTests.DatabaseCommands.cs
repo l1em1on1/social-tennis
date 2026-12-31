@@ -167,6 +167,7 @@ public partial class ScoreTests
         }
 
         await AssertRowsAsync(manager, () => client.GetAsync($"{week}/addable-players"), "GET who to add");
+        await AssertRowsAsync(manager, () => client.GetAsync($"{week}/other-replies"), "GET who's out or hasn't said");
 
         await AssertRowsAsync(
             ann.Client,

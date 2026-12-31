@@ -143,7 +143,7 @@ export function useStartingLadder({
     const next = split(ladder.length, sizes.length + by);
     refocus.current = { id: by > 0 ? "divisions-more" : "divisions-fewer", fallback: by > 0 ? "divisions-fewer" : "divisions-more" };
     setSizes(next);
-    setAnnouncement(`${next.length} ${next.length === 1 ? leagueStartWords.division : leagueStartWords.divisions}: ${next.join(", ")}.`);
+    setAnnouncement(leagueStartWords.resplit(next));
   }
 
   // Taking a Team off the ladder or putting one back re-splits it into the same number of Divisions.

@@ -95,13 +95,15 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<CoachingReply> CoachingReplies => Set<CoachingReply>();
 
+    public DbSet<CoachingFollow> CoachingFollows => Set<CoachingFollow>();
+
     public DbSet<Coach> Coaches => Set<Coach>();
 
     public DbSet<SocialManager> SocialManagers => Set<SocialManager>();
 
     public DbSet<SocialInvitation> SocialInvitations => Set<SocialInvitation>();
 
-    public DbSet<SocialMute> SocialMutes => Set<SocialMute>();
+    public DbSet<SocialFollow> SocialFollows => Set<SocialFollow>();
 
     public DbSet<SocialRating> SocialRatings => Set<SocialRating>();
 
@@ -291,11 +293,13 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // Players are never deleted: a deleted User's become Former players, in no Club, so no invitation counts.
             invitation.HasOne(i => i.Player).WithMany().OnDelete(DeleteBehavior.Cascade);
         });
-        modelBuilder.Entity<SocialMute>(mute =>
+        modelBuilder.Entity<SocialFollow>(follow =>
         {
-            mute.HasKey(m => new { m.SocialId, m.UserId });
-            mute.HasOne(m => m.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
-            mute.HasOne(m => m.User).WithMany().OnDelete(DeleteBehavior.Cascade);
+            follow.HasKey(f => new { f.SocialId, f.PlayerId });
+            follow.HasOne(f => f.Social).WithMany().OnDelete(DeleteBehavior.Cascade);
+            follow.HasOne(f => f.Membership).WithMany()
+                .HasForeignKey(f => new { f.PlayerId, f.ClubId })
+                .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<SocialRating>(rating =>
         {
@@ -334,6 +338,14 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             // Leaving the Club, or deleting the account, frees the place.
             reply.HasOne(r => r.Membership).WithMany()
                 .HasForeignKey(r => new { r.PlayerId, r.ClubId })
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<CoachingFollow>(follow =>
+        {
+            follow.HasKey(f => new { f.SessionId, f.PlayerId });
+            follow.HasOne(f => f.Session).WithMany().OnDelete(DeleteBehavior.Cascade);
+            follow.HasOne(f => f.Membership).WithMany()
+                .HasForeignKey(f => new { f.PlayerId, f.ClubId })
                 .OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Coach>(coach =>

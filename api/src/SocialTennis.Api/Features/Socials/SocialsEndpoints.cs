@@ -1,4 +1,5 @@
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.OpenApi;
 using SocialTennis.Api.Validation;
@@ -47,11 +48,11 @@ public static class SocialsEndpoints
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(EndSocial));
 
-        // The signed-in User's own switch. The policy checks they see the Social: the handler doesn't.
-        social.MapPut("/notifications", SetSocialNotifications.HandleAsync)
+        // The policy checks they see the Social, and the handler that they hold the Player: a 404 to anyone else.
+        social.MapPut("/followers/{playerId:guid}", SetSocialFollow.HandleAsync)
             .RequireAuthorization(Policies.SocialViewer)
-            .ValidatesBody<SetSocialNotificationsRequest, SetSocialNotificationsRequest.Validator>()
-            .WithName(nameof(SetSocialNotifications));
+            .ValidatesBody<SetFollowRequest, SetFollowRequest.Validator>()
+            .WithName(nameof(SetSocialFollow));
 
         social.MapPut("/managers/{userId:guid}", AssignSocialManager.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
@@ -126,6 +127,10 @@ public static class SocialsEndpoints
         social.MapGet("/sessions/{date:datetime}/addable-players", GetSocialAddablePlayers.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)
             .WithName(nameof(GetSocialAddablePlayers));
+
+        social.MapGet("/sessions/{date:datetime}/other-replies", GetSocialOtherReplies.HandleAsync)
+            .RequireAuthorization(Policies.SocialManager)
+            .WithName(nameof(GetSocialOtherReplies));
 
         social.MapPut("/sessions/{date:datetime}/list", ReorderSocialList.HandleAsync)
             .RequireAuthorization(Policies.SocialManager)

@@ -5,7 +5,7 @@ import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { notificationWords } from "@/words/notifications";
 import { Card } from "./ui/card";
-import { NotificationGroupSwitches, NotificationSwitch, SocialNotificationSwitch } from "./notification-switch";
+import { NotificationGroupSwitches, NotificationSwitch } from "./notification-switch";
 
 const { switches: words } = notificationWords;
 const GROUP = "PUT /notifications/preference/groups/{group}";
@@ -86,19 +86,6 @@ export const GroupFails: Story = {
     await expect(await canvas.findByText(words.failed)).toBeVisible();
     // It goes back as the save's transition ends, just after that's said.
     await waitFor(() => expect(canvas.getByRole("switch", { name: words.groups.Games.label })).toBeChecked());
-  },
-};
-
-export const OneSocialTurnedOff: Story = {
-  render: () => <SocialNotificationSwitch socialId="0197a000-0000-7000-8000-000000000001" on />,
-  beforeEach: () => scriptApi({ "PUT /socials/{socialId}/notifications": { status: 204 } }),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: words.social.label }));
-    await expect(await canvas.findByText(words.saved)).toBeVisible();
-    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/notifications", {
-      params: { path: { socialId: "0197a000-0000-7000-8000-000000000001" } },
-      body: { on: false },
-    });
   },
 };
 

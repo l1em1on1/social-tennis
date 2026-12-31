@@ -46,7 +46,11 @@ export const Proposed: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     await expect([1, 2, 3].map((n) => division(canvas, n).length)).toEqual([3, 3, 4]);
-    await expect(canvas.getByRole("heading", { name: /Division 3 · 4 Teams · 6 Games/ })).toBeVisible();
+    await expect(
+      canvas.getByRole("heading", {
+        name: new RegExp(`${leagueStartWords.divisionName(3)} · ${leagueStartWords.divisionNote({ teams: 4, games: 6 })}`),
+      }),
+    ).toBeVisible();
   },
 };
 

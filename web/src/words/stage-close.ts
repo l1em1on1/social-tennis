@@ -24,8 +24,8 @@ export const stageCloseWords = {
   title: "Close the Stage",
   back: "Back to the league",
   heading: (number: number) => `Close Stage ${number}`,
-  ended: (end: string) => `. It ended on ${end}.`,
-  early: (end: string) => `. It runs to ${end}: closing early is fine.`,
+  dates: ({ dates, end, heldUp }: { dates: string; end: string; heldUp: boolean }) =>
+    heldUp ? `${dates}. It ended on ${end}.` : `${dates}. It runs to ${end}: closing early is fine.`,
   partnersFirst: "Name the new partners first",
   leaving: "Partners leaving",
   replacePartner:
@@ -38,7 +38,7 @@ export const stageCloseWords = {
   disputeHint: "The two sides have different scores for these. Open each one and pick the right score.",
   games: ({ games, mark }: { games: number; mark?: string }) =>
     `${games} games${mark ? ` · the players say ${mark === "Up" ? "up" : "down"}` : ""}`,
-  points: (points: number) => `${points} pts, `,
+  points: (points: number) => `${points} pts`,
   failed,
   replaced: "replaced",
   leaves: "leaves",
@@ -58,11 +58,11 @@ export const stageCloseWords = {
   next: (stageNumber: number) => `Close Stage ${stageNumber} and open Stage ${stageNumber + 1}`,
   division: (number: number) => `Division ${number}`,
   order: (number: number) => `Division ${number} order`,
-  tied: ", tied",
+  tied: "tied",
   up: (name: string) => `Move ${name} up`,
   down: (name: string) => `Move ${name} down`,
   ties: "The highlighted Teams are tied, and the tie decides who moves: put them in the order you decide.",
-  to: " to ",
+  to: "to",
   stays: "stays",
   playerPlaces: "Places left by withdrawn players",
   teamPlaces: "Places left by withdrawn Teams",

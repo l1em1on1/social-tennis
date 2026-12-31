@@ -66,7 +66,7 @@ export function CloseDivisionCard({
               <span className="min-w-0 break-words">
                 <span className="text-fg-muted">{at + 1}.</span> <span className="font-medium">{team.name}</span>{" "}
                 <span className="text-fg-muted">· {team.record}</span>
-                {tie && <span className="sr-only">{stageCloseWords.tied}</span>}
+                {tie && <span className="sr-only">{`, ${stageCloseWords.tied}`}</span>}
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 {nextDivisionOf &&
@@ -98,7 +98,7 @@ function destination(from: number, to: number): ReactNode {
     return (
       <span className={cx("inline-flex items-center gap-1 font-semibold whitespace-nowrap", to < from ? "text-success" : "text-danger")}>
         {to < from ? "▲" : "▼"}
-        {stageCloseWords.to}
+        {` ${stageCloseWords.to} `}
         <DivisionMark division={to} />
       </span>
     );

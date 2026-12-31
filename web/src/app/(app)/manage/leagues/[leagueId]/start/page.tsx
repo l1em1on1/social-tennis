@@ -73,10 +73,7 @@ export default async function StartLeaguePage({ params, searchParams }: PageProp
           {league.clubName} · {typeLabel(league.type)}
         </p>
       </div>
-      <p className="text-sm">
-        {byJoinTime ? leagueStartWords.joinOrder : leagueStartWords.ratingOrder}
-        {foursomes ? leagueStartWords.foursomesOrder : leagueStartWords.ladderOrder(divisionSize)}
-      </p>
+      <p className="text-sm">{leagueStartWords.proposed({ byJoinTime, foursomes, divisionSize })}</p>
       {notice && <ErrorState {...notice.words} />}
       {competitors.length < 2 ? (
         <ErrorState

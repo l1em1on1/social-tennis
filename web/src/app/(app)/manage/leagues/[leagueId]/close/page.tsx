@@ -84,8 +84,11 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
       <div className="flex flex-col gap-1">
         <PageTitle>{stageCloseWords.heading(stage.number)}</PageTitle>
         <p className="text-fg-muted">
-          {formatDates(stage.startDate, stage.endDate)}
-          {close.heldUp ? stageCloseWords.ended(formatDate(stage.endDate)) : stageCloseWords.early(formatDate(stage.endDate))}
+          {stageCloseWords.dates({
+            dates: formatDates(stage.startDate, stage.endDate),
+            end: formatDate(stage.endDate),
+            heldUp: close.heldUp,
+          })}
         </p>
       </div>
 
@@ -146,7 +149,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
                 // Points first where they rank: "5 pts, 2–0, +5". In Foursomes, the games banked that rank them.
                 record: foursomes
                   ? stageCloseWords.games({ games: standing.gamesFor, mark: marked?.place })
-                  : `${standing.points != null ? stageCloseWords.points(standing.points) : ""}${standing.won}–${standing.lost}, ${signed(difference)}`,
+                  : `${standing.points != null ? `${stageCloseWords.points(standing.points)}, ` : ""}${standing.won}–${standing.lost}, ${signed(difference)}`,
               };
             }),
             // Ties still open, and those the Players marked, which the Manager can still reorder.

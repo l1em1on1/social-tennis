@@ -132,7 +132,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
       )}
       <div className="mt-4">
         <ButtonLink href={`/manage/leagues/${ladder.id}/close`} variant={ladder.heldUp ? "primary" : "secondary"}>
-          Close Stage {stageNumber}
+          {stageCloseWords.heading(stageNumber)}
         </ButtonLink>
       </div>
     </Card>

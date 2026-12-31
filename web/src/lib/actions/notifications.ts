@@ -22,12 +22,6 @@ export async function setNotificationGroup(group: NotificationGroup, on: boolean
   });
 }
 
-export async function setSocialNotifications(socialId: string, on: boolean): Promise<Written> {
-  return await writeCall((api) => api.PUT("/socials/{socialId}/notifications", { params: { path: { socialId } }, body: { on } }), {
-    refresh: `/socials/${socialId}`,
-  });
-}
-
 export async function turnOnDevice({ endpoint, p256dh, auth }: PushDevice): Promise<Written> {
   return await writeCall((api) => api.PUT("/notifications/device", { body: { endpoint, p256dh, auth } }));
 }

@@ -120,9 +120,7 @@ function DivisionCount({ start: { ladder, sizes, changeDivisions } }: { start: S
       >
         −
       </Button>
-      <p className="px-1 text-sm">
-        {sizes.length} {sizes.length === 1 ? leagueStartWords.division : leagueStartWords.divisions}
-      </p>
+      <p className="px-1 text-sm">{leagueStartWords.divisionCount(sizes.length)}</p>
       <Button
         id="divisions-more"
         variant="secondary"
@@ -143,11 +141,7 @@ function Division({ start, division, foursomes }: { start: StartingLadder; divis
     <Section
       id={`division-${division + 1}`}
       title={leagueStartWords.divisionName(division + 1)}
-      note={
-        foursomes
-          ? leagueStartWords.foursomesSize
-          : `${size} ${size === 1 ? leagueStartWords.team : leagueStartWords.teams} · ${gamesIn(size)} ${gamesIn(size) === 1 ? leagueStartWords.game : leagueStartWords.games}`
-      }
+      note={foursomes ? leagueStartWords.foursomesSize : leagueStartWords.divisionNote({ teams: size, games: gamesIn(size) })}
     >
       <SortedTeams
         key={start.drag.drops}
@@ -348,16 +342,13 @@ function WhatStartingDoes({
   return (
     <ul className="flex flex-col gap-2 text-sm">
       <li>
-        {leagueStartWords.stageDates}
-        <strong>{formatDates(firstStage.startDate, firstStage.endDate)}</strong>.{" "}
+        {leagueStartWords.stageDates} <strong>{formatDates(firstStage.startDate, firstStage.endDate)}</strong>.{" "}
         {foursomes ? leagueStartWords.foursomesGames : leagueStartWords.divisionGames}
       </li>
       {anyLeftOut && <li>{leagueStartWords.leftOutHelp}</li>}
       {unpaired.length > 0 && (
         <li className="text-danger">
-          {leagueStartWords.removes}
-          <strong>{unpaired.map((player) => player.name).join(", ")}</strong>
-          {leagueStartWords.unpaired}
+          {leagueStartWords.removes} <strong>{unpaired.map((player) => player.name).join(", ")}</strong> {leagueStartWords.unpaired}
         </li>
       )}
       {waitingRequestCount > 0 && <li>{leagueStartWords.requests(waitingRequestCount)}</li>}

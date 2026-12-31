@@ -136,7 +136,7 @@ export const LastStage: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("note")).toHaveTextContent(stageCloseWords.last("31 Mar 2027"));
     await expect(canvas.queryByLabelText(stageCloseWords.starts)).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Close Stage 1 and end the League" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: stageCloseWords.endLeague(1) })).toBeEnabled();
   },
 };
 
