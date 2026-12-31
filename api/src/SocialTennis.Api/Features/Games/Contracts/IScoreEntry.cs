@@ -1,5 +1,6 @@
 using FluentValidation;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
@@ -29,9 +30,10 @@ public interface IScoreEntry
         {
             RuleFor(entry => entry.Sets)
                 .NotNull()
-                .WithMessage("Enter the score of each set.")
+                .WithProblem(new FieldProblem(FieldErrorCode.NoSets, "Enter the score of each set."))
                 .Must(sets => sets is null || sets.All(InRange))
-                .WithMessage($"Games and points are whole numbers from 0 to {MaxInSet}.")
+                .WithProblem(new FieldProblem(
+                    FieldErrorCode.GamesOutOfRange, $"Games and points are whole numbers from 0 to {MaxInSet}.", MaxInSet))
                 .OverridePropertyName("sets");
             RuleFor(entry => entry.RetirementWinner)
                 .Must(side => side is null or 1 or 2)

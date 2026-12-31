@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -100,6 +101,31 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors;
+    }
+
+    private static async Task<JsonElement> CodesAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codes");
+    }
+
+    [Fact]
+    public async Task A_refused_Score_gives_each_fields_code_with_only_the_values_its_words_need()
+    {
+        var game = await SinglesAsync(OneSetOf6);
+        async Task<string> RefusedAsync(object[] sets, string? playedOn = null, int? retirementWinner = null) =>
+            (await CodesAsync(await SubmitAsync(game.Una.Client, game.GameId, game.Una.PlayerId, sets, playedOn, retirementWinner))).GetRawText();
+
+        Assert.Equal(
+            $$"""{"sets[0]":[{"code":"set-too-long","limit":6}],"playedOn":[{"code":"played-before-stage","stage":1,"stageStart":"{{Year}}-07-01"}]}""",
+            await RefusedAsync([Set(7, 5)], $"{Year}-06-30"));
+        Assert.Equal("""{"sets":[{"code":"not-a-retirement"}]}""", await RefusedAsync([Set(6, 4)], retirementWinner: 1));
+        // The validator's, before the handler: a rule with no code of its own is invalid.
+        Assert.Equal(
+            """{"sets":[{"code":"games-out-of-range","limit":99}],"retirementWinner":[{"code":"invalid"}]}""",
+            await RefusedAsync([Set(-1, 6)], retirementWinner: 3));
+        // One that doesn't bind.
+        Assert.Equal("""{"playedOn":[{"code":"invalid"}]}""", await RefusedAsync([Set(6, 4)], "yesterday"));
     }
 
     [Fact]

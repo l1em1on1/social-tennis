@@ -273,17 +273,23 @@ export const NothingLeftToConfirm = refused({
   says: scoreNotices.words.refused["nothing-to-answer"],
 });
 
+/** The web words the code, and leaves the API's own message alone. */
+const setRefused = {
+  errors: { "sets[0]": ["The API's message, for a developer."] },
+  codes: { "sets[0]": [{ code: "set-too-long", limit: 6 }] },
+};
+
 export const ScoreNotTaken: Story = {
   render: () => onPage(scoreForm("enter")),
   beforeEach: () =>
     scriptApi({
-      "POST /games/{gameId}/players/{playerId}/score": { status: 400, body: { errors: { "sets[0]": ["The API says no to this set."] } } },
+      "POST /games/{gameId}/players/{playerId}/score": { status: 400, body: setRefused },
     }),
   play: async (play) => {
     const { canvas, userEvent } = play;
     await sixFour(play);
     await userEvent.click(canvas.getByRole("button", { name: scoreFormWords.save.enter }));
-    await expect(await canvas.findByText("The API says no to this set.")).toBeVisible();
+    await expect(await canvas.findByText("A set ends at 6 games.")).toBeVisible();
     await expect(canvas.getByLabelText(scoreFormWords.soFar)).toHaveTextContent("6–4");
     await expect(redirect).not.toHaveBeenCalled();
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -297,7 +303,7 @@ export const QueryNotTaken: Story = {
     scriptApi({
       "PUT /games/{gameId}/players/{playerId}/score/query": {
         status: 400,
-        body: { errors: { "sets[0]": ["The API says no to this set."] } },
+        body: setRefused,
       },
     }),
   play: async (play) => {
@@ -305,7 +311,7 @@ export const QueryNotTaken: Story = {
     await sixFour(play);
     await userEvent.type(canvas.getByLabelText(scoreFormWords.note), "We counted it twice");
     await userEvent.click(canvas.getByRole("button", { name: scoreFormWords.save.query }));
-    await expect(await canvas.findByText("The API says no to this set.")).toBeVisible();
+    await expect(await canvas.findByText("A set ends at 6 games.")).toBeVisible();
     await expect(canvas.getByLabelText(scoreFormWords.note)).toHaveValue("We counted it twice");
   },
 };

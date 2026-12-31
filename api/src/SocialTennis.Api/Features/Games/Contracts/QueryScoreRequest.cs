@@ -1,5 +1,6 @@
 using FluentValidation;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Games.Contracts;
 
@@ -14,7 +15,8 @@ public record QueryScoreRequest(
             Include(new IScoreEntry.Validator());
             RuleFor(request => request.Note)
                 .Must(note => (note?.Trim().Length ?? 0) <= ScoreConfirmation.NoteMaxLength)
-                .WithMessage($"Keep the note to {ScoreConfirmation.NoteMaxLength} characters.")
+                .WithProblem(new FieldProblem(
+                    FieldErrorCode.NoteTooLong, $"Keep the note to {ScoreConfirmation.NoteMaxLength} characters.", ScoreConfirmation.NoteMaxLength))
                 .OverridePropertyName("note");
         }
     }

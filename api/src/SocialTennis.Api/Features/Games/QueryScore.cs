@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
@@ -46,12 +47,12 @@ public static class QueryScore
         var score = await db.Scores.AsNoTracking().SingleAsync(s => s.GameId == gameId, cancellationToken);
         if (errors.Count == 0 && ScoreValue.Of(score).IsSameAs(proposed))
         {
-            errors["sets"] = ["That's the score they entered. If it's right, confirm it."];
+            errors["sets"] = new FieldProblem(FieldErrorCode.SameScore, "That's the score they entered. If it's right, confirm it.");
         }
 
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return FieldErrors.Problem(errors);
         }
 
         confirmation.Query(playerId, proposed, request.Note, now);

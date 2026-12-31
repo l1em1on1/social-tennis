@@ -14,10 +14,11 @@ import {
   type SetEntry,
   type Side,
 } from "../../src/lib/score";
+import { describeFieldError } from "../../src/words/field-errors";
 
 /**
  * The entry screen's hints give the API's answers: these tables are ScoreRulesTests' (api/tests), case for case and
- * message for message. Change both together.
+ * code for code, in the words a member reads. Change both together.
  */
 const FORMATS = {
   "one set of 6": { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
@@ -39,8 +40,14 @@ const sets = (score: string): ScoreSet[] =>
       return { first, second, firstTiebreak, secondTiebreak };
     });
 
-const check = (format: FormatName, score: string, retirementWinner: Side | null = null): ReturnType<typeof checkScore> =>
-  checkScore(FORMATS[format], sets(score), retirementWinner);
+type Worded = { ok: true; winner: Side } | { ok: false; field: string; message: string };
+
+/** As the entry screen says it. */
+const worded = (result: ReturnType<typeof checkScore>): Worded =>
+  result.ok ? result : { ok: false, field: result.field, message: describeFieldError(result.error) };
+
+const check = (format: FormatName, score: string, retirementWinner: Side | null = null): Worded =>
+  worded(checkScore(FORMATS[format], sets(score), retirementWinner));
 
 test("a finished Game is won by the Side that won the Sets it needed", () => {
   const cases: [FormatName, string, Side][] = [
@@ -154,7 +161,7 @@ test("a Retirement can only leave its last Set unfinished", () => {
 test("a Retirement needs both tiebreak points or neither", () => {
   const oneSided: ScoreSet = { first: 5, second: 5, firstTiebreak: 3, secondTiebreak: null };
 
-  expect(checkScore(FORMATS["one set of 6"], [oneSided], 1)).toEqual({
+  expect(worded(checkScore(FORMATS["one set of 6"], [oneSided], 1))).toEqual({
     ok: false,
     field: "sets[0]",
     message: "Enter both sides' tiebreak points.",
@@ -313,4 +320,16 @@ test("a Score reads from Side 1's side, or flipped for a line that names Side 2 
   expect(formatSets(score)).toBe("6–5(4) 3–6 [10–12]");
   expect(formatSets(score, 2)).toBe("5–6(4) 6–3 [12–10]");
   expect(formatSets([])).toBe("");
+});
+
+test("what only the API checks reads with its values", () => {
+  expect(describeFieldError({ code: "played-before-stage", stage: 2, stageStart: "2026-07-01" })).toBe(
+    "Stage 2 started on 1 Jul 2026: the game can't have been played before that.",
+  );
+  expect(describeFieldError({ code: "note-too-long", limit: 200 })).toBe("Keep the note to 200 characters.");
+  expect(describeFieldError({ code: "games-out-of-range", limit: 99 })).toBe("Games and points are whole numbers from 0 to 99.");
+});
+
+test("a code this web has no words for yet reads as a value the form doesn't offer", () => {
+  expect(describeFieldError({ code: "from-a-newer-api" as "invalid", limit: 3 })).toBe(describeFieldError({ code: "invalid" }));
 });

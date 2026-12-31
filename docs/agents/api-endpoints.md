@@ -53,7 +53,7 @@ Return `TypedResults` unions, e.g. `Task<Results<Ok<RedeemMagicLinkResponse>, Un
 - **A create answers 201 with the new thing's id in its body, and a `Location` to its own GET where it has one:** `TypedResults.Created($"/leagues/{league.Id}", …)`, as `CreateClub`, `CreateLeague` and `CreateSocial` do. With no GET to point at, `TypedResults.Created((string?)null, …)`: a 201's `Location` names where the new thing is read (RFC 9110, "201 Created"; the ASP.NET Core docs' `Created`). The web reads the body.
 - **A DELETE of something already gone changes nothing: 204.** 404 is for what the route is under (its Club, court, League, Team, Game or Social) not being there, or not being the caller's to see, as a Player in the route the User doesn't hold.
   - **Permanent deletion of a League or Social by an Admin** answers 404 for a missing competition or a club mismatch. The confirmation names a particular competition and the Admin must know if someone else already removed it. The same response covers both cases.
-- **An enum is on the wire as it's declared,** in PascalCase: `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` on the enum. Kebab-case (`Json/KebabCaseEnumConverter.cs`) is for a refusal's code, which is a problem's `type`: `RefusalCode`, and `GameOperationAnswer`, which carries the same codes.
+- **An enum is on the wire as it's declared,** in PascalCase: `[JsonConverter(typeof(JsonStringEnumConverter<T>))]` on the enum. Kebab-case (`Json/KebabCaseEnumConverter.cs`) is for a problem's codes: `RefusalCode`, which is its `type`, `GameOperationAnswer`, which carries the same ones, and `FieldErrorCode`.
 - **A date in a message** is `Validation/MessageDate.cs`'s.
 
 ## The acting Player
@@ -88,6 +88,7 @@ public record MagicLinkRequest(string Email, string? Join = null)
 
 - Attach it with `.ValidatesBody<TRequest, TRequest.Validator>()`, which also declares the 400 in the OpenAPI document. Use it rather than `AddEndpointFilter<ValidationFilter<,>>()`.
 - **`.OverridePropertyName("wireName")` on every rule**, so errors carry the JSON name.
+- **A rule a member can break gets a `FieldErrorCode`:** `.WithProblem(new FieldProblem(code, "…"))` in a validator (`Validation/FieldProblemRules.cs`), `FieldErrors.Problem("wireName", problem)` in a handler. The message is for a developer; the web has the words for the code (`web/src/words/field-errors.ts`), so pass the values they need, such as the limit. A plain `.WithMessage` goes out as `invalid`: right for what the form can't send.
 - **No constructor parameters** (the `new()` constraint): anything needing the database, configuration or the user is a rule for `HandleAsync`.
 - **Validators only check.** Normalising (trimming, lower-casing) happens in `HandleAsync`; trimming to decide acceptability is fine.
 - A validator checks what the request alone answers: length, format, required, ranges.
