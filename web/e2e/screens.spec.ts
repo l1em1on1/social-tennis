@@ -1,3 +1,8 @@
+import { socialListWords } from "@/words/social-list";
+import { socialScoreNotices } from "@/words/social-score-notices";
+import { weekNow } from "@/words/social-running";
+import { addGameWords, socialScoreWords } from "@/words/social-scores";
+import { socialWeekWords } from "@/words/social-week";
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
@@ -8,13 +13,13 @@ import { uploadWords } from "@/words/past-upload";
 import { signInWords } from "@/words/sign-in";
 import { stageCloseWords } from "@/words/stage-close";
 import { clubEventWords } from "@/words/club-events";
-import { socialWords, socialSettingsWords } from "@/words/socials";
+import { socialWords, socialSettingsWords, nextSocialWords } from "@/words/socials";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav, adminLinks } from "./support/nav";
 import { gameListWords } from "@/words/game-lists";
 import { expect, PICTURED, test } from "./support/chromatic";
 import { clubStatsWords } from "../src/words/club-stats";
-import { socialDrawWords } from "@/words/social-draw";
+import { socialDrawWords, emptyPlaces } from "@/words/social-draw";
 import { socialReplyWords } from "@/words/social-replies";
 import { socialStatsWords, weekStatsWords } from "../src/words/social-week-stats";
 import { weekShareWords } from "../src/words/social-week-share";
@@ -219,7 +224,7 @@ test.describe("a member, with a child on the same login", () => {
       `${gameListWords.division(1)} · 2nd of 4`,
     );
     // Alex's next social: Friday Mornings, under way today, where Alex plays, and starts on court 1.
-    const social = page.getByRole("region", { name: "Your next social" });
+    const social = page.getByRole("region", { name: nextSocialWords.title });
     await expect(social).toContainText("Friday Mornings");
     await expect(social).toContainText("Friday 20 November 2026, 10:00–12:00");
     await expect(social).toContainText(socialReplyWords.playing);
@@ -538,10 +543,10 @@ test.describe("a member, with a child on the same login", () => {
     await expect(board.getByRole("rowheader", { name: "Alex Morgan (yours)" })).toBeVisible();
     await expect(board.getByRole("rowheader", { name: "Pat Visitor" })).toBeVisible();
     await expect(board.getByRole("cell", { name: "Court 3" }).first()).toBeVisible();
-    await expect(page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
-    const draw = page.getByRole("region", { name: "Full draw" });
+    await expect(page.getByText(socialDrawWords.boardKey({ singles: false, missing: false }), { exact: true })).toBeVisible();
+    const draw = page.getByRole("region", { name: socialScoreWords.fullDraw });
     await expect(draw.getByRole("list")).toHaveCount(4);
-    const firstRound = draw.getByRole("list", { name: "Round 1's courts" });
+    const firstRound = draw.getByRole("list", { name: socialDrawWords.courts(1) });
     await expect(firstRound.getByText("Court 3")).toBeVisible();
     await expect(firstRound.getByText("Pat Visitor")).toBeVisible();
     await expect(firstRound.getByText("Nia Brooks")).toBeVisible();
@@ -589,7 +594,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(page.getByRole("region", { name: "Alex Morgan" })).not.toContainText(socialReplyWords.playing);
     await expect(page.getByRole("region", { name: "Sam Morgan" })).toContainText("Maybe");
     // The list beside it says so too: the Ins in order, with nobody playing.
-    await expect(page.getByRole("heading", { name: /^In \(4\)/ })).toContainText("it's off, so nobody plays");
+    await expect(page.getByRole("heading", { name: /^In \(4\)/ })).toContainText(socialListWords.off);
     await expect(page.getByRole("list", { name: "In", exact: true }).getByRole("listitem")).toHaveCount(4);
     await expect(page.getByRole("list", { name: "Playing" })).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
@@ -611,7 +616,7 @@ test.describe("a member, with a child on the same login", () => {
   test("a week's page once it's been played, as a member", async ({ page }, testInfo) => {
     // Club Night's 19 November, with its list: Alex played, Ella didn't get a place, and Sam didn't reply.
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_PLAYED_WEEK}`);
-    await expect(page.getByText("It's been played.")).toBeVisible();
+    await expect(page.getByText(weekNow("Ended", false, false))).toBeVisible();
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toContainText(socialReplyWords.played);
     await expect(page.getByRole("region", { name: "Sam Morgan" })).toContainText("No reply");
     await expect(page.getByRole("region", { name: "Sam Morgan" })).not.toContainText(socialReplyWords.yet);
@@ -629,28 +634,37 @@ test.describe("a member, with a child on the same login", () => {
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
     await expect(night).toHaveCount(2);
     await expect(night.first()).toContainText("Won 6–4");
-    await expect(night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
-    const scores = page.getByRole("region", { name: "Scores", exact: true });
+    await expect(
+      night
+        .nth(1)
+        .getByRole("button", { name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 2, court: courtName(1) }) }),
+    ).toBeVisible();
+    const scores = page.getByRole("region", { name: socialWeekWords.scores, exact: true });
     await expect(scores.getByRole("button")).toHaveCount(0);
-    const firstGame = scores.getByRole("list", { name: "Round 1's courts" });
+    const firstGame = scores.getByRole("list", { name: socialDrawWords.courts(1) });
     await expect(firstGame).toContainText(/Alex Morgan.*Sam Morgan.*Nia Brooks.*Ella Grant.*6–4/);
     await expect(firstGame.getByText("6–4")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add a game you played" })).toBeVisible();
+    await expect(page.getByRole("button", { name: addGameWords.triggerMember })).toBeVisible();
     await expectPhoneWidth(page, "a week's page keeping scores, as a member");
     await expectNoSeriousA11yViolations(page);
 
     // The score's sheet: a box for each side's games, by its names, and the river's rule. Sam, on the same login, is in
     // the same game, so Sam's card has the same button.
-    await night.nth(1).getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
-    const sheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
+    await night
+      .nth(1)
+      .getByRole("button", { name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 2, court: courtName(1) }) })
+      .click();
+    const sheet = page.getByRole("dialog", { name: socialScoreWords.title({ round: 2, court: courtName(1) }) });
     await expect(sheet.getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toBeVisible();
-    await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
+    await expect(sheet).toContainText(socialScoreWords.howManyRiver);
     await expectNoSeriousA11yViolations(page);
     // Sam's sheet for the same game has boxes of its own, each by its side's names, Sam's side said from Sam's card.
     await sheet.getByRole("button", { name: "Close" }).click();
     const sams = page.getByRole("list", { name: "Sam Morgan's night" }).getByRole("listitem").nth(1);
-    await sams.getByRole("button", { name: "Put the score in, round 2, Court 1" }).click();
-    const samsSheet = page.getByRole("dialog", { name: "Round 2 · Court 1" });
+    await sams
+      .getByRole("button", { name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 2, court: courtName(1) }) })
+      .click();
+    const samsSheet = page.getByRole("dialog", { name: socialScoreWords.title({ round: 2, court: courtName(1) }) });
     await expect(samsSheet.getByRole("spinbutton", { name: "Alex Morgan and Ella Grant" })).toBeVisible();
     await samsSheet.getByRole("spinbutton", { name: "Sam Morgan and Nia Brooks" }).fill("6");
     await expect(samsSheet.getByRole("spinbutton", { name: "Sam Morgan and Nia Brooks" })).toHaveValue("6");
@@ -665,24 +679,24 @@ test.describe("a member, with a child on the same login", () => {
       page.getByRole("status").filter({ hasText: "Got it! Round 1's score is in: Alex Morgan & Sam Morgan 6–4 Nia Brooks & Ella Grant." }),
     ).toBeVisible();
     await page.goto(`${week}?game=${first}&notice=score.score-changed`);
-    await expect(page.getByRole("alert").filter({ hasText: "That score didn't save" })).toContainText(
-      "Someone put a score in for this game while you were looking. Have a look at it, and change it if it's wrong.",
+    await expect(page.getByRole("alert").filter({ hasText: socialScoreNotices.words.refused["score-changed"].title })).toContainText(
+      socialScoreNotices.words.refused["score-changed"].description,
     );
   });
 
   test("a week's page once it's been played, with every score, as a member (#16 PR 7)", async ({ page }, testInfo) => {
     // Friday Mornings' last week: six rounds of the river, each from the one before, every score in.
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_FRIDAY_PLAYED_WEEK}`);
-    await expect(page.getByText("It's been played.")).toBeVisible();
+    await expect(page.getByText(weekNow("Ended", false, false))).toBeVisible();
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
     const stats = page.getByRole("table", { name: weekStatsWords.title });
     await expect(stats.getByRole("row", { name: /Alex Morgan/ }).getByRole("cell")).toHaveText(["6", "4–0–2", "32–25", "+7"]);
     await expect(night).toHaveCount(6);
     await expect(night.nth(1)).toContainText("Lost 3–6");
-    const scores = page.getByRole("region", { name: "Scores", exact: true });
+    const scores = page.getByRole("region", { name: socialWeekWords.scores, exact: true });
     await expect(scores.getByRole("heading", { level: 4 })).toHaveCount(6);
     await expect(scores.getByRole("heading", { name: "Round 6 · 11:40" })).toBeVisible();
-    const lastGame = scores.getByRole("list", { name: "Round 6's courts" });
+    const lastGame = scores.getByRole("list", { name: socialDrawWords.courts(6) });
     await expect(lastGame).toContainText(/Alex Morgan.*Nia Brooks.*Ella Grant.*Sam Morgan.*6–4/);
     await expectPhoneWidth(page, "a week's page played, with its scores, as a member");
     await expectNoSeriousA11yViolations(page);
@@ -761,7 +775,7 @@ test.describe("other members, on Socials (#15)", () => {
     for (const words of ["19:00", "Court 4", "with Chris Lee", "Alex Morgan & an empty place"]) {
       await expect(first).toContainText(words);
     }
-    await expect(page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
+    await expect(page.getByText(emptyPlaces({ empty: 1, reader: "member", someoneWaiting: false }))).toBeVisible();
     // The board's last row is the empty place, muted.
     await expect(page.getByRole("table", { name: socialDrawWords.caption }).getByRole("rowheader").last()).toHaveText(
       socialDrawWords.empty,

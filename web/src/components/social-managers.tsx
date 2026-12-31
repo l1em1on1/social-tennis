@@ -1,3 +1,4 @@
+import { socialManagerWords as words } from "@/words/social-management";
 import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
 import { assignSocialManager, unassignSocialManager } from "@/lib/actions/socials";
@@ -34,34 +35,24 @@ export function SocialManagers({
       managers={managers}
       runsClub={runsClub}
       viewerId={viewerId}
-      intro={
-        managers.length === 0
-          ? "Run by the club's managers."
-          : runsClub
-            ? "They run this social. The club's managers run it too."
-            : "Those who run this social, beside the club's managers."
-      }
-      listLabel={`Managers of ${social.name}`}
-      unnamed="social manager"
+      intro={managers.length === 0 ? words.clubRun : runsClub ? words.runsClub : words.colleagues}
+      listLabel={words.list(social.name)}
+      unnamed={words.role}
       remove={unassignSocialManager}
     >
       {!social.ended &&
         (couldRun.length === 0 ? (
-          <NobodyToGiveTo>
-            {managers.length === 0
-              ? `${social.clubName} has no social managers to give it to. Make someone one on Manage, from their role.`
-              : `Every social manager at ${social.clubName} runs it already.`}
-          </NobodyToGiveTo>
+          <NobodyToGiveTo>{managers.length === 0 ? words.nobody(social.clubName) : words.everyone(social.clubName)}</NobodyToGiveTo>
         ) : (
           <GiveToManager
             run={run}
             action={assignSocialManager}
             id="give-social"
-            label="Give this social to"
-            hint="One of the club's social managers. They run it beside you."
-            placeholder="Pick a social manager…"
+            label={words.give}
+            hint={words.giveHint}
+            placeholder={words.pick}
             candidates={couldRun}
-            submitLabel="Give them the social"
+            submitLabel={words.submit}
           />
         ))}
     </ManagersCard>

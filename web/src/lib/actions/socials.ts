@@ -8,7 +8,7 @@ import type { components } from "@/lib/api/schema";
 import { SOCIAL_FORMATS, SOCIAL_RATING_WEIGHTS, SOCIAL_SINGLES, isWeekDate } from "@/lib/social";
 import { WEEKDAYS, hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeCall, writeForm, type Reply, type Triage, type Written } from "@/lib/writes";
-import { invitationNotices, socialManagerNotices, socialNotices } from "@/app/(app)/manage/socials/[socialId]/notices";
+import { invitationNotices, socialManagerNotices, socialNotices } from "@/words/social-notices";
 import {
   callNotices,
   drawChangeNotices,
@@ -16,10 +16,11 @@ import {
   drawRemovalNotices,
   listNotices,
   socialWeekNotices,
-} from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+} from "@/words/social-week-notices";
 import { replyNotices } from "@/words/social-reply-notices";
+import { socialFormWords } from "@/words/social-form";
 import { socialFormRefusal } from "@/components/social-form-refusals";
-import { socialGameNotices, socialScoreNotices } from "@/components/social-score-notices";
+import { socialGameNotices, socialScoreNotices } from "@/words/social-score-notices";
 
 /** A Social form's last refusal, by the API's field names ("name", "roundMinutes", "riverStart"…); "form" is the form's own. */
 export interface SocialFormState {
@@ -34,7 +35,7 @@ const FORMATS = SOCIAL_FORMATS.map((option) => option.value);
 const SINGLES = SOCIAL_SINGLES.map((option) => option.value);
 const RATING_WEIGHTS = SOCIAL_RATING_WEIGHTS.map((option) => option.value);
 const offered = <T extends string>(options: readonly T[], value: unknown): value is T => options.some((option) => option === value);
-const NOT_OFFERED: SocialFormState = { errors: { form: ["Some of the choices weren't ones this form offers. Reload and try again."] } };
+const NOT_OFFERED: SocialFormState = { errors: { form: [socialFormWords.notOffered] } };
 
 /**
  * A number that's blank or isn't whole goes as 0, which the API refuses with

@@ -1,4 +1,6 @@
 import { socialDrawWords as words, emptyPlaces } from "@/words/social-draw";
+import { describeCourtsFilled } from "@/words/social-courts";
+import { socialScoreWords } from "@/words/social-scores";
 import type { ReactNode } from "react";
 import { SocialAddGame } from "@/components/social-add-game";
 import { SocialBoard } from "@/components/social-board";
@@ -14,16 +16,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Note } from "@/components/ui/note";
 import { makeSocialDraw, removeSocialDraw } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
-import {
-  RIVER_SCORES,
-  SOCIAL_FORMATS,
-  describeCourtsFilled,
-  describeFormat,
-  drawPlaces,
-  waitingForDraw,
-  whoMovesIfRedrawn,
-  whyOutOfDate,
-} from "@/lib/social";
+import { SOCIAL_FORMATS, describeFormat, drawPlaces, waitingForDraw, whoMovesIfRedrawn, whyOutOfDate } from "@/lib/social";
 
 type Week = Pick<
   components["schemas"]["GetSocialSessionResponse"],
@@ -108,7 +101,7 @@ export function SocialDrawCard({
             {describeCourtsFilled({ doublesCourts: draw.doublesCourts, singlesCourts: draw.singlesCourts })}
           </p>
           {river && <p>{SOCIAL_FORMATS.find((format) => format.value === "UpAndDownTheRiver")?.rule}</p>}
-          {river && week.keepScores && status !== "Cancelled" && <p>{RIVER_SCORES}</p>}
+          {river && week.keepScores && status !== "Cancelled" && <p>{socialScoreWords.river}</p>}
           {manage && status === "Cancelled" && <p>{words.off}</p>}
         </div>
 

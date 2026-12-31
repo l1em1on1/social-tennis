@@ -1,3 +1,4 @@
+import { socialRunningWords as words } from "@/words/social-running";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Change a week" };
+export const metadata: Metadata = { title: words.editPage };
 
 export default async function EditSocialWeekPage({
   params,
@@ -40,13 +41,13 @@ export default async function EditSocialWeekPage({
 
   return (
     <PageColumn>
-      <BackLink href={`/manage/socials/${socialId}/weeks/${week.date}`}>Back to the week</BackLink>
+      <BackLink href={`/manage/socials/${socialId}/weeks/${week.date}`}>{words.backToWeek}</BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>Change {formatDayWithYear(week.date)}</PageTitle>
+        <PageTitle>{words.editTitle(formatDayWithYear(week.date))}</PageTitle>
         <p className="text-fg-muted">{week.socialName}</p>
       </div>
       <p className="text-sm break-words">
-        <span className="font-semibold">The social&apos;s usual:</span> {hhmm(social.startTime)}–{hhmm(social.endTime)},{" "}
+        <span className="font-semibold">{words.usual}</span> {hhmm(social.startTime)}–{hhmm(social.endTime)},{" "}
         {describeCourts(social.courts).toLowerCase()}, {describeFormat(social.format, social.riverStart).toLowerCase()},{" "}
         {describeSingles(social.singles).toLowerCase()}.
       </p>

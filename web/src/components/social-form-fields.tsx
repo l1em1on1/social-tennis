@@ -1,3 +1,4 @@
+import { socialFormWords as words } from "@/words/social-form";
 import { clubStatsWords } from "@/words/club-stats";
 import { useState, type ReactNode } from "react";
 import { LevelRangeFields } from "@/components/level-range-fields";
@@ -44,7 +45,7 @@ export function DrawFields({
     <>
       <Field
         id={`${prefix}-format`}
-        label="How the games are drawn"
+        label={words.format}
         hint={SOCIAL_FORMATS.find((option) => option.value === format)?.rule}
         error={error("format")}
       >
@@ -62,7 +63,7 @@ export function DrawFields({
       {format === "UpAndDownTheRiver" && (
         <ChoiceGroup
           name="riverStart"
-          legend="Round 1"
+          legend={words.riverStart}
           value={riverStart}
           onChange={setRiverStart}
           choices={RIVER_STARTS.map(({ value, label }) => ({ value, label }))}
@@ -73,7 +74,7 @@ export function DrawFields({
 
       <ChoiceGroup
         name="singles"
-        legend="Singles"
+        legend={words.singles}
         value={singles}
         onChange={onSingles}
         choices={SOCIAL_SINGLES.map(({ value, label }) => ({ value, label }))}
@@ -97,20 +98,15 @@ export function AudienceFields({
   const [invitationOnly, setInvitationOnly] = useState(start.invitationOnly);
   return (
     <fieldset className="flex flex-col gap-3">
-      <legend className="mb-1.5 text-sm font-medium">Who it&apos;s for</legend>
-      <LevelRangeFields
-        prefix="social"
-        start={start}
-        noLevel="A player with no level can't reply to a social for some levels only."
-        error={error}
-      />
+      <legend className="mb-1.5 text-sm font-medium">{words.audience}</legend>
+      <LevelRangeFields prefix="social" start={start} noLevel={words.noLevel} error={error} />
       <ChoiceGroup
         name="gender"
-        legend="For"
+        legend={words.gender}
         value={gender}
         onChange={setGender}
         choices={SOCIAL_GENDERS.map(({ value, label }) => ({ value, label }))}
-        hint={gender === "" ? undefined : "Someone whose gender isn't set can still reply, and you'll see it's not set."}
+        hint={gender === "" ? undefined : words.genderUnset}
         error={error("gender")}
       />
       <label className="flex items-start gap-3 rounded-md border border-border p-3">
@@ -122,14 +118,13 @@ export function AudienceFields({
           className="mt-1 size-5 accent-[var(--color-accent)]"
         />
         <span>
-          <span className="block font-medium">Invitation only</span>
+          <span className="block font-medium">{words.invitationOnly}</span>
           <span className="block text-sm text-fg-muted">
-            Only the members you invite see it and can reply, whatever their level or gender. You invite them from its page.{" "}
-            {clubStatsWords.invitationHint}
+            {words.invitationHint} {clubStatsWords.invitationHint}
           </span>
           {/* Turned on, the API takes those not invited off the weeks still to come. */}
           {editing && invitationOnly && !start.invitationOnly && (
-            <span className="mt-1 block text-sm font-medium">Anyone not invited comes off the weeks still to come.</span>
+            <span className="mt-1 block text-sm font-medium">{words.uninvitedLeave}</span>
           )}
         </span>
       </label>
@@ -155,22 +150,19 @@ export function ScoringFields({
         name="keepScores"
         checked={keepScores}
         onChange={(event) => setKeepScores(event.target.checked)}
-        label="Keep scores"
-        hint="Each game takes a score, in games per side, like 6–4."
+        label={words.keepScores}
+        hint={words.keepScoresHint}
       />
       {error("keepScores") && <p className="text-sm font-medium text-danger">{error("keepScores")}</p>}
       {keepScores ? (
         <>
           <ChoiceGroup
             name="ratingWeight"
-            legend="How much its games count toward ratings"
+            legend={words.ratingWeight}
             value={ratingWeight}
             onChange={setRatingWeight}
             choices={SOCIAL_RATING_WEIGHTS.map(({ value, label }) => ({ value, label }))}
-            hint={[
-              SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule,
-              editing && "A change reaches its past games too.",
-            ]
+            hint={[SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule, editing && words.pastGames]
               .filter(Boolean)
               .join(" ")}
             error={error("ratingWeight")}
@@ -179,8 +171,8 @@ export function ScoringFields({
             name="drawsUseSocialRating"
             checked={drawsUseSocialRating}
             onChange={(event) => setDrawsUseSocialRating(event.target.checked)}
-            label="Draw by this social's own ratings"
-            hint="We work them out each night from its scores alone. Anyone with fewer than 10 games here goes by the club's rating or their level."
+            label={words.ownRatings}
+            hint={words.ownRatingsHint}
           />
         </>
       ) : (
@@ -199,7 +191,7 @@ export function WeekNoteField({ start, error }: { start: string; error: FieldErr
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor="week-note" className="text-sm font-medium">
-        Note for this week (optional)
+        {words.note}
       </label>
       <textarea
         id="week-note"
@@ -213,7 +205,7 @@ export function WeekNoteField({ start, error }: { start: string; error: FieldErr
         className={cx(controlClasses, "py-2")}
       />
       <p id="week-note-hint" className="text-sm text-fg-muted">
-        Members see it with the week: which courts, say, or anything different.
+        {words.noteHint}
       </p>
       {error("note") && (
         <p id="week-note-error" className="text-sm font-medium text-danger">

@@ -1,3 +1,4 @@
+import { invitationWords as words } from "@/words/social-management";
 import { clubStatsWords } from "@/words/club-stats";
 import type { ReactNode } from "react";
 import { ActionRow } from "@/components/ui/action-row";
@@ -24,15 +25,12 @@ export function SocialInvitations({
   const invited = players.filter((player) => player.invited);
   const others = players.filter((player) => !player.invited);
   return (
-    <Card title={`Invited (${invited.length})`} aria-label="Invitations">
+    <Card title={words.title(invited.length)} aria-label={words.label}>
       <p className="text-sm text-fg-muted">
-        {social.invitationOnly
-          ? "Only those invited see this social and can reply, whatever their level or gender. Whoever runs it sees it too."
-          : "Every member can see this social for now. Turn on Invitation only in its settings, and only those invited will."}{" "}
-        {clubStatsWords.invitationHint}
+        {social.invitationOnly ? words.only : words.open} {clubStatsWords.invitationHint}
       </p>
       {invited.length > 0 && (
-        <ul aria-label={`Invited to ${social.name}`} className="mt-2 divide-y divide-border">
+        <ul aria-label={words.list(social.name)} className="mt-2 divide-y divide-border">
           {invited.map((player) => (
             <ActionRow
               key={player.playerId}
@@ -40,15 +38,13 @@ export function SocialInvitations({
               actions={
                 !social.ended && (
                   <RemoveSheet
-                    label={`Remove ${player.name} from the invitations`}
-                    title={`Remove ${player.name}?`}
+                    label={words.remove(player.name)}
+                    title={words.confirmTitle(player.name)}
                     action={uninviteFromSocial}
                     fields={{ socialId: social.id, playerId: player.playerId }}
-                    confirm="Remove from the invitations"
+                    confirm={words.confirm}
                   >
-                    {social.invitationOnly
-                      ? `They won't be invited to ${social.name} any more, and they come off its weeks still to come. We don't tell them.`
-                      : `They won't be on the list if you make ${social.name} invitation only. We don't tell them.`}
+                    {social.invitationOnly ? words.removedOnly(social.name) : words.removedOpen(social.name)}
                   </RemoveSheet>
                 )
               }
@@ -60,15 +56,15 @@ export function SocialInvitations({
       )}
       {!social.ended &&
         (others.length === 0 ? (
-          <p className="mt-3 text-sm text-fg-muted">Every member of {social.clubName} is invited.</p>
+          <p className="mt-3 text-sm text-fg-muted">{words.everyone(social.clubName)}</p>
         ) : (
           <form action={inviteToSocial} className="mt-3 flex flex-col gap-3">
             <input type="hidden" name="socialId" value={social.id} />
-            <Field id="invite-member" label="Invite a member" hint="Let them know they can find this social under Socials.">
+            <Field id="invite-member" label={words.invite} hint={words.inviteHint}>
               {(control) => (
                 <Select {...control} name="playerId" required defaultValue="">
                   <option value="" disabled>
-                    Pick a member…
+                    {words.pick}
                   </option>
                   {others.map((player) => (
                     <option key={player.playerId} value={player.playerId}>
@@ -78,8 +74,8 @@ export function SocialInvitations({
                 </Select>
               )}
             </Field>
-            <SubmitButton variant="secondary" pendingLabel="Inviting…">
-              Invite them
+            <SubmitButton variant="secondary" pendingLabel={words.inviting}>
+              {words.submit}
             </SubmitButton>
           </form>
         ))}

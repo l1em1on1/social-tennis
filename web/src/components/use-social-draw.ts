@@ -5,6 +5,7 @@ import { type Change, changed, type Entry, type Shown } from "@/components/socia
 import { type TapPick, usePick } from "@/components/ui/pick-bar";
 import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions/socials";
 import type { DrawPlace } from "@/lib/social";
+import { drawFillWords, drawTapWords } from "@/words/social-draw";
 
 /** Waiting for a second tap. */
 type Picked = { kind: "place"; round: number; place: number; name: string | null } | { kind: "waiting"; entry: Entry };
@@ -43,8 +44,7 @@ export interface DrawTaps {
 export function useSocialDraw({ socialId, date, draw }: { socialId: string; date: string; draw: Shown }): DrawTaps {
   // As it shows until the page comes back with it saved (react.dev, "useOptimistic").
   const [shown, change] = useOptimistic<Shown, Change>(draw, changed);
-  // A place given goes to every round still to score once one has a score.
-  const every = shown.rounds.some((round) => round.scored) ? "in every round without a score" : "in every round";
+  const words = drawTapWords(shown.rounds.some((round) => round.scored));
   const [announcement, setAnnouncement] = useState("");
   const [saving, startTransition] = useTransition();
   // Where focus goes if its control goes: someone given an empty place leaves the line, and nobody takes their spot.
@@ -89,8 +89,7 @@ export function useSocialDraw({ socialId, date, draw }: { socialId: string; date
 
   function give(entry: Entry, to: { round: number; place: number; name: string | null }): void {
     refocus.current = placeId(to.round, to.place);
-    const place = to.name ? `${to.name}'s place` : "the empty place";
-    save({ kind: "give", place: to.place, entry }, `Done! ${entry.name} takes ${place}, ${every}.`);
+    save({ kind: "give", place: to.place, entry }, words.gives({ player: entry.name, holder: to.name }));
   }
 
   const placePicked = (round: number, place: number): boolean =>
@@ -103,14 +102,12 @@ export function useSocialDraw({ socialId, date, draw }: { socialId: string; date
     if (placePicked(round, place)) {
       pick.unpick();
     } else if (picked?.kind === "place" && picked.round === round) {
-      const pair = `${picked.name ?? "The empty place"} and ${name ?? "the empty place"}`;
-      save({ kind: "swap", round, first: picked.place, second: place }, `Done! ${pair} swapped, in round ${round}.`);
+      save({ kind: "swap", round, first: picked.place, second: place }, words.swapped({ first: picked.name, second: name, round }));
     } else if (picked?.kind === "waiting") {
       give(picked.entry, { round, place, name });
     } else {
       pick.pick({ kind: "place", round, place, name });
-      const others = shown.waiting.length > 0 ? ", or someone not in the draw" : "";
-      setAnnouncement(`${name ?? "The empty place"} picked, in round ${round}. Now tap who to swap with in round ${round}${others}.`);
+      setAnnouncement(words.placePicked({ name, round, someoneWaiting: shown.waiting.length > 0 }));
     }
   }
 
@@ -121,7 +118,7 @@ export function useSocialDraw({ socialId, date, draw }: { socialId: string; date
       give(entry, { round: shown.rounds[0]?.round ?? 1, place: picked.place, name: picked.name });
     } else {
       pick.pick({ kind: "waiting", entry });
-      setAnnouncement(`${entry.name} picked. Now tap a name in the draw, and ${entry.name} takes that place ${every}.`);
+      setAnnouncement(words.waitingPicked(entry.name));
     }
   }
 
@@ -131,7 +128,7 @@ export function useSocialDraw({ socialId, date, draw }: { socialId: string; date
     announcement,
     anyPicked: picked !== null,
     places: {
-      hint: shown.waiting.length > 0 ? "tap to fill" : "nobody's waiting",
+      hint: shown.waiting.length > 0 ? drawFillWords.tap : drawFillWords.nobody,
       idOf: placeId,
       isPicked: placePicked,
       tap: tapPlace,

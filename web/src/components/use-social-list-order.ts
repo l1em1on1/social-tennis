@@ -8,6 +8,7 @@ import { type DragSort, moved, useDragSort } from "@/components/ui/drag-sort";
 import { type TapPick, usePick } from "@/components/ui/pick-bar";
 import { reorderSocialList } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
+import { describeMove, listPlannerWords } from "@/words/social-list-planner";
 
 type Entry = components["schemas"]["SocialListEntry"];
 
@@ -30,7 +31,7 @@ export interface SocialListOrder {
  * With a draw, a move across its line hands that place on: at most one, since
  * everyone between shifts by one.
  */
-function describeMove({
+function sayMove({
   entry,
   from,
   to,
@@ -49,12 +50,16 @@ function describeMove({
 }): string {
   const played = before.includes(entry);
   const plays = after.includes(entry);
-  const where = `${entry.name} moved ${to < from ? "up" : "down"} to place ${to + 1}, ${plays ? "playing" : "waiting"}`;
   const gone = before.find((other) => other !== entry && !after.includes(other));
   const come = after.find((other) => other !== entry && !before.includes(other));
-  if (drawn && played && !plays && come) return `${where}. ${come.name} takes their place in the draw.`;
-  if (drawn && !played && plays && gone) return `${where}, and takes ${gone.name}'s place in the draw.`;
-  return `${where}.`;
+  return describeMove({
+    name: entry.name,
+    up: to < from,
+    place: to + 1,
+    plays,
+    gets: drawn && played && !plays ? come?.name : undefined,
+    loses: drawn && !played && plays ? gone?.name : undefined,
+  });
 }
 
 /**
@@ -119,7 +124,7 @@ export function useSocialListOrder({
     const next = moved(ordered, from, to);
     const before = ordered.slice(0, playingIn(ordered));
     const after = next.slice(0, playingIn(next));
-    setAnnouncement(describeMove({ entry: ordered[from], from, to, before, after, drawn }));
+    setAnnouncement(sayMove({ entry: ordered[from], from, to, before, after, drawn }));
     save(next.map((entry) => entry.id));
   }
 
@@ -136,7 +141,7 @@ export function useSocialListOrder({
       moveTo(pickedAt, index);
     } else {
       pick.pick(entry.id);
-      setAnnouncement(`${entry.name} picked, at place ${index + 1}. Now tap where they go.`);
+      setAnnouncement(listPlannerWords.picked({ name: entry.name, place: index + 1 }));
     }
   }
 

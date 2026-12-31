@@ -1,3 +1,4 @@
+import { whoForWords } from "@/words/social-options";
 import { socialWords, socialSettingsWords } from "@/words/socials";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -54,7 +55,7 @@ export const Running: Story = {
 export const InvitationOnly: Story = {
   args: { social: { ...SOCIAL, invitationOnly: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Invited members")).toBeVisible();
+    await expect(canvas.getByText(whoForWords.invited.manager)).toBeVisible();
     await expect(canvas.queryByText("Levels 2–4 · Women")).toBeNull();
   },
 };
@@ -62,8 +63,8 @@ export const InvitationOnly: Story = {
 export const PrivateForMembers: Story = {
   args: { social: { ...SOCIAL, invitationOnly: true }, forMembers: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Private")).toBeVisible();
-    await expect(canvas.queryByText("Invited members")).toBeNull();
+    await expect(canvas.getByText(whoForWords.invited.member)).toBeVisible();
+    await expect(canvas.queryByText(whoForWords.invited.manager)).toBeNull();
   },
 };
 

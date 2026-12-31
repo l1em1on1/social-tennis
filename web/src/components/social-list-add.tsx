@@ -1,3 +1,4 @@
+import { listAddWords as words } from "@/words/social-list-planner";
 import type { ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -30,34 +31,26 @@ export function SocialListAdd({
 }): ReactNode {
   return (
     <Sheet
-      title="Add to the list"
+      title={words.title}
       trigger={
         <>
-          <span aria-hidden="true">+</span> Add a member or a guest
+          <span aria-hidden="true">+</span> {words.trigger}
         </>
       }
       triggerClassName="w-full"
     >
       <div className="flex flex-col gap-6">
         {addable.length === 0 ? (
-          <p className="text-sm text-fg-muted">Every member of {clubName} is on the list already.</p>
+          <p className="text-sm text-fg-muted">{words.everyone(clubName)}</p>
         ) : (
           <form action={addPlayerToSocialList} className="flex flex-col gap-3">
             <input type="hidden" name="socialId" value={socialId} />
             <input type="hidden" name="date" value={date} />
-            <Field
-              id="add-member"
-              label="A member"
-              hint={
-                invitationOnly
-                  ? "In at the end of the list. Not invited yet? We'll invite them to the social too, and let them know."
-                  : "In at the end of the list, even if the social isn't for their level or gender."
-              }
-            >
+            <Field id="add-member" label={words.member} hint={invitationOnly ? words.invitedHint : words.memberHint}>
               {(control) => (
                 <Select {...control} name="playerId" required defaultValue="">
                   <option value="" disabled>
-                    Pick a member…
+                    {words.pick}
                   </option>
                   {addable.map((member) => (
                     <option key={member.playerId} value={member.playerId}>
@@ -67,8 +60,8 @@ export function SocialListAdd({
                 </Select>
               )}
             </Field>
-            <SubmitButton variant="secondary" pendingLabel="Adding…">
-              Add to the list
+            <SubmitButton variant="secondary" pendingLabel={words.adding}>
+              {words.submit}
             </SubmitButton>
           </form>
         )}
@@ -76,12 +69,12 @@ export function SocialListAdd({
         <form action={addGuestToSocialList} className="flex flex-col gap-3 border-t border-border pt-4">
           <input type="hidden" name="socialId" value={socialId} />
           <input type="hidden" name="date" value={date} />
-          <Field id="add-guest" label="A guest's name" hint="Someone without an account. We keep their name with this week for 24 months.">
+          <Field id="add-guest" label={words.guest} hint={words.guestHint}>
             {(control) => <Input {...control} name="name" required maxLength={SOCIAL_LIMITS.guestName} autoComplete="off" />}
           </Field>
           <GuestLevel />
-          <SubmitButton variant="secondary" pendingLabel="Adding…">
-            Add the guest
+          <SubmitButton variant="secondary" pendingLabel={words.adding}>
+            {words.submitGuest}
           </SubmitButton>
         </form>
       </div>
@@ -91,14 +84,10 @@ export function SocialListAdd({
 
 function GuestLevel(): ReactNode {
   return (
-    <Field
-      id="add-guest-level"
-      label="Their level (optional)"
-      hint="For even games: 1 to 5, and 5 is the strongest. Not sure? They count as level 1."
-    >
+    <Field id="add-guest-level" label={words.level} hint={words.levelHint}>
       {(control) => (
         <Select {...control} name="level" defaultValue="" className="w-28">
-          <option value="">Not sure</option>
+          <option value="">{words.notSure}</option>
           {LEVELS.map((level) => (
             <option key={level} value={level}>
               {level}

@@ -1,3 +1,5 @@
+import { invitationWords } from "@/words/social-management";
+import { whoForWords } from "@/words/social-options";
 import { pageErrorWords } from "@/words/page-errors";
 import { weekShareWords } from "@/words/social-week-share";
 import { clubStatsWords } from "@/words/club-stats";
@@ -49,13 +51,13 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   // A manager of the Club invites Ivy from the Social's page, by name.
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto(`/manage/socials/${socialId}`);
-  const invited = page.getByRole("region", { name: "Invitations" });
+  const invited = page.getByRole("region", { name: invitationWords.label });
   await expect(invited).toContainText("Only those invited see this social and can reply");
   await expect(invited).toContainText(clubStatsWords.invitationHint);
-  await invited.getByLabel("Invite a member").selectOption({ label: `${ivy.name} (${ivy.email})` });
-  await invited.getByRole("button", { name: "Invite them" }).click();
+  await invited.getByLabel(invitationWords.invite).selectOption({ label: `${ivy.name} (${ivy.email})` });
+  await invited.getByRole("button", { name: invitationWords.submit }).click();
   await expect(page.getByRole("status").filter({ hasText: `All set! ${ivy.name} is invited.` })).toBeVisible();
-  await expect(page.getByRole("list", { name: `Invited to ${social}` })).toContainText(ivy.name);
+  await expect(page.getByRole("list", { name: invitationWords.list(social) })).toContainText(ivy.name);
   await expectNoSeriousA11yViolations(page);
 
   const bell = ivy.page.getByRole("banner").getByRole("link", { name: notificationWords.title });
@@ -79,7 +81,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
   // Ivy finds it on the Socials tab and replies In, though she has no level for it: her invitation lets her.
   await mainNav(ivy.page).getByRole("link", { name: navigationWords.socials }).click();
   const card = ivy.page.getByRole("region", { name: social });
-  await expect(card).toContainText("Private");
+  await expect(card).toContainText(whoForWords.invited.member);
   await card.getByRole("link", { name: /^Reply: / }).click();
   await ivy.page.getByRole("region", { name: ivy.name }).getByRole("button", { name: "In", exact: true }).click();
   await expect(ivy.page.getByRole("status").filter({ hasText: `Got it! ${ivy.name} is in.` })).toBeVisible();

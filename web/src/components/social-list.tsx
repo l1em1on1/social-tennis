@@ -1,9 +1,10 @@
+import { courtCount, describeCourtsFilled } from "@/words/social-courts";
 import { socialListWords as words } from "@/words/social-list";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Section } from "@/components/ui/section";
 import type { components } from "@/lib/api/schema";
-import { courtCount, describeCourtsFilled, notEnoughIn, type SocialSingles } from "@/lib/social";
+import { notEnoughIn, type SocialSingles } from "@/lib/social";
 
 export type SocialListEntry = components["schemas"]["SocialListEntry"];
 

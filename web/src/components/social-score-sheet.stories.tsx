@@ -1,12 +1,15 @@
+import { socialScoreWords } from "@/words/social-scores";
+import { courtName } from "@/words/courts";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { scoreSocialGame } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
-import { SocialScoreNotice, socialScoreNotices } from "./social-score-notices";
+import { socialScoreNotices } from "@/words/social-score-notices";
+import { SocialScoreNotice } from "./social-score-notices";
 import { SocialScoreSheet } from "./social-score-sheet";
 import { CLUB_NIGHT_DRAW, CLUB_NIGHT_ID, FRIDAY_ID, RIVER_SCORED_DRAW } from "./social-story-data";
 
@@ -31,9 +34,15 @@ type Story = StoryObj<typeof meta>;
 
 export const PutItIn: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Put the score in, round 1, Court 1" }));
-    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" });
-    await expect(sheet).toHaveTextContent("How many games did each side win?");
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 1, court: courtName(1) }),
+      }),
+    );
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", {
+      name: socialScoreWords.title({ round: 1, court: courtName(1) }),
+    });
+    await expect(sheet).toHaveTextContent(socialScoreWords.howMany);
     await expect(sheet).not.toHaveTextContent("level");
     const [pats, jos] = [
       within(sheet).getByRole("spinbutton", { name: "Pat Visitor and Alex Morgan" }),
@@ -44,7 +53,7 @@ export const PutItIn: Story = {
     await userEvent.type(jos, "4");
     await expect(jos).toHaveValue(4);
     // Saving closes the sheet, as any sheet's form does, and the page comes back with the score.
-    await userEvent.click(within(sheet).getByRole("button", { name: "Save the score" }));
+    await userEvent.click(within(sheet).getByRole("button", { name: socialScoreWords.save }));
     await expect(sheet).not.toHaveAttribute("open");
   },
 };
@@ -57,9 +66,15 @@ export const ChangeInTheRiver: Story = {
     river: true,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Change the score, round 1, Court 1" }));
-    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" });
-    await expect(sheet).toHaveTextContent("A river game can't end level: settle it on court first.");
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: socialScoreWords.buttonLabel({ button: socialScoreWords.change.full, round: 1, court: courtName(1) }),
+      }),
+    );
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", {
+      name: socialScoreWords.title({ round: 1, court: courtName(1) }),
+    });
+    await expect(sheet).toHaveTextContent(socialScoreWords.howManyRiver);
     await expect(within(sheet).getByRole("spinbutton", { name: "Alex Morgan and Sam Morgan" })).toHaveValue(6);
     await expect(within(sheet).getByRole("spinbutton", { name: "Nia Brooks and Ella Grant" })).toHaveValue(4);
   },
@@ -84,8 +99,14 @@ export const LongNamesLineUp: Story = {
     },
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Put the score in, round 1, Court 1" }));
-    const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" }));
+    await userEvent.click(
+      canvas.getByRole("button", {
+        name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 1, court: courtName(1) }),
+      }),
+    );
+    const sheet = within(
+      within(canvasElement.ownerDocument.body).getByRole("dialog", { name: socialScoreWords.title({ round: 1, court: courtName(1) }) }),
+    );
     const [long, short] = sheet.getAllByRole("spinbutton");
     await expect(long).toHaveAccessibleName("Bartholomew Featherstonehaugh-Cholmondeley and Wilhelmina Fotheringay-Phipps");
     await expect(long.getBoundingClientRect().top).toBe(short.getBoundingClientRect().top);
@@ -122,12 +143,14 @@ const landing: Story["render"] = (args) => (
 
 async function score({ canvas, canvasElement, userEvent }: Play, games: [string, string]): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: /^(Put the score in|Change the score), round 1/ }));
-  const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Round 1 · Court 1" }));
+  const sheet = within(
+    within(canvasElement.ownerDocument.body).getByRole("dialog", { name: socialScoreWords.title({ round: 1, court: courtName(1) }) }),
+  );
   for (const [index, box] of sheet.getAllByRole("spinbutton").entries()) {
     await userEvent.clear(box);
     await userEvent.type(box, games[index]);
   }
-  await userEvent.click(sheet.getByRole("button", { name: "Save the score" }));
+  await userEvent.click(sheet.getByRole("button", { name: socialScoreWords.save }));
 }
 
 export const Saved: Story = {
@@ -147,7 +170,7 @@ export const Saved: Story = {
   },
 };
 
-const scoreRefused = (args: Story["args"], games: [string, string], reply: Reply, landed: string, says: RegExp): Story => ({
+const scoreRefused = (args: Story["args"], games: [string, string], reply: Reply, landed: string, says: string): Story => ({
   args,
   render: landing,
   beforeEach: () => scriptApi({ [SCORE]: reply }),
@@ -164,7 +187,7 @@ export const LevelInTheRiver = scoreRefused(
   ["5", "5"],
   { status: 400, body: { errors: { side1: ["A river game can't end level."] } } },
   `/manage/socials/${FRIDAY_ID}/weeks/2026-11-20?game=${RIVER_SCORED_DRAW.rounds[0].games[0].id}&notice=score.level`,
-  /^That score didn't saveA river game can't end level: settle it on court, then put in the winning score\.$/,
+  refusalText(socialScoreNotices.words.refused.level),
 );
 
 export const ScoreChanged = scoreRefused(
@@ -172,7 +195,7 @@ export const ScoreChanged = scoreRefused(
   ["6", "4"],
   { status: 409, body: { type: "score-changed" } },
   `${PAGE}&notice=score.score-changed`,
-  /^That score didn't saveSomeone put a score in for this game while you were looking\. Have a look at it, and change it if it's wrong\.$/,
+  refusalText(socialScoreNotices.words.refused["score-changed"]),
 );
 
 export const GameGone = scoreRefused(
@@ -180,7 +203,7 @@ export const GameGone = scoreRefused(
   ["6", "4"],
   { status: 404 },
   `${PAGE}&notice=score.changed`,
-  /^That score didn't saveThings moved while you were looking at the draw\. Have a look and try again\.$/,
+  refusalText(socialScoreNotices.words.refused.changed),
 );
 
 export const GamesLeftOut: Story = {
@@ -193,9 +216,6 @@ export const GamesLeftOut: Story = {
     const landed = `${PAGE}&notice=score.games`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
-    await expect(socialScoreNotices.read(queryOf(landed))?.words).toEqual({
-      title: "That score didn't save",
-      description: "Put in each side's games, from 0 to 99.",
-    });
+    await expect(socialScoreNotices.read(queryOf(landed))?.words).toEqual(socialScoreNotices.words.refused.games);
   },
 };

@@ -1,3 +1,6 @@
+import { socialScoreWords } from "@/words/social-scores";
+import { socialDrawWords } from "@/words/social-draw";
+import { socialWeekWords } from "@/words/social-week";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialScores } from "./social-scores";
@@ -22,9 +25,9 @@ type Story = StoryObj<typeof meta>;
 
 export const EveryScore: Story = {
   play: async ({ canvas }) => {
-    const scores = within(canvas.getByRole("region", { name: "Scores" }));
+    const scores = within(canvas.getByRole("region", { name: socialWeekWords.scores }));
     await expect(scores.getAllByRole("heading", { level: 4 })).toHaveLength(6);
-    const second = within(scores.getByRole("list", { name: "Round 2's courts" }));
+    const second = within(scores.getByRole("list", { name: socialDrawWords.courts(2) }));
     const score = second.getByText("3–6");
     await expect(score).toBeVisible();
     const winners = second.getByText("won").parentElement!;
@@ -42,7 +45,7 @@ export const EveryScore: Story = {
 export const SomeStillToCome: Story = {
   args: { date: "2026-11-20", draw: RIVER_SCORED_DRAW },
   play: async ({ canvas }) => {
-    const second = within(canvas.getByRole("list", { name: "Round 2's courts" }));
+    const second = within(canvas.getByRole("list", { name: socialDrawWords.courts(2) }));
     await expect(second.getByText("v")).toBeVisible();
     await expect(second.queryByText("won")).toBeNull();
   },
@@ -59,7 +62,7 @@ export const ClubCourts: Story = {
     },
   },
   play: async ({ canvas }) => {
-    const first = within(canvas.getByRole("list", { name: "Round 1's courts" }));
+    const first = within(canvas.getByRole("list", { name: socialDrawWords.courts(1) }));
     const [doubles, singles] = first.getAllByRole("listitem");
     await expect(within(doubles).getByText("6–6")).toBeVisible();
     await expect(within(doubles).queryByText("won")).toBeNull();
@@ -71,10 +74,10 @@ export const ClubCourts: Story = {
 export const NoScoresYet: Story = {
   args: { draw: CLUB_NIGHT_DRAW },
   play: async ({ canvas }) => {
-    const draw = within(canvas.getByRole("region", { name: "Full draw" }));
+    const draw = within(canvas.getByRole("region", { name: socialScoreWords.fullDraw }));
     await expect(draw.getAllByRole("listitem")).toHaveLength(4);
     await expect(draw.getByRole("heading", { name: "Round 1 · 19:00" })).toBeVisible();
-    const first = within(draw.getByRole("list", { name: "Round 1's courts" }));
+    const first = within(draw.getByRole("list", { name: socialDrawWords.courts(1) }));
     await expect(first.getByText("Court 3")).toBeVisible();
     await expect(first.getByRole("listitem")).toHaveTextContent(
       /Pat Visitor.*Guest.*and.*Alex Morgan.*against.*Jo Bennett.*and.*Nia Brooks/,

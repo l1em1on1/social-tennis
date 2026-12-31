@@ -1,3 +1,4 @@
+import { socialManagementWords } from "@/words/social-management";
 import { socialWords as words } from "@/words/socials";
 import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
@@ -17,7 +18,7 @@ import { SocialNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Social" };
+export const metadata: Metadata = { title: words.title };
 
 /**
  * A member who can see the Social but doesn't run it is answered as for a page
@@ -60,7 +61,7 @@ export default async function SocialPage({ params, searchParams }: PageProps<"/m
 
   return (
     <>
-      <BackLink href={clubHref(social.clubId)}>Back to Manage</BackLink>
+      <BackLink href={clubHref(social.clubId)}>{socialManagementWords.back}</BackLink>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{social.name}</PageTitle>
         <p className="text-fg-muted">

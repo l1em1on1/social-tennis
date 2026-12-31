@@ -1,5 +1,6 @@
 "use client";
 
+import { listPlannerWords as words } from "@/words/social-list-planner";
 import type { ReactNode } from "react";
 import { DragDropProvider } from "@dnd-kit/react";
 import { type DrawnPlaces, Maybes, type Places, TakeOffSheet, WhoPlays } from "@/components/social-list-planner-sections";
@@ -89,16 +90,12 @@ export function SocialListPlanner({
         over={over}
         off={off}
       />
-      {drawn && editable && playing > 0 && ordered.length > playing && (
-        <p className="text-sm">
-          The draw follows the list: move someone down to waiting, and whoever moves up takes their place in every round.
-        </p>
-      )}
+      {drawn && editable && playing > 0 && ordered.length > playing && <p className="text-sm">{words.follows}</p>}
 
       {ordered.length > 0 && (
         <DragDropProvider sensors={DRAG_SENSORS} plugins={drag.plugins} onDragStart={drag.start} onDragEnd={list.drop}>
           {drag.followPointer}
-          <ol aria-label="On the list" aria-busy={list.saving || undefined} className="divide-y divide-border">
+          <ol aria-label={words.list} aria-busy={list.saving || undefined} className="divide-y divide-border">
             {ordered.map((entry, index) => (
               <SocialListRow
                 key={entry.id}

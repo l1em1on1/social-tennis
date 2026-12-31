@@ -1,3 +1,5 @@
+import { socialScoreWords } from "@/words/social-scores";
+import { socialWeekWords } from "@/words/social-week";
 import type { ReactNode } from "react";
 import { SocialDrawRound } from "@/components/social-draw-round";
 import type { SocialDraw } from "@/lib/social";
@@ -16,7 +18,7 @@ export function SocialScores({
   return (
     <section aria-labelledby={heading} className="flex flex-col gap-3">
       <h3 id={heading} className="text-xl font-black">
-        {hasScores ? "Scores" : "Full draw"}
+        {hasScores ? socialWeekWords.scores : socialScoreWords.fullDraw}
       </h3>
       {draw.rounds.map((round) => (
         <SocialDrawRound key={round.round} date={date} round={round} />

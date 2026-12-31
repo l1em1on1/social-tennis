@@ -1,62 +1,7 @@
 import type { ReactNode } from "react";
-import { formatDate } from "@/lib/dates";
 import { DoneState, ErrorState } from "@/components/ui/states";
-import type { components } from "@/lib/api/schema";
-import { didntSave, notices, THINGS_MOVED, type Query } from "@/lib/writes/core";
-
-type Social = Pick<
-  components["schemas"]["GetSocialResponse"],
-  "name" | "weekday" | "firstDate" | "endedAt" | "runsClub" | "invitationOnly"
->;
-
-export const socialNotices = notices("social", {
-  done: {
-    created: ({ name, weekday, firstDate }: Social) => (
-      <>
-        All set! <strong>{name}</strong> runs every {weekday}. Its first week, {formatDate(firstDate)}, is open for replies now.
-      </>
-    ),
-    saved: () => "Got it! The weeks still to come follow the new settings, except what a week changed for itself.",
-    ended: ({ name }: Social) => (
-      <>
-        Done! <strong>{name}</strong> has ended. Its past weeks stay below.
-      </>
-    ),
-  },
-});
-
-export const socialManagerNotices = notices("managers", {
-  refused: {
-    // Worded for who's reading it: one of its own managers can't make anyone a Social manager, so isn't sent to
-    // Manage to do it.
-    "not-a-social-manager": ({ runsClub }: Social) =>
-      didntSave(
-        runsClub
-          ? "They aren't a social manager here any more. Make them one again on Manage, then give them the social."
-          : "They aren't a social manager here any more. Only a manager of the club can make them one again.",
-      ),
-    "self-removal": () => didntSave("You can't take yourself off a social you run. A manager of the club can."),
-    changed: () => didntSave(THINGS_MOVED),
-  },
-});
-
-export const invitationNotices = notices("invitations", {
-  refused: {
-    pick: () => didntSave("Pick a member to invite, then try again."),
-  },
-  done: {
-    invited: (name: string) => (
-      <>
-        All set! <strong>{name}</strong> is invited.
-      </>
-    ),
-    uninvited: (name: string, { invitationOnly }: Social) => (
-      <>
-        Done! <strong>{name}</strong> is off the invitations{invitationOnly ? ", and off the weeks still to come" : ""}.
-      </>
-    ),
-  },
-});
+import type { Query } from "@/lib/writes/core";
+import { invitationNotices, socialManagerNotices, socialNotices, type NoticedSocial } from "@/words/social-notices";
 
 /** A change to the invitations names the member from `invitees`. */
 export function SocialNotice({
@@ -65,7 +10,7 @@ export function SocialNotice({
   invitees = [],
 }: {
   query: Query;
-  social: Social;
+  social: NoticedSocial;
   invitees?: readonly { playerId: string; name: string }[];
 }): ReactNode {
   const refused = socialManagerNotices.read(query);

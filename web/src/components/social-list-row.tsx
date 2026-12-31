@@ -1,5 +1,7 @@
 // For `SocialListPlanner` alone, so not an entry of its own ("use client").
 import type { ReactNode } from "react";
+import { socialListWords } from "@/words/social-list";
+import { listPlannerWords, listRowWords as words } from "@/words/social-list-planner";
 import { useSortable } from "@dnd-kit/react/sortable";
 import { Badge } from "@/components/ui/badge";
 import { SortToggle } from "@/components/ui/drag-sort";
@@ -22,16 +24,16 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
     said.push(heard);
   };
   const { details } = entry;
-  if (entry.guest) add("Guest");
-  else if (details)
-    add(details.level === null ? "No level" : `L${details.level}`, details.level === null ? "No level" : `Level ${details.level}`);
-  if (details?.gender) add(details.gender === "Female" ? "F" : "M", details.gender);
-  if (details) add(`R${details.rating}`, `Rating ${details.rating}`);
+  if (entry.guest) add(socialListWords.guest);
+  else if (details?.level === null) add(words.noLevel);
+  else if (details) add(words.level.shown(details.level), words.level.said(details.level));
+  if (details?.gender) add(words.gender[details.gender].shown, words.gender[details.gender].said);
+  if (details) add(words.rating.shown(details.rating), words.rating.said(details.rating));
   if (details && entry.socialRating !== null) {
-    const games = `${details.socialGames} ${details.socialGames === 1 ? "game" : "games"}`;
-    add(`here ${entry.socialRating} (${games})`, `Rating in this social ${entry.socialRating} from ${games}`);
+    const here = { rating: entry.socialRating, games: words.games(details.socialGames) };
+    add(words.socialRating.shown(here), words.socialRating.said(here));
   }
-  if (entry.happyToPlaySingles) add("singles", "happy to play singles");
+  if (entry.happyToPlaySingles) add(words.singles.shown, words.singles.said);
   return { shown, said };
 }
 
@@ -70,10 +72,8 @@ export function SocialListRow({
         <span className="block font-semibold break-words">
           {/* Heard in one piece: a name and a hidden ", place 3" beside it would be heard with a gap between. */}
           <span aria-hidden="true">{entry.name}</span>
-          <span className="sr-only">
-            {entry.name}, place {index + 1}
-          </span>{" "}
-          {entry.details?.genderUnset && <Badge tone="warning">Gender not set</Badge>}
+          <span className="sr-only">{words.place({ name: entry.name, place: index + 1 })}</span>{" "}
+          {entry.details?.genderUnset && <Badge tone="warning">{words.genderUnset}</Badge>}
         </span>
         {(shown.length > 0 || waiting) && (
           <span className="block text-sm break-words text-fg-muted group-aria-pressed:text-ball-fg">
@@ -82,11 +82,11 @@ export function SocialListRow({
               {waiting && (
                 <>
                   {shown.length > 0 && " · "}
-                  <span className="font-semibold text-fg group-aria-pressed:text-ball-fg">waiting</span>
+                  <span className="font-semibold text-fg group-aria-pressed:text-ball-fg">{words.waiting}</span>
                 </>
               )}
             </span>
-            <span className="sr-only">{[...said, ...(waiting ? ["waiting"] : [])].join(", ")}</span>
+            <span className="sr-only">{[...said, ...(waiting ? [words.waiting] : [])].join(", ")}</span>
           </span>
         )}
       </span>
@@ -99,7 +99,13 @@ export function SocialListRow({
           <SortToggle id={toggleId(entry.id)} handleRef={handleRef} picked={picked} onTap={onTap}>
             {content}
           </SortToggle>
-          <IconButton icon="personMinus" tone="danger" label={`Take off ${entry.name}`} aria-haspopup="dialog" onClick={onTakeOff} />
+          <IconButton
+            icon="personMinus"
+            tone="danger"
+            label={listPlannerWords.takeOff(entry.name)}
+            aria-haspopup="dialog"
+            onClick={onTakeOff}
+          />
         </>
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-1 py-1">{content}</div>

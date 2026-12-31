@@ -1,5 +1,6 @@
 "use client";
 
+import { socialFormModeWords, socialFormWords as words } from "@/words/social-form";
 import { useActionState, useState, type ReactNode } from "react";
 import { CourtPicker } from "@/components/court-picker";
 import { AudienceFields, DrawFields, ScoringFields, WeekNoteField, type FieldError } from "@/components/social-form-fields";
@@ -110,6 +111,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
   const error: FieldError = (field) => state.errors[field]?.join(" ");
   const refused = Object.values(state.errors).some((messages) => messages.length > 0);
   const social = props.mode !== "week";
+  const said = socialFormModeWords[props.mode];
   const prefix = props.mode === "week" ? "week" : "social";
 
   // What a week makes: rounds are its length over the round's, and places the courts picked × 4, or × 2 for singles
@@ -125,15 +127,10 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       {props.mode !== "create" && <input type="hidden" name="socialId" value={props.socialId} />}
       {props.mode === "week" && <input type="hidden" name="date" value={props.date} />}
 
-      {refused && (
-        <ErrorState
-          title={props.mode === "create" ? "That social wasn't created" : "That didn't save"}
-          description={error("form") ?? "Fix the fields marked below and try again."}
-        />
-      )}
+      {refused && <ErrorState title={said.refused} description={error("form") ?? words.fix} />}
 
       {social && (
-        <Field id={`${prefix}-name`} label="Name" hint="As members will see it." error={error("name")}>
+        <Field id={`${prefix}-name`} label={words.name} hint={words.nameHint} error={error("name")}>
           {(control) => (
             <Input
               {...control}
@@ -149,16 +146,11 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       )}
 
       {props.mode === "create" && (
-        <Field
-          id="social-weekday"
-          label="Day"
-          hint="It's played every week on this day, which can't change later."
-          error={error("weekday")}
-        >
+        <Field id="social-weekday" label={words.day} hint={words.dayHint} error={error("weekday")}>
           {(control) => (
             <Select {...control} name="weekday" required value={weekday} onChange={(event) => setWeekday(event.target.value as Weekday)}>
               <option value="" disabled>
-                Pick a day…
+                {words.pickDay}
               </option>
               {WEEKDAYS.map((day) => (
                 <option key={day} value={day}>
@@ -171,7 +163,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       )}
 
       <div className="flex flex-col gap-4 sm:flex-row">
-        <Field id={`${prefix}-start`} label="Starts" error={error("startTime")}>
+        <Field id={`${prefix}-start`} label={words.starts} error={error("startTime")}>
           {(control) => (
             <Input
               {...control}
@@ -183,7 +175,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
             />
           )}
         </Field>
-        <Field id={`${prefix}-end`} label="Ends" error={error("endTime")}>
+        <Field id={`${prefix}-end`} label={words.ends} error={error("endTime")}>
           {(control) => (
             <Input {...control} name="endTime" type="time" required value={endTime} onChange={(event) => setEndTime(event.target.value)} />
           )}
@@ -191,7 +183,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       </div>
 
       {social && (
-        <Field id="social-round" label="Round (minutes)" hint="How long each round of the draw lasts." error={error("roundMinutes")}>
+        <Field id="social-round" label={words.round} hint={words.roundHint} error={error("roundMinutes")}>
           {(control) => (
             <Input
               {...control}
@@ -217,11 +209,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
         clashes={props.courtClashes}
         picked={courtIds}
         onChange={setCourtIds}
-        hint={
-          social
-            ? "Played in this order: the first is the top court, and a singles court comes after the doubles. You can change any week's, up to its start."
-            : "Played in this order: the first is the top court, and a singles court comes after the doubles."
-        }
+        hint={social ? words.socialCourtOrder : words.courtOrder}
         error={error("courtIds")}
       />
 
@@ -239,29 +227,18 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       {rounds > 0 && courts > 0 && (
         <Note>
           <p>
-            <strong>{props.mode === "week" ? "This week:" : "Each week:"}</strong> {rounds} {rounds === 1 ? "round" : "rounds"} of {round}{" "}
-            minutes, on {courts} {courts === 1 ? "court" : "courts"}, for up to {places} players.
+            <strong>{said.rounds}</strong> {words.rounds({ rounds, minutes: round, courts, places })}
           </p>
         </Note>
       )}
 
-      {props.mode === "edit" && (
-        <p className="text-sm text-fg-muted">
-          Changes reach every week still to come, except what a week changed for itself. Weeks already played keep what they had.
-        </p>
-      )}
-      {props.mode === "week" && (
-        <p className="text-sm text-fg-muted">
-          Only this week changes. Set anything back to the social&apos;s, and it follows the social again.
-        </p>
-      )}
+      {props.mode === "edit" && <p className="text-sm text-fg-muted">{words.editReach}</p>}
+      {props.mode === "week" && <p className="text-sm text-fg-muted">{words.weekReach}</p>}
 
-      <SubmitButton fullWidth pendingLabel={props.mode === "create" ? "Creating…" : "Saving…"}>
-        {props.mode === "create" ? "Create social" : props.mode === "edit" ? "Save the settings" : "Save this week"}
+      <SubmitButton fullWidth pendingLabel={said.saving}>
+        {said.save}
       </SubmitButton>
-      {props.mode === "create" && (
-        <p className="text-sm text-fg-muted">The day can&apos;t change after the social is created. Everything else can.</p>
-      )}
+      {props.mode === "create" && <p className="text-sm text-fg-muted">{words.dayStays}</p>}
     </form>
   );
 }

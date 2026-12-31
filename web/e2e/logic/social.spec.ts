@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { describeCourtsFilled } from "../../src/words/social-courts";
 import { socialWeekStats } from "../../src/lib/social-week-stats";
 import {
   closureOn,
@@ -6,7 +7,6 @@ import {
   describeClash,
   describeClosure,
   describeCourts,
-  describeCourtsFilled,
   describeFormat,
   describeKeptOut,
   describePlace,

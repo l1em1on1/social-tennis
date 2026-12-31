@@ -1,3 +1,4 @@
+import { courtCount } from "@/words/social-courts";
 import { clubEventWords } from "@/words/club-events";
 import { socialWords } from "@/words/socials";
 import { navigationWords } from "@/words/navigation";
@@ -9,7 +10,7 @@ import { LinkRow } from "@/components/ui/link-row";
 import { Section } from "@/components/ui/section";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
-import { WEEK_STATUS, courtCount, describeWhen, describeWhoFor } from "@/lib/social";
+import { WEEK_STATUS, describeWhen, describeWhoFor } from "@/lib/social";
 
 type ClubSocial = components["schemas"]["ClubSocial"];
 
