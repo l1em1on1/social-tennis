@@ -572,7 +572,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await close.click();
   await expect(jo.getByRole("heading", { name: stageCloseWords.heading(1) })).toBeVisible();
   await shot(jo, "league-20-close");
-  const closeButton = jo.getByRole("button", { name: /^Close Stage 1 and open/ });
+  const closeButton = jo.getByRole("button", { name: stageCloseWords.next(1) });
   await shot(jo, "league-21-next-stage", { top: jo.getByRole("heading", { name: "Stage 2", level: 2 }), ring: closeButton });
   await closeButton.click();
   await expect(jo.getByText(/Stage 1 is closed/)).toBeVisible();

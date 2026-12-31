@@ -507,9 +507,9 @@ test("starting a League, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: leagueStartWords.heading("Winter Singles"), level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByText(leagueStartWords.requests(1), { exact: false })).toBeVisible();
+  await expect(page.getByText(/1 join request is still waiting\./)).toBeVisible();
   // Both Ratings are the same, so the proposal is the order they joined, and the screen says so.
-  await expect(page.getByText(leagueStartWords.proposed({ byJoinTime: true, foursomes: false, divisionSize: 4 }))).toBeVisible();
+  await expect(page.getByText(/Proposed in the order players joined, in Divisions of about 4\./)).toBeVisible();
   await expectButtonsApart(page, "the Start page");
   // Names have the row's space: no word is broken, and Leave out is a full tap target's height, but narrow.
   await expectWordsWhole(page.getByRole("list", { name: "Division 1" }).getByRole("listitem").locator("p"));
