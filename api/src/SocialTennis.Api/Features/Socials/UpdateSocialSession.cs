@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -37,20 +38,21 @@ public static class UpdateSocialSession
         var (schedule, week) = found;
 
         // No change starts a week: its own start is still to come.
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, FieldProblem>();
         if (schedule.Weeks.At(date, request.StartTime) <= now)
         {
-            errors["startTime"] = ["That time has gone already. Pick one still to come."];
+            errors["startTime"] = new FieldProblem(FieldErrorCode.StartTimeGone, "That time has gone already. Pick one still to come.");
         }
 
         if ((request.EndTime - request.StartTime).TotalMinutes < week.RoundMinutes)
         {
-            errors["endTime"] = [$"A social lasts a round at least: {week.RoundMinutes} minutes."];
+            errors["endTime"] = new FieldProblem(
+                FieldErrorCode.ShorterThanRound, $"A social lasts a round at least: {week.RoundMinutes} minutes.", Min: week.RoundMinutes);
         }
 
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return FieldErrors.Problem(errors);
         }
 
         if (SocialSchedule.CourtsRefused(request.CourtIds, schedule.Courts) is { } refused)

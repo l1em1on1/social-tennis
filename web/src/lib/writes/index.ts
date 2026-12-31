@@ -76,8 +76,8 @@ export async function write<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): 
 }
 
 /**
- * As `write`, for a `useActionState` form, which must keep what was typed: the API's 400 messages come back as its
- * state, with nothing refreshed. Otherwise it lands as `write` does, or returns no errors.
+ * As `write`, for a `useActionState` form, which must keep what was typed: the API's 400, in the web's words, comes back
+ * as its state, with nothing refreshed. Otherwise it lands as `write` does, or returns no errors.
  */
 export async function writeForm<D>(send: Send<D>, triage: Triage<NoInfer<D>> = {}): Promise<FormState> {
   return (await run(send, triage, true)) ?? { errors: {} };

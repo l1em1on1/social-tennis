@@ -39,7 +39,7 @@ const NOT_FROM_THE_FORM: SocialFormState = { errors: { form: [NOT_OFFERED.choice
 
 /**
  * A number that's blank or isn't whole goes as 0, which the API refuses with
- * its own words beside the field. JSON has no NaN, and a null it can't bind
+ * a code for that field. JSON has no NaN, and a null it can't bind
  * says nothing about which field.
  */
 const wholeForApi = (value: FormDataEntryValue | null): number => {
@@ -103,7 +103,7 @@ function socialSettingsFromForm(formData: FormData): SocialSettings | null {
   };
 }
 
-/** A 400 with no messages of the API's own: the form says what it says of a choice it doesn't offer. */
+/** A 400 that names no field: the form says what it says of a choice it doesn't offer. */
 const badInForm = ({ status }: Reply): Record<string, string[]> | undefined => (status === 400 ? NOT_FROM_THE_FORM.errors : undefined);
 
 /** On top of the form, which keeps what was typed. */

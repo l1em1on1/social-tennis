@@ -2419,13 +2419,21 @@ export interface components {
         };
         FieldError: {
             /** @enum {unknown} */
-            code: "invalid" | "no-sets" | "too-many-sets" | "game-already-won" | "game-unfinished" | "not-a-retirement" | "games-out-of-range" | "set-too-long" | "set-unfinished" | "set-won-by-both" | "tiebreak-to-play" | "tiebreak-missing" | "tiebreak-half-missing" | "tiebreak-lost" | "tiebreak-finished" | "tiebreak-not-played" | "tiebreak-too-short" | "tiebreak-too-close" | "tiebreak-too-long" | "match-tiebreak-too-short" | "match-tiebreak-too-close" | "match-tiebreak-too-long" | "match-tiebreak-has-points" | "played-before-stage" | "played-in-future" | "same-score" | "note-too-long";
+            code: "invalid" | "no-sets" | "too-many-sets" | "game-already-won" | "game-unfinished" | "not-a-retirement" | "games-out-of-range" | "set-too-long" | "set-unfinished" | "set-won-by-both" | "tiebreak-to-play" | "tiebreak-missing" | "tiebreak-half-missing" | "tiebreak-lost" | "tiebreak-finished" | "tiebreak-not-played" | "tiebreak-too-short" | "tiebreak-too-close" | "tiebreak-too-long" | "match-tiebreak-too-short" | "match-tiebreak-too-close" | "match-tiebreak-too-long" | "match-tiebreak-has-points" | "played-before-stage" | "played-in-future" | "same-score" | "note-too-long" | "name-missing" | "name-too-long" | "text-too-long" | "odd-characters" | "level-range-half-given" | "level-out-of-range" | "level-range-upside-down" | "league-ends-too-soon" | "stage-length-out-of-range" | "division-size-out-of-range" | "social-ends-too-soon" | "no-courts" | "too-many-courts" | "court-not-the-clubs" | "round-length-out-of-range" | "round-longer-than-social" | "week-shorter-than-round" | "later-week-shorter-than-round" | "start-time-gone" | "shorter-than-round" | "last-stage" | "next-stage-undated" | "next-stage-half-dated" | "next-stage-ends-too-soon" | "next-stage-too-soon" | "next-stage-ends-after-league" | "replacements-dont-fit" | "foursomes-replacement-missing" | "division-left-empty" | "division-left-with-one";
             /** Format: int32 */
             limit?: null | number;
+            /** Format: int32 */
+            min?: null | number;
             /** Format: int32 */
             stage?: null | number;
             /** Format: date */
             stageStart?: null | string;
+            /** Format: date */
+            date?: null | string;
+            /** Format: date */
+            changesFrom?: null | string;
+            /** Format: int32 */
+            division?: null | number;
         };
         FormerGuestPlayer: {
             /** Format: uuid */

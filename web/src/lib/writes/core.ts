@@ -7,6 +7,7 @@
  */
 
 import type { components } from "../api/schema";
+import { describeFieldError } from "../../words/field-errors";
 import { conflictWords } from "../../words/writes";
 
 /** Why the API refused a write (ADR-0017): the `type` of its answer. */
@@ -181,11 +182,6 @@ export interface Triage<D = unknown> {
    */
   readonly inForm?: (reply: Reply) => FormState["errors"] | undefined;
   /**
-   * `writeForm` only: the words for a 400's codes, in place of the API's own messages, which are for a developer. A form
-   * without them still shows the messages.
-   */
-  readonly fieldWords?: (error: FieldError) => string;
-  /**
    * Without it, the action returns. A path alone says nothing there, and clears
    * a notice the page was sent back with before. A function lands only a write
    * that went through: after a lost race the action returns, with nothing to go
@@ -202,7 +198,7 @@ export interface FormState {
 export interface Reply {
   readonly status: number;
   readonly type?: string;
-  /** A validation problem's messages by field, when it has them (`errors` null is none). */
+  /** A validation problem's messages by field, when it has them (`errors` null is none). A developer's: no one is shown them. */
   readonly errors?: Readonly<Record<string, string[]>>;
   /** The same problem's codes, by the same fields. */
   readonly codes?: Readonly<Record<string, FieldError[]>>;
@@ -256,7 +252,7 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
   if (reply.status === 401) return { kind: "signed-out" };
   if (form) {
-    const errors = (reply.status === 400 ? fieldErrorsOf(reply, triage) : undefined) ?? triage.inForm?.(reply);
+    const errors = (reply.status === 400 ? fieldErrorsOf(reply) : undefined) ?? triage.inForm?.(reply);
     if (errors) return { kind: "invalid", errors };
   }
   if (reply.status === 409 && reply.type !== undefined && triage.alreadySo?.some((code) => code === reply.type))
@@ -276,11 +272,12 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
   return { kind: "failed", status: reply.status };
 }
 
-function fieldErrorsOf<D>({ errors, codes }: Reply, { fieldWords }: Triage<D>): FormState["errors"] | undefined {
-  if (!fieldWords || !errors) return errors;
+/** The web's words, never the API's messages, which are for a developer. */
+function fieldErrorsOf({ errors, codes }: Reply): FormState["errors"] | undefined {
+  if (!errors) return undefined;
   // An API from before the codes, during a release.
-  if (!codes) return { form: [fieldWords({ code: "invalid" })] };
-  return Object.fromEntries(Object.entries(codes).map(([field, problems]) => [field, problems.map(fieldWords)]));
+  if (!codes) return { form: [describeFieldError({ code: "invalid" })] };
+  return Object.fromEntries(Object.entries(codes).map(([field, problems]) => [field, problems.map(describeFieldError)]));
 }
 
 function pageOf<D>(land: Triage<D>["land"]): string | undefined {

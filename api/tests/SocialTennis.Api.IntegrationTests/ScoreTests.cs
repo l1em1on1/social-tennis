@@ -871,14 +871,14 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
             await ConflictTypeAsync(await CloseAsync(manager, leagueId, order, [teams[0]], start, end)));
         // Dates: after Stage 1, inside the League, and both of them.
         Assert.Equal(
-            ["The next Stage starts after this one ends: on 1 Aug " + Year + " or later."],
-            (await ErrorsAsync(await CloseAsync(manager, leagueId, order, start: $"{Year}-07-31", end: end)))["nextStartDate"]);
+            $$"""[{"code":"next-stage-too-soon","date":"{{Year}}-08-01"}]""",
+            (await CodesAsync(await CloseAsync(manager, leagueId, order, start: $"{Year}-07-31", end: end))).GetProperty("nextStartDate").GetRawText());
         Assert.Equal(
-            [$"The League ends on 30 Sep {Year}."],
-            (await ErrorsAsync(await CloseAsync(manager, leagueId, order, start: start, end: $"{Year}-10-31")))["nextEndDate"]);
+            $$"""[{"code":"next-stage-ends-after-league","date":"{{Year}}-09-30"}]""",
+            (await CodesAsync(await CloseAsync(manager, leagueId, order, start: start, end: $"{Year}-10-31"))).GetProperty("nextEndDate").GetRawText());
         Assert.Equal(
-            ["Give the next Stage its dates."],
-            (await ErrorsAsync(await CloseAsync(manager, leagueId, order)))["nextStartDate"]);
+            """[{"code":"next-stage-undated"}]""",
+            (await CodesAsync(await CloseAsync(manager, leagueId, order))).GetProperty("nextStartDate").GetRawText());
         Assert.False((await GameAsync(players[0].Client, top)).Stage.Closed);
 
         // The Manager may move the dates: here a week's gap.
@@ -897,8 +897,8 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         var screen = await CloseScreenAsync(manager, leagueId);
         Assert.Null(screen.NextStage);
         Assert.Equal(
-            ["This is the League's last Stage: closing it ends the League."],
-            (await ErrorsAsync(await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]), start: $"{Year}-08-01", end: $"{Year}-08-31")))["nextStartDate"]);
+            """[{"code":"last-stage"}]""",
+            (await CodesAsync(await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]), start: $"{Year}-08-01", end: $"{Year}-08-31"))).GetProperty("nextStartDate").GetRawText());
         (await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]))).EnsureSuccessStatusCode();
 
         var ended = await LadderOfAsync(players[0].Client, leagueId);

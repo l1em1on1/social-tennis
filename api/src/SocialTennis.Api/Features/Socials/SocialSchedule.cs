@@ -80,7 +80,7 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     public static ValidationProblem? CourtsRefused(IReadOnlyList<Guid> wanted, IReadOnlyDictionary<Guid, Court> courts) =>
         wanted.All(courts.ContainsKey)
             ? null
-            : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["courtIds"] = ["Pick from this club's courts."] });
+            : FieldErrors.Problem("courtIds", new FieldProblem(FieldErrorCode.CourtNotTheClubs, "Pick from this club's courts."));
 
     public static async Task<SocialSession> RowAsync(TennisDbContext db, Guid socialId, DateOnly date, CancellationToken cancellationToken)
     {

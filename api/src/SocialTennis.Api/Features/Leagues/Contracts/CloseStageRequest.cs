@@ -1,4 +1,6 @@
 using FluentValidation;
+using SocialTennis.Api.Domain;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
@@ -30,9 +32,9 @@ public record CloseStageRequest(
                 .OverridePropertyName("joining");
             RuleFor(request => request.NextEndDate)
                 .Must((request, end) => request.NextStartDate is null || end is null || end >= request.NextStartDate)
-                .WithMessage("The next Stage ends on or after the day it starts.")
+                .WithProblem(new FieldProblem(FieldErrorCode.NextStageEndsTooSoon, "The next Stage ends on or after the day it starts."))
                 .Must((request, end) => (request.NextStartDate is null) == (end is null))
-                .WithMessage("Give the next Stage both its dates.")
+                .WithProblem(new FieldProblem(FieldErrorCode.NextStageHalfDated, "Give the next Stage both its dates."))
                 .OverridePropertyName("nextEndDate");
             // None at all is fine: no withdrawn Team is replaced. Stop at a hole, so the second rule never sees one.
             RuleFor(request => request.Replacements)
@@ -40,7 +42,7 @@ public record CloseStageRequest(
                 .Must(replacements => replacements is null || replacements.All(replacement => replacement is not null))
                 .WithMessage("Each replacement names the Team that has withdrawn and the Team taking its place.")
                 .Must(replacements => replacements is null || replacements.DistinctBy(replacement => replacement.TeamId).Count() == replacements.Count)
-                .WithMessage("Replace each Team that has withdrawn once.")
+                .WithProblem(new FieldProblem(FieldErrorCode.ReplacementsDontFit, "Replace each Team that has withdrawn once."))
                 .OverridePropertyName("replacements");
         }
     }

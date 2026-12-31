@@ -135,7 +135,7 @@ public partial class ScoreTests
 
         // Without a replacement Una would be alone in her Division: the close says so, and auto-roll holds.
         var alone = await CloseAsync(game.Manager, game.LeagueId, Order([una, vic]), start: $"{Year}-08-01", end: $"{Year}-08-31");
-        Assert.Equal(["Division 1 would be left with one Team: name a replacement for a Team that has withdrawn."], (await ErrorsAsync(alone))["replacements"]);
+        Assert.Equal("""[{"code":"division-left-with-one","division":1}]""", (await CodesAsync(alone)).GetProperty("replacements").GetRawText());
         Assert.Equal([wes], (await CloseScreenAsync(game.Manager, game.LeagueId)).Replaceable.Select(t => t.TeamId));
 
         // Wes, waiting off the ladder, takes Vic's place.
@@ -155,7 +155,7 @@ public partial class ScoreTests
         (await VoidAsync(game.Manager, game.GameId)).EnsureSuccessStatusCode();
 
         var empty = await CloseAsync(game.Manager, game.LeagueId, Order([una, vic]), start: $"{Year}-08-01", end: $"{Year}-08-31");
-        Assert.Equal(["Division 1 would be left with no Teams: name replacements for the Teams that have withdrawn."], (await ErrorsAsync(empty))["replacements"]);
+        Assert.Equal("""[{"code":"division-left-empty","division":1}]""", (await CodesAsync(empty)).GetProperty("replacements").GetRawText());
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public partial class ScoreTests
 
         // Gus can't take both Cat's place and Fay's: he would hold two places in the next Stage.
         var twice = await CloseWithAsync(manager, leagueId, Order([.. teams[..3]], [.. teams[3..6]]), [new(teams[2], teams[6]), new(teams[5], teams[6])]);
-        Assert.True((await ErrorsAsync(twice)).ContainsKey("replacements"));
+        Assert.Equal("""[{"code":"replacements-dont-fit"}]""", (await CodesAsync(twice)).GetProperty("replacements").GetRawText());
     }
 
     [Fact]
@@ -301,8 +301,8 @@ public partial class ScoreTests
         Assert.Equal([(players[0].PlayerId, false), (players[3].PlayerId, true)], annAndDan.Players.Select(p => (p.PlayerId, p.Withdrawn)).OrderBy(p => p.Withdrawn));
 
         Assert.Equal(
-            ["A Foursomes Division is always 4: name a replacement for each Player who has withdrawn."],
-            (await ErrorsAsync(await CloseAsync(manager, leagueId, order, start: $"{Year}-08-01", end: $"{Year}-08-31")))["replacements"]);
+            """[{"code":"foursomes-replacement-missing"}]""",
+            (await CodesAsync(await CloseAsync(manager, leagueId, order, start: $"{Year}-08-01", end: $"{Year}-08-31"))).GetProperty("replacements").GetRawText());
         Assert.Equal([teams[8]], (await CloseScreenAsync(manager, leagueId)).Replaceable.Select(t => t.TeamId));
 
         // Ivy takes the place Dan goes down to, and Division 2 plays its rotation with her.

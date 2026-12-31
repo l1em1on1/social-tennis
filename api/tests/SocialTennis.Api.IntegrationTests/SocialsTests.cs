@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
@@ -127,6 +128,12 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         var body = await WithCourtIdsAsync(client, await ClubOfAsync(client, socialId), settings);
         body.Remove("weekday");
         return await client.PutAsJsonAsync($"/socials/{socialId}", body);
+    }
+
+    private static async Task<string> CodesAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codes").GetRawText();
     }
 
     private static async Task<string[]> ErrorKeysAsync(HttpResponseMessage response)

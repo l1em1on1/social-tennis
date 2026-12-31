@@ -92,10 +92,11 @@ export const Refused: Story = {
       "POST /clubs/{clubId}/socials": {
         status: 400,
         body: {
-          errors: {
-            roundMinutes: ["A round can't be longer than the social."],
-            courtIds: ["Pick a court at least."],
-            maxLevel: ["The top of the level range can't be below its bottom."],
+          errors: {},
+          codes: {
+            roundMinutes: [{ code: "round-longer-than-social" }],
+            courtIds: [{ code: "no-courts" }],
+            maxLevel: [{ code: "level-range-upside-down" }],
           },
         },
       },
@@ -243,7 +244,7 @@ export const Week: Story = {
     scriptApi({
       "PUT /socials/{socialId}/sessions/{date}": {
         status: 400,
-        body: { errors: { startTime: ["That time has gone already. Pick one still to come."] } },
+        body: { errors: {}, codes: { startTime: [{ code: "start-time-gone" }] } },
       },
     }),
   play: async ({ canvas, userEvent }) => {

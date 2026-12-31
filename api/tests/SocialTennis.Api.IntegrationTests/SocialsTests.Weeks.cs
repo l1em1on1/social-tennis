@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
-using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -213,7 +211,7 @@ public partial class SocialsTests
         (await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("endTime", "19:45")))).EnsureSuccessStatusCode();
 
         var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
-        Assert.Equal(["roundMinutes"], await ErrorKeysAsync(refused));
+        Assert.Equal($$"""{"roundMinutes":[{"code":"week-shorter-than-round","date":"{{Week(1):yyyy-MM-dd}}"}]}""", await CodesAsync(refused));
         Assert.Equal(20, (await SocialAsync(manager, created.Id)).RoundMinutes);
 
         Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 45)))).StatusCode);
@@ -266,7 +264,13 @@ public partial class SocialsTests
         factory.Clock.Now = London(Week(0), 12, 0);
 
         // A week's own start that has gone already is refused.
-        Assert.Equal(["startTime"], await ErrorKeysAsync(await EditWeekAsync(manager, created.Id, Week(0), With(WeekSettings(), ("startTime", "11:00")))));
+        Assert.Equal(
+            """{"startTime":[{"code":"start-time-gone"}]}""",
+            await CodesAsync(await EditWeekAsync(manager, created.Id, Week(0), With(WeekSettings(), ("startTime", "11:00")))));
+        // Nor can it be shorter than one of its rounds.
+        Assert.Equal(
+            """{"endTime":[{"code":"shorter-than-round","min":20}]}""",
+            await CodesAsync(await EditWeekAsync(manager, created.Id, Week(1), With(WeekSettings(), ("endTime", "19:10")))));
 
         // The Social's is not, but today's week, which it would have started already, keeps what it had.
         (await UpdateAsync(manager, created.Id, With(Settings(), ("startTime", "11:00"), ("endTime", "13:00")))).EnsureSuccessStatusCode();
@@ -428,10 +432,9 @@ public partial class SocialsTests
         // It can't change yet, so the refusal says when it can.
         Assert.Equal(HttpStatusCode.NotFound, (await EditWeekAsync(manager, created.Id, saved, WeekSettings())).StatusCode);
         var refused = await UpdateAsync(manager, created.Id, With(Settings(), ("roundMinutes", 60)));
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal(
-            [$"The week of {MessageDate.Of(saved)} is shorter than a round. It can change from {MessageDate.Of(Week(1))}, four weeks before: until then, pick a shorter round."],
-            (await refused.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors["roundMinutes"]);
+            $$"""{"roundMinutes":[{"code":"later-week-shorter-than-round","date":"{{saved:yyyy-MM-dd}}","changesFrom":"{{Week(1):yyyy-MM-dd}}"}]}""",
+            await CodesAsync(refused));
         Assert.Equal(20, (await SocialAsync(manager, created.Id)).RoundMinutes);
 
         // From that day its managers change it, then the round.

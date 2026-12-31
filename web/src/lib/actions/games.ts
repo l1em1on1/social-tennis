@@ -5,7 +5,6 @@ import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import { hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm } from "@/lib/writes";
-import { describeFieldError } from "@/words/field-errors";
 import { arrangementNotices, scoreNotices, subNotices } from "@/words/game";
 import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 
@@ -81,7 +80,6 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
               ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
               : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
     {
-      fieldWords: describeFieldError,
       refused: [scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]), score.on(403, "not-in-game"), score.on(409)],
       // The ladder, the Leagues list and the Match screen all show it.
       land: score.done(mode === "override" && formData.has("keep") ? "keep" : mode),

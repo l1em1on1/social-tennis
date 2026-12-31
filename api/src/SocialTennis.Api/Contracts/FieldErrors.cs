@@ -20,7 +20,7 @@ public static class FieldErrors
             {
                 [Extension] = fields.ToDictionary(
                     field => field.Key,
-                    field => field.Select(p => new FieldError(p.Code, p.Limit, p.Stage, p.StageStart)).ToArray()),
+                    field => field.Select(p => new FieldError(p.Code, p.Limit, p.Min, p.Stage, p.StageStart, p.Date, p.ChangesFrom, p.Division)).ToArray()),
             });
     }
 

@@ -237,7 +237,7 @@ export const DatesRefused: Story = {
   args: { ...SENT, nextStage: { startDate: "2026-11-30", endDate: "2026-12-31" } },
   beforeEach: () =>
     scriptApi({
-      [CLOSE]: { status: 400, body: { errors: { nextStartDate: ["The next Stage starts after this one ends: on 1 Dec 2026 or later."] } } },
+      [CLOSE]: { status: 400, body: { errors: {}, codes: { nextStartDate: [{ code: "next-stage-too-soon", date: "2026-12-01" }] } } },
     }),
   play: async ({ canvas, userEvent }) => {
     await closeIt(canvas, userEvent);

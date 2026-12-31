@@ -28,9 +28,10 @@ export const Refused: Story = {
       "POST /clubs/{clubId}/leagues": {
         status: 400,
         body: {
-          errors: {
-            name: ["A League in this Club already has that name."],
-            endDate: ["The League must end after it starts."],
+          errors: {},
+          codes: {
+            name: [{ code: "name-too-long", limit: 200 }],
+            endDate: [{ code: "league-ends-too-soon" }],
           },
         },
       },
@@ -41,6 +42,7 @@ export const Refused: Story = {
     await userEvent.type(canvas.getByLabelText(leagueSetupWords.ends), "2027-03-31");
     await userEvent.click(canvas.getByRole("button", { name: leagueSetupWords.create }));
     await canvas.findByText(leagueSetupWords.failed);
+    await expect(canvas.getByLabelText(leagueSetupWords.name)).toHaveAccessibleDescription(/A name can be at most 200 characters\./);
   },
 };
 

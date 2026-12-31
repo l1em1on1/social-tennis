@@ -194,7 +194,9 @@ public static class StageClose
         // Checked before the map is built, which a Team named twice would throw on.
         if (!ReplacementsFit(given, withdrawn))
         {
-            return InvalidReplacements("Replace only a Team that has withdrawn, each once, and with a different Team each time.");
+            return InvalidReplacements(new FieldProblem(
+                FieldErrorCode.ReplacementsDontFit,
+                "Replace only a Team that has withdrawn, each once, and with a different Team each time."));
         }
 
         var replacing = given.ToDictionary(r => r.TeamId, r => r.ReplacementTeamId);
@@ -235,32 +237,38 @@ public static class StageClose
         && given.All(r => withdrawn.Contains(r.TeamId))
         && given.DistinctBy(r => r.ReplacementTeamId).Count() == given.Count;
 
-    private static CloseResult InvalidReplacements(string problem) =>
-        new(CloseRefusal.InvalidReplacements, new Dictionary<string, string[]> { ["replacements"] = [problem] });
+    private static CloseResult InvalidReplacements(FieldProblem problem) =>
+        new(CloseRefusal.InvalidReplacements, new Dictionary<string, FieldProblem> { ["replacements"] = problem });
 
     /// <summary>By wire name.</summary>
-    private static Dictionary<string, string[]> DateErrors(
+    private static Dictionary<string, FieldProblem> DateErrors(
         DateOnly stageEnds, DateOnly leagueEnds, bool last, DateOnly? nextStartDate, DateOnly? nextEndDate)
     {
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, FieldProblem>();
         if (last && nextStartDate is not null)
         {
-            errors["nextStartDate"] = ["This is the League's last Stage: closing it ends the League."];
+            errors["nextStartDate"] = new FieldProblem(
+                FieldErrorCode.LastStage, "This is the League's last Stage: closing it ends the League.");
         }
         else if (!last && nextStartDate is null)
         {
-            errors["nextStartDate"] = ["Give the next Stage its dates."];
+            errors["nextStartDate"] = new FieldProblem(FieldErrorCode.NextStageUndated, "Give the next Stage its dates.");
         }
         else if (nextStartDate is { } start && nextEndDate is { } end)
         {
-            if (start <= stageEnds)
+            var earliest = stageEnds.AddDays(1);
+            if (start < earliest)
             {
-                errors["nextStartDate"] = [$"The next Stage starts after this one ends: on {MessageDate.Of(stageEnds.AddDays(1))} or later."];
+                errors["nextStartDate"] = new FieldProblem(
+                    FieldErrorCode.NextStageTooSoon,
+                    $"The next Stage starts after this one ends: on {MessageDate.Of(earliest)} or later.",
+                    Date: earliest);
             }
 
             if (end > leagueEnds)
             {
-                errors["nextEndDate"] = [$"The League ends on {MessageDate.Of(leagueEnds)}."];
+                errors["nextEndDate"] = new FieldProblem(
+                    FieldErrorCode.NextStageEndsAfterLeague, $"The League ends on {MessageDate.Of(leagueEnds)}.", Date: leagueEnds);
             }
         }
 
@@ -280,18 +288,33 @@ public static class StageClose
             ])
             .ToList();
 
-    private static string? Unfilled(
+    private static FieldProblem? Unfilled(
         IReadOnlyList<IReadOnlyList<Guid>> ladder, HashSet<Guid> withdrawn, Dictionary<Guid, Guid> replacing, LeagueType type)
     {
         var missing = LeagueFormat.Of(type).FixedDivisionSize is not null && withdrawn.Any(team => !replacing.ContainsKey(team));
         var small = ladder.Select((division, index) => (division, index)).FirstOrDefault(d => d.division.Count < League.MinDivisionSize);
-        return missing
-            ? "A Foursomes Division is always 4: name a replacement for each Player who has withdrawn."
-            : small.division is null
-                ? null
-                : small.division.Count == 0
-                    ? $"Division {small.index + 1} would be left with no Teams: name replacements for the Teams that have withdrawn."
-                    : $"Division {small.index + 1} would be left with one Team: name a replacement for a Team that has withdrawn.";
+        if (missing)
+        {
+            return new FieldProblem(
+                FieldErrorCode.FoursomesReplacementMissing,
+                "A Foursomes Division is always 4: name a replacement for each Player who has withdrawn.");
+        }
+
+        if (small.division is null)
+        {
+            return null;
+        }
+
+        var number = small.index + 1;
+        return small.division.Count == 0
+            ? new FieldProblem(
+                FieldErrorCode.DivisionLeftEmpty,
+                $"Division {number} would be left with no Teams: name replacements for the Teams that have withdrawn.",
+                Division: number)
+            : new FieldProblem(
+                FieldErrorCode.DivisionLeftWithOne,
+                $"Division {number} would be left with one Team: name a replacement for a Team that has withdrawn.",
+                Division: number);
     }
 
     /// <summary>Null when the League has ended.</summary>
@@ -373,4 +396,4 @@ public enum CloseRefusal
 }
 
 /// <summary>Errors are by wire name: the dates' or the replacements'.</summary>
-public sealed record CloseResult(CloseRefusal Refusal, Dictionary<string, string[]>? Errors = null, StageNews? Opened = null);
+public sealed record CloseResult(CloseRefusal Refusal, Dictionary<string, FieldProblem>? Errors = null, StageNews? Opened = null);

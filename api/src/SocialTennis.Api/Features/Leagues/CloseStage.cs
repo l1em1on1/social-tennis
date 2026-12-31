@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Leagues.Contracts;
 using SocialTennis.Api.Notifications;
@@ -34,7 +35,7 @@ public static class CloseStage
             CloseRefusal.PartnersLeaving => PartnerSwaps.PartnerLeaving(),
             CloseRefusal.StandingsChanged => StageClose.StandingsChanged(),
             CloseRefusal.LeagueChanged => StageClose.LeagueChanged(),
-            _ => TypedResults.ValidationProblem(closed.Errors!),
+            _ => FieldErrors.Problem(closed.Errors!),
         };
     }
 }

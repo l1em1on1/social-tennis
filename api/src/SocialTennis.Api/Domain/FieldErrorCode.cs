@@ -51,4 +51,60 @@ public enum FieldErrorCode
 
     /// <summary>Limit: its most characters.</summary>
     NoteTooLong,
+
+    // Text. Limit, if any: its most characters.
+    NameMissing,
+    NameTooLong,
+    TextTooLong,
+    OddCharacters,
+
+    // A range of Levels. An end's own runs from Min to Limit.
+    LevelRangeHalfGiven,
+    LevelOutOfRange,
+    LevelRangeUpsideDown,
+
+    // Setting up a League. A number's range runs from Min to Limit.
+    LeagueEndsTooSoon,
+    StageLengthOutOfRange,
+    DivisionSizeOutOfRange,
+
+    // A Social's settings, or one week's. A round's length runs from Min to Limit, in minutes.
+    SocialEndsTooSoon,
+    NoCourts,
+
+    /// <summary>Limit: the most a Social takes.</summary>
+    TooManyCourts,
+    CourtNotTheClubs,
+    RoundLengthOutOfRange,
+    RoundLongerThanSocial,
+
+    /// <summary>With the Date of a week whose own times don't last a round.</summary>
+    WeekShorterThanRound,
+
+    /// <summary>The same, for a week that can't be changed until ChangesFrom.</summary>
+    LaterWeekShorterThanRound,
+    StartTimeGone,
+
+    /// <summary>Min: a round's minutes.</summary>
+    ShorterThanRound,
+
+    // Closing a Stage: the next one's dates.
+    LastStage,
+    NextStageUndated,
+    NextStageHalfDated,
+    NextStageEndsTooSoon,
+
+    /// <summary>Date: the first it can start on.</summary>
+    NextStageTooSoon,
+
+    /// <summary>Date: the League's last day.</summary>
+    NextStageEndsAfterLeague,
+
+    // Closing a Stage: who replaces the Teams that have withdrawn.
+    ReplacementsDontFit,
+    FoursomesReplacementMissing,
+
+    /// <summary>With the Division's number.</summary>
+    DivisionLeftEmpty,
+    DivisionLeftWithOne,
 }
