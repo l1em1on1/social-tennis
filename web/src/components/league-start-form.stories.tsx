@@ -53,10 +53,10 @@ export const Proposed: Story = {
 export const LineMoved: Story = {
   play: async ({ canvas, userEvent }) => {
     // Division 2 has 3, so it can give one: 4, 2 and 4.
-    const down = canvas.getByRole("button", { name: leagueStartWords.lineDown(0) });
+    const down = canvas.getByRole("button", { name: "Move the line between Division 1 and 2 down" });
     await userEvent.click(down);
     await expect(down).toBeDisabled();
-    await expect(canvas.getByRole("button", { name: leagueStartWords.lineUp(0) })).toHaveFocus();
+    await expect(canvas.getByRole("button", { name: "Move the line between Division 1 and 2 up" })).toHaveFocus();
     await expect([1, 2, 3].map((n) => division(canvas, n).length)).toEqual([4, 2, 4]);
     await expect(canvas.getByRole("status")).toHaveTextContent("Division 1 now has 4, Division 2 has 2.");
   },
@@ -66,6 +66,7 @@ export const Reordered: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.fewer }));
     await expect([1, 2].map((n) => division(canvas, n).length)).toEqual([5, 5]);
+    await expect(canvas.getByRole("status")).toHaveTextContent("2 Divisions: 5, 5.");
     await userEvent.click(toggle(canvas, "Dev Shah"));
     await userEvent.click(toggle(canvas, "Gus Ward"));
     await waitFor(() => expect(namesIn(canvas, 1)).toEqual(["Tom Reid", "Omar Ali", "Josh Lee", "Ravi Rao", "Dev Shah"]));

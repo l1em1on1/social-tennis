@@ -50,7 +50,7 @@ export const Proposed: Story = {
     await expect(order(canvas, 1)[1]).toHaveTextContent("Ravi Rao · 0–1, -4▼ to Division 2");
     await expect(order(canvas, 2)[0]).toHaveTextContent("Omar Ali · 0–0, 0, tied▲ to Division 1");
     await expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveValue("2026-12-01");
-    await expect(canvas.getByRole("button", { name: stageCloseWords.next(1) })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Close Stage 1 and open Stage 2" })).toBeEnabled();
   },
 };
 
