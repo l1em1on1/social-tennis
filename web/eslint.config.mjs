@@ -77,7 +77,7 @@ const WORDS_MOVED = [
   "src/components/{club-courts,court-list,court-row,member-sheets}.tsx",
   "src/app/(app)/manage/page.tsx",
   "src/app/(app)/manage/clubs/[[]clubId[]]/{page,notices}.tsx",
-  "src/components/{join-link-switch,reset-join-link,club-rating-switch}.tsx",
+  "src/components/{join-link-switch,reset-join-link,club-rating-switch,club-ratings-table}.tsx",
   "src/app/(app)/clubs/[[]clubId[]]/stats/**",
   "src/components/stats-period.tsx",
   "src/app/(app)/manage/clubs/[[]clubId[]]/members/{page,notices}.tsx",

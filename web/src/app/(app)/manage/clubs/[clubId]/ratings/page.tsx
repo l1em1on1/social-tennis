@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ClubRatingsTable } from "@/components/club-ratings-table";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
-import { formatDate } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { clubRatingsWords as words } from "@/words/club-ratings";
 
@@ -31,52 +31,7 @@ export default async function ClubRatingsPage({ params }: PageProps<"/manage/clu
       ) : (
         <>
           <p>{words.guide}</p>
-          <div className="overflow-x-auto rounded-md bg-surface shadow-card">
-            <table aria-label={words.title} className="w-full text-right text-sm tabular-nums">
-              <thead className="bg-court text-xs text-court-fg">
-                <tr>
-                  <th scope="col" className="px-2 py-3 text-left">
-                    {words.name}
-                  </th>
-                  <th scope="col" className="px-1">
-                    {words.rating}
-                  </th>
-                  <th scope="col" className="px-1">
-                    {words.results}
-                  </th>
-                  <th scope="col" className="px-2">
-                    {words.latest}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {data.players.map((player) => (
-                  <tr key={player.playerId}>
-                    <th scope="row" className="px-2 py-3 text-left wrap-anywhere">
-                      {player.name}
-                      <span className="block text-xs font-normal text-fg-muted">
-                        {words.level(player.level)}
-                        {player.unclaimed && <> · {words.unclaimed}</>}
-                      </span>
-                    </th>
-                    <td className="px-1 text-base font-bold">{player.rating?.toLocaleString("en-GB") ?? "—"}</td>
-                    <td className="px-1">{player.results ?? "—"}</td>
-                    <td className="max-w-24 px-2 text-xs">
-                      {player.lastRatedOn ? (
-                        <time dateTime={player.lastRatedOn}>{formatDate(player.lastRatedOn)}</time>
-                      ) : player.rating === null ? (
-                        words.pending
-                      ) : player.results === 0 ? (
-                        words.start
-                      ) : (
-                        words.unknown
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ClubRatingsTable players={data.players} />
           <p className="text-sm text-fg-muted">{words.counted}</p>
         </>
       )}
