@@ -1,3 +1,4 @@
+import { managerNotices } from "@/words/league-notices";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
 import { pageErrorWords } from "@/words/page-errors";
@@ -200,8 +201,8 @@ test("giving a League to someone who has just left the Club says so, and gives n
   await takeOut(lena);
 
   await page.getByRole("button", { name: grantRole("LeagueManager") }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText(
-    "Only someone with a player in the club can run one of its leagues",
+  await expect(page.getByRole("alert").filter({ hasText: managerNotices.words.refused["no-player-in-club"].title })).toContainText(
+    managerNotices.words.refused["no-player-in-club"].description,
   );
   await expect(page.getByText(leagueManagerWords.clubRun)).toBeVisible();
 
@@ -217,7 +218,9 @@ test("giving a League to someone who has just left the Club says so, and gives n
   };
   const moe = await giveToOneWhoLeaves("Moe Leaving");
   await page.goto(contested.managePage);
-  await expect(page.getByRole("list", { name: leagueManagerWords.managers })).toContainText("A manager");
+  await expect(page.getByRole("list", { name: leagueManagerWords.managers })).toContainText(
+    leagueManagerWords.unnamedTitle(leagueManagerWords.manager),
+  );
   await expect(page.getByRole("button", { name: leagueManagerWords.removeManager({ who: moe.email, runName: league }) })).toBeVisible();
   await page.goto(contested.ladderPage);
   await expect(page.getByText("Run by a manager", { exact: true })).toBeVisible();

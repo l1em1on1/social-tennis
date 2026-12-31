@@ -1,3 +1,4 @@
+import { withdrawalNotices } from "@/words/league-notices";
 import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -5,7 +6,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { LeagueRefusal } from "@/app/(app)/manage/leagues/[leagueId]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { WithdrawalRequests } from "./withdrawal-requests";
 
@@ -49,7 +50,7 @@ export const Waiting: Story = {
       canvas.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed("Ann Lee & Bob Ray")}` }),
     ).toBeEnabled();
     await expect(canvas.getByRole("button", { name: leagueManagerWords.declineLeaving("Ann Lee") })).toBeEnabled();
-    await expect(canvas.getByText("2 waiting")).toBeVisible();
+    await expect(canvas.getByText(leagueManagerWords.waiting(2))).toBeVisible();
   },
 };
 
@@ -67,8 +68,8 @@ export const ApproveSheet: Story = {
       canvas.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed("Vic Patel")}` }),
     );
     const sheet = within(canvas.getByRole("dialog", { name: leagueManagerWords.confirmLeaving("Vic Patel") }));
-    await expect(sheet.getByText(/Vic Patel keeps its place until Stage 1 closes/)).toBeVisible();
-    await expect(sheet.getByText(/it leaves the ladder, or you name a player waiting for a place to take it/)).toBeVisible();
+    await expect(sheet.getByText(leagueManagerWords.holdsPlace({ team: "Vic Patel", stage: 1 }))).toBeVisible();
+    await expect(sheet.getByText(leagueManagerWords.ladderClose)).toBeVisible();
     await expect(sheet.getByRole("button", { name: leagueManagerWords.approveLeaving("Vic Patel") })).toBeEnabled();
   },
 };
@@ -99,7 +100,7 @@ function Landed(): ReactNode {
   return typeof landed === "string" ? <LeagueRefusal query={queryOf(landed)} /> : null;
 }
 
-const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
+const declineRefused = (type: string, notice: string, says: string): Story => ({
   render: (args) => (
     <div className="flex flex-col gap-4">
       <Landed />
@@ -122,13 +123,13 @@ const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
 export const DecidedAlready = declineRefused(
   "already-decided",
   "already-decided",
-  /^Someone got there firstAnother manager approved or declined it first\. The lists below are up to date\.$/,
+  refusalText(withdrawalNotices.words.refused["already-decided"]),
 );
 
 export const DecideOffTheLadder = declineRefused(
   "not-on-the-ladder",
   "not-on-the-ladder",
-  /^That team can't withdraw nowIt isn't on the ladder of an open Stage any more/,
+  refusalText(withdrawalNotices.words.refused["not-on-the-ladder"]),
 );
 
-export const DecideConflict = declineRefused("stage-closed", "conflict", /^That didn't go throughSomeone else may have decided it first/);
+export const DecideConflict = declineRefused("stage-closed", "conflict", refusalText(withdrawalNotices.words.refused.conflict));

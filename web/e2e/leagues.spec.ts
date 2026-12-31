@@ -1,3 +1,4 @@
+import { leagueNotices } from "@/words/league-notices";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
 import { LEAGUE_TYPES, STANDINGS_MODES, leagueSetupWords } from "@/words/league-setup";
@@ -197,7 +198,7 @@ test("a Manager renames a League, and its Player sees the new name", async ({ pa
   await manager.getByRole("button", { name: leagueManagerWords.renameNamed(league) }).click();
   await manager.getByLabel(leagueManagerWords.name).fill("   ");
   await manager.getByRole("button", { name: leagueManagerWords.save }).click();
-  await expect(manager.getByText("That name didn't save")).toBeVisible();
+  await expect(manager.getByText(leagueNotices.words.refused.name.title)).toBeVisible();
   await expect(manager.getByRole("heading", { name: league, level: 1 })).toBeVisible();
 
   await manager.getByRole("button", { name: leagueManagerWords.renameNamed(league) }).click();
@@ -1466,7 +1467,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   // The Manager approves Vic's, after a sheet that says what follows, and withdraws Xan directly.
   await page.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed(vic.name)}` }).click();
   await expect(page.getByRole("dialog", { name: leagueManagerWords.confirmLeaving(vic.name) })).toContainText(
-    "Its games without a score go to your to-do",
+    leagueManagerWords.holdsPlace({ team: vic.name, stage: 1 }),
   );
   await page.getByRole("button", { name: leagueManagerWords.approveLeaving(vic.name) }).click();
   await expect(page.getByRole("list", { name: leagueManagerWords.leaveRequests })).toHaveCount(0);

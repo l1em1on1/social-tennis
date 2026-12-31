@@ -17,7 +17,7 @@ import { SubmitIconButton } from "@/components/ui/icon-button";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { addToClub, turnOnJoinLink } from "@/lib/actions/clubs";
 import { askToJoinClub } from "@/lib/actions/players";
 import { unpairTeam } from "@/lib/actions/leagues";
@@ -199,8 +199,7 @@ export const UnpairRoundTrip: Story = {
     await expect(canvas.queryByRole("alert")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: unpairLabel }));
     const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent("They're on the ladder");
-    await expect(alert).toHaveTextContent(/^They're on the ladderOnce the league has started, a team on its ladder stays together/);
+    await expect(alert).toHaveTextContent(refusalText(teamNotices.words.refused["on-the-ladder"]));
     await expect(getRouter().push).toHaveBeenCalledWith(`/manage/leagues/${LEAGUE}?notice=teams.on-the-ladder`, {});
   },
 };
