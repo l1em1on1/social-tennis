@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Stepper } from "@/components/ui/stepper";
 import { cx } from "@/lib/cx";
+import { describeFieldError } from "@/words/field-errors";
 import { atTiebreak, checkSet, formatSet, isMatchTiebreak, recordedSet, type ScoreFormat, type SetEntry } from "@/lib/score";
 import { scoreFormWords } from "@/words/score-entry";
 
@@ -68,7 +69,7 @@ export function SetCard({
   const recorded = recordedSet(format, entry, index);
   const result = checkSet(format, recorded, matchTiebreak);
   const untouched = recorded.first === 0 && recorded.second === 0 && recorded.firstTiebreak === null;
-  const message = serverError ?? (untouched || result.state === "won" ? null : result.message);
+  const message = serverError ?? (untouched || result.state === "won" ? null : describeFieldError(result.error));
   const max = matchTiebreak ? MAX_POINTS : format.gamesPerSet;
   return (
     <section

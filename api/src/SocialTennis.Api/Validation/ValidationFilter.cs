@@ -1,4 +1,5 @@
 using FluentValidation;
+using SocialTennis.Api.Contracts;
 
 namespace SocialTennis.Api.Validation;
 
@@ -29,6 +30,6 @@ public sealed class ValidationFilter<TRequest, TValidator> : IEndpointFilter
 
         return result.IsValid
             ? await next(context)
-            : TypedResults.ValidationProblem(result.ToDictionary());
+            : FieldErrors.Problem(result.Errors.Select(f => KeyValuePair.Create(f.PropertyName, FieldProblemRules.ProblemOf(f))));
     }
 }

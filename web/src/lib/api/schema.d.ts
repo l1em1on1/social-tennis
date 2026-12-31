@@ -2415,6 +2415,16 @@ export interface components {
         DefaultTimes: {
             days: components["schemas"]["WeekdayTimes"][];
         };
+        FieldError: {
+            /** @enum {unknown} */
+            code: "invalid" | "no-sets" | "too-many-sets" | "game-already-won" | "game-unfinished" | "not-a-retirement" | "games-out-of-range" | "set-too-long" | "set-unfinished" | "set-won-by-both" | "tiebreak-to-play" | "tiebreak-missing" | "tiebreak-half-missing" | "tiebreak-lost" | "tiebreak-finished" | "tiebreak-not-played" | "tiebreak-too-short" | "tiebreak-too-close" | "tiebreak-too-long" | "match-tiebreak-too-short" | "match-tiebreak-too-close" | "match-tiebreak-too-long" | "match-tiebreak-has-points" | "played-before-stage" | "played-in-future" | "same-score" | "note-too-long";
+            /** Format: int32 */
+            limit?: null | number;
+            /** Format: int32 */
+            stage?: null | number;
+            /** Format: date */
+            stageStart?: null | string;
+        };
         FormerGuestPlayer: {
             /** Format: uuid */
             playerId: string;
@@ -2889,6 +2899,9 @@ export interface components {
             instance?: null | string;
             errors?: {
                 [key: string]: string[];
+            };
+            codes?: {
+                [key: string]: components["schemas"]["FieldError"][];
             };
         };
         /** Format: binary */

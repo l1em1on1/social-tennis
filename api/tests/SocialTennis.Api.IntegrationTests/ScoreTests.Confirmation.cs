@@ -240,9 +240,12 @@ public partial class ScoreTests
             (await ErrorsAsync(await QueryAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(6, 2)])))["sets"]);
         Assert.Contains(
             "sets[0]", (await ErrorsAsync(await QueryAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(6, 5)]))).Keys);
-        Assert.Contains(
-            "note",
-            (await ErrorsAsync(await QueryAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(6, 4)], new string('x', 201)))).Keys);
+        Assert.Equal(
+            """{"sets":[{"code":"same-score"}]}""",
+            (await CodesAsync(await QueryAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(6, 2)]))).GetRawText());
+        Assert.Equal(
+            """{"note":[{"code":"note-too-long","limit":200}]}""",
+            (await CodesAsync(await QueryAsync(game.Vic.Client, game.GameId, game.Vic.PlayerId, version, [Set(6, 4)], new string('x', 201)))).GetRawText());
         Assert.Equal(ScoreConfirmationStatus.Waiting, await StatusAsync(game.Vic.Client, game.GameId));
     }
 

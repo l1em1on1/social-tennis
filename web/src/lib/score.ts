@@ -1,4 +1,3 @@
-import { scoreRuleWords as words } from "@/words/score-rules";
 import type { components } from "@/lib/api/schema";
 
 type Schemas = components["schemas"];
@@ -6,8 +5,8 @@ type Schemas = components["schemas"];
 /**
  * A Score's rules, mirrored from the API's `ScoreRules`: the entry
  * screen's hints use them, and the API stays the authority. Change both
- * together (ScoreRulesTests pins the API's), their messages too
- * (`words/score-rules.ts`).
+ * together (ScoreRulesTests pins the API's). Both name what's wrong by the
+ * same codes, which `describeFieldError` has the words for.
  */
 
 export type ScoreFormat = Schemas["ScoreFormat"];
@@ -25,9 +24,11 @@ export interface ScoreSet {
 
 export type Side = 1 | 2;
 
-type ScoreCheck = { ok: true; winner: Side } | { ok: false; field: string; message: string };
+type ScoreError = Pick<Schemas["FieldError"], "code" | "limit">;
 
-type SetResult = { state: "won"; winner: Side } | { state: "unfinished"; message: string } | { state: "impossible"; message: string };
+type ScoreCheck = { ok: true; winner: Side } | { ok: false; field: string; error: ScoreError };
+
+type SetResult = { state: "won"; winner: Side } | { state: "unfinished"; error: ScoreError } | { state: "impossible"; error: ScoreError };
 
 const TIEBREAK_POINTS = 7;
 const MATCH_TIEBREAK_POINTS = 10;
@@ -38,14 +39,15 @@ export const isMatchTiebreak = (format: ScoreFormat, index: number): boolean =>
 
 type NotWon = Exclude<SetResult, { state: "won" }>;
 
-function race(high: number, low: number, target: number, name: string): NotWon | null {
+function race(high: number, low: number, kind: "tiebreak" | "match-tiebreak"): NotWon | null {
+  const target = kind === "tiebreak" ? TIEBREAK_POINTS : MATCH_TIEBREAK_POINTS;
   if (high < target) {
-    return { state: "unfinished", message: words.firstTo({ name, target }) };
+    return { state: "unfinished", error: { code: `${kind}-too-short`, limit: target } };
   }
   if (high > target && high - low > 2) {
-    return { state: "impossible", message: words.overshot({ name, target }) };
+    return { state: "impossible", error: { code: `${kind}-too-long`, limit: target } };
   }
-  return high - low < 2 ? { state: "unfinished", message: words.lead({ name, target }) } : null;
+  return high - low < 2 ? { state: "unfinished", error: { code: `${kind}-too-close`, limit: target } } : null;
 }
 
 export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: boolean): SetResult {
@@ -55,78 +57,68 @@ export function checkSet(format: ScoreFormat, set: ScoreSet, matchTiebreak: bool
   const hasPoints = set.firstTiebreak !== null || set.secondTiebreak !== null;
   if (matchTiebreak) {
     if (hasPoints) {
-      return { state: "impossible", message: words.matchTiebreakPoints };
+      return { state: "impossible", error: { code: "match-tiebreak-has-points" } };
     }
-    return race(high, low, MATCH_TIEBREAK_POINTS, words.matchTiebreak) ?? { state: "won", winner: leader };
+    return race(high, low, "match-tiebreak") ?? { state: "won", winner: leader };
   }
 
   const games = format.gamesPerSet;
   if (high > games) {
-    return { state: "impossible", message: words.tooManyGames(games) };
+    return { state: "impossible", error: { code: "set-too-long", limit: games } };
   }
 
   if (high === games && low === games - 1) {
     if (set.firstTiebreak === null || set.secondTiebreak === null) {
       return {
         state: "impossible",
-        message: words.tiebreakMissing(games),
+        error: { code: "tiebreak-missing", limit: games },
       };
     }
-    const problem = race(
-      Math.max(set.firstTiebreak, set.secondTiebreak),
-      Math.min(set.firstTiebreak, set.secondTiebreak),
-      TIEBREAK_POINTS,
-      words.tiebreak,
-    );
+    const problem = race(Math.max(set.firstTiebreak, set.secondTiebreak), Math.min(set.firstTiebreak, set.secondTiebreak), "tiebreak");
     if (problem) {
       // Unfinished points can't have won the Set.
-      return { state: "impossible", message: problem.message };
+      return { state: "impossible", error: problem.error };
     }
     return (set.firstTiebreak > set.secondTiebreak ? 1 : 2) === leader
       ? { state: "won", winner: leader }
-      : { state: "impossible", message: words.tiebreakLost };
+      : { state: "impossible", error: { code: "tiebreak-lost" } };
   }
 
   if (high === games - 1 && low === games - 1) {
     if (!hasPoints) {
-      return { state: "unfinished", message: words.tiebreakToPlay(games) };
+      return { state: "unfinished", error: { code: "tiebreak-to-play", limit: games } };
     }
     if (set.firstTiebreak === null || set.secondTiebreak === null) {
-      return { state: "impossible", message: words.onePointMissing };
+      return { state: "impossible", error: { code: "tiebreak-half-missing" } };
     }
     // A tiebreak still being played, in a Retirement; a finished one wins the Set.
     return (
-      race(
-        Math.max(set.firstTiebreak, set.secondTiebreak),
-        Math.min(set.firstTiebreak, set.secondTiebreak),
-        TIEBREAK_POINTS,
-        words.tiebreak,
-      ) ?? {
+      race(Math.max(set.firstTiebreak, set.secondTiebreak), Math.min(set.firstTiebreak, set.secondTiebreak), "tiebreak") ?? {
         state: "impossible",
-        message: words.tiebreakFinished(games),
+        error: { code: "tiebreak-finished", limit: games },
       }
     );
   }
 
   if (hasPoints) {
-    return { state: "impossible", message: words.noTiebreak(games) };
+    return { state: "impossible", error: { code: "tiebreak-not-played", limit: games } };
   }
   if (high === games) {
-    return low <= games - 2 ? { state: "won", winner: leader } : { state: "impossible", message: words.bothWon(games) };
+    return low <= games - 2 ? { state: "won", winner: leader } : { state: "impossible", error: { code: "set-won-by-both", limit: games } };
   }
-  return { state: "unfinished", message: words.unfinishedSet(games) };
+  return { state: "unfinished", error: { code: "set-unfinished", limit: games } };
 }
 
 /** `retirementWinner` is null for a Game played out. */
 export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinner: Side | null): ScoreCheck {
   if (sets.length === 0) {
-    return { ok: false, field: "sets", message: words.noSets };
+    return { ok: false, field: "sets", error: { code: "no-sets" } };
   }
   if (sets.length > format.setsPerGame) {
     return {
       ok: false,
       field: "sets",
-      message: format.setsPerGame === 1 ? words.oneSetOnly : words.threeSetsAtMost,
+      error: { code: "too-many-sets", limit: format.setsPerGame },
     };
   }
 
@@ -134,22 +126,22 @@ export function checkScore(format: ScoreFormat, sets: ScoreSet[], retirementWinn
   const won = [0, 0];
   for (let index = 0; index < sets.length; index++) {
     if (Math.max(...won) === toWin) {
-      return { ok: false, field: `sets[${index}]`, message: words.alreadyWon };
+      return { ok: false, field: `sets[${index}]`, error: { code: "game-already-won" } };
     }
     const set = checkSet(format, sets[index], isMatchTiebreak(format, index));
     const lastOfRetirement = retirementWinner !== null && index === sets.length - 1;
     if (set.state === "won") {
       won[set.winner - 1]++;
     } else if (!(set.state === "unfinished" && lastOfRetirement)) {
-      return { ok: false, field: `sets[${index}]`, message: set.message };
+      return { ok: false, field: `sets[${index}]`, error: set.error };
     }
   }
 
   const finished = Math.max(...won) === toWin;
   if (retirementWinner !== null) {
-    return finished ? { ok: false, field: "sets", message: words.notARetirement } : { ok: true, winner: retirementWinner };
+    return finished ? { ok: false, field: "sets", error: { code: "not-a-retirement" } } : { ok: true, winner: retirementWinner };
   }
-  return finished ? { ok: true, winner: won[0] === toWin ? 1 : 2 } : { ok: false, field: "sets", message: words.unfinishedGame };
+  return finished ? { ok: true, winner: won[0] === toWin ? 1 : 2 } : { ok: false, field: "sets", error: { code: "game-unfinished" } };
 }
 
 /** A Set as the app shows it: 6–4, 6–5(4) with the loser's tiebreak points, [10–7] for a Match Tiebreak. */
@@ -218,7 +210,7 @@ export function recordedSet(format: ScoreFormat, entry: SetEntry, index: number)
   if (entry.first !== entry.second) {
     return { first: entry.first, second: entry.second, firstTiebreak: firstPoints, secondTiebreak: secondPoints };
   }
-  const finished = race(Math.max(firstPoints, secondPoints), Math.min(firstPoints, secondPoints), TIEBREAK_POINTS, words.tiebreak) === null;
+  const finished = race(Math.max(firstPoints, secondPoints), Math.min(firstPoints, secondPoints), "tiebreak") === null;
   const games = format.gamesPerSet;
   return finished
     ? {

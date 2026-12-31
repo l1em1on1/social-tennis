@@ -12,6 +12,8 @@ import { conflictWords } from "../../words/writes";
 /** Why the API refused a write (ADR-0017): the `type` of its answer. */
 export type RefusalCode = components["schemas"]["RefusalCode"];
 
+type FieldError = components["schemas"]["FieldError"];
+
 /** Why the web says a write was refused, where the API's answer has no code of its own, or the form was never sent. */
 type OwnCode =
   | "admin-kept"
@@ -174,10 +176,15 @@ export interface Triage<D = unknown> {
   readonly refreshRefused?: boolean;
   /**
    * `writeForm` only: a refusal the form shows itself, in these words by field ("form" for its own), since landing
-   * anywhere would lose what was typed. Asked of any reply but a 2xx, or a 400 with the API's own messages; nothing
+   * anywhere would lose what was typed. Asked of any reply but a 2xx, or a 400 that names its fields; nothing
    * leaves the reply to the rules.
    */
   readonly inForm?: (reply: Reply) => FormState["errors"] | undefined;
+  /**
+   * `writeForm` only: the words for a 400's codes, in place of the API's own messages, which are for a developer. A form
+   * without them still shows the messages.
+   */
+  readonly fieldWords?: (error: FieldError) => string;
   /**
    * Without it, the action returns. A path alone says nothing there, and clears
    * a notice the page was sent back with before. A function lands only a write
@@ -187,7 +194,7 @@ export interface Triage<D = unknown> {
   readonly land?: Land | string | ((data: D) => Land | string);
 }
 
-/** The API's messages by field (ADR-0010), and "form" for the form's own. */
+/** What's wrong by field (ADR-0010), and "form" for the form's own. */
 export interface FormState {
   errors: Record<string, string[]>;
 }
@@ -197,6 +204,8 @@ export interface Reply {
   readonly type?: string;
   /** A validation problem's messages by field, when it has them (`errors` null is none). */
   readonly errors?: Readonly<Record<string, string[]>>;
+  /** The same problem's codes, by the same fields. */
+  readonly codes?: Readonly<Record<string, FieldError[]>>;
   readonly data?: unknown;
 }
 
@@ -214,6 +223,7 @@ export function replyOf({
     status: response.status,
     type: typeof problem.type === "string" ? problem.type : undefined,
     errors: "errors" in problem ? ((problem.errors ?? {}) as Record<string, string[]>) : undefined,
+    codes: "codes" in problem ? ((problem.codes ?? {}) as Record<string, FieldError[]>) : undefined,
     data,
   };
 }
@@ -246,7 +256,7 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
   if (reply.status >= 200 && reply.status < 300) return { kind: "done", data: reply.data };
   if (reply.status === 401) return { kind: "signed-out" };
   if (form) {
-    const errors = reply.status === 400 && reply.errors ? reply.errors : triage.inForm?.(reply);
+    const errors = (reply.status === 400 ? fieldErrorsOf(reply, triage) : undefined) ?? triage.inForm?.(reply);
     if (errors) return { kind: "invalid", errors };
   }
   if (reply.status === 409 && reply.type !== undefined && triage.alreadySo?.some((code) => code === reply.type))
@@ -264,6 +274,13 @@ export function outcomeOf<D>(reply: Reply, triage: Triage<D>, form: boolean): Ou
     if (page !== undefined) return { kind: "refused", rule: pageNotices.at(page).on(409, "conflict"), code: "conflict" };
   }
   return { kind: "failed", status: reply.status };
+}
+
+function fieldErrorsOf<D>({ errors, codes }: Reply, { fieldWords }: Triage<D>): FormState["errors"] | undefined {
+  if (!fieldWords || !errors) return errors;
+  // An API from before the codes, during a release.
+  if (!codes) return { form: [fieldWords({ code: "invalid" })] };
+  return Object.fromEntries(Object.entries(codes).map(([field, problems]) => [field, problems.map(fieldWords)]));
 }
 
 function pageOf<D>(land: Triage<D>["land"]): string | undefined {

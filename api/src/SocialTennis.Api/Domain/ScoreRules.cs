@@ -1,7 +1,7 @@
 namespace SocialTennis.Api.Domain;
 
 /// <summary>
-/// The web app's lib/score.ts mirrors these, and its words/score-rules.ts their messages: change one, change the other.
+/// The web app's lib/score.ts mirrors these, code for code: change one, change the other.
 /// A Set of N games is won at N with a lead of two or more, or N–(N−1) on a tiebreak at (N−1)–(N−1): first to 7 points
 /// and 2 clear, ending as soon as someone is. A Match Tiebreak is first to 10 points and 2 clear, the same way. A
 /// Retirement keeps the Sets as they stood: its last may be unfinished, and they mustn't already finish the Game.
@@ -20,13 +20,15 @@ public static class ScoreRules
     {
         if (sets.Count == 0)
         {
-            return ScoreCheck.Problem("sets", "Enter the score of each set.");
+            return ScoreCheck.Refused("sets", new FieldProblem(FieldErrorCode.NoSets, "Enter the score of each set."));
         }
 
         if (sets.Count > format.SetsPerGame)
         {
-            return ScoreCheck.Problem(
-                "sets", format.SetsPerGame == 1 ? "This league plays one set." : "This league plays best of three sets.");
+            return ScoreCheck.Refused("sets", new FieldProblem(
+                FieldErrorCode.TooManySets,
+                format.SetsPerGame == 1 ? "This league plays one set." : "This league plays best of three sets.",
+                format.SetsPerGame));
         }
 
         var toWin = format.SetsPerGame == 1 ? 1 : 2;
@@ -35,7 +37,7 @@ public static class ScoreRules
         {
             if (won.Max() == toWin)
             {
-                return ScoreCheck.Problem($"sets[{index}]", "The game was already won: there's no set after that.");
+                return ScoreCheck.Refused($"sets[{index}]", new FieldProblem(FieldErrorCode.GameAlreadyWon, "The game was already won: there's no set after that."));
             }
 
             var set = CheckSet(format, sets[index], format.IsMatchTiebreak(index));
@@ -48,7 +50,7 @@ public static class ScoreRules
                 case SetState.Unfinished when lastOfRetirement:
                     break;
                 default:
-                    return ScoreCheck.Problem($"sets[{index}]", set.Message!);
+                    return ScoreCheck.Refused($"sets[{index}]", set.Problem!);
             }
         }
 
@@ -56,13 +58,13 @@ public static class ScoreRules
         if (retirementWinner is { } declared)
         {
             return finished
-                ? ScoreCheck.Problem("sets", "These sets finish the game, so it wasn't a retirement.")
+                ? ScoreCheck.Refused("sets", new FieldProblem(FieldErrorCode.NotARetirement, "These sets finish the game, so it wasn't a retirement."))
                 : ScoreCheck.Won(declared);
         }
 
         return finished
             ? ScoreCheck.Won(won[0] == toWin ? 1 : 2)
-            : ScoreCheck.Problem("sets", "The game isn't finished: enter the rest of the sets, or record a retirement.");
+            : ScoreCheck.Refused("sets", new FieldProblem(FieldErrorCode.GameUnfinished, "The game isn't finished: enter the rest of the sets, or record a retirement."));
     }
 
     private enum SetState
@@ -72,13 +74,15 @@ public static class ScoreRules
         Impossible,
     }
 
-    private readonly record struct SetResult(SetState State, int Winner, string? Message)
+    private readonly record struct SetResult(SetState State, int Winner, FieldProblem? Problem)
     {
         public static SetResult WonBy(int side) => new(SetState.Won, side, null);
 
-        public static SetResult Unfinished(string message) => new(SetState.Unfinished, 0, message);
+        public static SetResult Unfinished(FieldErrorCode code, string message, int? limit = null) =>
+            new(SetState.Unfinished, 0, new FieldProblem(code, message, limit));
 
-        public static SetResult Impossible(string message) => new(SetState.Impossible, 0, message);
+        public static SetResult Impossible(FieldErrorCode code, string message, int? limit = null) =>
+            new(SetState.Impossible, 0, new FieldProblem(code, message, limit));
     }
 
     private static SetResult CheckSet(ScoreFormat format, ScoreSet set, bool matchTiebreak)
@@ -90,16 +94,16 @@ public static class ScoreRules
         {
             if (hasPoints)
             {
-                return SetResult.Impossible("A match tiebreak's points are its score: it has no tiebreak of its own.");
+                return SetResult.Impossible(FieldErrorCode.MatchTiebreakHasPoints, "A match tiebreak's points are its score: it has no tiebreak of its own.");
             }
 
-            return Race(high, low, MatchTiebreakPoints, "match tiebreak") is { } problem ? problem : SetResult.WonBy(leader);
+            return Race(high, low, matchTiebreak: true) is { } problem ? problem : SetResult.WonBy(leader);
         }
 
         var games = format.GamesPerSet;
         if (high > games)
         {
-            return SetResult.Impossible($"A set ends at {games} games.");
+            return SetResult.Impossible(FieldErrorCode.SetTooLong, $"A set ends at {games} games.", games);
         }
 
         if (high == games && low == games - 1)
@@ -107,77 +111,87 @@ public static class ScoreRules
             if (set.FirstTiebreak is not { } first || set.SecondTiebreak is not { } second)
             {
                 return SetResult.Impossible(
-                    $"A {games}–{games - 1} set was won on a tiebreak at {games - 1}–{games - 1}: enter its points.");
+                    FieldErrorCode.TiebreakMissing, $"A {games}–{games - 1} set was won on a tiebreak at {games - 1}–{games - 1}: enter its points.", games);
             }
 
-            if (Race(Math.Max(first, second), Math.Min(first, second), TiebreakPoints, "tiebreak") is { } problem)
+            if (Race(Math.Max(first, second), Math.Min(first, second), matchTiebreak: false) is { } problem)
             {
                 // Unfinished points can't have won the Set.
-                return SetResult.Impossible(problem.Message!);
+                return problem with { State = SetState.Impossible };
             }
 
             return (first > second ? 1 : 2) == leader
                 ? SetResult.WonBy(leader)
-                : SetResult.Impossible("The side that won the tiebreak wins the set.");
+                : SetResult.Impossible(FieldErrorCode.TiebreakLost, "The side that won the tiebreak wins the set.");
         }
 
         if (high == games - 1 && low == games - 1)
         {
             if (!hasPoints)
             {
-                return SetResult.Unfinished($"At {games - 1}–{games - 1} the set goes to a tiebreak: enter its points.");
+                return SetResult.Unfinished(FieldErrorCode.TiebreakToPlay, $"At {games - 1}–{games - 1} the set goes to a tiebreak: enter its points.", games);
             }
 
             if (set.FirstTiebreak is not { } first || set.SecondTiebreak is not { } second)
             {
-                return SetResult.Impossible("Enter both sides' tiebreak points.");
+                return SetResult.Impossible(FieldErrorCode.TiebreakHalfMissing, "Enter both sides' tiebreak points.");
             }
 
             // A tiebreak still being played, in a Retirement; a finished one wins the Set.
-            return Race(Math.Max(first, second), Math.Min(first, second), TiebreakPoints, "tiebreak") is { } problem
+            return Race(Math.Max(first, second), Math.Min(first, second), matchTiebreak: false) is { } problem
                 ? problem
-                : SetResult.Impossible($"A finished tiebreak wins the set {games}–{games - 1}.");
+                : SetResult.Impossible(FieldErrorCode.TiebreakFinished, $"A finished tiebreak wins the set {games}–{games - 1}.", games);
         }
 
         if (hasPoints)
         {
-            return SetResult.Impossible($"Only a set won {games}–{games - 1} has tiebreak points.");
+            return SetResult.Impossible(FieldErrorCode.TiebreakNotPlayed, $"Only a set won {games}–{games - 1} has tiebreak points.", games);
         }
 
         if (high == games)
         {
             return low <= games - 2
                 ? SetResult.WonBy(leader)
-                : SetResult.Impossible($"{games}–{games} can't happen: at {games - 1}–{games - 1} the set goes to a tiebreak.");
+                : SetResult.Impossible(FieldErrorCode.SetWonByBoth, $"{games}–{games} can't happen: at {games - 1}–{games - 1} the set goes to a tiebreak.", games);
         }
 
-        return SetResult.Unfinished($"A set ends at {games} games, or {games}–{games - 1} on a tiebreak.");
+        return SetResult.Unfinished(FieldErrorCode.SetUnfinished, $"A set ends at {games} games, or {games}–{games - 1} on a tiebreak.", games);
     }
 
     /// <summary>A race to the target, 2 clear. Null once won, or why it isn't.</summary>
-    private static SetResult? Race(int high, int low, int target, string name)
+    private static SetResult? Race(int high, int low, bool matchTiebreak)
     {
+        var (name, target) = matchTiebreak ? ("match tiebreak", MatchTiebreakPoints) : ("tiebreak", TiebreakPoints);
         if (high < target)
         {
-            return SetResult.Unfinished($"A {name} is first to {target} points.");
+            return SetResult.Unfinished(
+                matchTiebreak ? FieldErrorCode.MatchTiebreakTooShort : FieldErrorCode.TiebreakTooShort,
+                $"A {name} is first to {target} points.",
+                target);
         }
 
         if (high > target && high - low > 2)
         {
-            return SetResult.Impossible($"Past {target}, a {name} ends as soon as someone is 2 points clear.");
+            return SetResult.Impossible(
+                matchTiebreak ? FieldErrorCode.MatchTiebreakTooLong : FieldErrorCode.TiebreakTooLong,
+                $"Past {target}, a {name} ends as soon as someone is 2 points clear.",
+                target);
         }
 
         return high - low < 2
-            ? SetResult.Unfinished($"A {name} needs a 2-point lead, like {target}–{target - 2} or {target + 1}–{target - 1}.")
+            ? SetResult.Unfinished(
+                matchTiebreak ? FieldErrorCode.MatchTiebreakTooClose : FieldErrorCode.TiebreakTooClose,
+                $"A {name} needs a 2-point lead, like {target}–{target - 2} or {target + 1}–{target - 1}.",
+                target)
             : null;
     }
 }
 
-public sealed record ScoreCheck(int Winner, string? Field, string? Message)
+public sealed record ScoreCheck(int Winner, string? Field, FieldProblem? Problem)
 {
     public bool IsValid => Field is null;
 
     public static ScoreCheck Won(int side) => new(side, null, null);
 
-    public static ScoreCheck Problem(string field, string message) => new(0, field, message);
+    public static ScoreCheck Refused(string field, FieldProblem problem) => new(0, field, problem);
 }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
@@ -55,7 +56,7 @@ public static class SubmitScore
         var (winner, errors) = GameScores.Check(game.ScoreFormat, game.StageNumber, game.StageStart, today, request);
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return FieldErrors.Problem(errors);
         }
 
         var version = await GameScores.CreateAsync(

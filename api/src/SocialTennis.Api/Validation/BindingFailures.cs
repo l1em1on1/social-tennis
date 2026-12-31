@@ -1,4 +1,6 @@
 using System.Text.Json;
+using SocialTennis.Api.Contracts;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Validation;
 
@@ -27,7 +29,7 @@ public static class BindingFailures
             {
                 if (FieldOf(failure) is { } field)
                 {
-                    await TypedResults.ValidationProblem(new Dictionary<string, string[]> { [field] = [WrongTypeMessage] })
+                    await FieldErrors.Problem(field, new FieldProblem(FieldErrorCode.Invalid, WrongTypeMessage))
                         .ExecuteAsync(context);
                     return;
                 }

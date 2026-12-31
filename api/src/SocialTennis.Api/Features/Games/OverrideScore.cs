@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games.Contracts;
@@ -40,7 +41,7 @@ public static class OverrideScore
         var (winner, errors) = GameScores.Check(game.ScoreFormat, game.StageNumber, game.StageStart, today, request);
         if (errors.Count > 0)
         {
-            return TypedResults.ValidationProblem(errors);
+            return FieldErrors.Problem(errors);
         }
 
         var lineup = await GameLineups.OfAsync(db, gameId, cancellationToken);

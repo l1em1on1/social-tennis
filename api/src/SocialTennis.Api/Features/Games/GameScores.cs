@@ -37,23 +37,27 @@ public static class GameScores
             detail: "Open it again to see it as it is now, and make your change again.");
 
     /// <summary>Errors are by wire name.</summary>
-    public static (int Winner, Dictionary<string, string[]> Errors) Check(
+    public static (int Winner, Dictionary<string, FieldProblem> Errors) Check(
         ScoreFormat format, int stageNumber, DateOnly stageStart, DateOnly today, IScoreEntry entry)
     {
-        var errors = new Dictionary<string, string[]>();
+        var errors = new Dictionary<string, FieldProblem>();
         var check = ScoreRules.Check(format, entry.Sets, entry.RetirementWinner);
         if (!check.IsValid)
         {
-            errors[check.Field!] = [check.Message!];
+            errors[check.Field!] = check.Problem!;
         }
 
         if (entry.PlayedOn < stageStart)
         {
-            errors["playedOn"] = [$"Stage {stageNumber} started on {MessageDate.Of(stageStart)}: the game can't have been played before that."];
+            errors["playedOn"] = new FieldProblem(
+                FieldErrorCode.PlayedBeforeStage,
+                $"Stage {stageNumber} started on {MessageDate.Of(stageStart)}: the game can't have been played before that.",
+                Stage: stageNumber,
+                StageStart: stageStart);
         }
         else if (entry.PlayedOn > today)
         {
-            errors["playedOn"] = ["The date played can't be in the future."];
+            errors["playedOn"] = new FieldProblem(FieldErrorCode.PlayedInFuture, "The date played can't be in the future.");
         }
 
         return (check.Winner, errors);

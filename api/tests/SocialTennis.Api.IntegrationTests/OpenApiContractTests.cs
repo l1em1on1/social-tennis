@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.IntegrationTests;
 
@@ -72,6 +73,22 @@ public class OpenApiContractTests(WebApplicationFactory<Program> factory)
         Assert.True(
             offenders.Count == 0,
             $"These responses are a bare array; wrap each in an envelope (ADR-0010): {string.Join(", ", offenders)}");
+    }
+
+    [Fact]
+    public async Task A_validation_problem_carries_every_field_error_code()
+    {
+        using var document = await GetDocumentAsync();
+        var schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+
+        var codes = schemas.GetProperty("HttpValidationProblemDetails").GetProperty("properties").GetProperty("codes");
+
+        Assert.Equal(
+            "#/components/schemas/FieldError",
+            codes.GetProperty("additionalProperties").GetProperty("items").GetProperty("$ref").GetString());
+        Assert.Equal(
+            Enum.GetNames<FieldErrorCode>().Select(JsonNamingPolicy.KebabCaseLower.ConvertName),
+            schemas.GetProperty("FieldError").GetProperty("properties").GetProperty("code").GetProperty("enum").EnumerateArray().Select(code => code.GetString()));
     }
 
     /// <summary>

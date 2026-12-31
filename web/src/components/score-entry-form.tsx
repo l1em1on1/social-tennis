@@ -17,6 +17,7 @@ import {
   type SetEntry,
   type Side,
 } from "@/lib/score";
+import { describeFieldError } from "@/words/field-errors";
 import { didntSave } from "@/words/writes";
 import { scoreFormWords } from "@/words/score-entry";
 
@@ -76,7 +77,7 @@ function describeVerdict({
   const words = scoreFormWords.verdict;
   if (needsWinner) return words.needsWinner;
   if (unchanged) return words.unchanged[mode === "query" || mode === "override" ? mode : "correct"];
-  if (!check.ok) return check.message;
+  if (!check.ok) return describeFieldError(check.error);
   const winner = sides[check.winner - 1];
   return retired ? words.winsByRetirement(winner) : words.wins(winner);
 }

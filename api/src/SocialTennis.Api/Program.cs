@@ -78,7 +78,9 @@ var connectionString = new NpgsqlConnectionStringBuilder(builder.Configuration.G
     GssEncryptionMode = GssEncryptionMode.Disable,
 }.ConnectionString;
 builder.Services.AddDbContext<TennisDbContext>(options => options.UseNpgsql(connectionString));
-builder.Services.AddOpenApi(options => options.AddOperationTransformer<AuthorizationResponseTransformer>());
+builder.Services.AddOpenApi(options => options
+    .AddOperationTransformer<AuthorizationResponseTransformer>()
+    .AddSchemaTransformer<FieldErrorsTransformer>());
 
 // A number on the wire is a JSON number. The Web serializer defaults also read
 // "5" as 5, and the OpenAPI document then types every number as a number or a
