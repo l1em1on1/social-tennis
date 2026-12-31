@@ -71,7 +71,7 @@ export const SubsOff: Story = {
 export const ForTheirRequest: Story = {
   args: { leaving: BOB },
   play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("group", { name: /Who's leaving/ })).toBeNull();
+    await expect(canvas.queryByRole("group", { name: partnerWords.who("Ann Lee & Bob Ray") })).toBeNull();
     await expect(canvas.getByRole("group", { name: partnerWords.when })).toBeVisible();
   },
 };

@@ -852,7 +852,7 @@ test.describe("a League manager who plays too", () => {
     await expect(page.getByRole("switch", { name: leagueManagerWords.allowSubs })).toBeChecked();
     // Who else runs it is theirs to say too, but their own row has no Remove; Jo is Riverside's only League manager.
     await expect(page.getByRole("list", { name: leagueManagerWords.managers })).toContainText("Jo Bennett");
-    await expect(page.getByRole("button", { name: /^Remove Jo Bennett as a manager/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "" }) })).toHaveCount(0);
     await expect(page.getByText(/^Every league manager at .+ runs it already\./)).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });

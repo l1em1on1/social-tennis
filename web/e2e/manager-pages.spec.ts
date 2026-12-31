@@ -500,7 +500,7 @@ test("a doubles League's Manager page, from fixed data", async ({ page }, testIn
       name: leagueManagerWords.approve(leagueManagerWords.pair({ player: "Nia Brooks", partner: "Ella Grant" })),
     }),
   ).toBeVisible();
-  await expect(page.getByText(/Both are the same gender/)).toBeVisible();
+  await expect(page.getByText(leagueManagerWords.mixed)).toBeVisible();
   await expectButtonsApart(page, "a doubles League's Manager page");
   await expectNoSeriousA11yViolations(page);
 });

@@ -149,7 +149,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   await manager.getByRole("button", { name: leagueManagerWords.keepTeam }).click();
   const keep = manager.getByRole("dialog", { name: partnerWords.change(annBob) });
   // It's Bob's request, so it's Bob who leaves.
-  await expect(keep.getByRole("group", { name: /Who's leaving/ })).toHaveCount(0);
+  await expect(keep.getByRole("group", { name: partnerWords.who(annBob) })).toHaveCount(0);
   await keep.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: `${gus.name} · ${gus.email}` });
   await keep.getByRole("button", { name: partnerWords.submit }).click();
   await expect(manager.getByRole("status").filter({ hasText: partnerNotices.words.done.swapped })).toBeVisible();

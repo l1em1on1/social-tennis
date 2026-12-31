@@ -35,7 +35,7 @@ export const MixedSameGender: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.first), "00000000-0000-4000-8000-0000000000a1");
     await userEvent.selectOptions(canvas.getByLabelText(leagueManagerWords.second), "00000000-0000-4000-8000-0000000000a3");
-    await canvas.findByText(/Both are the same gender/);
+    await canvas.findByText(leagueManagerWords.pairingHint);
   },
 };
 
