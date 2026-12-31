@@ -1,3 +1,5 @@
+import { uploadWords } from "@/words/past-upload";
+import { adminWords } from "@/words/admin";
 import type { ReactNode } from "react";
 import { ClubNameForm } from "@/components/club-name-form";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,9 +12,9 @@ import { pastResultsHref } from "@/lib/admin-href";
 
 export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }): ReactNode {
   return (
-    <Card title="Clubs">
+    <Card title={adminWords.clubs}>
       {clubs.length === 0 ? (
-        <EmptyState title="No clubs yet" description="Create the club so players can ask to join it." />
+        <EmptyState title={adminWords.noClubs} description={adminWords.createHint} />
       ) : (
         <ul className="-my-2 divide-y divide-border">
           {clubs.map((club) => (
@@ -21,22 +23,25 @@ export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }):
               <span className="min-w-0 flex-1 font-medium break-words">{club.name}</span>
               <div className="flex flex-wrap gap-2">
                 <ButtonLink href={pastResultsHref(club.id)} variant="secondary">
-                  Past results<span className="sr-only"> of {club.name}</span>
+                  {uploadWords.title}
+                  <span className="sr-only">{adminWords.of(club.name)}</span>
                 </ButtonLink>
                 <Sheet
-                  title={`Rename ${club.name}`}
+                  title={adminWords.renameClub(club.name)}
                   trigger={
                     <>
-                      Rename<span className="sr-only"> {club.name}</span>
+                      {adminWords.rename}
+                      <span className="sr-only"> {club.name}</span>
                     </>
                   }
                 >
-                  <ClubNameForm id={`club-name-${club.id}`} submitLabel="Save name" club={club} />
+                  <ClubNameForm id={`club-name-${club.id}`} submitLabel={adminWords.save} club={club} />
                 </Sheet>
                 <form id={`ratings-${club.id}`} className="scroll-mt-24" action={recalculateRatings}>
                   <input type="hidden" name="clubId" value={club.id} />
-                  <SubmitButton variant="secondary" pendingLabel="Recalculating…">
-                    Recalculate ratings<span className="sr-only"> for {club.name}</span>
+                  <SubmitButton variant="secondary" pendingLabel={adminWords.recalculating}>
+                    {adminWords.recalculate}
+                    <span className="sr-only">{adminWords.forClub(club.name)}</span>
                   </SubmitButton>
                 </form>
               </div>
@@ -47,8 +52,8 @@ export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }):
 
       {/* Keyed by the count: creating a Club remounts the sheet, so it starts empty next time. */}
       <div className="mt-4" key={clubs.length}>
-        <Sheet title="Create a club" trigger="Create a club">
-          <ClubNameForm id="new-club-name" submitLabel="Create club" />
+        <Sheet title={adminWords.create} trigger={adminWords.create}>
+          <ClubNameForm id="new-club-name" submitLabel={adminWords.submit} />
         </Sheet>
       </div>
     </Card>

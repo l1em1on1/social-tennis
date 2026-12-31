@@ -3,6 +3,7 @@ import { homeWords } from "@/words/home";
 import { leagueSetupWords } from "@/words/league-setup";
 import { leagueStartWords } from "@/words/league-start";
 import { pageErrorWords } from "@/words/page-errors";
+import { uploadWords } from "@/words/past-upload";
 import { signInWords } from "@/words/sign-in";
 import { stageCloseWords } from "@/words/stage-close";
 import { clubEventWords } from "@/words/club-events";
@@ -1015,7 +1016,7 @@ test.describe("an Admin", () => {
 
   test("a Club's past results: a preview to look over, beside what's saved", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_ADMIN, `/admin/clubs/${RIVERSIDE.id}/past-results`);
-    await expect(page.getByRole("heading", { name: "Check before saving" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: uploadWords.checkTitle })).toBeVisible();
     await expectNoSeriousA11yViolations(page);
   });
 

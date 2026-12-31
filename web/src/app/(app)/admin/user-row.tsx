@@ -1,3 +1,5 @@
+import { ROLE_NAMES, grantRole, roleAccount } from "@/words/club-roles";
+import { adminWords } from "@/words/admin";
 import { addAccountWords } from "@/words/add-account";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
@@ -35,15 +37,15 @@ export function UserRow({ user, you, clubs, view }: UserRowProps): ReactNode {
       <div className="min-w-0 md:contents">
         <p className="truncate font-medium">
           <span>{user.email}</span>
-          {you && <span className="font-normal text-fg-muted"> (you)</span>}
+          {you && <span className="font-normal text-fg-muted">{adminWords.you}</span>}
         </p>
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate text-sm text-fg-muted">
-            {user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : "No player yet"}
+            {user.players.length > 0 ? user.players.map((player) => player.name).join(", ") : adminWords.noPlayer}
           </p>
-          {user.admin && <Badge tone="accent">Admin</Badge>}
-          {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">Manager</Badge>}
-          {!user.signedIn && <Badge>Not signed in yet</Badge>}
+          {user.admin && <Badge tone="accent">{adminWords.role}</Badge>}
+          {user.clubs.some((held) => held.role === "Manager") && !user.admin && <Badge tone="accent">{ROLE_NAMES.Manager}</Badge>}
+          {!user.signedIn && <Badge>{adminWords.unsigned}</Badge>}
         </div>
       </div>
       <RolesSheet user={user} clubs={clubs} view={view} />
@@ -80,10 +82,7 @@ function RolesSheet({ user, clubs, view }: Omit<UserRowProps, "you">): ReactNode
           </SubmitButton>
         </form>
       )}
-      <p className="text-fg-muted">
-        A club&apos;s managers approve who joins it and run its leagues. An Admin manages every club, can create clubs, and can change
-        anyone&apos;s roles, including yours.
-      </p>
+      <p className="text-fg-muted">{adminWords.roles}</p>
       <ClubManagerForms user={user} who={who} clubs={clubs} />
       <AdminForm user={user} who={who} view={view} />
     </Sheet>
@@ -92,16 +91,15 @@ function RolesSheet({ user, clubs, view }: Omit<UserRowProps, "you">): ReactNode
 
 function AdminForm({ user, who, view }: { user: User; who: string; view: FormFields }): ReactNode {
   if (user.adminBySetting) {
-    return (
-      <p className="text-sm text-fg-muted">An Admin in the app&apos;s configuration. That can only be changed where the app is deployed.</p>
-    );
+    return <p className="text-sm text-fg-muted">{adminWords.configured}</p>;
   }
   if (!user.admin) {
     return (
       <form action={grantAdmin}>
         <input type="hidden" name="userId" value={user.id} />
-        <SubmitButton fullWidth pendingLabel="Saving…">
-          Make admin<span className="sr-only"> of {who}</span>
+        <SubmitButton fullWidth pendingLabel={adminWords.saving}>
+          {adminWords.grant}
+          <span className="sr-only">{adminWords.ofUser(who)}</span>
         </SubmitButton>
       </form>
     );
@@ -110,10 +108,10 @@ function AdminForm({ user, who, view }: { user: User; who: string; view: FormFie
     return (
       <>
         <Button variant="secondary" fullWidth disabled aria-describedby={`last-admin-${user.id}`}>
-          Remove admin
+          {adminWords.revoke}
         </Button>
         <p id={`last-admin-${user.id}`} className="text-sm text-fg-muted">
-          The only Admin. Make someone else an Admin first.
+          {adminWords.last}
         </p>
       </>
     );
@@ -122,8 +120,9 @@ function AdminForm({ user, who, view }: { user: User; who: string; view: FormFie
     <form action={revokeAdmin}>
       <input type="hidden" name="userId" value={user.id} />
       <HiddenFields fields={view} />
-      <SubmitButton variant="secondary" fullWidth pendingLabel="Removing…">
-        Remove admin<span className="sr-only"> from {who}</span>
+      <SubmitButton variant="secondary" fullWidth pendingLabel={adminWords.removing}>
+        {adminWords.revoke}
+        <span className="sr-only">{adminWords.from(who)}</span>
       </SubmitButton>
     </form>
   );
@@ -131,16 +130,18 @@ function AdminForm({ user, who, view }: { user: User; who: string; view: FormFie
 
 function RemoveUserSheet({ user, view }: { user: User; view: FormFields }): ReactNode {
   return (
-    <Sheet title={`Remove ${user.email}?`} triggerIcon="trash" triggerTone="danger" trigger={`Remove ${user.email}`}>
-      <p className="text-fg-muted">
-        Their players show as &ldquo;Former player&rdquo; in results, so nobody else&apos;s scores change. They leave their clubs, and their
-        sign-in ends. They can sign up again with this email, as a new account. This can&apos;t be undone.
-      </p>
+    <Sheet
+      title={adminWords.confirmRemove(user.email)}
+      triggerIcon="trash"
+      triggerTone="danger"
+      trigger={adminWords.removeUser(user.email)}
+    >
+      <p className="text-fg-muted">{adminWords.consequences}</p>
       <form action={deleteUser}>
         <input type="hidden" name="userId" value={user.id} />
         <HiddenFields fields={view} />
-        <SubmitButton variant="danger" fullWidth pendingLabel="Removing…">
-          Remove user
+        <SubmitButton variant="danger" fullWidth pendingLabel={adminWords.removing}>
+          {adminWords.remove}
         </SubmitButton>
       </form>
     </Sheet>
@@ -153,7 +154,7 @@ function RemoveUserSheet({ user, view }: { user: User; view: FormFields }): Reac
  */
 function ClubManagerForms({ user, who, clubs }: { user: User; who: string; clubs: Club[] }): ReactNode {
   if (clubs.length === 0) {
-    return <p className="text-sm text-fg-muted">Create a club first, then you can make someone its manager.</p>;
+    return <p className="text-sm text-fg-muted">{adminWords.firstClub}</p>;
   }
   // A League manager isn't a manager of the Club.
   const manages = (club: { id: string }): boolean => user.clubs.some((held) => held.clubId === club.id && held.role === "Manager");
@@ -168,22 +169,16 @@ function ClubManagerForms({ user, who, clubs }: { user: User; who: string; clubs
             <input type="hidden" name="userId" value={user.id} />
             <input type="hidden" name="clubId" value={club.id} />
             {/* The spoken name starts with the visible text (WCAG 2.5.3), then says which Club and who. */}
-            <SubmitButton variant="secondary" pendingLabel="Saving…">
+            <SubmitButton variant="secondary" pendingLabel={adminWords.saving}>
               {manages(club) ? (
                 <>
-                  Remove
-                  <span className="sr-only">
-                    {" "}
-                    as manager of {club.name} ({who})
-                  </span>
+                  {adminWords.removeRole}
+                  <span className="sr-only">{adminWords.asManager({ club: club.name, user: who })}</span>
                 </>
               ) : (
                 <>
-                  Make manager
-                  <span className="sr-only">
-                    {" "}
-                    of {club.name} ({who})
-                  </span>
+                  {grantRole("Manager")}
+                  <span className="sr-only"> {roleAccount({ club: club.name, email: who })}</span>
                 </>
               )}
             </SubmitButton>

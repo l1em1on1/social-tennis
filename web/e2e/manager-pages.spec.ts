@@ -1,3 +1,4 @@
+import { adminWords } from "@/words/admin";
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
 import { leagueStartWords } from "@/words/league-start";
@@ -624,17 +625,17 @@ test("Admin, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_ADMIN);
   await page.goto("/admin");
 
-  await expect(page.getByRole("heading", { name: "Admin", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: adminWords.title, level: 1 })).toBeVisible();
   // Who hasn't signed in yet, then who manages. The members come when asked for.
   await expect(page.getByText("1–3 of 3.")).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText("Not signed in yet");
+  await expect(page.getByRole("listitem").filter({ hasText: "Chris Lee" })).toContainText(adminWords.unsigned);
   await expect(page.getByText("Priya Shah", { exact: true })).toHaveCount(0);
   await expectNoSeriousA11yViolations(page);
 
-  await page.getByRole("link", { name: "Show all" }).click();
+  await page.getByRole("link", { name: adminWords.show }).click();
   await expect(page.getByText("1–11 of 11.")).toBeVisible();
   await expect(page.getByText("Priya Shah", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Hide members" }).click();
+  await page.getByRole("link", { name: adminWords.hide }).click();
   await expect(page.getByText("1–3 of 3.")).toBeVisible();
 });
 
@@ -690,7 +691,7 @@ test.describe("on a desktop screen", () => {
 
     await expect(page.getByText("1–11 of 11.")).toBeVisible();
     // Every name starts at the same place, whatever badges and icons its row holds.
-    const names = await page.getByText(/^(Chris Lee|Priya Shah|No player yet)$/).all();
+    const names = await page.getByText(new RegExp(`^(Chris Lee|Priya Shah|${adminWords.noPlayer})$`)).all();
     expect(names.length).toBeGreaterThan(3);
     const lefts = await Promise.all(names.map(async (name) => Math.round((await name.boundingBox())!.x)));
     expect(new Set(lefts).size).toBe(1);
