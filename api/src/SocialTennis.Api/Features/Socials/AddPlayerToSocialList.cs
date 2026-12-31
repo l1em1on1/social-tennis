@@ -43,7 +43,7 @@ public static class AddPlayerToSocialList
         await SocialSchedule.RowAsync(db, socialId, date, cancellationToken);
         var reply = await SocialList.ReplyOfAsync(db, socialId, date, playerId, cancellationToken);
         await SocialList.AnswerAsync(db, socialId, date, playerId, reply, SocialAnswer.In, now, cancellationToken);
-        var invited = schedule.Social.InvitationOnly && await InviteToSocial.AddAsync(db, socialId, playerId, now, cancellationToken);
+        var invited = schedule.Social.InvitationOnly && await InviteToSocial.AddAsync(db, schedule.Social, playerId, now, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await SocialDrawing.FollowAsync(db, socialId, date, cancellationToken);
         await transaction.CommitAsync(cancellationToken);

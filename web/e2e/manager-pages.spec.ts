@@ -1,5 +1,5 @@
+import { courtName, courtWords } from "@/words/courts";
 import { leagueManagerWords } from "@/words/league-management";
-import { courtName } from "@/words/courts";
 import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
@@ -79,12 +79,12 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await expect(page.getByRole("link", { name: "Summer Evenings" })).toBeVisible();
   // Its courts, each by number, surface and lights, court 6 closed for a week while it's resurfaced. Each court's
   // closures are in its sheet, so the one seen is the badge.
-  const courts = page.getByRole("region", { name: "Courts (6)", exact: true });
-  await expect(courts.getByText(`${courtName(3)} · Astro · Lights`, { exact: true })).toBeVisible();
+  const courts = page.getByRole("region", { name: `${courtWords.title} (6)`, exact: true });
+  await expect(courts.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`, { exact: true })).toBeVisible();
   await expect(courts.getByText(`${courtName(6)} · Astro`, { exact: true })).toBeVisible();
-  await expect(courts.getByText("Closed 14–20 December", { exact: true }).filter({ visible: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: `Change ${courtName(6)}` })).toBeVisible();
-  await expect(page.getByRole("button", { name: `Add a court to ${RIVERSIDE.name}` })).toBeVisible();
+  await expect(courts.getByText(courtWords.closed("14–20 December"), { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: courtWords.edit(6) })).toBeVisible();
+  await expect(page.getByRole("button", { name: courtWords.addTo(RIVERSIDE.name) })).toBeVisible();
   await expectButtonsApart(page, "Manage");
   await expectPhoneWidth(page, "Manage");
   await expectNoSeriousA11yViolations(page);
@@ -221,9 +221,9 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
-  await expect(courts.getByRole("checkbox", { name: `${courtName(3)} · Astro · Lights`, exact: true })).not.toBeChecked();
+  await expect(courts.getByRole("checkbox", { name: `${courtName(3)} · Astro · ${courtWords.lights}`, exact: true })).not.toBeChecked();
   await expect(courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true })).toHaveAccessibleDescription(
-    "Closed 14–20 December",
+    courtWords.closed("14–20 December"),
   );
   await expect(page.getByRole("button", { name: "Create social" })).toBeVisible();
   await expectButtonsApart(page, "a new social");
@@ -317,7 +317,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await page.getByRole("button", { name: "Change" }).click();
   await expect(page.getByRole("link", { name: "Change this week" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel this week" })).toBeVisible();
-  await expect(page.getByText(`${courtName(3)} · Astro · Lights`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`, { exact: true })).toBeVisible();
   // Each name has its own Take off; a name tapped is picked, and the bar pinned above the nav says where to tap next.
   await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
   await onTheList(page, "Ella Grant").click();
@@ -448,10 +448,10 @@ test("changing a week, with a court closed that day, from fixed data", async ({ 
   const courts = page.getByRole("group", { name: "Courts", exact: true });
   await expect(courts.getByRole("list", { name: "Picked, the top court first" }).getByRole("listitem")).toHaveCount(1);
   const six = courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true });
-  await expect(six).toHaveAccessibleDescription("Closed 14–20 December");
+  await expect(six).toHaveAccessibleDescription(courtWords.closed("14–20 December"));
   await six.check();
   await expect(courts.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
-  await expect(courts.getByRole("button", { name: "Move Court 6 up" })).toBeEnabled();
+  await expect(courts.getByRole("button", { name: courtWords.up(6) })).toBeEnabled();
   await expectButtonsApart(page, "changing a week, with a court closed that day");
   await expectPhoneWidth(page, "changing a week, with a court closed that day");
   await expectNoSeriousA11yViolations(page);

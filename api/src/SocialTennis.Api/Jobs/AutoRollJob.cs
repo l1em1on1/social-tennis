@@ -22,8 +22,6 @@ public sealed class AutoRollJob(TennisDbContext db, Notifier notifier, TimeProvi
             .OrderBy(l => l.Id)
             .Select(l => new Candidate(
                 l.Id,
-                l.EndDate,
-                l.StageLength,
                 l.Club.TimeZone,
                 l.Stages.OrderByDescending(s => s.Number).Select(s => new CurrentStage(s.Id, s.EndDate, s.ClosedAt != null)).FirstOrDefault()))
             .ToListAsync(cancellationToken);
@@ -55,40 +53,20 @@ public sealed class AutoRollJob(TennisDbContext db, Notifier notifier, TimeProvi
             return Rolled.NotDue;
         }
 
-        if (await StageLadder.BuildAsync(db, stage.Id, clock.GetUtcNow(), cancellationToken) is not { } standings)
+        var result = await StageClose.CloseAutomaticallyAsync(db, league.Id, stage.Id, clock, cancellationToken);
+        switch (result.Refusal)
         {
-            return Rolled.NotDue;
+            case CloseRefusal.None:
+                result.Opened?.Raise(notifier, openedBy: null);
+                return Rolled.Closed;
+            case CloseRefusal.QueueNotEmpty or CloseRefusal.TiesOpen or CloseRefusal.PartnersLeaving:
+                return Rolled.HeldUp;
+            default:
+                // A Manager closed it first, or a withdrawn Team needs a replacement only a Manager can name (always in
+                // Foursomes, or when its Division would fall under 2). The next run sees how it stands.
+                logger.LogInformation("League {LeagueId}'s Stage didn't roll: {Refusal}.", league.Id, result.Refusal);
+                return Rolled.Refused;
         }
-
-        var (divisions, awaiting, _) = standings;
-        // A queried Score counts as entered, so it doesn't stop the League rolling.
-        if (awaiting.UnscoredGameIds.Count > 0 || awaiting.Ties.Count > 0 || awaiting.PartnersLeaving.Count > 0)
-        {
-            return Rolled.HeldUp;
-        }
-
-        var next = StageDates.Next(stage.EndDate, league.EndDate, league.StageLength);
-        var result = await StageClose.CloseAsync(
-            db,
-            league.Id,
-            [.. divisions.Select(d => (IReadOnlyList<Guid>)[.. d.Standings.Select(s => s.TeamId)])],
-            [],
-            next?.Start,
-            next?.End,
-            clock,
-            cancellationToken,
-            ordersTies: false);
-        if (result.Refusal == CloseRefusal.None)
-        {
-            result.Opened?.Raise(notifier, openedBy: null);
-            return Rolled.Closed;
-        }
-
-        // A Score came in between, a Manager closed it first, or a withdrawn Team needs a replacement only a
-        // Manager can name (always in Foursomes, or when its Division would fall under 2). The next run sees
-        // how it stands.
-        logger.LogInformation("League {LeagueId}'s Stage didn't roll: {Refusal}.", league.Id, result.Refusal);
-        return Rolled.Refused;
     }
 
     private enum Rolled
@@ -99,7 +77,7 @@ public sealed class AutoRollJob(TennisDbContext db, Notifier notifier, TimeProvi
         Refused,
     }
 
-    private sealed record Candidate(Guid Id, DateOnly EndDate, StageLength StageLength, string TimeZone, CurrentStage? Stage);
+    private sealed record Candidate(Guid Id, string TimeZone, CurrentStage? Stage);
 
     private sealed record CurrentStage(Guid Id, DateOnly EndDate, bool Closed);
 }

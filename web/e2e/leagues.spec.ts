@@ -1442,7 +1442,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   const requests = page.getByRole("list", { name: leagueManagerWords.leaveRequests }).getByRole("listitem");
   await expect(requests).toHaveText([new RegExp(vic.name), new RegExp(wes.name)]);
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("button", { name: `Decline ${wes.name}'s request to leave` }).click();
+  await page.getByRole("button", { name: leagueManagerWords.declineLeaving(wes.name) }).click();
   await expect(requests).toHaveText([new RegExp(vic.name)]);
   await wesPage.reload();
   await expect(wesCard.getByText(/A manager kept you in on/)).toBeVisible();

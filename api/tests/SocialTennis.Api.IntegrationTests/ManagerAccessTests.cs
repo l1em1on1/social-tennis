@@ -161,7 +161,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /socials/{socialId}"] = Policies.SocialViewer,
         ["PUT /socials/{socialId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/end"] = Policies.SocialManager,
-        ["PUT /socials/{socialId}/notifications"] = Policies.SocialViewer,
+        ["PUT /socials/{socialId}/followers/{playerId}"] = Policies.SocialViewer,
         // Who runs it: its Club's managers and its own say, giving it only to Social managers.
         ["PUT /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
         ["DELETE /socials/{socialId}/managers/{userId}"] = Policies.SocialManager,
@@ -182,6 +182,8 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["PUT /socials/{socialId}/sessions/{date}/replies/{playerId}"] = SignedIn,
         // A week's list, its manager's to change: names of the Club's members to add, the order, a member or a guest added, anyone taken off.
         ["GET /socials/{socialId}/sessions/{date}/addable-players"] = Policies.SocialManager,
+        // Who said Out, and who hasn't said: nobody else's to see.
+        ["GET /socials/{socialId}/sessions/{date}/other-replies"] = Policies.SocialManager,
         ["PUT /socials/{socialId}/sessions/{date}/list"] = Policies.SocialManager,
         ["PUT /socials/{socialId}/sessions/{date}/list/players/{playerId}"] = Policies.SocialManager,
         ["POST /socials/{socialId}/sessions/{date}/list/guests"] = Policies.SocialManager,
@@ -221,6 +223,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["POST /clubs/{clubId}/coaching/sessions"] = Policies.CoachingManager,
         ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}"] = Policies.CoachingManager,
         ["DELETE /clubs/{clubId}/coaching/sessions/{sessionId}"] = Policies.CoachingManager,
+        ["GET /clubs/{clubId}/coaching/sessions/{sessionId}/other-replies"] = Policies.CoachingManager,
         ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled"] = Policies.CoachingManager,
         ["DELETE /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/cancelled"] = Policies.CoachingManager,
         ["POST /clubs/{clubId}/coaching/coaches"] = Policies.CoachingManager,
@@ -228,6 +231,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["DELETE /clubs/{clubId}/coaching/coaches/{coachId}"] = Policies.CoachingManager,
         // The handler answers 404 for a Player who isn't the User's, or isn't in the Club.
         ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}"] = SignedIn,
+        ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/followers/{playerId}"] = SignedIn,
     };
 
     [Fact]

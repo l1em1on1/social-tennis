@@ -46,7 +46,7 @@ export const Waiting: Story = {
     await expect(rows[0]).toHaveTextContent("Vic PatelAsked 10 Dec 2026");
     await expect(rows[1]).toHaveTextContent("Ann LeeFor Ann Lee & Bob Ray. Asked 12 Dec 2026");
     await expect(canvas.getByRole("button", { name: "Approve Ann Lee & Bob Ray leaving" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Decline Ann Lee's request to leave" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: leagueManagerWords.declineLeaving("Ann Lee") })).toBeEnabled();
     await expect(canvas.getByText("2 waiting")).toBeVisible();
   },
 };
@@ -102,7 +102,7 @@ const declineRefused = (type: string, notice: string, says: RegExp): Story => ({
   ),
   beforeEach: () => scriptApi({ [DECIDE]: { status: 409, body: { type } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Decline Vic Patel's request to leave" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.declineLeaving("Vic Patel") }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=withdrawals.${notice}`);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/withdrawals/{requestId}", {

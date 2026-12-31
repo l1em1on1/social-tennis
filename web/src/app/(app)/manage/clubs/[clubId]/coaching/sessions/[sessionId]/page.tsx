@@ -9,6 +9,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { Card } from "@/components/ui/card";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { removeCoachingSession } from "@/lib/actions/coaching";
+import { apiWithSession } from "@/lib/api/server";
 import { manageCoachingHref } from "@/lib/coaching";
 import { managedCoaching } from "@/lib/managed-coaching";
 import { coachingWords, manageCoachingWords as words } from "@/words/coaching";
@@ -24,6 +25,13 @@ export default async function CoachingSessionPage({
   const session = coaching.sessions.find(({ id }) => id === sessionId);
   if (!session) {
     notFound();
+  }
+  const api = await apiWithSession();
+  const { data: others } = await api.GET("/clubs/{clubId}/coaching/sessions/{sessionId}/other-replies", {
+    params: { path: { clubId: club.id, sessionId: session.id } },
+  });
+  if (!others) {
+    throw new Error(`GET /clubs/${club.id}/coaching/sessions/${session.id}/other-replies failed`);
   }
   const { remove } = words.session;
   return (
@@ -46,7 +54,7 @@ export default async function CoachingSessionPage({
       </div>
       <ManageCoachingNotice query={query} />
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:items-start">
-        <ManagedCoachingWeeks clubId={club.id} session={session} />
+        <ManagedCoachingWeeks clubId={club.id} session={session} others={others.weeks} />
         <Card title={words.session.detailsTitle}>
           <CoachingSessionForm clubId={club.id} session={session} />
         </Card>

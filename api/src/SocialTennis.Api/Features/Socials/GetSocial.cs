@@ -54,10 +54,19 @@ public static class GetSocial
             .ThenBy(r => r.PlayerId)
             .Select(r => new YourSocialRating(r.PlayerId, r.Membership.Player.Name, r.Rating, r.Games))
             .ToListAsync(cancellationToken);
-        // On unless they turned it off, for whoever could be told: a User with no Player in the Club never is.
-        var notificationsOn = await members.AnyAsync(m => m.ClubId == social.ClubId && m.Player.UserId == userId, cancellationToken)
-            ? !await db.SocialMutes.AnyAsync(m => m.SocialId == socialId && m.UserId == userId, cancellationToken)
-            : (bool?)null;
+        var yours = await members
+            .Where(m => m.ClubId == social.ClubId && m.Player.UserId == userId)
+            .OrderBy(m => m.Player.CreatedAt)
+            .ThenBy(m => m.PlayerId)
+            .Select(m => new
+            {
+                m.Level,
+                m.Player.Gender,
+                Invited = db.SocialInvitations.Any(i => i.SocialId == socialId && i.PlayerId == m.PlayerId),
+                Follow = new YourSocialFollow(
+                    m.PlayerId, m.Player.Name, db.SocialFollows.Any(f => f.SocialId == socialId && f.PlayerId == m.PlayerId && f.Following)),
+            })
+            .ToListAsync(cancellationToken);
         var next = schedule.Weeks.Next(now);
         var clashes = runs ? await CourtClashes.OfSocialAsync(db, access, user, social, schedule.Courts, cancellationToken) : [];
 
@@ -87,7 +96,7 @@ public static class GetSocial
             next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),
             managers,
             ratings,
-            notificationsOn,
+            [.. yours.Where(p => p.Follow.Following || social.KeepsOut(p.Level, p.Gender, p.Invited) is null).Select(p => p.Follow)],
             runs,
             runsClub,
             await db.PastResultsUploads.AnyAsync(u => u.SocialId == socialId && u.SavedAt != null, cancellationToken)));

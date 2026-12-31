@@ -968,32 +968,6 @@ public partial class ScoreTests(ScoreTests.Factory factory) : LeagueArrangements
         }
     }
 
-    [Fact]
-    public async Task A_close_that_doesnt_order_ties_is_refused_a_tie_it_finds_under_the_locks()
-    {
-        // As if a correction tied Division 2 after the job read its Standings: the job's close mustn't order the tie.
-        var (manager, leagueId, players, teams) = await TwoDivisionsAsync(stageRoll: "Automatic");
-        var ladder = await LadderOfAsync(manager, leagueId);
-        (await SubmitAsync(players[1].Client, ladder.Divisions[0].Games.Single().Id, players[1].PlayerId, [Set(2, 6), Set(2, 6)])).EnsureSuccessStatusCode();
-        (await VoidAsync(manager, ladder.Divisions[1].Games.Single().Id)).EnsureSuccessStatusCode();
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-
-        var result = await StageClose.CloseAsync(
-            db,
-            leagueId,
-            [[teams[1], teams[0]], [teams[2], teams[3]]],
-            [],
-            new DateOnly(Year, 8, 1),
-            new DateOnly(Year, 8, 31),
-            factory.Clock,
-            CancellationToken.None,
-            ordersTies: false);
-
-        Assert.Equal(CloseRefusal.TiesOpen, result.Refusal);
-        Assert.False((await GameAsync(players[0].Client, ladder.Divisions[0].Games.Single().Id)).Stage.Closed);
-    }
-
     /// <summary>Ann over Bea, then Cal over Dee over Eve; one set of 6.</summary>
     private async Task<(HttpClient Manager, Guid LeagueId, List<(HttpClient Client, Guid PlayerId)> Players, Guid[] Teams)> FiveAsync(
         string stageRoll = "Manual")

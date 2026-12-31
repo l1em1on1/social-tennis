@@ -22,9 +22,7 @@ public static class CloseStage
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var closed = await StageClose.CloseAsync(
-            db, leagueId, request.Divisions, request.Joining, request.NextStartDate, request.NextEndDate, clock, cancellationToken,
-            replacements: request.Replacements);
+        var closed = await StageClose.CloseAsync(db, leagueId, request, clock, cancellationToken);
         closed.Opened?.Raise(notifier, user.UserId());
         return closed.Refusal switch
         {

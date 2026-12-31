@@ -122,7 +122,7 @@ export const leagueManagerWords = {
   removeManager: ({ who, runName }: { who: string; runName: string }) => `Remove ${who} as a manager of ${runName}`,
   confirmManager: (name: string) => `Remove ${name} as a manager?`,
   removeRole: "Remove as a manager",
-  restoreRole: " You can give it to them again.",
+  restoreRole: "You can give it to them again.",
   first: "First player",
   second: "Second player",
   pairingHint: "Both are the same gender. A mixed doubles team is usually a man and a woman, but you can still pair them.",
@@ -137,5 +137,5 @@ export const leagueManagerWords = {
   leavingNamed: (team: string) => `${team} leaving`,
   approving: "Approving…",
   approveLeaving: (team: string) => `Approve: ${team} leaves the league`,
-  declineLeaving: (team: string) => `Decline ${team}'s request to leave`,
+  declineLeaving: (player: string) => `Decline ${player}'s request to leave`,
 } as const;

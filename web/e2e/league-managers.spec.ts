@@ -1,6 +1,6 @@
 import { leagueManagerWords } from "@/words/league-management";
 import { clubEventWords } from "@/words/club-events";
-import { grantRole, ROLE_NAMES } from "@/words/club-roles";
+import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import { ladderWords } from "@/words/ladder";
 import { navigationWords } from "@/words/navigation";
@@ -34,9 +34,9 @@ test("a Club's manager makes a member a League manager, who creates a League and
   await expect(mainNav(page).getByRole("link")).toHaveText(playerLinks);
 
   await openMember(manager, name);
-  await manager.getByRole("button", { name: `Role for ${email}` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Role for ${name}` });
-  await expect(sheet).toContainText("None of them manages the club or its members.");
+  await manager.getByRole("button", { name: memberActionWords.roleFor(email) }).click();
+  const sheet = manager.getByRole("dialog", { name: memberActionWords.roleFor(name) });
+  await expect(sheet).toContainText(memberActionWords.roleLimit);
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByRole("button", { name: grantRole("LeagueManager") }).click();
   await expect(manager.getByText(ROLE_NAMES.LeagueManager, { exact: true })).toBeVisible();

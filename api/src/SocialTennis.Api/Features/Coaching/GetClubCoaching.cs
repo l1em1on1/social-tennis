@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Coaching.Contracts;
@@ -32,7 +33,7 @@ public static class GetClubCoaching
                     .Where(r => r.Answer != SocialAnswer.Out)
                     .OrderBy(r => r.RepliedAt)
                     .ThenBy(r => r.PlayerId)
-                    .Select(r => new { r.Answer, Player = new CoachingPlayer(r.PlayerId, r.Membership.Player.Name) })
+                    .Select(r => new { r.Answer, Player = new NamedPlayer(r.PlayerId, r.Membership.Player.Name) })
                     .ToList(),
             })
             .ToDictionaryAsync(w => (w.SessionId, w.Date), cancellationToken);

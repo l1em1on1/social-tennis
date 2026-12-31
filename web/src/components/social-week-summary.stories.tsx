@@ -1,3 +1,4 @@
+import { courtName, courtWords } from "@/words/courts";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { SocialWeekSummary } from "./social-week-summary";
@@ -76,7 +77,7 @@ export const AnEmptyPlace: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(pills(canvas)).toEqual(["Open", "2 courts · 2 rounds", "7 in the draw", "1 empty", "0 waiting"]);
     await userEvent.click(canvas.getByRole("button", { name: "Change" }));
-    await expect(canvas.getByText("Court 3 · Astro · Lights")).toBeVisible();
+    await expect(canvas.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`)).toBeVisible();
   },
 };
 

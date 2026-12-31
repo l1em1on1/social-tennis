@@ -61,8 +61,7 @@ export function ManagersCard({
                       fields={{ [run.field]: run.id, userId }}
                       confirm={leagueManagerWords.removeRole}
                     >
-                      {leagueManagerWords.lostRole(run.name)}
-                      {children && name ? leagueManagerWords.restoreRole : null}
+                      {leagueManagerWords.lostRole(run.name)} {children && name ? leagueManagerWords.restoreRole : null}
                     </RemoveSheet>
                   )
                 }

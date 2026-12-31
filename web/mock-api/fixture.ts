@@ -1100,7 +1100,7 @@ const riversideCourts = (...numbers: number[]): Schemas["SocialCourt"][] =>
 
 type SocialFacts = Omit<
   Schemas["GetSocialResponse"],
-  "managers" | "yourRatings" | "notificationsOn" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
+  "managers" | "yourRatings" | "yourFollows" | "canManage" | "runsClub" | "nextSession" | "courtClashes"
 >;
 
 const socialOf = (n: number, facts: Omit<SocialFacts, "hasPastResults" | "id" | "clubId" | "clubName">): SocialFacts => ({
@@ -1550,7 +1550,7 @@ export const FIXTURE_COACHES: Schemas["CoachSummary"][] = [
   { id: id("1", 1), name: "Casey Lane", email: "casey.lane@example.com", about: "Runs the adult groups. Email any time." },
 ];
 
-const coachingPlayers = (members: FixtureMember[]): Schemas["CoachingPlayer"][] =>
+const coachingPlayers = (members: FixtureMember[]): Schemas["NamedPlayer"][] =>
   members.map(({ playerId, name }) => ({ id: playerId, name }));
 
 const coachingWeek = (

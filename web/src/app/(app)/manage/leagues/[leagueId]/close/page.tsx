@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ComponentProps, ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -98,7 +99,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
             A partner leaves each of these teams at this close. Name who takes their place, take it back if they&apos;re staying, or
             withdraw the team on the league&apos;s page.
           </p>
-          <ul aria-label="Partners leaving at the close" className="flex flex-col gap-2 text-sm">
+          <ul aria-label={leagueManagerWords.leaving} className="flex flex-col gap-2 text-sm">
             {leaving.map((teamId) => (
               <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words">{swap.leavingLine(teamId)}</span>
@@ -106,7 +107,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
                   leagueId={leagueId}
                   team={swap.team(teamId)}
                   {...swap.sheet}
-                  trigger="Name the new partner"
+                  trigger={leagueManagerWords.namePartner}
                   returnTo="close"
                 />
               </li>

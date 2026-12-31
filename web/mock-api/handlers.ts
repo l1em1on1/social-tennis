@@ -572,6 +572,9 @@ const memberCoaching = (yours: string[]): Schemas["MemberCoachingSession"][] =>
             (session.minLevel === null || (level !== null && level >= session.minLevel && level <= (session.maxLevel ?? level))),
         )
         .map(({ playerId }) => playerId),
+      followingPlayerIds: [...new Set(session.weeks.flatMap(({ players, maybes }) => [...players, ...maybes].map(({ id }) => id)))].filter(
+        (id) => yours.includes(id),
+      ),
       weeks: session.weeks.map(({ players, maybes, ...week }) => ({
         ...week,
         playersIn: players.length,
@@ -1013,6 +1016,14 @@ export const handlers = [
     return response(200).json({ sessions: here ? fixtureCoaching : [], coaches: here ? FIXTURE_COACHES : [] });
   }),
 
+  // The fixture's weeks have nobody Out, and its followers have all said.
+  http.get("/clubs/{clubId}/coaching/sessions/{sessionId}/other-replies", ({ params, response }) => {
+    const session = fixtureCoaching.find(({ id }) => id === params.sessionId);
+    if (!session || params.clubId !== RIVERSIDE.id) return response(404).empty();
+    const weeks = session.weeks.map(({ date }) => ({ date, outs: [], noReply: [] }));
+    return response(200).json({ weeks: session.takesReplies ? weeks : [] });
+  }),
+
   // One Social: who runs it named by their Player in the Club, emails only for its Club's managers.
   http.get("/socials/{socialId}", ({ request, params, response }) => {
     const social = fixtureSocials[params.socialId];
@@ -1031,9 +1042,9 @@ export const handlers = [
         const here = social.id === FIXTURE_FRIDAY_SOCIAL_ID ? fixtureFridayRatings[player.id] : undefined;
         return here ? [{ playerId: player.id, name: player.name, ...here }] : [];
       }),
-      notificationsOn: playersOf(emailOf(request) ?? "").some((player) => player.clubs.some((club) => club.id === social.clubId))
-        ? true
-        : null,
+      yourFollows: playersOf(emailOf(request) ?? "")
+        .filter((player) => player.clubs.some((club) => club.id === social.clubId) && !fixtureKeptOut[social.id]?.[player.id])
+        .map(({ id, name }) => ({ playerId: id, name, following: true })),
       canManage: roles.runsSocial(social),
       runsClub: clubManager,
       // No two of the fixture's Socials have a court at the same time.
@@ -1102,6 +1113,14 @@ export const handlers = [
       .map(({ playerId, name, email }) => ({ playerId, name, email: roles.manages(social.clubId) ? email : null }))
       .sort((a, b) => a.name.localeCompare(b.name));
     return response(200).json({ players, page: wholeList(players.length) });
+  }),
+
+  // Nor has any Social's, and none is invitation-only. Its followers have all said.
+  http.get("/socials/{socialId}/sessions/{date}/other-replies", ({ params, response }) => {
+    const social = fixtureSocials[params.socialId];
+    const week = social && fixtureSocialWeeks(social.id).find((candidate) => candidate.date === params.date);
+    if (!week) return response(404).empty();
+    return response(200).json({ outs: [], noReply: [] });
   }),
 
   // A League as whoever runs it sees it: emails of who else runs it only for its Club's managers.

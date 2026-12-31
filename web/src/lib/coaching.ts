@@ -8,6 +8,7 @@ export type CoachingAudience = Schemas["CoachingAudience"];
 export type Coach = Schemas["CoachSummary"];
 export type ManagedSession = Schemas["ManagedCoachingSession"];
 export type ManagedWeek = Schemas["ManagedCoachingWeek"];
+export type WeekOtherReplies = Schemas["CoachingWeekOtherReplies"];
 export type MemberClubCoaching = Schemas["MemberClubCoaching"];
 export type MemberSession = Schemas["MemberCoachingSession"];
 export type MemberWeek = Schemas["MemberCoachingWeek"];

@@ -1,3 +1,4 @@
+import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -184,7 +185,7 @@ export const ManagersChanged: Story = {
   beforeEach: () => scriptApi({ [TAKE_BACK]: { status: 409, body: { type: "something-new" } } }),
   play: async (context) => {
     await context.userEvent.click(context.canvas.getByRole("button", { name: "Remove Jo Bennett as a manager of Thursday Club Night" }));
-    await context.userEvent.click(context.canvas.getByRole("button", { name: "Remove as a manager" }));
+    await context.userEvent.click(context.canvas.getByRole("button", { name: leagueManagerWords.removeRole }));
     await refusedOn(context, "changed", /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/);
   },
 };
