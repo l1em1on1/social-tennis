@@ -168,17 +168,13 @@ internal static class SocialList
 
     public static ProblemHttpResult KeptOut(SocialLimit limit, Social social)
     {
-        var levels = $"It's for levels {social.MinLevel} to {social.MaxLevel}.";
-        var (code, title, detail) = limit switch
+        var (code, title) = limit switch
         {
-            SocialLimit.Levels => (RefusalCode.OutsideLevels, "This social is for other levels.", levels),
-            SocialLimit.NoLevel => (RefusalCode.NoLevel, "This player needs a level for this social.", $"{levels} A club manager sets levels."),
-            SocialLimit.NotInvited => (RefusalCode.NotInvited, "This social is by invitation, and this player isn't invited.", "Its managers send the invitations."),
-            _ => (
-                RefusalCode.OtherGender,
-                "This social isn't for this player's gender.",
-                social.Gender == PlayerGender.Female ? "It's for women." : "It's for men."),
+            SocialLimit.Levels => (RefusalCode.OutsideLevels, $"The Social is for Levels {social.MinLevel} to {social.MaxLevel}."),
+            SocialLimit.NoLevel => (RefusalCode.NoLevel, $"The Player has no Level, and the Social is for Levels {social.MinLevel} to {social.MaxLevel}."),
+            SocialLimit.NotInvited => (RefusalCode.NotInvited, "The Social is by invitation, and the Player isn't invited."),
+            _ => (RefusalCode.OtherGender, $"The Social is for {social.Gender} Players."),
         };
-        return Refusals.Conflict(code, title, detail);
+        return Refusals.Conflict(code, title);
     }
 }

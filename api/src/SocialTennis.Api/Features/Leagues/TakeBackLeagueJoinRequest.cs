@@ -38,9 +38,7 @@ public static class TakeBackLeagueJoinRequest
 
         if (joinRequest.Status != LeagueJoinRequestStatus.Pending)
         {
-            return Refusals.Conflict(
-                RefusalCode.JoinRequestDecided,
-                title: "A Manager has already decided this request.");
+            return Refusals.Conflict(RefusalCode.JoinRequestDecided, "The request has been decided.");
         }
 
         db.LeagueJoinRequests.Remove(joinRequest);

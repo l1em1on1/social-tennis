@@ -49,7 +49,7 @@ public static class SubmitScore
         var answer = GameRules.For(GameOperation.EnterScore, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         var today = ClubCalendar.Today(game.TimeZone, clock);

@@ -55,11 +55,8 @@ internal static class Withdrawals
     }
 
     public static ProblemHttpResult NotOnTheLadder() =>
-        Refusals.Conflict(
-            RefusalCode.NotOnTheLadder,
-            title: "Only a Team on the ladder of a running League withdraws.",
-            detail: "Before the start, or off the ladder, the Manager removes a Player instead.");
+        Refusals.Conflict(RefusalCode.NotOnTheLadder, "The Team isn't on the ladder of a running League.");
 
     public static ProblemHttpResult AlreadyWithdrawn() =>
-        Refusals.Conflict(RefusalCode.AlreadyWithdrawn, title: "This Team has already withdrawn.");
+        Refusals.Conflict(RefusalCode.AlreadyWithdrawn, "The Team has withdrawn.");
 }

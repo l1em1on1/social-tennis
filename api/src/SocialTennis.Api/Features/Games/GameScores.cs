@@ -11,30 +11,8 @@ namespace SocialTennis.Api.Features.Games;
 
 public static class GameScores
 {
-    public static ProblemHttpResult Refused(GameAnswer answer) => answer switch
-    {
-        { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(
-            RefusalCode.NotInGame, "Only a Player in this game can enter its score."),
-        { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(
-            RefusalCode.NotPlayed, "A manager has marked this game as not played, so it takes no score."),
-        { Refusal: RefusalCode.AlreadyScored } => Refusals.Conflict(
-            RefusalCode.AlreadyScored, "This game already has a score."),
-        { Refusal: RefusalCode.NotScored } => Refusals.Conflict(
-            RefusalCode.NotScored, "This game has no score to change yet."),
-        { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
-            RefusalCode.StageClosed, "This game's Stage has closed, so only a Manager can change its score."),
-        { Refusal: RefusalCode.ScoreToAnswer } => Refusals.Conflict(
-            RefusalCode.ScoreToAnswer,
-            title: "The other side entered this score, and it's waiting for your answer.",
-            detail: "Confirm it, or give the score you have."),
-        _ => throw new ArgumentException($"Not a refusal to change a Score: {answer}.", nameof(answer)),
-    };
-
     public static ProblemHttpResult ScoreChanged() =>
-        Refusals.Conflict(
-            RefusalCode.ScoreChanged,
-            title: "The score changed after you opened it.",
-            detail: "Open it again to see it as it is now, and make your change again.");
+        Refusals.Conflict(RefusalCode.ScoreChanged, "The score has a newer version.");
 
     /// <summary>Errors are by wire name.</summary>
     public static (int Winner, Dictionary<string, FieldProblem> Errors) Check(

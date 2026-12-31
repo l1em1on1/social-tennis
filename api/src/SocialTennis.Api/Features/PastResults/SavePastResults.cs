@@ -52,7 +52,7 @@ public static class SavePastResults
 
         if (await PastResultsOverlap.FoundAsync(db, clubId, socialId, upload.Results, cancellationToken))
         {
-            return Refusals.Conflict(RefusalCode.PastResultsOverlap, "Check for games already recorded before saving.");
+            return Refusals.Conflict(RefusalCode.PastResultsOverlap, "The results overlap games already recorded.");
         }
 
         var players = await ClubMembers.Rated(db)
@@ -83,7 +83,7 @@ public static class SavePastResults
                 case var shared:
                     if (!picks.TryGetValue(name, out var picked) || !shared.Contains(picked))
                     {
-                        return Refusals.Conflict(RefusalCode.SharedNameNotPicked, "Pick whose each shared name is, from the players who have it.");
+                        return Refusals.Conflict(RefusalCode.SharedNameNotPicked, "A shared name has no pick, or one that doesn't share it.");
                     }
 
                     bound[name] = picked;

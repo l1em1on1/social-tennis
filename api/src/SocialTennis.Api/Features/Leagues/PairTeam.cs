@@ -35,10 +35,7 @@ public static class PairTeam
             .CountAsync(p => p.LeagueId == leagueId && playerIds.Contains(p.PlayerId) && p.TeamId == null, cancellationToken);
         if (unpaired != 2)
         {
-            return Refusals.Conflict(
-                RefusalCode.NotUnpaired,
-                title: "Both Players must be in the League without a partner.",
-                detail: "The lists below are up to date.");
+            return Refusals.Conflict(RefusalCode.NotUnpaired, "A Player isn't in the League, or has a partner.");
         }
         var team = new Team { Id = Guid.NewGuid(), LeagueId = leagueId, CreatedAt = clock.GetUtcNow() };
         db.Teams.Add(team);

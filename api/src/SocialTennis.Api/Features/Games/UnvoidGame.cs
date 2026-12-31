@@ -26,7 +26,7 @@ public static class UnvoidGame
 
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         await db.Games

@@ -6,6 +6,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Games.Contracts;
+using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Games;
@@ -49,7 +50,7 @@ public static class GetSubstituteCandidates
         // A withdrawn Team's regular doesn't get the Club's members.
         if (playerId is { } actingId ? !lineup!.CanNameOnSideOf(actingId) : !lineup!.AnyoneToNameFor)
         {
-            return Substitutions.TeamWithdrawn();
+            return LeagueLadder.TeamWithdrawn();
         }
 
         var inGame = lineup!.Regulars.Concat(lineup.Plays).Select(e => e.PlayerId).Distinct().ToList();

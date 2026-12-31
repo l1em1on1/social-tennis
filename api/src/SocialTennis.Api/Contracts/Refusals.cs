@@ -3,7 +3,10 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Contracts;
 
-/// <summary>A ProblemDetails with the rule's code as its type (ADR-0017).</summary>
+/// <summary>
+/// A ProblemDetails with the rule's code as its type (ADR-0017). Title and detail say which rule, for a developer: the
+/// web has the words members read.
+/// </summary>
 public static class Refusals
 {
     public static ProblemHttpResult Conflict(RefusalCode code, string title, string? detail = null) =>

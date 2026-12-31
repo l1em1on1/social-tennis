@@ -56,7 +56,7 @@ public static class CorrectScore
         var answer = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(playerId), mustAnswer));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         var today = ClubCalendar.Today(game.TimeZone, clock);

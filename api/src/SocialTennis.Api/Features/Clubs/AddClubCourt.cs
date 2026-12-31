@@ -42,7 +42,5 @@ public static class AddClubCourt
     }
 
     internal static ProblemHttpResult NumberTaken(int number) =>
-        Refusals.Conflict(
-            RefusalCode.CourtNumberTaken,
-            title: $"This club has a court {number} already. Give this one another number.");
+        Refusals.Conflict(RefusalCode.CourtNumberTaken, $"The club already has a court {number}.");
 }

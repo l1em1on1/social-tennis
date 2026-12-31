@@ -119,19 +119,13 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
     public void KeepOpen(TennisDbContext db, DateTimeOffset now) => db.SocialSessions.AddRange(Weeks.KeepOpen(now));
 
     public static ProblemHttpResult Ended() =>
-        Refusals.Conflict(
-            RefusalCode.SocialEnded,
-            title: "This social has ended, so it can't change now.");
+        Refusals.Conflict(RefusalCode.SocialEnded, "The Social has ended.");
 
     public static ProblemHttpResult Started() =>
-        Refusals.Conflict(
-            RefusalCode.SessionStarted,
-            title: "This week's social has started, so it can't change now.");
+        Refusals.Conflict(RefusalCode.SessionStarted, "The week has started.");
 
     public static ProblemHttpResult Cancelled() =>
-        Refusals.Conflict(
-            RefusalCode.SessionCancelled,
-            title: "This week is cancelled. Bring it back first, then open it.");
+        Refusals.Conflict(RefusalCode.SessionCancelled, "The week is cancelled.");
 
     /// <summary>Replies close at the start.</summary>
     public ProblemHttpResult? RepliesClosed(SocialWeek week) => Social.EndedAt is not null ? Ended() : week.Status switch
@@ -148,18 +142,15 @@ internal sealed record SocialSchedule(Social Social, SocialWeeks Weeks, IReadOnl
         SocialSessionStatus.Open or SocialSessionStatus.Started => null,
         SocialSessionStatus.Upcoming => NotOpen(),
         SocialSessionStatus.Cancelled => Off(),
-        _ => Refusals.Conflict(
-            RefusalCode.SessionEnded,
-            title: "This week's been played, so its list stays as it was."),
+        _ => WeekEnded(),
     };
 
     private static ProblemHttpResult NotOpen() =>
-        Refusals.Conflict(
-            RefusalCode.SessionNotOpen,
-            title: "This week isn't open for replies yet.");
+        Refusals.Conflict(RefusalCode.SessionNotOpen, "The week isn't open.");
 
-    private static ProblemHttpResult Off() =>
-        Refusals.Conflict(
-            RefusalCode.SessionOff,
-            title: "This week's social is off, so its list can't change.");
+    public static ProblemHttpResult WeekEnded() =>
+        Refusals.Conflict(RefusalCode.SessionEnded, "The week has ended.");
+
+    public static ProblemHttpResult Off() =>
+        Refusals.Conflict(RefusalCode.SessionOff, "The week is off.");
 }

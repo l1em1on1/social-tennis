@@ -39,12 +39,12 @@ public static class CallForPlayers
 
         if (week.CalledLately)
         {
-            return Refusals.Conflict(RefusalCode.CalledLately, "Members were asked in the last few hours. Give them time to answer.");
+            return Refusals.Conflict(RefusalCode.CalledLately, "Members were asked too recently.");
         }
 
         if (!await HasRoomAsync(db, socialId, week, cancellationToken))
         {
-            return Refusals.Conflict(RefusalCode.WeekFull, "This week has all the players it needs.");
+            return Refusals.Conflict(RefusalCode.WeekFull, "The week has all the players it needs.");
         }
 
         schedule.KeepOpen(db, now);

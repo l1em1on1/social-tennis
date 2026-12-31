@@ -92,9 +92,7 @@ internal static partial class SocialDrawing
         var places = SocialPlaces.Of(settings.Singles, week.Courts.Count, [.. ins.Select(i => i.HappyToPlaySingles)]);
         if (places.Playing == 0)
         {
-            return Refusals.Conflict(
-                RefusalCode.TooFewToDraw,
-                title: "There aren't enough in for a court yet, so there's nothing to draw.");
+            return Refusals.Conflict(RefusalCode.TooFewToDraw, "Too few players are in for a court.");
         }
 
         var placed = ins.Take(places.Playing).ToList();

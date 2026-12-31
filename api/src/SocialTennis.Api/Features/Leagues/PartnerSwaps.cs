@@ -27,38 +27,20 @@ internal static class PartnerSwaps
         .ToLookup(p => p.StageId, p => p.TeamId);
 
     public static ProblemHttpResult NotDoubles() =>
-        Refusals.Conflict(
-            RefusalCode.NotDoubles,
-            title: "Only a doubles Team changes partner.",
-            detail: "In singles a Player who leaves withdraws; in Foursomes they're replaced at the close.");
+        Refusals.Conflict(RefusalCode.NotDoubles, "The League isn't doubles.");
 
     public static ProblemHttpResult InATeam() =>
-        Refusals.Conflict(
-            RefusalCode.InATeam,
-            title: "The new partner is already in a Team of this League.",
-            detail: "Choose someone in no Team, or unpair them first.");
+        Refusals.Conflict(RefusalCode.InATeam, "The new partner is in a Team of the League.");
 
     public static ProblemHttpResult InARequest() =>
-        Refusals.Conflict(
-            RefusalCode.InARequest,
-            title: "The new partner is in a request to join this League.",
-            detail: "Decide that request first.");
+        Refusals.Conflict(RefusalCode.InARequest, "The new partner is in a request to join.");
 
     public static ProblemHttpResult NotTheAsker() =>
-        Refusals.Conflict(
-            RefusalCode.NotTheAsker,
-            title: "The Team's other Player asked to leave.",
-            detail: "Name them instead, or decide their request first.");
+        Refusals.Conflict(RefusalCode.NotTheAsker, "The request to leave is the Team's other Player's.");
 
     public static ProblemHttpResult AlreadyLeaving() =>
-        Refusals.Conflict(
-            RefusalCode.AlreadyLeaving,
-            title: "The Team's other Player leaves at the close already.",
-            detail: "Name them instead, or take that back first.");
+        Refusals.Conflict(RefusalCode.AlreadyLeaving, "The Team's other Player is already leaving at the close.");
 
     public static ProblemHttpResult PartnerLeaving() =>
-        Refusals.Conflict(
-            RefusalCode.PartnerLeaving,
-            title: "A Team's partner leaves at this close.",
-            detail: "Name each such Team's new partner, take back their leaving, or withdraw the Team, then close the Stage.");
+        Refusals.Conflict(RefusalCode.PartnerLeaving, "A Team has a partner leaving at this close.");
 }

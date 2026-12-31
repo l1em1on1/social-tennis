@@ -53,10 +53,7 @@ public static class StartLeague
         if (!teams.ToHashSet().SetEquals(request.Ladder.Concat(request.LeftOut))
             || !unpaired.Select(p => p.PlayerId).ToHashSet().SetEquals(request.Removed))
         {
-            return Refusals.Conflict(
-                RefusalCode.LeagueChanged,
-                title: "The League has changed since the start was proposed.",
-                detail: "Someone was added, paired or removed in the meantime. Look at the proposed ladder again.");
+            return Refusals.Conflict(RefusalCode.LeagueChanged, "The League changed since the proposal was read.");
         }
 
         foreach (var playerId in request.Removed)

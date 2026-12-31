@@ -42,10 +42,7 @@ internal static class LeagueEntry
         {
             if (!await IsClubMemberAsync(db, league.ClubId, partnerId, cancellationToken))
             {
-                return Refusals.Conflict(
-                    RefusalCode.PartnerNotAClubMember,
-                    title: "The partner this Player named isn't a member of the League's Club.",
-                    detail: "They may have left the Club since. The Player who asked can take the request back and ask with someone else. Rejecting it stops them asking again, though a Manager can still add them.");
+                return Refusals.Conflict(RefusalCode.PartnerNotAClubMember, "The named partner isn't a member of the League's Club.");
             }
 
             if (await LeagueTeams.EnterAsPairAsync(
@@ -96,8 +93,5 @@ internal static class LeagueEntry
     }
 
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotAClubMember() =>
-        Refusals.Conflict(
-            RefusalCode.NotAClubMember,
-            title: "This Player isn't a member of the League's Club.",
-            detail: "Only members of the Club can be in its Leagues. Approve their Club membership first.");
+        Refusals.Conflict(RefusalCode.NotAClubMember, "The Player isn't a member of the League's Club.");
 }

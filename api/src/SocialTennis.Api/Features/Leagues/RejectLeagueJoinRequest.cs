@@ -35,10 +35,7 @@ public static class RejectLeagueJoinRequest
             case LeagueJoinRequestStatus.Rejected:
                 return TypedResults.NoContent();
             case LeagueJoinRequestStatus.Approved:
-                return Refusals.Conflict(
-                    RefusalCode.JoinRequestDecided,
-                    title: "This request was already approved.",
-                    detail: "The Player is in the League.");
+                return Refusals.Conflict(RefusalCode.JoinRequestDecided, "The request was approved.");
         }
 
         joinRequest.Status = LeagueJoinRequestStatus.Rejected;

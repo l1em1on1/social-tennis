@@ -32,9 +32,7 @@ public static class AssignSocialManager
 
         if (!roles.Contains(ClubRoleKind.SocialManager))
         {
-            return Refusals.Conflict(
-                RefusalCode.NotASocialManager,
-                title: "They aren't a social manager here, and only a manager of the club can make them one.");
+            return Refusals.Conflict(RefusalCode.NotASocialManager, "The User isn't a social manager of the Club.");
         }
 
         if (!await db.SocialManagers.AnyAsync(m => m.SocialId == socialId && m.UserId == userId, cancellationToken))

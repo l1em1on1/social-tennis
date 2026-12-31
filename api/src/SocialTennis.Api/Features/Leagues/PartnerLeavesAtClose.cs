@@ -63,10 +63,7 @@ public static class PartnerLeavesAtClose
         var stageEnd = await db.Stages.Where(s => s.Id == stageId).Select(s => s.EndDate).SingleAsync(cancellationToken);
         if (StageDates.Next(stageEnd, league.EndDate, league.StageLength) is null)
         {
-            return Refusals.Conflict(
-                RefusalCode.LastStage,
-                title: "This is the League's last Stage.",
-                detail: "The League ends at this close, so no new partner would play. Swap now, or withdraw the Team.");
+            return Refusals.Conflict(RefusalCode.LastStage, "The Stage is the League's last.");
         }
 
         var open = await db.WithdrawalRequests

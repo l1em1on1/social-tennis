@@ -50,7 +50,7 @@ public static class ArrangeGame
         var answer = GameRules.For(GameOperation.Arrange, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         if (request.Date is { } date && (date < game.StageStart || date > game.LeagueEnd))
@@ -99,20 +99,4 @@ public static class ArrangeGame
 
         return TypedResults.NoContent();
     }
-
-    /// <summary>As entering a Score, worded for arranging the Game.</summary>
-    private static ProblemHttpResult Refused(GameAnswer answer) => answer switch
-    {
-        { Verdict: GameVerdict.NotYours } => Refusals.Forbidden(
-            RefusalCode.NotInGame, "Only a Player in this game can arrange it."),
-        { Refusal: RefusalCode.NotPlayed } => Refusals.Conflict(
-            RefusalCode.NotPlayed, "A manager marked this game as not played, so it isn't arranged."),
-        { Refusal: RefusalCode.AlreadyScored } => Refusals.Conflict(
-            RefusalCode.AlreadyScored, "This game has been played: it has a score."),
-        { Refusal: RefusalCode.SideWithdrawn } => Refusals.Conflict(
-            RefusalCode.SideWithdrawn, "Someone in this game has left the league, so it won't be played."),
-        { Refusal: RefusalCode.StageClosed } => Refusals.Conflict(
-            RefusalCode.StageClosed, "This game's Stage has closed, so it isn't arranged any more."),
-        _ => throw new ArgumentException($"Not a refusal to arrange a Game: {answer}.", nameof(answer)),
-    };
 }

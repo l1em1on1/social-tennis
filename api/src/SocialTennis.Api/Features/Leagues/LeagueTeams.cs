@@ -80,10 +80,7 @@ internal static class LeagueTeams
             .ToListAsync(cancellationToken);
         if (already.Any(p => p.TeamId is not null))
         {
-            return Refusals.Conflict(
-                RefusalCode.AlreadyInATeam,
-                title: "One of the pair already has a partner in this League.",
-                detail: "Unpair them first. Or the Player who asked can take the request back and ask with someone else; rejecting it stops them asking again, though a Manager can still add them.");
+            return Refusals.Conflict(RefusalCode.AlreadyInATeam, "A Player of the pair is in a Team.");
         }
 
         var team = new Team { Id = Guid.NewGuid(), LeagueId = league.Id, CreatedAt = now };
@@ -109,8 +106,5 @@ internal static class LeagueTeams
     }
 
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotDoubles() =>
-        Refusals.Conflict(
-            RefusalCode.NotADoublesLeague,
-            title: "Only a doubles League's Players have partners.",
-            detail: "In a singles League each Player is a Team of one. In Foursomes partners change every Game, so nobody is paired.");
+        Refusals.Conflict(RefusalCode.NotADoublesLeague, "The League isn't doubles.");
 }

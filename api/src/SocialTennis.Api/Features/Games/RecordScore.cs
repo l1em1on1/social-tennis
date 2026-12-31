@@ -30,7 +30,7 @@ public static class RecordScore
         var answer = GameRules.For(GameOperation.RecordScore, game.State, GameCaller.Manager);
         if (answer.Verdict is not GameVerdict.Permitted)
         {
-            return GameScores.Refused(answer);
+            return GameRefusals.Of(answer);
         }
 
         var today = ClubCalendar.Today(game.TimeZone, clock);

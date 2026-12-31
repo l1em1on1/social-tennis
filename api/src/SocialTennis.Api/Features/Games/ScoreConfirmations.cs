@@ -13,10 +13,10 @@ namespace SocialTennis.Api.Features.Games;
 public static class ScoreConfirmations
 {
     private static ProblemHttpResult NothingToAnswer() =>
-        Refusals.Conflict(RefusalCode.NothingToAnswer, title: "There's nothing left to answer about this score.");
+        Refusals.Conflict(RefusalCode.NothingToAnswer, "The score has nothing for this side to answer.");
 
     private static ProblemHttpResult OtherSides() =>
-        Refusals.Forbidden(RefusalCode.NotInGame, "Only a Player on the other side can do this.");
+        Refusals.Forbidden(RefusalCode.NotInGame, "The Player isn't on the other side.");
 
     /// <summary>
     /// A Player's Score asks the other side, afresh when it was changed. Takes back what was asked before, also in a
@@ -100,7 +100,7 @@ public static class ScoreConfirmations
         var may = GameRules.For(GameOperation.CorrectScore, game.State, GameCaller.Player(viewer.Plays(playerId)));
         if (may.Verdict is not GameVerdict.Permitted)
         {
-            return new Answering(game, lineup, null, GameScores.Refused(may));
+            return new Answering(game, lineup, null, GameRefusals.Of(may));
         }
 
         var confirmation = await db.ScoreConfirmations.SingleOrDefaultAsync(c => c.GameId == gameId, cancellationToken);
