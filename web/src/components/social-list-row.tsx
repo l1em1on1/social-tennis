@@ -1,5 +1,6 @@
 // For `SocialListPlanner` alone, so not an entry of its own ("use client").
 import type { ReactNode } from "react";
+import { clubRatingsWords, isProvisional } from "@/words/club-ratings";
 import { socialListWords } from "@/words/social-list";
 import { listPlannerWords, listRowWords as words } from "@/words/social-list-planner";
 import { useSortable } from "@dnd-kit/react/sortable";
@@ -13,7 +14,7 @@ import { cx } from "@/lib/cx";
 type Entry = components["schemas"]["SocialListEntry"];
 
 /**
- * "L3 · F · R1800 · here 1823 (14 games) · singles" as shown, and the same in
+ * "L3 · F · R1800 · Provisional · here 1823 (14 games) · singles" as shown, and the same in
  * words for a screen reader. Never an email.
  */
 function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
@@ -29,6 +30,7 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   else if (details) add(words.level.shown(details.level), words.level.said(details.level));
   if (details?.gender) add(words.gender[details.gender].shown, words.gender[details.gender].said);
   if (details) add(words.rating.shown(details.rating), words.rating.said(details.rating));
+  if (details && isProvisional(details.ratingResults)) add(clubRatingsWords.provisional);
   if (details && entry.socialRating !== null) {
     const here = { rating: entry.socialRating, games: details.socialGames };
     add(words.socialRating.shown(here), words.socialRating.said(here));

@@ -119,7 +119,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           keep scores, and past results the club gives us. A win moves it up and a loss moves it down. A surprise moves it further, like
           beating stronger players, and so does a one-sided score. A social&apos;s games count for half, unless its managers pick full or
           none. We work it out afresh every night. Club managers and Admins can see the number of results used and the date of the latest
-          one.
+          one. Social managers can see the number too, for players on their lists.
         </p>
         <p>
           Club managers and Admins can see all club ratings. League managers can see ratings for players in their league or asking to join.
@@ -176,10 +176,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             Social managers: the names of the club&apos;s members, to add them to a social, and which of them are social managers too, to
-            run a social with them; and the level, gender and rating of the players on the lists of the socials they run, and who&apos;s
-            invited to those socials, by name. For each week they see who said they&apos;re out and who hasn&apos;t replied, of those who
-            follow the social or, if only those invited can see it, of everyone invited, by name, as the club&apos;s managers and Admins do.
-            Never an email address.
+            run a social with them; and the level, gender and rating of the players on the lists of the socials they run, with how many
+            results the rating is from, and who&apos;s invited to those socials, by name. For each week they see who said they&apos;re out
+            and who hasn&apos;t replied, of those who follow the social or, if only those invited can see it, of everyone invited, by name,
+            as the club&apos;s managers and Admins do. Never an email address.
           </li>
           <li>
             Coaching managers, the club&apos;s managers and Admins: who&apos;s in, a maybe or out for each week of coaching, and which of

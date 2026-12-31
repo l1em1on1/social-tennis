@@ -1,3 +1,4 @@
+import { clubRatingsWords } from "@/words/club-ratings";
 import { pickWords } from "@/words/controls";
 import { listPlannerWords, describeMove, whatTakingOffDoes } from "@/words/social-list-planner";
 import { socialListWords } from "@/words/social-list";
@@ -20,7 +21,7 @@ const player = (
   name: string,
   level: number | null,
   gender: "Male" | "Female" | null,
-  extra: { rating?: number; here?: [rating: number, games: number]; singles?: boolean; genderUnset?: boolean } = {},
+  extra: { rating?: number; results?: number; here?: [rating: number, games: number]; singles?: boolean; genderUnset?: boolean } = {},
 ): SocialListEntry => ({
   id: id(n),
   playerId: `00000000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`,
@@ -28,7 +29,14 @@ const player = (
   guest: false,
   happyToPlaySingles: extra.singles ?? false,
   socialRating: extra.here?.[0] ?? null,
-  details: { level, gender, rating: extra.rating ?? 1, socialGames: extra.here?.[1] ?? 0, genderUnset: extra.genderUnset ?? false },
+  details: {
+    level,
+    gender,
+    rating: extra.rating ?? 1,
+    ratingResults: extra.results ?? null,
+    socialGames: extra.here?.[1] ?? 0,
+    genderUnset: extra.genderUnset ?? false,
+  },
 });
 
 const guest = (n: number, name: string, rating: number): SocialListEntry => ({
@@ -38,7 +46,7 @@ const guest = (n: number, name: string, rating: number): SocialListEntry => ({
   guest: true,
   happyToPlaySingles: false,
   socialRating: null,
-  details: { level: null, gender: null, rating, socialGames: 0, genderUnset: false },
+  details: { level: null, gender: null, rating, ratingResults: null, socialGames: 0, genderUnset: false },
 });
 
 const JO = player(1, "Jo Bennett", 4, "Male", { rating: 12 });
@@ -136,6 +144,29 @@ export const WithRatingsHere: Story = {
     await expect(
       canvas.getByText("Level 4, Male, Rating 2210, Rating in this social 2185 from 14 games, happy to play singles"),
     ).toHaveClass("sr-only");
+  },
+};
+
+export const ProvisionalRatings: Story = {
+  args: {
+    ins: [
+      player(1, "Jo Bennett", 4, "Male", { rating: 1714, results: 10 }),
+      player(2, "Bartholomew Featherstonehaugh", 3, "Male", { rating: 1690, results: 9, here: [1512, 9], singles: true }),
+      player(3, "Alex Morgan", 3, "Female", { rating: 1500, results: 0 }),
+      PAT,
+    ],
+    maybes: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(rows(canvas)).toEqual([
+      "1 Jo Bennett · L4 · M · R1714",
+      `2 Bartholomew Featherstonehaugh · L3 · M · R1690 · ${clubRatingsWords.provisional} · here 1512 (9 games) · singles`,
+      `3 Alex Morgan · L3 · F · R1500 · ${clubRatingsWords.provisional}`,
+      "4 Pat Visitor · Guest · R3",
+    ]);
+    await expect(canvas.getByText(`Level 3, Female, Rating 1500, ${clubRatingsWords.provisional}`)).toHaveClass("sr-only");
+    const list = canvas.getAllByRole("list")[0];
+    await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
   },
 };
 

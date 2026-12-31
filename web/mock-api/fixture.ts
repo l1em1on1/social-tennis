@@ -1268,7 +1268,7 @@ const entry = (
         guest: true,
         happyToPlaySingles: false,
         socialRating: null,
-        details: { level: who.level, gender: null, rating: levelStart(who.level), socialGames: 0, genderUnset: false },
+        details: { level: who.level, gender: null, rating: levelStart(who.level), ratingResults: null, socialGames: 0, genderUnset: false },
       }
     : {
         id: id("6", n),
@@ -1277,7 +1277,14 @@ const entry = (
         guest: false,
         happyToPlaySingles,
         socialRating: here?.rating ?? null,
-        details: { level: who.level, gender: who.gender, rating: levelStart(who.level), socialGames: here?.games ?? 0, genderUnset },
+        details: {
+          level: who.level,
+          gender: who.gender,
+          rating: levelStart(who.level),
+          ratingResults: null,
+          socialGames: here?.games ?? 0,
+          genderUnset,
+        },
       };
 
 /** The Social that keeps scores: from last week's rounds. */

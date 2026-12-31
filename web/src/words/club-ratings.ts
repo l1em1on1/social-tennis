@@ -1,5 +1,8 @@
 /** How many counted results a rating needs before it's no longer provisional. */
-export const SETTLED_RESULTS = 10;
+const SETTLED_RESULTS = 10;
+
+/** Not when the number of results isn't known. */
+export const isProvisional = (results: number | null): boolean => results !== null && results < SETTLED_RESULTS;
 
 export const clubRatingsWords = {
   title: "Club ratings",
