@@ -1,5 +1,6 @@
+import { levelRangeWords } from "@/words/levels";
 import { socialCourtWords } from "@/words/social-courts";
-import { THINGS_MOVED } from "@/lib/writes/core";
+import { THINGS_MOVED, NOT_OFFERED } from "@/words/writes";
 import { SOCIAL_ENDED } from "@/words/social-ended";
 import { socialFormModeWords, socialFormWords } from "@/words/social-form";
 import { ratingWeightWords, riverStartWords, singlesWords } from "@/words/social-options";
@@ -36,7 +37,7 @@ const sent = (form: HTMLElement): (number | undefined)[] =>
   );
 
 const picked = (canvas: HTMLElement): string[] =>
-  within(within(canvas).getByRole("list", { name: "Picked, the top court first" }))
+  within(within(canvas).getByRole("list", { name: courtWords.picker.picked }))
     .getAllByRole("listitem")
     .map((item) => item.textContent);
 
@@ -52,7 +53,7 @@ export const New: Story = {
     // Round 1's start is only for the river.
     await expect(canvas.queryByRole("group", { name: socialFormWords.riverStart })).toBeNull();
     // No court picked yet; a closed one can be, its days beside it.
-    await expect(canvas.queryByRole("list", { name: "Picked, the top court first" })).toBeNull();
+    await expect(canvas.queryByRole("list", { name: courtWords.picker.picked })).toBeNull();
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toBeEnabled();
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toHaveAccessibleDescription(
       courtWords.closed("14–20 December"),
@@ -113,7 +114,7 @@ export const Refused: Story = {
 export const NoCourts: Story = {
   args: { ...CREATE, clubCourts: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/This club has no courts yet. Its managers add them on Manage/)).toBeVisible();
+    await expect(canvas.getByText(courtWords.picker.none)).toBeVisible();
     await expect(canvas.queryByRole("checkbox", { name: /^Court/ })).toBeNull();
   },
 };
@@ -141,8 +142,8 @@ export const Settings: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
   play: async ({ canvas }) => {
     await expect(canvas.queryByLabelText("Day")).toBeNull();
-    await expect(canvas.getByLabelText("From level")).toHaveValue("2");
-    await expect(canvas.getByLabelText("To level")).toHaveValue("4");
+    await expect(canvas.getByLabelText(levelRangeWords.ends.minLevel)).toHaveValue("2");
+    await expect(canvas.getByLabelText(levelRangeWords.ends.maxLevel)).toHaveValue("4");
     await expect(canvas.getByRole("radio", { name: "Women" })).toBeChecked();
     await expect(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) })).toBeChecked();
     const weight = canvas.getByRole("group", { name: RATING_WEIGHT });
@@ -185,7 +186,7 @@ export const ClosedCourt: Story = {
       `${courtName(6)} · Astro${courtWords.closed("14–20 December")}`,
     ]);
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toBeChecked();
-    await expect(canvas.getByText("Heads-up: a closed court you keep picked is still played on.")).toBeVisible();
+    await expect(canvas.getByText(courtWords.picker.closedPicked)).toBeVisible();
     await expect(sent(canvasElement)).toEqual([3, 6]);
     await expect(canvas.getByText(/on 2 courts, for up to 8 players/)).toBeVisible();
   },
@@ -274,7 +275,7 @@ export const WeekWithAClosedCourt: Story = {
     roundMinutes: 30,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const heads = "Heads-up: a closed court you keep picked is still played on.";
+    const heads = courtWords.picker.closedPicked;
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toHaveAccessibleDescription(
       courtWords.closed("14–20 December"),
     );
@@ -550,5 +551,5 @@ export const NotOffered = refusedInTheForm(
   [socialFormWords.name, "Friday Evenings"],
   socialFormModeWords.edit.save,
   { [SAVE_SETTINGS]: { status: 400, body: { title: "Bad Request", status: 400 } } },
-  socialFormWords.notOffered,
+  NOT_OFFERED.choices,
 );

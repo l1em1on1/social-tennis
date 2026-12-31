@@ -17,7 +17,7 @@ import {
   type SetEntry,
   type Side,
 } from "@/lib/score";
-import { didntSave } from "@/lib/writes/core";
+import { didntSave } from "@/words/writes";
 import { scoreFormWords } from "@/words/score-entry";
 
 export type ScoreEntryMode = "enter" | "correct" | "override" | "record" | "query";

@@ -1,3 +1,4 @@
+import { pagerWords as words } from "@/words/controls";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -17,17 +18,17 @@ export function Pager({ label, previousHref, nextHref }: PagerProps): ReactNode 
     return null;
   }
   return (
-    <nav aria-label={`Pages of ${label}`} className="flex justify-between gap-2">
+    <nav aria-label={words.label(label)} className="flex justify-between gap-2">
       {previousHref ? (
         <ButtonLink href={previousHref} variant="secondary">
-          Previous
+          {words.previous}
         </ButtonLink>
       ) : (
         <span />
       )}
       {nextHref && (
         <ButtonLink href={nextHref} variant="secondary">
-          Next
+          {words.next}
         </ButtonLink>
       )}
     </nav>
@@ -36,5 +37,5 @@ export function Pager({ label, previousHref, nextHref }: PagerProps): ReactNode 
 
 /** "51–100 of 312", 1-based. Empty when the page is. */
 export function pageRange(offset: number, count: number, total: number): string {
-  return count > 0 ? `${offset + 1}–${offset + count} of ${total}` : "";
+  return count > 0 ? words.range({ first: offset + 1, last: offset + count, total }) : "";
 }

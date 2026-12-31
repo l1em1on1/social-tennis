@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { APP_DESCRIPTION, APP_NAME } from "@/lib/app";
+import { APP_DESCRIPTION, APP_NAME } from "@/words/app";
 
 /**
  * Lets a phone add the app to its Home Screen, where it opens without the browser's bars. The proxy lets it and

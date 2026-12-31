@@ -1,3 +1,4 @@
+import { requestWords } from "@/words/controls";
 import { ROLE_NAMES } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -39,7 +40,7 @@ export const Requests: Story = {
       within(first)
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual(["Approve", "Decline"]);
+    ).toEqual([requestWords.approve, requestWords.decline]);
   },
 };
 

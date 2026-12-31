@@ -1,3 +1,4 @@
+import { searchWord } from "@/words/controls";
 import type { ReactNode } from "react";
 import Form from "next/form";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ export function SearchForm({ action, id, label, hint, defaultValue, maxLength, c
       </Field>
       {children}
       <Button type="submit" variant="secondary" fullWidth>
-        Search
+        {searchWord}
       </Button>
     </Form>
   );

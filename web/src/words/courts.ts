@@ -24,6 +24,13 @@ export const courtWords = {
   closure: (days: string) => `the closure, ${days}`,
   close: "Close it",
   closeCourt: (number: number) => `Close ${courtName(number)}`,
+  picker: {
+    none: "This club has no courts yet. Its managers add them on Manage, and then you can pick them here.",
+    picked: "Picked, the top court first",
+    others: "Not picked",
+    all: "The club's courts",
+    closedPicked: "Heads-up: a closed court you keep picked is still played on.",
+  },
   first: "First day",
   last: "Last day",
   lastHint: "Leave it empty until further notice.",

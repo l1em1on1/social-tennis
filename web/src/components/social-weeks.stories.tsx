@@ -1,3 +1,4 @@
+import { pagerWords } from "@/words/controls";
 import { socialWords } from "@/words/socials";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
@@ -73,7 +74,7 @@ export const Past: Story = {
       socialWords.status.Ended,
     );
     await expect(canvas.getByText("11–13 of 13")).toBeVisible();
-    await expect(canvas.getByRole("navigation", { name: "Pages of past weeks" })).toBeVisible();
+    await expect(canvas.getByRole("navigation", { name: pagerWords.label("past weeks") })).toBeVisible();
   },
 };
 

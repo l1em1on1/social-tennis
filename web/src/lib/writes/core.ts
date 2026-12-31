@@ -7,6 +7,7 @@
  */
 
 import type { components } from "../api/schema";
+import { conflictWords } from "../../words/writes";
 
 /** Why the API refused a write (ADR-0017): the `type` of its answer. */
 export type RefusalCode = components["schemas"]["RefusalCode"];
@@ -146,10 +147,6 @@ export interface RefusedWords {
   description: string;
 }
 
-export const didntSave = (description: string): RefusedWords => ({ title: "That didn't save", description });
-
-export const THINGS_MOVED = "Things moved while you were looking. Have a look and try again.";
-
 /**
  * What any page says of a conflict nothing has words for: a 409 whose type the action declares neither as a refusal nor
  * as already so. Here, rather than beside a page, since no action declares it: the app's layout shows it above whatever
@@ -157,7 +154,7 @@ export const THINGS_MOVED = "Things moved while you were looking. Have a look an
  */
 export const pageNotices = notices("page", {
   refused: {
-    conflict: { title: "That didn't go through", description: THINGS_MOVED },
+    conflict: conflictWords,
   },
 });
 

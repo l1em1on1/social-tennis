@@ -1,3 +1,4 @@
+import { closeWord } from "@/words/controls";
 import { socialListWords } from "@/words/social-list";
 import { socialScoreNotices } from "@/words/social-score-notices";
 import { weekNow } from "@/words/social-running";
@@ -659,7 +660,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(sheet).toContainText(socialScoreWords.howManyRiver);
     await expectNoSeriousA11yViolations(page);
     // Sam's sheet for the same game has boxes of its own, each by its side's names, Sam's side said from Sam's card.
-    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.getByRole("button", { name: closeWord }).click();
     const sams = page.getByRole("list", { name: "Sam Morgan's night" }).getByRole("listitem").nth(1);
     await sams
       .getByRole("button", { name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 2, court: courtName(1) }) })

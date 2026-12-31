@@ -1,4 +1,4 @@
-import { APP_NAME } from "@/lib/app";
+import { APP_NAME } from "@/words/app";
 import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { FooterLinks } from "@/components/shell/footer-links";

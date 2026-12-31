@@ -19,7 +19,8 @@ import { queryOf } from "@/lib/__mocks__/landed";
 import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
 import type { SetEntry } from "@/lib/score";
-import { didntSave, type Query } from "@/lib/writes/core";
+import type { Query } from "@/lib/writes/core";
+import { didntSave } from "@/words/writes";
 import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
 
 /**

@@ -1,6 +1,7 @@
 import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/dates";
-import { didntSave, notices, THINGS_MOVED } from "@/lib/writes/core";
+import { notices } from "@/lib/writes/core";
+import { didntSave, THINGS_MOVED } from "@/words/writes";
 
 export type NoticedSocial = Pick<
   components["schemas"]["GetSocialResponse"],

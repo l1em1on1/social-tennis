@@ -810,7 +810,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.getByLabel(socialFormWords.round, { exact: true }).fill("30");
   await shot(niaPage, "social-02-new");
   for (const court of courts) await niaPage.getByRole("checkbox", { name: courtLabel(court), exact: true }).check();
-  const picked = niaPage.getByRole("list", { name: "Picked, the top court first" });
+  const picked = niaPage.getByRole("list", { name: courtWords.picker.picked });
   await expect(picked.getByRole("listitem")).toHaveCount(courts.length);
   await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: "Courts", exact: true }), ring: picked });
   await niaPage.getByRole("group", { name: "Singles" }).getByText("Allowed", { exact: true }).click();

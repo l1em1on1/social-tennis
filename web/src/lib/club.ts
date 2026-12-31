@@ -1,3 +1,4 @@
+import { levelRangeWords } from "@/words/levels";
 import type { components } from "@/lib/api/schema";
 import { pageStart } from "@/lib/paging";
 import type { Query } from "@/lib/writes/core";
@@ -14,7 +15,7 @@ export interface LevelRange {
 
 /** "Levels 3–5" or "Level 2"; null for any level. */
 export const describeLevels = ({ minLevel: min, maxLevel: max }: LevelRange): string | null =>
-  min === null || max === null ? null : min === max ? `Level ${min}` : `Levels ${min}–${max}`;
+  min === null || max === null ? null : min === max ? levelRangeWords.one(min) : levelRangeWords.several({ min, max });
 
 export const GENDERS: NonNullable<Schemas["PlayerGender"]>[] = ["Male", "Female"];
 

@@ -1,3 +1,4 @@
+import { levelRangeWords } from "@/words/levels";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, waitFor } from "storybook/test";
@@ -29,8 +30,8 @@ export const SessionAdded: Story = {
     await userEvent.type(canvas.getByLabelText(session.name.label), "Mini Tennis");
     await userEvent.selectOptions(canvas.getByLabelText(session.audience.label), "Juniors");
     await userEvent.selectOptions(canvas.getByLabelText(session.weekday.label), "Saturday");
-    await userEvent.selectOptions(canvas.getByLabelText("From level"), "1");
-    await userEvent.selectOptions(canvas.getByLabelText("To level"), "2");
+    await userEvent.selectOptions(canvas.getByLabelText(levelRangeWords.ends.minLevel), "1");
+    await userEvent.selectOptions(canvas.getByLabelText(levelRangeWords.ends.maxLevel), "2");
     await userEvent.click(canvas.getByRole("button", { name: words.save }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(SAVED));
     await expect(apiCall).toHaveBeenCalledWith("POST", SESSIONS, {
@@ -86,10 +87,10 @@ export const OneEndOfTheLevels: Story = {
   beforeEach: () => scriptApi({ [`POST ${SESSIONS}`]: { status: 400, body: { errors: { minLevel: ["The API's own words."] } } } }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText(session.name.label), "Improvers");
-    await userEvent.selectOptions(canvas.getByLabelText("To level"), "3");
+    await userEvent.selectOptions(canvas.getByLabelText(levelRangeWords.ends.maxLevel), "3");
     await userEvent.click(canvas.getByRole("button", { name: words.save }));
-    await waitFor(() => expect(canvas.getByLabelText("From level")).toHaveAccessibleDescription(session.errors.minLevel));
-    await expect(canvas.getByLabelText("To level")).toHaveValue("3");
+    await waitFor(() => expect(canvas.getByLabelText(levelRangeWords.ends.minLevel)).toHaveAccessibleDescription(session.errors.minLevel));
+    await expect(canvas.getByLabelText(levelRangeWords.ends.maxLevel)).toHaveValue("3");
   },
 };
 

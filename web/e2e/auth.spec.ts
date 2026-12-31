@@ -1,6 +1,6 @@
 import { homeWords } from "@/words/home";
 import { signInWords } from "@/words/sign-in";
-import { APP_NAME } from "@/lib/app";
+import { APP_NAME } from "@/words/app";
 import { footerWords } from "@/words/footer";
 import { expect, test } from "./support/chromatic";
 import { logIn, personaEmail, requestSignInLink, takeNewestSignInCode } from "./support/auth";

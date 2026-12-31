@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { DoneState, ErrorState } from "@/components/ui/states";
-import { didntSave, type Query } from "@/lib/writes/core";
+import type { Query } from "@/lib/writes/core";
+import { didntSave } from "@/words/writes";
 import { arrangementNotices, gameWords, scoreFormClosedNotices, scoreNotices, subNotices } from "@/words/game";
 
 export function GameNotice({ query, stage }: { query: Query; stage: string }): ReactNode {

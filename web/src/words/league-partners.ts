@@ -1,4 +1,5 @@
-import { didntSave, notices } from "@/lib/writes/core";
+import { notices } from "@/lib/writes/core";
+import { didntSave, NOT_OFFERED } from "@/words/writes";
 /**
  * `changePartner` and `takeBackPartnerLeaving` land on the League's Manager
  * page or its close screen (ADR-0042), so `PartnerMessages` reads these on
@@ -26,7 +27,7 @@ export const partnerNotices = notices("partner", {
     "substitutes-off": didntSave("Subs are off in this league, so the team can't play on until the close. Swap now, or withdraw the team."),
     "last-stage": didntSave("This is the league's last Stage, so nobody would play after the close. Swap now, or withdraw the team."),
     pick: didntSave("Pick the new partner, then save again."),
-    invalid: didntSave("Some of the choices weren't ones this form offers. Reload and try again."),
+    invalid: didntSave(NOT_OFFERED.choices),
     // A refusal with no words of its own.
     changed: didntSave("Things moved while you were picking. Have a look and try again."),
   },

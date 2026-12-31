@@ -1,3 +1,4 @@
+import { pagerWords, searchWord, closeWord } from "@/words/controls";
 import { adminWords, clubNotices } from "@/words/admin";
 import { ROLE_NAMES, grantRole, roleAccount } from "@/words/club-roles";
 import { homeWords } from "@/words/home";
@@ -42,7 +43,7 @@ async function rolesOf(page: Page, email: string): Promise<Locator> {
 async function findUser(page: Page, email: string): Promise<Locator> {
   await page.goto("/admin");
   await page.getByLabel(adminWords.find).fill(email);
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: searchWord, exact: true }).click();
   await expect(page).toHaveURL(/[?&]q=/);
   return userRow(page, email);
 }
@@ -79,7 +80,7 @@ test("only an Admin can delete a league and closing the confirmation keeps it", 
   await open.click();
   const dialog = adminPage.getByRole("dialog", { name: deletionWords.title(league.name) });
   await expect(dialog).toContainText(home.name);
-  await dialog.getByRole("button", { name: "Close" }).click();
+  await dialog.getByRole("button", { name: closeWord }).click();
   await adminPage.reload();
   await open.click();
   await dialog.getByRole("button", { name: deletionWords.league.confirm }).click();
@@ -167,7 +168,7 @@ test("an Admin creates a Club and renames it; on Manage its join link is turned 
   const turningOff = page.getByRole("dialog", { name: manageWords.offTitle });
   await expect(turningOff).toContainText(manageWords.offHint);
   await expectNoSeriousA11yViolations(page);
-  await turningOff.getByRole("button", { name: "Close" }).click();
+  await turningOff.getByRole("button", { name: closeWord }).click();
   await expect(turningOff).toBeHidden();
   await expect(canAsk).toBeChecked();
   await canAsk.click();
@@ -437,7 +438,7 @@ test("an Admin finds a User by searching, one page at a time", async ({ page }) 
   const row = await findUser(page, email);
   await expect(row).toContainText(adminWords.you);
   await expect(page.getByText(`1–1 of 1 matching “${email}”`)).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Pages of users" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: pagerWords.label("users") })).toHaveCount(0);
 });
 
 test("an Admin lists a Club's Users, once there are two Clubs", async ({ page }) => {
@@ -457,7 +458,7 @@ test("an Admin lists a Club's Users, once there are two Clubs", async ({ page })
   const search = async (clubName: string): Promise<void> => {
     await page.getByLabel(adminWords.find).fill(tag);
     await page.getByLabel(adminWords.club, { exact: true }).selectOption({ label: clubName });
-    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("button", { name: searchWord, exact: true }).click();
   };
   await expect(page.getByLabel(adminWords.club, { exact: true })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
@@ -505,19 +506,19 @@ test("an Admin pages through a search with Next and Previous", async ({ page }) 
   await (await admin()).signIn(page);
   await page.goto("/admin");
   await page.getByLabel(adminWords.find).fill(tag);
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: searchWord, exact: true }).click();
   await expect(page.getByText(`1–50 of 51 matching “${tag}”`)).toBeVisible();
 
   // Next keeps the search and moves on a page; Previous comes back to the first.
-  const pager = page.getByRole("navigation", { name: "Pages of users" });
-  await expect(pager.getByRole("link", { name: "Previous" })).toHaveCount(0);
-  await pager.getByRole("link", { name: "Next" }).click();
+  const pager = page.getByRole("navigation", { name: pagerWords.label("users") });
+  await expect(pager.getByRole("link", { name: pagerWords.previous })).toHaveCount(0);
+  await pager.getByRole("link", { name: pagerWords.next }).click();
   await expect(page.getByText(`51–51 of 51 matching “${tag}”`)).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`[?&]q=${tag}(&|$)`));
   await expect(page).toHaveURL(/[?&]offset=50(&|$)/);
   await expect(userRow(page, `${tag}-50@example.com`)).toBeVisible();
-  await expect(pager.getByRole("link", { name: "Next" })).toHaveCount(0);
-  await pager.getByRole("link", { name: "Previous" }).click();
+  await expect(pager.getByRole("link", { name: pagerWords.next })).toHaveCount(0);
+  await pager.getByRole("link", { name: pagerWords.previous }).click();
   await expect(page.getByText(`1–50 of 51 matching “${tag}”`)).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`[?&]q=${tag}(&|$)`));
   await expect(page).not.toHaveURL(/[?&]offset=/);
@@ -527,7 +528,7 @@ test("an Admin pages through a search with Next and Previous", async ({ page }) 
   await page.goto(`/admin?q=${tag}&offset=9999999999`);
   await expect(page.getByText(adminWords.empty)).toBeVisible();
   await expect(page.getByText(adminWords.badSearch)).toHaveCount(0);
-  await pager.getByRole("link", { name: "Previous" }).click();
+  await pager.getByRole("link", { name: pagerWords.previous }).click();
   await expect(page.getByText(`51–51 of 51 matching “${tag}”`)).toBeVisible();
 });
 

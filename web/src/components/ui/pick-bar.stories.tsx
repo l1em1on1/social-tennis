@@ -1,3 +1,4 @@
+import { pickWords } from "@/words/controls";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect, fn } from "storybook/test";
@@ -45,7 +46,7 @@ export const Picked: Story = {
     </>
   ),
   play: async ({ args, canvas, userEvent }) => {
-    const cancel = canvas.getByRole("button", { name: "Cancel" });
+    const cancel = canvas.getByRole("button", { name: pickWords.cancel });
     await expect(cancel).toHaveAccessibleDescription("Jo Bennett picked, at place 3. Now tap where they go.");
     await userEvent.click(cancel);
     await expect(args.onCancel).toHaveBeenCalledOnce();
@@ -82,7 +83,7 @@ export const OneAtATime: Story = {
     await expect(canvas.getByText("Picked in the draw.")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Pick on the list" }));
     await expect(canvas.getByRole("button", { name: "Pick in the draw" })).toHaveAttribute("aria-pressed", "false");
-    await expect(canvas.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("button", { name: pickWords.cancel })).toHaveLength(1);
     await expect(canvas.getByText("Picked on the list.")).toBeVisible();
   },
 };

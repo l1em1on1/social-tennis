@@ -1,5 +1,6 @@
 "use client";
 
+import { availabilityWords as words } from "@/words/availability";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cx } from "@/lib/cx";
 import { hhmm } from "@/lib/times";
@@ -77,25 +78,25 @@ export function TimesChoice({
       </div>
       <div className="grid grid-cols-2 gap-2" hidden={!windowed}>
         <label className="flex min-w-0 flex-col gap-1 text-sm text-fg-muted">
-          From
+          {words.from}
           <input
             ref={fromBox}
             type="time"
             name={`${name}-from`}
             onChange={() => report(picked)}
-            aria-label={`${label}, from`}
+            aria-label={words.fromFor(label)}
             defaultValue={from ? hhmm(from) : ""}
             className="min-h-11 w-full min-w-0 rounded-md border border-border-strong bg-surface px-2 text-base text-fg"
           />
         </label>
         <label className="flex min-w-0 flex-col gap-1 text-sm text-fg-muted">
-          To
+          {words.to}
           <input
             ref={toBox}
             type="time"
             name={`${name}-to`}
             onChange={() => report(picked)}
-            aria-label={`${label}, to`}
+            aria-label={words.toFor(label)}
             defaultValue={to ? hhmm(to) : ""}
             className="min-h-11 w-full min-w-0 rounded-md border border-border-strong bg-surface px-2 text-base text-fg"
           />

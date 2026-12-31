@@ -1,5 +1,6 @@
 "use client";
 
+import { closeWord } from "@/words/controls";
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { cx } from "@/lib/cx";
@@ -125,7 +126,7 @@ export function SheetDialog({
             {title}
           </h2>
           <form method="dialog">
-            <button type="submit" className={buttonClasses("ghost")} aria-label="Close">
+            <button type="submit" className={buttonClasses("ghost")} aria-label={closeWord}>
               <span aria-hidden="true" className="text-xl leading-none">
                 ×
               </span>

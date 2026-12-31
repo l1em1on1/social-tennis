@@ -1,3 +1,4 @@
+import { levelRangeWords } from "@/words/levels";
 import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { expect, test } from "./support/chromatic";
 import type { Locator, Page } from "@playwright/test";
@@ -159,8 +160,8 @@ test("a session for some levels is there only for players at them, and one witho
   await addClubPlayer(manager, name, email);
   await manager.goto(`${COACHING}/sessions/new`);
   await setUpcomingSession(manager, session);
-  await manager.getByLabel("From level").selectOption("4");
-  await manager.getByLabel("To level").selectOption("5");
+  await manager.getByLabel(levelRangeWords.ends.minLevel).selectOption("4");
+  await manager.getByLabel(levelRangeWords.ends.maxLevel).selectOption("5");
   await manager.getByRole("checkbox", { name: manage.form.session.takesReplies.label }).uncheck();
   await manager.getByRole("button", { name: manage.form.save }).click();
   await expect(said(manager, manageCoachingNotices.words.done.saved)).toBeVisible();

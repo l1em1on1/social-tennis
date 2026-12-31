@@ -1,5 +1,6 @@
 "use client";
 
+import { courtWords } from "@/words/courts";
 import { useEffect, useRef, type ReactNode } from "react";
 import { moveCourt, pickCourt } from "@/components/court-picks";
 import { CourtRow, moveButtonId } from "@/components/court-row";
@@ -72,7 +73,7 @@ export function CourtPicker({
     onChange(checked ? pickCourt(pickedIds, courtId, courts) : pickedIds.filter((other) => other !== courtId));
   return (
     <fieldset className="flex flex-col gap-2" aria-describedby={describedBy}>
-      <legend className="mb-1.5 text-sm font-medium">Courts</legend>
+      <legend className="mb-1.5 text-sm font-medium">{courtWords.title}</legend>
       {pickedIds.map((courtId) => (
         <input key={courtId} type="hidden" name="courtIds" value={courtId} />
       ))}
@@ -83,15 +84,12 @@ export function CourtPicker({
       )}
       {courts.length === 0 ? (
         <Note>
-          <p>This club has no courts yet. Its managers add them on Manage, and then you can pick them here.</p>
+          <p>{courtWords.picker.none}</p>
         </Note>
       ) : (
         <>
           {pickedCourts.length > 0 && (
-            <ol
-              aria-label="Picked, the top court first"
-              className="flex flex-col divide-y divide-border rounded-md border border-border px-3"
-            >
+            <ol aria-label={courtWords.picker.picked} className="flex flex-col divide-y divide-border rounded-md border border-border px-3">
               {pickedCourts.map((court, index) => (
                 <CourtRow
                   key={court.id}
@@ -111,11 +109,11 @@ export function CourtPicker({
             </ol>
           )}
           {pickedCourts.some((court) => closuresOn(court, date).length > 0) && (
-            <p className="text-sm text-fg-muted">Heads-up: a closed court you keep picked is still played on.</p>
+            <p className="text-sm text-fg-muted">{courtWords.picker.closedPicked}</p>
           )}
           {others.length > 0 && (
             <ul
-              aria-label={pickedCourts.length > 0 ? "Not picked" : "The club's courts"}
+              aria-label={pickedCourts.length > 0 ? courtWords.picker.others : courtWords.picker.all}
               className="flex flex-col divide-y divide-border px-3"
             >
               {others.map((court) => (

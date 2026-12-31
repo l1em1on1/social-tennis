@@ -1,3 +1,4 @@
+import { pickWords } from "@/words/controls";
 import { leagueNotices } from "@/words/league-notices";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
@@ -488,7 +489,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   await expect(manager.getByRole("status").filter({ hasText: `${xan.name} moved up to place 1, Division 1.` })).toBeAttached();
   // A drag isn't a tap: nothing's picked once it's dropped.
   await expect(ladderRow(xan.name)).toHaveAttribute("aria-pressed", "false");
-  await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
+  await expect(manager.getByRole("button", { name: pickWords.cancel, exact: true })).toHaveCount(0);
   expect(await cspViolations(manager), "the page's policy blocked nothing").toEqual([]);
 
   // By finger, as on a phone: a touch held on Xan's name a moment, then moved down to the bottom, back across the
@@ -531,7 +532,7 @@ test("a Manager starts a League, reordering and leaving one out; each Player see
   // place, and focus follows Xan.
   await manager.getByRole("button", { name: leagueStartWords.fewer }).click();
   await ladderRow(xan.name).click();
-  await expect(manager.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await expect(manager.getByRole("button", { name: pickWords.cancel, exact: true })).toBeVisible();
   await ladderRow(wes.name).click();
   await expect(division.getByRole("listitem")).toHaveText([una, vic, xan, wes].map(({ name }) => new RegExp(name)));
   await expect(ladderRow(xan.name)).toBeFocused();

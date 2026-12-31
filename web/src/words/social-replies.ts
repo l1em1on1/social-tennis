@@ -1,5 +1,5 @@
 import type { SocialGender, SocialLimit, SocialWeekStatus, SocialSingles } from "@/lib/social";
-import { ordinal } from "@/lib/ordinal";
+import { ordinal } from "@/words/ordinal";
 export const socialReplyWords = {
   singles: "Happy to play singles",
   hint: "Two left over get a singles court if two or more tick this. Everyone who ticked takes turns on it. It saves with your In or Maybe.",

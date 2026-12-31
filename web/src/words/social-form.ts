@@ -13,7 +13,6 @@ export const socialFormModeWords = {
 const courtOrder = "Played in this order: the first is the top court, and a singles court comes after the doubles.";
 
 export const socialFormWords = {
-  notOffered: "Some of the choices weren't ones this form offers. Reload and try again.",
   fix: "Fix the fields marked below and try again.",
   weekStarted: "This week has started, so it stays as it is now.",
   name: "Name",

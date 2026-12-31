@@ -1,3 +1,4 @@
+import { closeWord } from "@/words/controls";
 import { courtName, courtWords } from "@/words/courts";
 import { courtNotices, closureNotices } from "@/words/manage-notices";
 import type { ReactNode } from "react";
@@ -48,7 +49,7 @@ export const Courts: Story = {
     const another = within(six.getByRole("group", { name: courtWords.close }));
     await expect(another.getByLabelText(courtWords.first)).toHaveValue("");
     await expect(another.getByRole("button", { name: courtWords.closeCourt(6) })).toBeVisible();
-    await userEvent.click(six.getByRole("button", { name: "Close" }));
+    await userEvent.click(six.getByRole("button", { name: closeWord }));
 
     await userEvent.click(canvas.getByRole("button", { name: courtWords.addTo(RIVERSIDE.name) }));
     const added = within(page.getByRole("dialog", { name: courtWords.add }));
