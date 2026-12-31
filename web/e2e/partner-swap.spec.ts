@@ -1,4 +1,4 @@
-import { partnerWords } from "@/words/league-partners";
+import { partnerNotices, partnerWords } from "@/words/league-partners";
 import { leagueManagerWords } from "@/words/league-management";
 import { withdrawalWords } from "@/words/league-withdrawal";
 import { gameListWords } from "@/words/game-lists";
@@ -80,16 +80,16 @@ test("a Manager says a doubles partner leaves at the close, the Player reads it,
 
   // Bob leaves at the close: the Team plays on with subs until then.
   const teamName = `${ann.name} & ${bob.name}`;
-  await manager.getByRole("button", { name: `Partner: change ${teamName}'s partner` }).click();
-  const sheet = manager.getByRole("dialog", { name: `Change ${teamName}'s partner?` });
+  await manager.getByRole("button", { name: partnerWords.trigger(teamName) }).click();
+  const sheet = manager.getByRole("dialog", { name: partnerWords.change(teamName) });
   await sheet.getByRole("radio", { name: bob.name }).check();
-  await sheet.getByRole("radio", { name: /At the close/ }).check();
+  await sheet.getByRole("radio", { name: new RegExp(partnerWords.close) }).check();
   await expectNoSeriousA11yViolations(manager);
-  await sheet.getByRole("button", { name: `Save: ${bob.name} leaves at the close` }).click();
-  await expect(manager.getByRole("status").filter({ hasText: "Got it! They play on, with subs when they need them." })).toBeVisible();
-  await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(`${bob.name} leaves at the close`);
+  await sheet.getByRole("button", { name: partnerWords.saveLater(bob.name) }).click();
+  await expect(manager.getByRole("status").filter({ hasText: partnerNotices.words.done.leaving })).toBeVisible();
+  await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(partnerWords.leaving(bob.name));
   const waiting = manager.getByRole("list", { name: leagueManagerWords.leaving });
-  await expect(waiting).toContainText(`${bob.name} leaves ${teamName}`);
+  await expect(waiting).toContainText(partnerWords.leaves({ name: bob.name, teamName }));
 
   // Bob reads it on his Leagues page; only a manager can take it back.
   await logIn(page, testInfo, bob.email);
@@ -101,10 +101,10 @@ test("a Manager says a doubles partner leaves at the close, the Player reads it,
   // The Manager names Gus, who takes Bob's place now.
   await manager.goto(leagueUrl);
   await waiting.getByRole("button", { name: leagueManagerWords.namePartner }).click();
-  const naming = manager.getByRole("dialog", { name: `Who takes ${bob.name}'s place?` });
+  const naming = manager.getByRole("dialog", { name: partnerWords.replace(bob.name) });
   await naming.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: `${gus.name} · ${gus.email}` });
   await naming.getByRole("button", { name: partnerWords.submit }).click();
-  await expect(manager.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
+  await expect(manager.getByRole("status").filter({ hasText: partnerNotices.words.done.swapped })).toBeVisible();
   await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(`${ann.name} & ${gus.name}`);
   await expect(manager.getByRole("list", { name: leagueManagerWords.inLeague })).not.toContainText(bob.name);
   await expect(manager.getByRole("list", { name: leagueManagerWords.leaving })).toHaveCount(0);
@@ -147,12 +147,12 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   // Approve, Decline and Keep the team on one request.
   await fitsAPhone(manager);
   await manager.getByRole("button", { name: leagueManagerWords.keepTeam }).click();
-  const keep = manager.getByRole("dialog", { name: `Change ${annBob}'s partner?` });
+  const keep = manager.getByRole("dialog", { name: partnerWords.change(annBob) });
   // It's Bob's request, so it's Bob who leaves.
   await expect(keep.getByRole("group", { name: /Who's leaving/ })).toHaveCount(0);
   await keep.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: `${gus.name} · ${gus.email}` });
   await keep.getByRole("button", { name: partnerWords.submit }).click();
-  await expect(manager.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
+  await expect(manager.getByRole("status").filter({ hasText: partnerNotices.words.done.swapped })).toBeVisible();
   await expect(manager.getByRole("button", { name: leagueManagerWords.keepTeam })).toHaveCount(0);
 
   // The ladder: the Team is Ann & Gus now, and the Game played still says Ann & Bob.
@@ -162,25 +162,27 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
 
   // Dan leaves at the close; on the close screen the Manager takes it back, and the close form follows.
   await manager.goto(leagueUrl);
-  await manager.getByRole("button", { name: `Partner: change ${catDan}'s partner` }).click();
-  const change = manager.getByRole("dialog", { name: `Change ${catDan}'s partner?` });
+  await manager.getByRole("button", { name: partnerWords.trigger(catDan) }).click();
+  const change = manager.getByRole("dialog", { name: partnerWords.change(catDan) });
   await change.getByRole("radio", { name: dan.name }).check();
-  await change.getByRole("radio", { name: /At the close/ }).check();
-  await change.getByRole("button", { name: `Save: ${dan.name} leaves at the close` }).click();
-  await expect(manager.getByRole("list", { name: leagueManagerWords.leaving })).toContainText(`${dan.name} leaves ${catDan}`);
+  await change.getByRole("radio", { name: new RegExp(partnerWords.close) }).check();
+  await change.getByRole("button", { name: partnerWords.saveLater(dan.name) }).click();
+  await expect(manager.getByRole("list", { name: leagueManagerWords.leaving })).toContainText(
+    partnerWords.leaves({ name: dan.name, teamName: catDan }),
+  );
   // The Team's row with its badges and buttons.
   await fitsAPhone(manager);
   await manager.getByRole("link", { name: "Close Stage 1" }).click();
   const leaving = manager.getByRole("region", { name: "Partners leaving" });
-  await expect(leaving).toContainText(`${dan.name} leaves ${catDan}`);
+  await expect(leaving).toContainText(partnerWords.leaves({ name: dan.name, teamName: catDan }));
   await expect(manager.getByRole("button", { name: /^Close Stage 1/ })).toHaveCount(0);
   await expectNoSeriousA11yViolations(manager);
   await leaving.getByRole("button", { name: leagueManagerWords.namePartner }).click();
   await manager
-    .getByRole("dialog", { name: `Who takes ${dan.name}'s place?` })
-    .getByRole("button", { name: `Take it back: ${dan.name} stays` })
+    .getByRole("dialog", { name: partnerWords.replace(dan.name) })
+    .getByRole("button", { name: partnerWords.undo(dan.name) })
     .click();
-  await expect(manager.getByRole("status").filter({ hasText: "Done! They stay" })).toBeVisible();
+  await expect(manager.getByRole("status").filter({ hasText: partnerNotices.words.done.stays })).toBeVisible();
   await expect(manager.getByRole("heading", { name: "Close Stage 1", level: 1 })).toBeVisible();
   await expect(manager.getByRole("region", { name: "Partners leaving" })).toHaveCount(0);
   await expect(manager.getByRole("button", { name: /^Close Stage 1/ })).toBeVisible();

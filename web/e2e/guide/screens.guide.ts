@@ -1,7 +1,7 @@
 import { formatDayAndMonth } from "@/lib/dates";
 import { courtName, courtWords } from "@/words/courts";
 import { leagueManagerWords } from "@/words/league-management";
-import { partnerWords } from "@/words/league-partners";
+import { partnerNotices, partnerWords } from "@/words/league-partners";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
@@ -712,7 +712,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await keeping.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: people.dana.name });
   await shot(jo, "league-25-keep-the-team", { ring: keeping.getByRole("button", { name: partnerWords.submit }) });
   await keeping.getByRole("button", { name: partnerWords.submit }).click();
-  await expect(jo.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
+  await expect(jo.getByRole("status").filter({ hasText: partnerNotices.words.done.swapped })).toBeVisible();
   // Withdrawing a team straight away, without being asked: Ella and Maya's, which Jo doesn't do in the end.
   await jo
     .getByRole("button", { name: new RegExp(`^Withdraw ${teamOf(ella)}$`) })
@@ -723,14 +723,14 @@ test("the guides' screenshots", async ({ browser }) => {
   await jo.keyboard.press("Escape");
 
   // ---- League manager: Tom leaves at the close; Alex plays on until then, with subs when needed.
-  await jo.getByRole("button", { name: new RegExp(`^Partner: change ${teamOf(tom)}'s partner$`) }).click();
+  await jo.getByRole("button", { name: new RegExp(`^${partnerWords.trigger(teamOf(tom))}$`) }).click();
   const partner = jo.getByRole("dialog", { name: new RegExp(`^Change ${teamOf(tom)}'s partner\\?$`) });
   await partner.getByRole("radio", { name: tom }).check();
-  await partner.getByRole("radio", { name: /At the close/ }).check();
-  const atClose = partner.getByRole("button", { name: `Save: ${tom} leaves at the close` });
+  await partner.getByRole("radio", { name: new RegExp(partnerWords.close) }).check();
+  const atClose = partner.getByRole("button", { name: partnerWords.saveLater(tom) });
   await shot(jo, "league-27-partner", { ring: atClose });
   await atClose.click();
-  await expect(jo.getByRole("status").filter({ hasText: "They play on, with subs when they need them" })).toBeVisible();
+  await expect(jo.getByRole("status").filter({ hasText: partnerNotices.words.done.leaving })).toBeVisible();
 
   // ---- Member: what Alex sees of it.
   await alex.goto("/leagues");
@@ -745,10 +745,10 @@ test("the guides' screenshots", async ({ browser }) => {
     ring: partnersLeaving.getByRole("button", { name: leagueManagerWords.namePartner }),
   });
   await partnersLeaving.getByRole("button", { name: leagueManagerWords.namePartner }).click();
-  const naming = jo.getByRole("dialog", { name: `Who takes ${tom}'s place?` });
+  const naming = jo.getByRole("dialog", { name: partnerWords.replace(tom) });
   await naming.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: hana });
   await naming.getByRole("button", { name: partnerWords.submit }).click();
-  await expect(jo.getByRole("status").filter({ hasText: "Done! The new partner's in" })).toBeVisible();
+  await expect(jo.getByRole("status").filter({ hasText: partnerNotices.words.done.swapped })).toBeVisible();
 
   // ---- Club manager: the club's courts. Three are listed already, added the same way.
   for (const court of courts) await admin.POST("/clubs/{clubId}/courts", { params: clubPath, body: court });

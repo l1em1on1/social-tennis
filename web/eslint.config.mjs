@@ -50,6 +50,7 @@ const WORDS_MOVED = [
   "src/app/(app)/manage/leagues/[[]leagueId[]]/stage.tsx",
   "src/app/(app)/manage/leagues/[[]leagueId[]]/page.tsx",
   "src/app/(app)/manage/leagues/[[]leagueId[]]/managers.tsx",
+  "src/app/(app)/manage/leagues/[[]leagueId[]]/notices.tsx",
   "src/app/(app)/manage/leagues/[[]leagueId[]]/entry.tsx",
   "src/app/(app)/manage/clubs/[[]clubId[]]/ended-leagues/**",
   "src/app/(app)/manage/{leagues,socials}/new/page.tsx",
