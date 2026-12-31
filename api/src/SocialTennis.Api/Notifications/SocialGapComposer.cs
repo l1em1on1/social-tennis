@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -28,7 +29,7 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
             courtsToFill = await CourtsWantedAsync(gap, filled, week, cancellationToken);
         }
 
-        List<string>? lines = courtsToFill is { } courts
+        var lines = courtsToFill is { } courts
             ? drawn ? null : ShortOfACourt(week, ticks, courts, social.Club.Name)
             : await EmptyPlacesAsync(socialId, date, ticks.Count, social.Club.Name, cancellationToken);
         if (lines is null)
@@ -36,13 +37,10 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
             return null;
         }
 
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            SocialWords.ShortOfPlayers(social.Name, date, lines),
             NotificationSubject.Gap(socialId, social.ClubId, date, courtsToFill),
-            $"{social.Name} is short of players: {GameNews.When(date, null)}",
-            "A social you run is short of players",
-            lines,
-            SocialPlaceNews.LinkTo(socialId, date),
-            []);
+            SocialPlaceNews.PathTo(socialId, date));
     }
 
     /// <summary>
@@ -57,7 +55,7 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
     }
 
     /// <summary>The fewest more it takes: those happy to play singles, where only they would do.</summary>
-    private static List<string>? ShortOfACourt(SocialWeek week, List<bool> ticks, int courts, string club)
+    private static IReadOnlyList<string>? ShortOfACourt(SocialWeek week, List<bool> ticks, int courts, string club)
     {
         int FilledWith(bool ticked, int more)
         {
@@ -74,30 +72,17 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
             return null;
         }
 
-        var players = missing == 1 ? "One more player" : $"{missing} more players";
-        var singles = missing == Missing(ticked: false) ? "" : ", happy to play singles,";
-        var lost = courts - FilledWith(ticked: false, more: 0) == 1 ? "court" : "courts";
-        return [$"Someone's off the list at {club}. {players}{singles} would fill the {lost} again."];
+        return SocialWords.CourtsToFill(
+            club, missing, onlyForSingles: missing != Missing(ticked: false), courts - FilledWith(ticked: false, more: 0));
     }
 
-    private async Task<List<string>?> EmptyPlacesAsync(Guid socialId, DateOnly date, int ins, string club, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<string>?> EmptyPlacesAsync(Guid socialId, DateOnly date, int ins, string club, CancellationToken cancellationToken)
     {
         var places = await db.SocialDrawPlaces
             .Where(p => p.SocialId == socialId && p.Date == date)
             .Select(p => p.EntryId != null)
             .ToListAsync(cancellationToken);
         var empty = places.Count(held => !held);
-        if (empty == 0)
-        {
-            return null;
-        }
-
-        return
-        [
-            empty == 1 ? $"There's an empty place in the draw at {club}." : $"There are {empty} empty places in the draw at {club}.",
-            ins > places.Count - empty
-                ? "Someone's waiting, so you can give it to them."
-                : "Nobody's waiting, so you'll need to find someone.",
-        ];
+        return empty == 0 ? null : SocialWords.EmptyPlaces(club, empty, someoneWaits: ins > places.Count - empty);
     }
 }

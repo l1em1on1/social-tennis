@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>Back on, it says its times: they could have changed while it was off, when nobody is told.</summary>
 public sealed class SocialWeekCancelledComposer(TennisDbContext db) : NotificationComposer<SocialWeekCancelled>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialWeekCancelled cancelled, CancellationToken cancellationToken)
@@ -25,23 +25,11 @@ public sealed class SocialWeekCancelledComposer(TennisDbContext db) : Notificati
             return null;
         }
 
-        var day = GameNews.When(date, null);
-        return new NotificationMessage(
-            NotificationSubject.Week(socialId, date),
-            backOn ? $"{week.Name} is back on: {day}" : $"{week.Name} is off on {day}",
-            backOn ? "A week of your social is back on" : "A week of your social is off",
+        return NotificationMessage.Of(
             backOn
-                ?
-                [
-                    $"{week.Name} at {week.ClubName} was off on {day}. Now it's on again, {GameNews.Times(week.StartTime, week.EndTime)}.",
-                    "The list is as it was, so check you can still play.",
-                ]
-                :
-                [
-                    $"{week.Name} at {week.ClubName} won't be played on {day}.",
-                    "Its list stays as it is, in case it's back on.",
-                ],
-            new NotificationLink("See the week", $"/socials/{socialId}/weeks/{date:yyyy-MM-dd}"),
-            []);
+                ? SocialWords.WeekBackOn(week.Name, week.ClubName, date, week.StartTime, week.EndTime)
+                : SocialWords.WeekOff(week.Name, week.ClubName, date),
+            NotificationSubject.Week(socialId, date),
+            SocialPlaceNews.PathTo(socialId, date));
     }
 }

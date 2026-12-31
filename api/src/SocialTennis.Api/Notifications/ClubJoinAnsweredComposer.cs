@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -24,19 +25,7 @@ public sealed class ClubJoinAnsweredComposer(TennisDbContext db) : NotificationC
         }
 
         return letIn
-            ? new NotificationMessage(
-                NotificationSubject.Membership(clubId, playerId),
-                $"{names.Player} is in {names.Club}",
-                "You're in a club",
-                ["Your request to join has been approved.", "See the leagues and socials you can play in."],
-                new NotificationLink("See what's on", "/"),
-                [])
-            : new NotificationMessage(
-                NotificationSubject.Declined(clubId, playerId),
-                $"{names.Player} wasn't let into {names.Club}",
-                "A club answered your request",
-                ["Your request to join wasn't approved.", "Think it's a mix-up? Have a word with whoever runs the club."],
-                null,
-                []);
+            ? NotificationMessage.Of(ClubWords.LetIn(names.Player, names.Club), NotificationSubject.Membership(clubId, playerId), "/")
+            : NotificationMessage.Of(ClubWords.NotLetIn(names.Player, names.Club), NotificationSubject.Declined(clubId, playerId), path: null);
     }
 }

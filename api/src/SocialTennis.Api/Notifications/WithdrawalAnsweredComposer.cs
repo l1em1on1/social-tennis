@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Leagues;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -27,22 +28,11 @@ public sealed class WithdrawalAnsweredComposer(TennisDbContext db) : Notificatio
             return null;
         }
 
-        var both = request.Partner is not null;
-        var who = both ? $"{request.Player} and {request.Partner}" : request.Player;
-        var asked = both ? $"{request.Player}'s request to withdraw" : "Your request to withdraw";
-        return new NotificationMessage(
-            NotificationSubject.LeagueEntry(request.LeagueId, request.PlayerId),
+        return NotificationMessage.Of(
             request.Accepted
-                ? $"{who} {(both ? "have" : "has")} withdrawn from {request.League}"
-                : $"{who} {(both ? "are" : "is")} still in {request.League}",
-            "A league answered a request to withdraw",
-            [
-                request.Accepted
-                    ? $"{asked} has been approved."
-                    : $"{asked} wasn't approved. Think it's a mix-up? Have a word with whoever runs the league.",
-                request.Club,
-            ],
-            LeagueStageOpenedComposer.LinkTo(request.LeagueId),
-            []);
+                ? LeagueWords.Withdrawn(request.Player, request.Partner, request.League, request.Club)
+                : LeagueWords.NotWithdrawn(request.Player, request.Partner, request.League, request.Club),
+            NotificationSubject.LeagueEntry(request.LeagueId, request.PlayerId),
+            LeagueStageOpenedComposer.PathTo(request.LeagueId));
     }
 }

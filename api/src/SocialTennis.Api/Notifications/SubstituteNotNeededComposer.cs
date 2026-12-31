@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Games;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
 /// <summary>
-/// Not the Game's Date, which may still change while this is kept. Links to Home: a Substitute from outside the League
-/// can't see the Game once they're out of it (<see cref="GameAccess"/>).
+/// Links to Home: a Substitute from outside the League can't see the Game once they're out of it
+/// (<see cref="GameAccess"/>).
 /// </summary>
 public sealed class SubstituteNotNeededComposer(TennisDbContext db) : NotificationComposer<SubstituteNotNeeded>
 {
@@ -22,16 +23,6 @@ public sealed class SubstituteNotNeededComposer(TennisDbContext db) : Notificati
             return null;
         }
 
-        return new NotificationMessage(
-            NotificationSubject.Substitute(gameId, substituteId),
-            "You're not needed as a sub any more",
-            "You're not needed as a sub any more",
-            [
-                $"{name} was going to stand in, and doesn't need to now.",
-                game.Match,
-                game.Where,
-            ],
-            new NotificationLink("See your games", "/"),
-            []);
+        return NotificationMessage.Of(GameWords.SubNotNeeded(name, game.Match, game.Where), NotificationSubject.Substitute(gameId, substituteId), "/");
     }
 }

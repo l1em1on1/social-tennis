@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -18,19 +19,9 @@ internal sealed record ScoreNews(Score Score, GameNews Game, Guid? ById)
             : null;
     }
 
-    public NotificationMessage Message(string title, string summary, bool changed, string whatNext) =>
-        new(
-            NotificationSubject.Game(Score.GameId),
-            title,
-            summary,
-            [
-                $"{(ById is null ? "A manager" : Game.ChangedBy)} {(changed ? "changed" : "entered")} the score.",
-                Game.Match,
-                Game.Result(ScoreValue.Of(Score)),
-                $"Played {GameNews.When(Score.PlayedOn, null)}",
-                whatNext,
-                Game.Where,
-            ],
-            GameNews.LinkTo(Score.GameId),
-            []);
+    public ScoredGame For(bool changed) =>
+        new(ById is null ? GameWords.SomeManager : Game.ChangedBy, changed, Game.Match, Game.Result(ScoreValue.Of(Score)), Score.PlayedOn, Game.Where);
+
+    public NotificationMessage Message(MessageWords words) =>
+        NotificationMessage.Of(words, NotificationSubject.Game(Score.GameId), GameNews.PathTo(Score.GameId));
 }

@@ -1,10 +1,10 @@
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>Not its times, so it stays true when they change.</summary>
 public sealed class SocialWeekOpenedComposer(TennisDbContext db, TimeProvider clock) : NotificationComposer<SocialWeekOpened>
 {
     public override async Task<NotificationMessage?> ComposeAsync(SocialWeekOpened opened, CancellationToken cancellationToken)
@@ -18,16 +18,9 @@ public sealed class SocialWeekOpenedComposer(TennisDbContext db, TimeProvider cl
         }
 
         var social = schedule.Social;
-        var day = GameNews.When(date, null);
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            announces ? SocialWords.NewSocial(social.Name, social.Club.Name, date) : SocialWords.WeekOpen(social.Name, social.Club.Name, date),
             NotificationSubject.Opening(socialId, date),
-            announces ? $"New social: {social.Name}, from {day}" : $"{social.Name} is open for replies: {day}",
-            announces ? "Your club has a new social" : "A week of a social is open for replies",
-            [
-                $"It's at {social.Club.Name}. See the times, and say if you're in.",
-                .. announces ? ["Follow it on its page to hear when each new week opens."] : Array.Empty<string>(),
-            ],
-            new NotificationLink("See the week", $"/socials/{socialId}/weeks/{date:yyyy-MM-dd}"),
-            []);
+            SocialPlaceNews.PathTo(socialId, date));
     }
 }

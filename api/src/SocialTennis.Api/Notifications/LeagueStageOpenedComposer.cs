@@ -1,13 +1,12 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
-/// <summary>One message for everyone on the ladder, so it names nobody's Division or opponents.</summary>
 public sealed class LeagueStageOpenedComposer(TennisDbContext db) : NotificationComposer<LeagueStageOpened>
 {
-    internal static NotificationLink LinkTo(Guid leagueId) => new("See the league", $"/leagues/{leagueId}");
+    internal static string PathTo(Guid leagueId) => $"/leagues/{leagueId}";
 
     public override async Task<NotificationMessage?> ComposeAsync(LeagueStageOpened opened, CancellationToken cancellationToken)
     {
@@ -20,18 +19,9 @@ public sealed class LeagueStageOpenedComposer(TennisDbContext db) : Notification
             return null;
         }
 
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            LeagueWords.StageOpened(stage.League, stage.Club, stage.Number, stage.StartDate, stage.EndDate),
             NotificationSubject.League(opened.LeagueId),
-            stage.Number == 1 ? $"{stage.League} has started" : $"{stage.League} is on to stage {stage.Number}",
-            "You've new games to play",
-            [
-                "See who you're playing, and agree some dates.",
-                $"Stage {stage.Number}: {Day(stage.StartDate)} to {Day(stage.EndDate)}",
-                stage.Club,
-            ],
-            LinkTo(opened.LeagueId),
-            []);
+            PathTo(opened.LeagueId));
     }
-
-    private static string Day(DateOnly date) => date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
 }

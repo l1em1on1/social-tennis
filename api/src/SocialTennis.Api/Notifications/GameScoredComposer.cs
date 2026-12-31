@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -13,12 +14,8 @@ public sealed class GameScoredComposer(TennisDbContext db) : NotificationCompose
         }
 
         var stageOpen = await db.Games.AnyAsync(g => g.Id == scored.GameId && g.Stage.ClosedAt == null, cancellationToken);
-        return news.Message(
-            scored.Changed ? "Your game's score was changed" : "Your game's score is in",
-            scored.Changed ? "A game score was changed" : "A game score is in",
-            scored.Changed,
-            stageOpen
-                ? "Not right? Anyone who played can change it until the stage closes."
-                : "Not right? Ask a league manager to change it.");
+        var whatNext = stageOpen ? GameWords.AnyoneCanChangeIt : GameWords.AskAManager;
+        var game = news.For(scored.Changed);
+        return news.Message(scored.Changed ? GameWords.ScoreChanged(game, whatNext) : GameWords.ScoreIn(game, whatNext));
     }
 }

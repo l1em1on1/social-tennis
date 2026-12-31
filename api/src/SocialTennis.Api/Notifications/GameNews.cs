@@ -1,8 +1,8 @@
-using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Games;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -23,16 +23,7 @@ internal sealed record GameNews(
 
     public string Where => $"{LeagueName}, {ClubName}";
 
-    public static string When(DateOnly date, TimeOnly? startTime)
-    {
-        var day = date.ToString("ddd d MMM", CultureInfo.InvariantCulture);
-        return startTime is { } time ? $"{day}, {time:HH\\:mm}" : day;
-    }
-
-    public static string Times(TimeOnly startTime, TimeOnly endTime) => $"{startTime:HH\\:mm}–{endTime:HH\\:mm}";
-
-    public string DayOf(DateTimeOffset moment) =>
-        TimeZoneInfo.ConvertTime(moment, TimeZoneInfo.FindSystemTimeZoneById(TimeZone)).ToString("ddd d MMM, HH:mm", CultureInfo.InvariantCulture);
+    public DateTimeOffset InItsTimeZone(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, TimeZoneInfo.FindSystemTimeZoneById(TimeZone));
 
     /// <summary>As the app shows a Score (formatSet, web/src/lib/score.ts), the winners' games first.</summary>
     public string Result(ScoreValue score)
@@ -44,10 +35,10 @@ internal sealed record GameNews(
                 : set is { FirstTiebreak: { } first, SecondTiebreak: { } second } ? $"{games}({Math.Min(first, second)})"
                 : games;
         });
-        return $"{string.Join(" & ", Sides[score.Winner - 1])} won {string.Join(" ", sets)}{(score.Retired ? " (retired)" : "")}";
+        return GameWords.Result(string.Join(" & ", Sides[score.Winner - 1]), sets, score.Retired);
     }
 
-    public static NotificationLink LinkTo(Guid gameId) => new("See the game", $"/games/{gameId}");
+    public static string PathTo(Guid gameId) => $"/games/{gameId}";
 
     public static IQueryable<Game> PlayedOrStillToPlay(TennisDbContext db) =>
         db.Games.Where(g => g.Score != null || (g.VoidedAt == null && !g.Sides.Any(s => s.Team.WithdrawnAt != null)));
@@ -100,7 +91,7 @@ internal sealed record GameNews(
                 ]),
         ];
         return new GameNews(
-            game.Date, game.StartTime, game.WontBePlayed, game.ChangedBy ?? "A player", sides, game.Division, game.StageNumber, game.LeagueName,
+            game.Date, game.StartTime, game.WontBePlayed, game.ChangedBy ?? GameWords.SomePlayer, sides, game.Division, game.StageNumber, game.LeagueName,
             game.ClubName, game.TimeZone, game.ScoreFormat);
     }
 }

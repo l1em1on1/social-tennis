@@ -1,4 +1,5 @@
 using System.Net;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Email;
 
@@ -21,10 +22,10 @@ public static class EmailTemplate
         List<(string Text, string Url)> footer = [];
         if (canTurnOff)
         {
-            footer.Add(("Turn these emails off on Profiles", new Uri(site, "/profiles").AbsoluteUri));
+            footer.Add((EmailWords.TurnOff, new Uri(site, "/profiles").AbsoluteUri));
         }
 
-        footer.Add(("How we use your data", new Uri(site, "/privacy").AbsoluteUri));
+        footer.Add((EmailWords.Privacy, new Uri(site, "/privacy").AbsoluteUri));
         return new EmailBody(PlainText(heading, paragraphs, button, footer), Html(heading, paragraphs, button, footer));
     }
 

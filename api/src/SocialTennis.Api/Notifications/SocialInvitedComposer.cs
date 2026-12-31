@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -24,16 +25,10 @@ public sealed class SocialInvitedComposer(TennisDbContext db) : NotificationComp
             return null;
         }
 
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            SocialWords.Invited(
+                invitation.PlayerName, invitation.Name, invitation.ClubName, invitation.Weekday, invitation.StartTime, invitation.EndTime),
             NotificationSubject.Invitation(invited.SocialId, invited.PlayerId),
-            $"You're invited to {invitation.Name}",
-            "You're invited to a social",
-            [
-                $"{invitation.PlayerName} is invited to {invitation.Name} at {invitation.ClubName}.",
-                $"{invitation.Weekday}s, {GameNews.Times(invitation.StartTime, invitation.EndTime)}",
-                "Say you're in for the weeks you can play.",
-            ],
-            new NotificationLink("See the social", $"/socials/{invited.SocialId}"),
-            []);
+            $"/socials/{invited.SocialId}");
     }
 }

@@ -1,6 +1,7 @@
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -18,17 +19,9 @@ public sealed class SocialWeekMovedComposer(TennisDbContext db, TimeProvider clo
         }
 
         var social = schedule.Social;
-        var day = GameNews.When(date, null);
-        var times = GameNews.Times(startTime, endTime);
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            SocialWords.WeekMoved(social.Name, social.Club.Name, date, startTime, endTime),
             NotificationSubject.Week(socialId, date),
-            $"{social.Name} has a new time: {day}, {times}",
-            "A week of your social has a new time",
-            [
-                $"{social.Name} at {social.Club.Name} is now {times} on {day}.",
-                "Check you can still play, and change your answer if you can't.",
-            ],
-            new NotificationLink("See the week", $"/socials/{socialId}/weeks/{date:yyyy-MM-dd}"),
-            []);
+            SocialPlaceNews.PathTo(socialId, date));
     }
 }

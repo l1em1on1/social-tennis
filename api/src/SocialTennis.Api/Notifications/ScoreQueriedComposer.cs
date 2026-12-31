@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Words;
 
 namespace SocialTennis.Api.Notifications;
 
@@ -17,18 +18,9 @@ public sealed class ScoreQueriedComposer(TennisDbContext db) : NotificationCompo
             return null;
         }
 
-        return new NotificationMessage(
+        return NotificationMessage.Of(
+            GameWords.ScoreQueried(game.ChangedBy, game.Match, game.Result(proposed), game.Where),
             NotificationSubject.Game(queried.GameId),
-            "Your game's score has been queried",
-            "A game score was queried",
-            [
-                $"{game.ChangedBy} has a different score.",
-                game.Match,
-                game.Result(proposed),
-                "If theirs is right, accept it. If not, a league manager will sort it out.",
-                game.Where,
-            ],
-            GameNews.LinkTo(queried.GameId),
-            []);
+            GameNews.PathTo(queried.GameId));
     }
 }
