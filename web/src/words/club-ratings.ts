@@ -1,7 +1,10 @@
+/** How many counted results a rating needs before it's no longer provisional. */
+export const SETTLED_RESULTS = 10;
+
 export const clubRatingsWords = {
   title: "Club ratings",
   back: "Back to Manage",
-  guide: "Highest rating first. A player starts at their level. With few results, that starting level still has a big effect.",
+  guide: `Highest rating first. A player starts at their level. Provisional means fewer than ${SETTLED_RESULTS} results, so that starting level still has a big effect.`,
   counted:
     "Results and dates come from the last calculation. They include past results and social games that count towards this club’s ratings.",
   pending: "Not worked out yet",
@@ -10,6 +13,7 @@ export const clubRatingsWords = {
   level: (level: number | null) => (level === null ? "No level" : `Level ${level}`),
   unclaimed: "From past results",
   rating: "Rating",
+  provisional: "Provisional",
   results: "Results",
   latest: "Last counted",
   start: "Starting rating",
