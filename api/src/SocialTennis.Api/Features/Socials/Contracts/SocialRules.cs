@@ -52,16 +52,16 @@ internal static class SocialRules
             .Must(TimeRules.WholeMinutes)
             .WithMessage(TimeRules.WholeMinutesMessage)
             .Must((request, end) => end > request.StartTime)
-            .WithMessage("A social ends after it starts, on the same day.")
+            .WithProblem(new FieldProblem(FieldErrorCode.SocialEndsTooSoon, "A social ends after it starts, on the same day."))
             .OverridePropertyName("endTime");
 
         // Which courts there are is the Club's: the handler asks (SocialSchedule.CourtsRefused).
         validator.RuleFor(request => request.CourtIds)
             .Cascade(CascadeMode.Stop)
             .Must(ids => ids is { Count: > 0 })
-            .WithMessage("Pick a court at least.")
+            .WithProblem(new FieldProblem(FieldErrorCode.NoCourts, "Pick a court at least."))
             .Must(ids => ids.Count <= Social.MaxCourts)
-            .WithMessage($"Pick {Social.MaxCourts} courts at most.")
+            .WithProblem(new FieldProblem(FieldErrorCode.TooManyCourts, $"Pick {Social.MaxCourts} courts at most.", Social.MaxCourts))
             .Must(ids => ids.Distinct().Count() == ids.Count)
             .WithMessage("Pick each court once.")
             .OverridePropertyName("courtIds");
@@ -96,11 +96,11 @@ internal static class SocialRules
         validator.RuleFor(request => request.Name)
             .Cascade(CascadeMode.Stop)
             .Must(name => !string.IsNullOrWhiteSpace(name))
-            .WithMessage("Give it a name.")
+            .WithProblem(new FieldProblem(FieldErrorCode.NameMissing, "Give it a name."))
             .Must(name => name.Trim().Length <= Social.NameMaxLength)
-            .WithMessage($"A name can be at most {Social.NameMaxLength} characters.")
+            .WithProblem(new FieldProblem(FieldErrorCode.NameTooLong, $"A name can be at most {Social.NameMaxLength} characters.", Social.NameMaxLength))
             .Must(TextRules.HasNoControlCharacters)
-            .WithMessage(TextRules.ControlCharacterMessage)
+            .WithProblem(TextRules.ControlCharacters)
             .OverridePropertyName("name");
 
         WeekSettings(validator);
@@ -108,9 +108,10 @@ internal static class SocialRules
         validator.RuleFor(request => request.RoundMinutes)
             .Cascade(CascadeMode.Stop)
             .InclusiveBetween(Social.MinRoundMinutes, Social.MaxRoundMinutes)
-            .WithMessage($"A round lasts from {Social.MinRoundMinutes} to {Social.MaxRoundMinutes} minutes.")
+            .WithProblem(new FieldProblem(FieldErrorCode.RoundLengthOutOfRange,
+                $"A round lasts from {Social.MinRoundMinutes} to {Social.MaxRoundMinutes} minutes.", Social.MaxRoundMinutes, Social.MinRoundMinutes))
             .Must((request, minutes) => request.EndTime <= request.StartTime || (request.EndTime - request.StartTime).TotalMinutes >= minutes)
-            .WithMessage("A round can't be longer than the social.")
+            .WithProblem(new FieldProblem(FieldErrorCode.RoundLongerThanSocial, "A round can't be longer than the social."))
             .OverridePropertyName("roundMinutes");
 
         validator.LevelRange();

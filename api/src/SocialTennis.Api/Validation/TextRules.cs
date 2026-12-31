@@ -1,4 +1,5 @@
 using FluentValidation;
+using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Validation;
 
@@ -13,6 +14,8 @@ public static class TextRules
 
     public const string ControlCharacterMessage = "Use letters, numbers, spaces and punctuation only.";
 
+    public static readonly FieldProblem ControlCharacters = new(FieldErrorCode.OddCharacters, ControlCharacterMessage);
+
     /// <summary>
     /// Null when blank. A form sends a line break as two characters where its box counted one (HTML, "maxlength").
     /// </summary>
@@ -23,8 +26,8 @@ public static class TextRules
     public static void AtMostLines<T>(this IRuleBuilderInitial<T, string?> rule, int maxLength, string field) =>
         rule.Cascade(CascadeMode.Stop)
             .Must(text => (Lines(text)?.Length ?? 0) <= maxLength)
-            .WithMessage($"The most is {maxLength} characters.")
+            .WithProblem(new FieldProblem(FieldErrorCode.TextTooLong, $"The most is {maxLength} characters.", maxLength))
             .Must(text => Lines(text) is not { } lines || !lines.Any(c => char.IsControl(c) && c != '\n'))
-            .WithMessage(ControlCharacterMessage)
+            .WithProblem(ControlCharacters)
             .OverridePropertyName(field);
 }

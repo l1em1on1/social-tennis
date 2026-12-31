@@ -4,11 +4,7 @@ import { NOT_OFFERED } from "@/words/writes";
 
 type FieldError = components["schemas"]["FieldError"];
 
-interface Values {
-  limit: number;
-  stage: number;
-  stageStart: string;
-}
+type Values = { [Value in Exclude<keyof FieldError, "code">]-?: NonNullable<FieldError[Value]> };
 
 const beforeTiebreak = (games: number): string => `${games - 1}–${games - 1}`;
 const onTiebreak = (games: number): string => `${games}–${games - 1}`;
@@ -53,10 +49,51 @@ const fieldErrorWords: Record<FieldError["code"], string | ((values: Values) => 
   "played-in-future": "The date played can't be in the future.",
   "same-score": "That's the score they entered. If it's right, confirm it.",
   "note-too-long": ({ limit }) => `Keep the note to ${limit} characters.`,
+
+  "name-missing": "Give it a name.",
+  "name-too-long": ({ limit }) => `A name can be at most ${limit} characters.`,
+  "text-too-long": ({ limit }) => `The most is ${limit} characters.`,
+  "odd-characters": "Use letters, numbers, spaces and punctuation only.",
+
+  "level-range-half-given": "Give a level range both ends, or neither for any level.",
+  "level-out-of-range": ({ min, limit }) => `Levels go from ${min} to ${limit}.`,
+  "level-range-upside-down": "The top of the level range can't be below its bottom.",
+
+  "league-ends-too-soon": "The League has to end after it starts.",
+  "stage-length-out-of-range": ({ min, limit }) => `A Stage lasts from ${min} to ${limit} weeks or months.`,
+  "division-size-out-of-range": ({ min, limit }) => `A Division holds from ${min} to ${limit} Teams.`,
+
+  "social-ends-too-soon": "A social ends after it starts, on the same day.",
+  "no-courts": "Pick a court at least.",
+  "too-many-courts": ({ limit }) => `Pick ${limit} courts at most.`,
+  "court-not-the-clubs": "Pick from this club's courts.",
+  "round-length-out-of-range": ({ min, limit }) => `A round lasts from ${min} to ${limit} minutes.`,
+  "round-longer-than-social": "A round can't be longer than the social.",
+  "week-shorter-than-round": ({ date }) =>
+    `The week of ${formatDate(date)} is shorter than a round. Change that week first, or pick a shorter round.`,
+  "later-week-shorter-than-round": ({ date, changesFrom }) =>
+    `The week of ${formatDate(date)} is shorter than a round. It can change from ${formatDate(changesFrom)}, four weeks before: until then, pick a shorter round.`,
+  "start-time-gone": "That time has gone already. Pick one still to come.",
+  "shorter-than-round": ({ min }) => `A social lasts a round at least: ${min} minutes.`,
+
+  "last-stage": "This is the League's last Stage: closing it ends the League.",
+  "next-stage-undated": "Give the next Stage its dates.",
+  "next-stage-half-dated": "Give the next Stage both its dates.",
+  "next-stage-ends-too-soon": "The next Stage ends on or after the day it starts.",
+  "next-stage-too-soon": ({ date }) => `The next Stage starts after this one ends: on ${formatDate(date)} or later.`,
+  "next-stage-ends-after-league": ({ date }) => `The League ends on ${formatDate(date)}.`,
+  "replacements-dont-fit": "Replace only a Team that has withdrawn, each once, and with a different Team each time.",
+  "foursomes-replacement-missing": "A Foursomes Division is always 4: name a replacement for each Player who has withdrawn.",
+  "division-left-empty": ({ division }) =>
+    `Division ${division} would be left with no Teams: name replacements for the Teams that have withdrawn.`,
+  "division-left-with-one": ({ division }) =>
+    `Division ${division} would be left with one Team: name a replacement for a Team that has withdrawn.`,
 };
 
+const NO_VALUES: Values = { limit: 0, min: 0, stage: 0, stageStart: "", date: "", changesFrom: "", division: 0 };
+
 /** A code newer than this web, during a release, reads as `invalid`. */
-export function describeFieldError({ code, limit, stage, stageStart }: FieldError): string {
+export function describeFieldError({ code, ...values }: FieldError): string {
   const words = code in fieldErrorWords ? fieldErrorWords[code] : fieldErrorWords.invalid;
-  return typeof words === "string" ? words : words({ limit: limit ?? 0, stage: stage ?? 0, stageStart: stageStart ?? "" });
+  return typeof words === "string" ? words : words({ ...NO_VALUES, ...values } as Values);
 }

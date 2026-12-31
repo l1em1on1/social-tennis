@@ -71,7 +71,10 @@ export const JustToRead: Story = {
 /** The browser would refuse the number, but it can't point at a field that isn't there: the API's refusal brings it back. */
 export const WrongPlacesWithRepliesOff: Story = {
   args: { session: MANAGED_IMPROVERS },
-  beforeEach: () => scriptApi({ [`PUT ${SESSION}`]: { status: 400, body: { errors: { places: ["The API's own words."] } } } }),
+  beforeEach: () =>
+    scriptApi({
+      [`PUT ${SESSION}`]: { status: 400, body: { errors: { places: ["The API's own words."] }, codes: { places: [{ code: "invalid" }] } } },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.clear(canvas.getByLabelText(session.places.label));
     await userEvent.type(canvas.getByLabelText(session.places.label), "150");
@@ -84,7 +87,13 @@ export const WrongPlacesWithRepliesOff: Story = {
 };
 
 export const OneEndOfTheLevels: Story = {
-  beforeEach: () => scriptApi({ [`POST ${SESSIONS}`]: { status: 400, body: { errors: { minLevel: ["The API's own words."] } } } }),
+  beforeEach: () =>
+    scriptApi({
+      [`POST ${SESSIONS}`]: {
+        status: 400,
+        body: { errors: { minLevel: ["The API's own words."] }, codes: { minLevel: [{ code: "invalid" }] } },
+      },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText(session.name.label), "Improvers");
     await userEvent.selectOptions(canvas.getByLabelText(levelRangeWords.ends.maxLevel), "3");
@@ -97,7 +106,13 @@ export const OneEndOfTheLevels: Story = {
 export const EndsBeforeItStarts: Story = {
   args: { session: MANAGED_IMPROVERS },
   parameters: { chromatic: { disableSnapshot: false } },
-  beforeEach: () => scriptApi({ [`PUT ${SESSION}`]: { status: 400, body: { errors: { endTime: ["The API's own words."] } } } }),
+  beforeEach: () =>
+    scriptApi({
+      [`PUT ${SESSION}`]: {
+        status: 400,
+        body: { errors: { endTime: ["The API's own words."] }, codes: { endTime: [{ code: "invalid" }] } },
+      },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.clear(canvas.getByLabelText(session.name.label));
     await userEvent.type(canvas.getByLabelText(session.name.label), "Better players");
@@ -122,7 +137,10 @@ export const PlayersInOnTheOldDay: Story = {
 
 export const CoachEmailRefused: Story = {
   render: () => <CoachForm clubId={RIVERSIDE_ID} />,
-  beforeEach: () => scriptApi({ [`POST ${COACHES}`]: { status: 400, body: { errors: { email: ["The API's own words."] } } } }),
+  beforeEach: () =>
+    scriptApi({
+      [`POST ${COACHES}`]: { status: 400, body: { errors: { email: ["The API's own words."] }, codes: { email: [{ code: "invalid" }] } } },
+    }),
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText(coach.name.label), COACH.name);
     await userEvent.type(canvas.getByLabelText(coach.email.label), "casey@lane");

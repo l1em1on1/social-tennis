@@ -29,7 +29,7 @@ An endpoint used to be public unless someone remembered to protect it, and each 
 | 429 | Rate limited |
 
 - **A 409 carries a refusal code:** a value of `Domain/RefusalCode`, in the contract, so the web has every code as one type and shows its own words for each (ADR-0042).
-- **A 400 carries a code for each field's error,** with the values its words need: `Domain/FieldErrorCode`, in the contract too. Its messages are for a developer. Handlers move to it form by form (`docs/architecture.md`, "What's wrong with a field").
+- **A 400 carries a code for each field's error,** with the values its words need: `Domain/FieldErrorCode`, in the contract too. Its messages are for a developer. Only a handler no form shows errors from may leave it out (`docs/architecture.md`, "What's wrong with a field").
 - **A read may carry the same code** to say what a write would answer, so a page can say why before anyone tries.
 - **One order when several refusals apply.** A League Game's writes all ask `Domain/GameRules.cs`, which gives it.
 - **Every status an endpoint can answer is in the contract,** so it reaches the generated client.

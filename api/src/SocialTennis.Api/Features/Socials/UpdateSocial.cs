@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using SocialTennis.Api.Authentication;
+using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -54,17 +55,19 @@ public static class UpdateSocial
         if (schedule.Weeks.ToStart(now).FirstOrDefault(w =>
                 (w.Settings.EndTime - w.Settings.StartTime).TotalMinutes < w.RoundMinutes) is { } tooShort)
         {
-            // One past the range can't be changed yet: the message says when it can.
-            var inRange = schedule.Weeks.Week(tooShort.Date, now) is not null;
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["roundMinutes"] =
-                [
-                    $"The week of {MessageDate.Of(tooShort.Date)} is shorter than a round. " + (inRange
-                        ? "Change that week first, or pick a shorter round."
-                        : $"It can change from {MessageDate.Of(tooShort.Date.AddDays(-7 * Social.WeeksAhead))}, four weeks before: until then, pick a shorter round."),
-                ],
-            });
+            // One past the range can't be changed yet: the problem says when it can.
+            var changesFrom = tooShort.Date.AddDays(-7 * Social.WeeksAhead);
+            var problem = schedule.Weeks.Week(tooShort.Date, now) is not null
+                ? new FieldProblem(
+                    FieldErrorCode.WeekShorterThanRound,
+                    $"The week of {MessageDate.Of(tooShort.Date)} is shorter than a round. Change that week first, or pick a shorter round.",
+                    Date: tooShort.Date)
+                : new FieldProblem(
+                    FieldErrorCode.LaterWeekShorterThanRound,
+                    $"The week of {MessageDate.Of(tooShort.Date)} is shorter than a round. It can change from {MessageDate.Of(changesFrom)}, four weeks before: until then, pick a shorter round.",
+                    Date: tooShort.Date,
+                    ChangesFrom: changesFrom);
+            return FieldErrors.Problem("roundMinutes", problem);
         }
 
         IReadOnlyList<SocialGap> made = [];

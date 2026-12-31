@@ -1,5 +1,6 @@
 using FluentValidation;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Validation;
 
 namespace SocialTennis.Api.Features.Leagues.Contracts;
 
@@ -42,7 +43,7 @@ public record CreateLeagueRequest(
 
             RuleFor(request => request.EndDate)
                 .Must((request, end) => end > request.StartDate)
-                .WithMessage("The League has to end after it starts.")
+                .WithProblem(new FieldProblem(FieldErrorCode.LeagueEndsTooSoon, "The League has to end after it starts."))
                 .OverridePropertyName("endDate");
 
             RuleFor(request => request.StageLength).NotNull()
@@ -52,7 +53,8 @@ public record CreateLeagueRequest(
             {
                 RuleFor(request => request.StageLength.Count)
                     .InclusiveBetween(StageLength.MinCount, StageLength.MaxCount)
-                    .WithMessage($"A Stage lasts from {StageLength.MinCount} to {StageLength.MaxCount} weeks or months.")
+                    .WithProblem(new FieldProblem(FieldErrorCode.StageLengthOutOfRange,
+                        $"A Stage lasts from {StageLength.MinCount} to {StageLength.MaxCount} weeks or months.", StageLength.MaxCount, StageLength.MinCount))
                     .OverridePropertyName("stageLength.count");
                 RuleFor(request => request.StageLength.Unit).IsInEnum()
                     .WithMessage("A Stage lasts a number of weeks or months.")
@@ -78,7 +80,8 @@ public record CreateLeagueRequest(
             RuleFor(request => request.DivisionSize)
                 .InclusiveBetween(League.MinDivisionSize, League.MaxDivisionSize)
                 .When(request => request.DivisionSize is not null)
-                .WithMessage($"A Division holds from {League.MinDivisionSize} to {League.MaxDivisionSize} Teams.")
+                .WithProblem(new FieldProblem(FieldErrorCode.DivisionSizeOutOfRange,
+                    $"A Division holds from {League.MinDivisionSize} to {League.MaxDivisionSize} Teams.", League.MaxDivisionSize, League.MinDivisionSize))
                 .OverridePropertyName("divisionSize");
             RuleFor(request => request.DivisionSize)
                 .Null()

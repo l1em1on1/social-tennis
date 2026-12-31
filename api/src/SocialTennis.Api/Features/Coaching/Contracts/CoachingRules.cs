@@ -46,6 +46,6 @@ internal static class CoachingRules
             .Must(value => value.Trim().Length <= maxLength)
             .WithMessage($"The most is {maxLength} characters.")
             .Must(TextRules.HasNoControlCharacters)
-            .WithMessage(TextRules.ControlCharacterMessage)
+            .WithProblem(TextRules.ControlCharacters)
             .OverridePropertyName(field);
 }
