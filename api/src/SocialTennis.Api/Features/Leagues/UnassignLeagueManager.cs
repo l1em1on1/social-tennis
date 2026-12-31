@@ -32,7 +32,7 @@ public static class UnassignLeagueManager
 
         if (userId == user.UserId() && !await access.RunsClubAsync(user, clubId.Value, cancellationToken))
         {
-            return Refusals.Conflict(RefusalCode.SelfRemoval, "The caller can't remove their own role.");
+            return Refusals.Conflict(RefusalCode.SelfRemoval, "The caller can't remove their own assignment to the League.");
         }
 
         await db.LeagueManagers

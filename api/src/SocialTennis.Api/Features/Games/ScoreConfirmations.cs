@@ -13,7 +13,7 @@ namespace SocialTennis.Api.Features.Games;
 public static class ScoreConfirmations
 {
     private static ProblemHttpResult NothingToAnswer() =>
-        Refusals.Conflict(RefusalCode.NothingToAnswer, "The score isn't waiting for an answer.");
+        Refusals.Conflict(RefusalCode.NothingToAnswer, "The score has nothing for this side to answer.");
 
     private static ProblemHttpResult OtherSides() =>
         Refusals.Forbidden(RefusalCode.NotInGame, "The Player isn't on the other side.");
