@@ -62,10 +62,10 @@ export const AskedLateInTheClubsDay: Story = {
 export const ApproveSheet: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
-    const sheet = within(canvas.getByRole("dialog", { name: "Vic Patel leaving?" }));
+    const sheet = within(canvas.getByRole("dialog", { name: leagueManagerWords.confirmLeaving("Vic Patel") }));
     await expect(sheet.getByText(/Vic Patel keeps its place until Stage 1 closes/)).toBeVisible();
     await expect(sheet.getByText(/it leaves the ladder, or you name a player waiting for a place to take it/)).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Approve: Vic Patel leaves the league" })).toBeEnabled();
+    await expect(sheet.getByRole("button", { name: leagueManagerWords.approveLeaving("Vic Patel") })).toBeEnabled();
   },
 };
 
@@ -73,7 +73,7 @@ export const Foursomes: Story = {
   args: { foursomes: true },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
-    const sheet = within(canvas.getByRole("dialog", { name: "Vic Patel leaving?" }));
+    const sheet = within(canvas.getByRole("dialog", { name: leagueManagerWords.confirmLeaving("Vic Patel") }));
     await expect(sheet.getByText(/so the Division stays 4/)).toBeVisible();
   },
 };

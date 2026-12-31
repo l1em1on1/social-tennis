@@ -386,7 +386,7 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await expect(page.getByRole("status").filter({ hasText: "This week is back on, list and all." })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
-  await manager.getByRole("button", { name: `Remove ${runner} as a manager of ${social}` }).click();
+  await manager.getByRole("button", { name: leagueManagerWords.removeManager({ who: runner, runName: social }) }).click();
   await manager.getByRole("dialog").getByRole("button", { name: leagueManagerWords.removeRole }).click();
   await expect(managers).toHaveCount(0);
   await mainNav(page).getByRole("link", { name: navigationWords.manage }).click();
@@ -433,7 +433,7 @@ test("a Social's manager gives it to another Social manager to run beside them, 
   await createSocial(page, social);
   const managers = page.getByRole("list", { name: `Managers of ${social}` });
   await expect(managers).toContainText(owner);
-  await expect(page.getByRole("button", { name: `Remove ${owner} as a manager of ${social}` })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: leagueManagerWords.removeManager({ who: owner, runName: social }) })).toHaveCount(0);
   const giveTo = page.getByLabel("Give this social to");
   await expect(giveTo.getByRole("option", { name: member })).toHaveCount(0);
   await giveTo.selectOption({ label: helper });
@@ -443,7 +443,7 @@ test("a Social's manager gives it to another Social manager to run beside them, 
   await expectNoSeriousA11yViolations(page);
 
   // And takes it back from them.
-  await page.getByRole("button", { name: `Remove ${helper} as a manager of ${social}` }).click();
+  await page.getByRole("button", { name: leagueManagerWords.removeManager({ who: helper, runName: social }) }).click();
   await page.getByRole("dialog").getByRole("button", { name: leagueManagerWords.removeRole }).click();
   await expect(managers).not.toContainText(helper);
   await expect(managers).toContainText(owner);

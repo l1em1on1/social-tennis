@@ -35,7 +35,9 @@ type Story = StoryObj<typeof meta>;
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list", { name: "Managers of Thursday Club Night" })).toHaveTextContent("jo.bennett@example.com");
-    await expect(canvas.getByRole("button", { name: "Remove Jo Bennett as a manager of Thursday Club Night" })).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "Thursday Club Night" }) }),
+    ).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Nia Brooks (nia.brooks@example.com)" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Give them the social" })).toBeVisible();
   },
@@ -78,8 +80,12 @@ export const SocialManager: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Those who run this social, beside the club's managers.")).toBeVisible();
     await expect(canvas.queryByText("jo.bennett@example.com")).toBeNull();
-    await expect(canvas.queryByRole("button", { name: "Remove Jo Bennett as a manager of Thursday Club Night" })).toBeNull();
-    await expect(canvas.getByRole("button", { name: "Remove Sam Okafor as a manager of Thursday Club Night" })).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "Thursday Club Night" }) }),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Sam Okafor", runName: "Thursday Club Night" }) }),
+    ).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Nia Brooks" })).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Give them the social" })).toBeVisible();
   },
@@ -184,7 +190,9 @@ export const ManagersChanged: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [TAKE_BACK]: { status: 409, body: { type: "something-new" } } }),
   play: async (context) => {
-    await context.userEvent.click(context.canvas.getByRole("button", { name: "Remove Jo Bennett as a manager of Thursday Club Night" }));
+    await context.userEvent.click(
+      context.canvas.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "Thursday Club Night" }) }),
+    );
     await context.userEvent.click(context.canvas.getByRole("button", { name: leagueManagerWords.removeRole }));
     await refusedOn(context, "changed", /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/);
   },
