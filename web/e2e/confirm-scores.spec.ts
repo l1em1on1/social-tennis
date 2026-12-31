@@ -9,6 +9,7 @@ import type { components } from "@/lib/api/schema";
 import { startedLeague, today } from "./support/scenarios";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { confirmScoreWords, gameWords, resultWords, scoreHistoryWords, scoreNotices } from "@/words/game";
+import { stepperWords } from "@/words/controls";
 
 const status = (page: Page, text: string): Locator => page.getByRole("status").filter({ hasText: text });
 
@@ -43,7 +44,7 @@ test("a League asks the other side to confirm: they query the score, and the sid
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("link", { name: confirmScoreWords.asked.query }).click();
   await expect(page.getByRole("heading", { name: scorePageWords.heading.query })).toBeVisible();
-  await page.getByRole("button", { name: "One more" }).nth(1).click();
+  await page.getByRole("button", { name: stepperWords.more }).nth(1).click();
   await page.getByLabel(scoreFormWords.note).fill("It was closer than that");
   await page.getByRole("button", { name: scoreFormWords.save.query }).click();
   await expect(status(page, scoreNotices.words.done.query)).toBeVisible();
@@ -132,7 +133,7 @@ test("an answer sent over a newer one from the same side is refused, and shows t
 
   // Twice: the second time the page's address is the same, so only the form can tell there's a newer answer.
   for (const second of [1, 0]) {
-    await page.getByRole("button", { name: "One more" }).nth(1).click();
+    await page.getByRole("button", { name: stepperWords.more }).nth(1).click();
     await fromAnotherPhone(second);
     await page.getByRole("button", { name: scoreFormWords.save.query }).click();
     await expect(page.getByText(scoreFormWords.changed.what)).toBeVisible();

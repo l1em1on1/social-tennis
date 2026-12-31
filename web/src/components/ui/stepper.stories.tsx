@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ReactNode } from "react";
 import { expect } from "storybook/test";
 import { Stepper } from "./stepper";
+import { stepperWords } from "@/words/controls";
 
 function Counter({ start, max }: { start: number; max: number }): ReactNode {
   const [value, setValue] = useState(start);
@@ -19,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 export const AtZero: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "One less" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: stepperWords.less })).toBeDisabled();
   },
 };
 
@@ -27,8 +28,8 @@ export const UpToTheTop: Story = {
   args: { start: 5 },
   play: async ({ canvas, userEvent }) => {
     const group = canvas.getByRole("group", { name: "Set 1, Una" });
-    await userEvent.click(canvas.getByRole("button", { name: "One more" }));
+    await userEvent.click(canvas.getByRole("button", { name: stepperWords.more }));
     await expect(group).toHaveTextContent("6");
-    await expect(canvas.getByRole("button", { name: "One more" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: stepperWords.more })).toBeDisabled();
   },
 };

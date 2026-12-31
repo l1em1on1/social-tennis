@@ -4,6 +4,7 @@ import { entryOf } from "@/lib/score";
 import type { SetEntry } from "@/lib/score";
 import { ScoreEntryForm } from "./score-entry-form";
 import { scoreFormWords } from "@/words/score-entry";
+import { stepperWords } from "@/words/controls";
 
 const oneSetOf6 = { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false };
 const oneSetOf9 = { gamesPerSet: 9, setsPerGame: 1, matchTiebreakDecider: false };
@@ -36,7 +37,7 @@ const stoppedEarly = (canvas: Canvas): HTMLElement =>
 const games = (side: string, set: string = scoreFormWords.set.only): string => scoreFormWords.set.games({ set, side });
 const points = (side: string): string => scoreFormWords.tiebreak.points({ set: scoreFormWords.set.only, side });
 const more = (canvas: Canvas, group: string): HTMLElement =>
-  within(canvas.getByRole("group", { name: group })).getByRole("button", { name: "One more" });
+  within(canvas.getByRole("group", { name: group })).getByRole("button", { name: stepperWords.more });
 
 export const Empty: Story = {
   play: async ({ canvas }) => {
@@ -175,7 +176,7 @@ export const ChangingWhatYouSaid: Story = {
     await expect(canvas.getByLabelText(scoreFormWords.soFar)).toHaveTextContent("4–6");
     await expect(send).toBeEnabled();
     const fewer = (group: string): HTMLElement =>
-      within(canvas.getByRole("group", { name: group })).getByRole("button", { name: "One less" });
+      within(canvas.getByRole("group", { name: group })).getByRole("button", { name: stepperWords.less });
     for (const name of [games("Dev Shah"), games("Dev Shah"), games("Dev Shah")]) await userEvent.click(fewer(name));
     for (const name of [games("Ben Carter"), games("Ben Carter")]) await userEvent.click(more(canvas, name));
     await expect(verdict(canvas)).toHaveTextContent(scoreFormWords.verdict.unchanged.query);

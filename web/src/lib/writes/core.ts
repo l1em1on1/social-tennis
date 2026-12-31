@@ -277,7 +277,7 @@ export type Step =
   | { readonly redirect: string }
   | { readonly signIn: true }
   | { readonly state: FormState }
-  | { readonly fail: string };
+  | { readonly fail: Error };
 
 /**
  * How an outcome lands. `call` names the API call for the error a failure throws: `DELETE /leagues/…/teams/…`.
@@ -304,7 +304,7 @@ export function stepsOf<D>(outcome: Outcome, triage: Triage<D>, call: string): S
       return to === undefined ? [refresh] : [refresh, { redirect: to }];
     }
     case "failed":
-      return [{ fail: `${call} failed with ${outcome.status}` }];
+      return [{ fail: new Error(`${call} failed with ${outcome.status}`) }];
   }
 }
 

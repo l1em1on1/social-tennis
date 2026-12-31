@@ -62,7 +62,7 @@ async function run<D>(send: Send<D>, triage: Triage<D>, form: boolean): Promise<
     else if ("redirect" in step) redirect(step.redirect);
     else if ("signIn" in step) redirect(await signInPath());
     else if ("state" in step) return step.state;
-    else throw new Error(step.fail);
+    else throw step.fail;
   }
   return undefined;
 }
@@ -100,7 +100,7 @@ export async function writeCall(
     if ("refresh" in step) revalidatePath(...step.refresh);
     else if ("redirect" in step) return { refused: step.redirect };
     else if ("signIn" in step) return { refused: await signInPath() };
-    else if ("fail" in step) throw new Error(step.fail);
+    else if ("fail" in step) throw step.fail;
   }
   return outcome.kind === "done" ? "saved" : undefined;
 }

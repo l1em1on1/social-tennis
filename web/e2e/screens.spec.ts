@@ -1,4 +1,4 @@
-import { closeWord } from "@/words/controls";
+import { closeWord, stepperWords } from "@/words/controls";
 import { socialListWords } from "@/words/social-list";
 import { socialScoreNotices } from "@/words/social-score-notices";
 import { weekNow } from "@/words/social-running";
@@ -416,7 +416,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("entering a score", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}/score`);
-    const more = gamesOf(page, "Alex Morgan").getByRole("button", { name: "One more" });
+    const more = gamesOf(page, "Alex Morgan").getByRole("button", { name: stepperWords.more });
     for (let games = 0; games < 6; games++) await more.click();
     await expect(page.getByLabel(scoreFormWords.soFar)).toHaveText("0–6");
     await expectNoSeriousA11yViolations(page);

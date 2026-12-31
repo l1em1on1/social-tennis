@@ -40,6 +40,7 @@ const WORDS_MOVED = [
   "src/components/{copy-field,court-picker,division-mark,level-range-fields,times-choice}.tsx",
   "src/components/ui/!(icons).tsx",
   "src/lib/{club,privacy,score,times}.ts",
+  "src/lib/writes/core.ts",
   "src/lib/actions/leagues.ts",
   "src/app/(app)/socials/**",
   "src/app/(app)/manage/socials/**",

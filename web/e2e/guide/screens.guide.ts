@@ -35,6 +35,7 @@ import { socialDrawWords, drawTapWords } from "@/words/social-draw";
 import { socialReplyWords } from "@/words/social-replies";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
+import { stepperWords } from "@/words/controls";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
@@ -459,7 +460,7 @@ test("the guides' screenshots", async ({ browser }) => {
     const more = page
       .getByRole("group", { name: new RegExp(`, ${name}$`) })
       .first()
-      .getByRole("button", { name: "One more" });
+      .getByRole("button", { name: stepperWords.more });
     for (let n = 0; n < count; n++) await more.click();
   };
   await games6(alex, people.alex.name, 6);

@@ -3,6 +3,7 @@ import { expect } from "storybook/test";
 import { Card } from "./card";
 import { Combobox } from "./combobox";
 import { Field } from "./field";
+import { comboboxWords } from "@/words/controls";
 
 const meta = {
   title: "UI/Combobox",
@@ -60,7 +61,7 @@ export const NoMatch: Story = {
   play: async ({ canvas, userEvent }) => {
     const box = canvas.getByRole("combobox", { name: "Partner" });
     await userEvent.type(box, "zed");
-    await canvas.findByText("No one by that name.");
+    await canvas.findByText(comboboxWords.noMatches);
     await expect((box as HTMLInputElement).validity.valid).toBe(false);
   },
 };
