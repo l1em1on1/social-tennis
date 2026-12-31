@@ -45,7 +45,9 @@ export const Waiting: Story = {
     const rows = within(canvas.getByRole("list", { name: leagueManagerWords.leaveRequests })).getAllByRole("listitem");
     await expect(rows[0]).toHaveTextContent("Vic PatelAsked 10 Dec 2026");
     await expect(rows[1]).toHaveTextContent("Ann LeeFor Ann Lee & Bob Ray. Asked 12 Dec 2026");
-    await expect(canvas.getByRole("button", { name: "Approve Ann Lee & Bob Ray leaving" })).toBeEnabled();
+    await expect(
+      canvas.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed("Ann Lee & Bob Ray")}` }),
+    ).toBeEnabled();
     await expect(canvas.getByRole("button", { name: leagueManagerWords.declineLeaving("Ann Lee") })).toBeEnabled();
     await expect(canvas.getByText("2 waiting")).toBeVisible();
   },
@@ -61,7 +63,9 @@ export const AskedLateInTheClubsDay: Story = {
 
 export const ApproveSheet: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed("Vic Patel")}` }),
+    );
     const sheet = within(canvas.getByRole("dialog", { name: leagueManagerWords.confirmLeaving("Vic Patel") }));
     await expect(sheet.getByText(/Vic Patel keeps its place until Stage 1 closes/)).toBeVisible();
     await expect(sheet.getByText(/it leaves the ladder, or you name a player waiting for a place to take it/)).toBeVisible();
@@ -72,7 +76,9 @@ export const ApproveSheet: Story = {
 export const Foursomes: Story = {
   args: { foursomes: true },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Approve Vic Patel leaving" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed("Vic Patel")}` }),
+    );
     const sheet = within(canvas.getByRole("dialog", { name: leagueManagerWords.confirmLeaving("Vic Patel") }));
     await expect(sheet.getByText(/so the Division stays 4/)).toBeVisible();
   },

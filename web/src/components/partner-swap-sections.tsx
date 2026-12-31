@@ -1,7 +1,7 @@
-import { leagueManagerWords } from "@/words/league-management";
-import { partnerWords } from "@/words/league-partners";
 // For `PartnerSwapForm` alone, so not an entry of its own ("use client").
 import { useId, type ReactNode } from "react";
+import { leagueManagerWords } from "@/words/league-management";
+import { partnerWords } from "@/words/league-partners";
 import type { AtClose, SwapCandidate, SwapPlayer } from "@/components/partner-swap-form";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";

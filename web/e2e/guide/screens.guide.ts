@@ -345,7 +345,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- League manager: who is asking, and starting it.
   await jo.goto(leaguePath);
-  const approveLeague = jo.getByRole("button", { name: `Approve ${people.alex.name}` });
+  const approveLeague = jo.getByRole("button", { name: leagueManagerWords.approve(people.alex.name) });
   await shot(jo, "league-07-requests", { top: card(jo, leagueManagerWords.requests), ring: approveLeague });
   await approveLeague.click();
   await expect(jo.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(people.alex.name);
@@ -570,7 +570,7 @@ test("the guides' screenshots", async ({ browser }) => {
   const override = jo.getByRole("link", { name: resultWords.score.override });
   await shot(jo, "league-17-override", { ring: override });
   await jo.goto(leaguePath);
-  const close = jo.getByRole("link", { name: "Close Stage 1" });
+  const close = jo.getByRole("link", { name: leagueManagerWords.close(1) });
   await shot(jo, "league-19-ready", { top: card(jo, leagueManagerWords.beforeClose), ring: close });
   await close.click();
   await expect(jo.getByRole("heading", { name: "Close Stage 1" })).toBeVisible();
@@ -717,7 +717,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByRole("status").filter({ hasText: partnerNotices.words.done.swapped })).toBeVisible();
   // Withdrawing a team straight away, without being asked: Ella and Maya's, which Jo doesn't do in the end.
   await jo
-    .getByRole("button", { name: new RegExp(`^Withdraw ${teamOf(ella)}$`) })
+    .getByRole("button", { name: new RegExp(`^${leagueManagerWords.withdrawNamed(teamOf(ella))}$`) })
     .first()
     .click();
   const withdrawing = jo.getByRole("dialog", { name: new RegExp(`^Withdraw ${teamOf(ella)}\\?$`) });

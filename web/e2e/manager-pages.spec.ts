@@ -495,7 +495,11 @@ test("a doubles League's Manager page, from fixed data", async ({ page }, testIn
   await expect(page.getByRole("list", { name: leagueManagerWords.roster }).getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("list", { name: leagueManagerWords.singles }).getByRole("listitem")).toHaveCount(2);
   // A pair asking together, both women in mixed doubles: a warning, not a refusal.
-  await expect(page.getByRole("button", { name: "Approve Nia Brooks with Ella Grant" })).toBeVisible();
+  await expect(
+    page.getByRole("button", {
+      name: leagueManagerWords.approve(leagueManagerWords.pair({ player: "Nia Brooks", partner: "Ella Grant" })),
+    }),
+  ).toBeVisible();
   await expect(page.getByText(/Both are the same gender/)).toBeVisible();
   await expectButtonsApart(page, "a doubles League's Manager page");
   await expectNoSeriousA11yViolations(page);

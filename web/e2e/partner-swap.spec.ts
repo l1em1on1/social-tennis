@@ -172,7 +172,7 @@ test("a Manager keeps a Team whose Player asked to leave, the ladder keeps the G
   );
   // The Team's row with its badges and buttons.
   await fitsAPhone(manager);
-  await manager.getByRole("link", { name: "Close Stage 1" }).click();
+  await manager.getByRole("link", { name: leagueManagerWords.close(1) }).click();
   const leaving = manager.getByRole("region", { name: "Partners leaving" });
   await expect(leaving).toContainText(partnerWords.leaves({ name: dan.name, teamName: catDan }));
   await expect(manager.getByRole("button", { name: /^Close Stage 1/ })).toHaveCount(0);

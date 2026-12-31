@@ -56,8 +56,8 @@ test("a Manager creates a League; a Player asks to join and is in once approved"
   // The Manager sees it waiting, and approves it. No Rating on requests or players.
   await manager.reload();
   await expect(manager.getByText(/\brating\b/i)).toHaveCount(0);
-  await manager.getByRole("button", { name: `Approve ${robin}` }).click();
-  await expect(manager.getByRole("button", { name: `Approve ${robin}` })).toHaveCount(0);
+  await manager.getByRole("button", { name: leagueManagerWords.approve(robin) }).click();
+  await expect(manager.getByRole("button", { name: leagueManagerWords.approve(robin) })).toHaveCount(0);
   const players = manager.getByRole("list", { name: leagueManagerWords.inLeague });
   await expect(players).toContainText(robin);
   // A Rating would be a bare number: no element in the row is only digits.
@@ -103,7 +103,7 @@ test("a rejected Player sees the outcome; a Manager adds a club member straight 
   const manager = await managerContext.newPage();
   await summer.manager.signIn(manager);
   await manager.goto(summer.managePage);
-  await manager.getByRole("button", { name: `Decline ${dana.name}` }).click();
+  await manager.getByRole("button", { name: leagueManagerWords.decline(dana.name) }).click();
   await expect(manager.getByRole("list", { name: leagueManagerWords.pastRequests })).toContainText(dana.name);
 
   // Ed never asked: the Manager puts him in.
@@ -325,7 +325,9 @@ test("a Player asks to join a doubles League with a partner, who can take it bac
   const manager = await managerContext.newPage();
   await partners.manager.signIn(manager);
   await manager.goto(partners.managePage);
-  await manager.getByRole("button", { name: `Approve ${eve.name} with ${fin.name}` }).click();
+  await manager
+    .getByRole("button", { name: leagueManagerWords.approve(leagueManagerWords.pair({ player: eve.name, partner: fin.name })) })
+    .click();
   // Both joined at the request time, so either may be listed first.
   await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(
     new RegExp(`${eve.name} & ${fin.name}|${fin.name} & ${eve.name}`),
@@ -389,7 +391,9 @@ test("a named partner sees the request wherever they are, and the Manager is tol
   await manager.getByLabel(leagueManagerWords.second).selectOption({ label: kai.name });
   await manager.getByRole("button", { name: leagueManagerWords.pairTeam }).click();
   await expect(manager.getByRole("list", { name: leagueManagerWords.roster })).toContainText(gus.name);
-  await manager.getByRole("button", { name: `Approve ${hal.name} with ${gus.name}` }).click();
+  await manager
+    .getByRole("button", { name: leagueManagerWords.approve(leagueManagerWords.pair({ player: hal.name, partner: gus.name })) })
+    .click();
   await expect.soft(manager.getByText("One of them already has a partner in this league.")).toBeVisible();
   await managerContext.close();
 
@@ -1457,7 +1461,7 @@ test("a Player asks to leave and takes it back, a Manager declines one and accep
   await wesContext.close();
 
   // The Manager approves Vic's, after a sheet that says what follows, and withdraws Xan directly.
-  await page.getByRole("button", { name: `Approve ${vic.name} leaving` }).click();
+  await page.getByRole("button", { name: `${leagueManagerWords.agree} ${leagueManagerWords.leavingNamed(vic.name)}` }).click();
   await expect(page.getByRole("dialog", { name: leagueManagerWords.confirmLeaving(vic.name) })).toContainText(
     "Its games without a score go to your to-do",
   );

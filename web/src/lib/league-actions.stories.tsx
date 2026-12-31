@@ -251,15 +251,17 @@ export const RunsItNoLonger: Story = {
   },
 };
 
+const removeLabel = leagueManagerWords.removeManager({ who: "Sam Lee", runName: "Winter Ladder" });
+
 export const SelfRemoval = refusedOnManagerPage({
   form: (
     <form action={unassignLeagueManager}>
       <input type="hidden" name="leagueId" value={LEAGUE} />
       <input type="hidden" name="userId" value={SAM} />
-      <SubmitIconButton icon="trash" tone="danger" label="Remove Sam Lee as a manager of Winter Ladder" />
+      <SubmitIconButton icon="trash" tone="danger" label={removeLabel} />
     </form>
   ),
-  press: "Remove Sam Lee as a manager of Winter Ladder",
+  press: removeLabel,
   script: { "DELETE /leagues/{leagueId}/managers/{userId}": { status: 409, body: { type: "self-removal" } } },
   landed: `${PAGE}?notice=managers.self-removal`,
   says: /^That didn't saveYou can't take yourself off a league you run\. A manager of the club can\.$/,
@@ -267,19 +269,21 @@ export const SelfRemoval = refusedOnManagerPage({
 
 const APPROVE = "PUT /leagues/{leagueId}/join-requests/{playerId}/approval";
 
+const approveLabel = leagueManagerWords.approve(leagueManagerWords.pair({ player: "Ann Lee", partner: "Bob Ray" }));
+
 const approveForm = (
   <form action={approveLeagueJoinRequest}>
     <input type="hidden" name="leagueId" value={LEAGUE} />
     <input type="hidden" name="playerId" value={ANN} />
-    <SubmitButton pendingLabel={leagueManagerWords.approving} aria-label="Approve Ann Lee with Bob Ray">
-      Approve
+    <SubmitButton pendingLabel={leagueManagerWords.approving} aria-label={approveLabel}>
+      {leagueManagerWords.agree}
     </SubmitButton>
   </form>
 );
 
 export const PairCantBeApproved = refusedOnManagerPage({
   form: approveForm,
-  press: "Approve Ann Lee with Bob Ray",
+  press: approveLabel,
   script: { [APPROVE]: { status: 409, body: { type: "already-in-a-team" } } },
   landed: `${PAGE}?notice=entry.already-in-a-team`,
   says: /^That pair can't be approvedOne of them already has a partner in this league\. Unpair them first/,
@@ -287,7 +291,7 @@ export const PairCantBeApproved = refusedOnManagerPage({
 
 export const PartnerLeftTheClub = refusedOnManagerPage({
   form: approveForm,
-  press: "Approve Ann Lee with Bob Ray",
+  press: approveLabel,
   script: { [APPROVE]: { status: 409, body: { type: "partner-not-a-club-member" } } },
   landed: `${PAGE}?notice=entry.partner-not-a-club-member`,
   says: /^That pair can't be approvedThe partner they named isn't a member of the club any more\./,
@@ -295,7 +299,7 @@ export const PartnerLeftTheClub = refusedOnManagerPage({
 
 export const DecidedMeanwhile = refusedOnManagerPage({
   form: approveForm,
-  press: "Approve Ann Lee with Bob Ray",
+  press: approveLabel,
   script: { [APPROVE]: { status: 409, body: { type: "join-request-decided" } } },
   landed: `${PAGE}?notice=entry.conflict`,
   says: /^That didn't go throughSomeone else may have decided it first, or the player is no longer a member of the club\./,
