@@ -163,12 +163,14 @@ resource "cloudflare_dns_record" "dkim" {
 }
 
 # DMARC: tells receivers a policy exists, which Gmail and Outlook expect of a
-# sender. p=none only reports; tighten it to quarantine once mail is flowing.
+# sender. p=none only reports; tighten it to quarantine once the reports show
+# that all our mail passes. They're daily totals for each sending server, with no
+# addressees. Cloudflare Email Routing forwards them, by a rule added by hand.
 resource "cloudflare_dns_record" "dmarc" {
   zone_id = data.cloudflare_zone.this.id
   name    = "_dmarc.${var.domain}"
   type    = "TXT"
-  content = "\"v=DMARC1; p=none\""
+  content = "\"v=DMARC1; p=none; rua=mailto:dmarc@${var.domain}\""
   ttl     = 3600
   comment = "DMARC policy for mail from this domain"
 }
