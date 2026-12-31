@@ -93,5 +93,5 @@ public static class MarkTie
     }
 
     private static ProblemHttpResult NoTie() =>
-        Refusals.Conflict(RefusalCode.NoTieToMark, "The Division has no tie to mark.");
+        Refusals.Conflict(RefusalCode.NoTieToMark, "The Division has no tie to mark at that place.");
 }
