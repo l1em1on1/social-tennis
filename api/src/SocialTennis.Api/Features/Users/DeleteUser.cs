@@ -31,15 +31,12 @@ public static class DeleteUser
         return outcome switch
         {
             AccountDeletion.Outcome.Deleted or AccountDeletion.Outcome.NotFound => TypedResults.NoContent(),
-            AccountDeletion.Outcome.OwnAccount => Refusals.Conflict(
-                RefusalCode.OwnAccount, "You can't delete your own account.", "Another Admin can."),
+            AccountDeletion.Outcome.OwnAccount => Refusals.Conflict(RefusalCode.OwnAccount, "The User is the caller."),
             // Only the retention job asks for that check.
             AccountDeletion.Outcome.SignedInSince => throw new UnreachableException(),
             AccountDeletion.Outcome.AdminBySetting => Refusals.Conflict(
-                RefusalCode.AdminBySetting,
-                "This User can't be deleted.",
-                "Their email is an Admin in the app's configuration. Change it where the app is deployed."),
-            _ => Refusals.Conflict(RefusalCode.LastAdmin, "This User can't be deleted.", "They are the only Admin. Make someone else an Admin first."),
+                RefusalCode.AdminBySetting, "The User can't be deleted.", "Their email is an Admin in the app's configuration."),
+            _ => Refusals.Conflict(RefusalCode.LastAdmin, "The User can't be deleted.", "They are the only Admin."),
         };
     }
 }

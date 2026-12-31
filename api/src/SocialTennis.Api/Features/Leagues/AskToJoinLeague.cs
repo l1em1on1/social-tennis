@@ -66,33 +66,22 @@ public static class AskToJoinLeague
 
         if (league.Ended)
         {
-            return Refusals.Conflict(
-                RefusalCode.LeagueEnded,
-                title: "This League has ended.",
-                detail: "There's nothing left to join.");
+            return Refusals.Conflict(RefusalCode.LeagueEnded, "The League has ended.");
         }
 
         if (await LeagueEntry.IsParticipantAsync(db, leagueId, playerId, cancellationToken))
         {
-            return Refusals.Conflict(
-                RefusalCode.AlreadyInLeague,
-                title: "This Player is already in the League.");
+            return Refusals.Conflict(RefusalCode.AlreadyInLeague, "The Player is already in the League.");
         }
 
         if (await db.LeagueJoinRequests.AnyAsync(r => r.LeagueId == leagueId && r.PlayerId == playerId, cancellationToken))
         {
-            return Refusals.Conflict(
-                RefusalCode.AlreadyAsked,
-                title: "This Player has already asked to join the League.",
-                detail: "A Player asks once. A Manager can still add them directly.");
+            return Refusals.Conflict(RefusalCode.AlreadyAsked, "The Player has already asked to join.");
         }
 
         if (await LeagueEntry.IsInWaitingRequestAsync(db, leagueId, playerId, cancellationToken))
         {
-            return Refusals.Conflict(
-                RefusalCode.NamedAsPartner,
-                title: "Another Player has asked to join with this Player.",
-                detail: "Take that request back first to ask yourself.");
+            return Refusals.Conflict(RefusalCode.NamedAsPartner, "Another Player's request names this Player as partner.");
         }
 
         if (request.PartnerId is { } partnerId)
@@ -110,17 +99,12 @@ public static class AskToJoinLeague
             if (await db.LeagueParticipants.AnyAsync(
                 p => p.LeagueId == leagueId && p.PlayerId == partnerId && p.TeamId != null, cancellationToken))
             {
-                return Refusals.Conflict(
-                    RefusalCode.PartnerInATeam,
-                    title: "That partner already has a partner in this League.");
+                return Refusals.Conflict(RefusalCode.PartnerInATeam, "The partner is in a Team of the League.");
             }
 
             if (await LeagueEntry.IsInWaitingRequestAsync(db, leagueId, partnerId, cancellationToken))
             {
-                return Refusals.Conflict(
-                    RefusalCode.PartnerInARequest,
-                    title: "That partner is already in a request to join this League.",
-                    detail: "They asked themselves, or someone else named them. It has to be decided or taken back first.");
+                return Refusals.Conflict(RefusalCode.PartnerInARequest, "The partner is in another request to join.");
             }
         }
 

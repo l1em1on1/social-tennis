@@ -37,7 +37,7 @@ public static class DecideWithdrawal
 
         if (request.Status != WithdrawalStatus.Pending)
         {
-            return Refusals.Conflict(RefusalCode.AlreadyDecided, title: "This request has already been decided.");
+            return Refusals.Conflict(RefusalCode.AlreadyDecided, "The request has been decided.");
         }
 
         if (decision.Accept == true && await Withdrawals.OpenStageWithAsync(db, leagueId, request.TeamId, cancellationToken) is null)

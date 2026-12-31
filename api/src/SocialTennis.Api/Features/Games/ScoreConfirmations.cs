@@ -13,10 +13,10 @@ namespace SocialTennis.Api.Features.Games;
 public static class ScoreConfirmations
 {
     private static ProblemHttpResult NothingToAnswer() =>
-        Refusals.Conflict(RefusalCode.NothingToAnswer, title: "There's nothing left to answer about this score.");
+        Refusals.Conflict(RefusalCode.NothingToAnswer, "The score isn't waiting for an answer.");
 
     private static ProblemHttpResult OtherSides() =>
-        Refusals.Forbidden(RefusalCode.NotInGame, "Only a Player on the other side can do this.");
+        Refusals.Forbidden(RefusalCode.NotInGame, "The Player isn't on the other side.");
 
     /// <summary>
     /// A Player's Score asks the other side, afresh when it was changed. Takes back what was asked before, also in a

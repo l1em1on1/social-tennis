@@ -44,10 +44,7 @@ public static class MoveTeam
         var type = await db.Leagues.Where(l => l.Id == leagueId).Select(l => l.Type).SingleAsync(cancellationToken);
         if (LeagueFormat.Of(type).FixedDivisionSize is not null)
         {
-            return Refusals.Conflict(
-                RefusalCode.FoursomesFixed,
-                title: "A Foursomes Player can't move Division mid-Stage.",
-                detail: "A Foursomes Division is always 4 Players, who play their 3 Games together. Players move at the close.");
+            return Refusals.Conflict(RefusalCode.FoursomesFixed, "A Foursomes Division is fixed for the Stage.");
         }
 
         // Ahead of not-on-the-ladder: a withdrawn Team is on the ladder until the close and off it for good after, so

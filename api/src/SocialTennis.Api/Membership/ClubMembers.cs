@@ -42,7 +42,5 @@ internal static class ClubMembers
     }
 
     public static ProblemHttpResult NotInClub() =>
-        Refusals.Conflict(
-            RefusalCode.NoPlayerInClub,
-            title: "They have no player in this Club, so they can't be given a role in it.");
+        Refusals.Conflict(RefusalCode.NoPlayerInClub, "The User has no Player in the Club.");
 }

@@ -39,9 +39,7 @@ public static class ReorderSocialList
         var ins = (await SocialList.InsAsync(db, socialId, date, cancellationToken)).ToDictionary(r => r.Id);
         if (ins.Count != request.Order.Count || !request.Order.All(ins.ContainsKey))
         {
-            return Refusals.Conflict(
-                RefusalCode.ListChanged,
-                title: "The list changed while you were sorting it. Have a look and try again.");
+            return Refusals.Conflict(RefusalCode.ListChanged, "The list changed since it was read.");
         }
 
         var places = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);

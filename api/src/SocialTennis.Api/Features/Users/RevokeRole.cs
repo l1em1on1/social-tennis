@@ -43,15 +43,15 @@ public static class RevokeRole
             (RefusalCode Code, string Detail)? reason = refusal switch
             {
                 AdminRoleRules.Refusal.AdminBySetting =>
-                    (RefusalCode.AdminBySetting, "Their email is an Admin in the app's configuration. Change it where the app is deployed."),
+                    (RefusalCode.AdminBySetting, "Their email is an Admin in the app's configuration."),
                 // Only protects someone who is one.
                 AdminRoleRules.Refusal.LastAdmin when user.Roles.HasFlag(UserRoles.Admin) =>
-                    (RefusalCode.LastAdmin, "They are the only Admin. Make someone else an Admin first."),
+                    (RefusalCode.LastAdmin, "They are the only Admin."),
                 _ => null,
             };
             if (reason is var (code, detail))
             {
-                return Refusals.Conflict(code, "The Admin role can't be removed from this User.", detail);
+                return Refusals.Conflict(code, "The Admin role can't be removed from the User.", detail);
             }
         }
 

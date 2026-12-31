@@ -44,9 +44,7 @@ public static class AskToWithdraw
 
         if (await db.WithdrawalRequests.AnyAsync(r => r.TeamId == team.Id && r.Status == WithdrawalStatus.Pending, cancellationToken))
         {
-            return Refusals.Conflict(
-                RefusalCode.AlreadyAsked,
-                title: "A request to withdraw this Team is already waiting on the Manager.");
+            return Refusals.Conflict(RefusalCode.AlreadyAsked, "A request to withdraw the Team is waiting.");
         }
 
         db.WithdrawalRequests.Add(new WithdrawalRequest

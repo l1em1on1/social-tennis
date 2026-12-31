@@ -36,7 +36,7 @@ public static class CancelPartnerLeaving
         if (deleted == 0 && (team.Withdrawn || await db.WithdrawalRequests.AnyAsync(
                 r => r.TeamId == teamId && r.Status == WithdrawalStatus.PartnerSwapped, cancellationToken)))
         {
-            return Refusals.Conflict(RefusalCode.AlreadyDecided, title: "The Player leaving has left already.");
+            return Refusals.Conflict(RefusalCode.AlreadyDecided, "The Player has already left.");
         }
 
         await transaction.CommitAsync(cancellationToken);

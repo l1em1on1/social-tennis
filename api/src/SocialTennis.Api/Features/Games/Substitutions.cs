@@ -64,9 +64,9 @@ public static class Substitutions
 
         var refusal = game switch
         {
-            { Scored: true } => Refusals.Conflict(RefusalCode.AlreadyScored, "This game has a score, so who played it is settled."),
-            { Closed: true } => Refusals.Conflict(RefusalCode.StageClosed, "This game's Stage has closed, so it isn't played any more."),
-            { NotPlayed: true } => Refusals.Conflict(RefusalCode.NotPlayed, "A manager marked this game as not played."),
+            { Scored: true } => Refusals.Conflict(RefusalCode.AlreadyScored, "The game has a score."),
+            { Closed: true } => Refusals.Conflict(RefusalCode.StageClosed, "The game's Stage has closed."),
+            { NotPlayed: true } => Refusals.Conflict(RefusalCode.NotPlayed, "The game is marked as not played."),
             _ => null,
         };
         return new Outcome(game, lineup, Refusal: refusal);
@@ -82,18 +82,14 @@ public static class Substitutions
             .ExecuteDeleteAsync(cancellationToken);
 
     public static ProblemHttpResult NotOnSide() =>
-        Refusals.Forbidden(
-            RefusalCode.NotOnSide,
-            "Only a Player on that side, or a manager of the League, can name a Substitute for them.");
+        Refusals.Forbidden(RefusalCode.NotOnSide, "The caller isn't on that side and doesn't manage the League.");
 
     public static ProblemHttpResult Off() =>
-        Refusals.Conflict(RefusalCode.SubstitutesOff, "This League doesn't allow Substitutes.");
+        Refusals.Conflict(RefusalCode.SubstitutesOff, "The League doesn't allow Substitutes.");
 
     public static ProblemHttpResult TeamWithdrawn() =>
-        Refusals.Conflict(
-            RefusalCode.TeamWithdrawn,
-            "Their Team has withdrawn from the League, so a Substitute doesn't play its games.");
+        Refusals.Conflict(RefusalCode.TeamWithdrawn, "The Team has withdrawn.");
 
     public static ProblemHttpResult AlreadyInGame() =>
-        Refusals.Conflict(RefusalCode.AlreadyInGame, "They're already playing in this game.");
+        Refusals.Conflict(RefusalCode.AlreadyInGame, "The Substitute is already in the game.");
 }

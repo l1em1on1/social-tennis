@@ -41,10 +41,7 @@ public static class CreatePlayer
         // slip in under the limit.
         if (await db.Players.CountAsync(p => p.UserId == userId, cancellationToken) >= Player.MaxPerUser)
         {
-            return Refusals.Conflict(
-                RefusalCode.PlayerLimit,
-                title: $"A login can hold at most {Player.MaxPerUser} Players.",
-                detail: "Ask a Manager to add any more.");
+            return Refusals.Conflict(RefusalCode.PlayerLimit, $"A User can hold at most {Player.MaxPerUser} Players.");
         }
 
         db.Players.Add(player);

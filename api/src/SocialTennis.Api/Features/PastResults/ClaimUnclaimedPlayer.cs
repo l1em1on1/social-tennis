@@ -46,9 +46,7 @@ public static class ClaimUnclaimedPlayer
         var held = await db.Players.Where(p => p.UserId == userId).Select(p => p.Name).ToListAsync(cancellationToken);
         if (held.Any(name => string.Equals(name, player.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            return Refusals.Conflict(
-                RefusalCode.NameAlreadyHeld,
-                "That address already has a player with this name, so this one can't be given to it.");
+            return Refusals.Conflict(RefusalCode.NameAlreadyHeld, "The User already holds a Player with this name.");
         }
 
         var waiting = await ClubAnswers.WaitingAsync(db, email, clubId, cancellationToken);

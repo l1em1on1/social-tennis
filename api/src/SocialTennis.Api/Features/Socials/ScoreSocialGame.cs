@@ -94,8 +94,5 @@ public static class ScoreSocialGame
     }
 
     private static ProblemHttpResult ScoreChanged() =>
-        Refusals.Conflict(
-            RefusalCode.ScoreChanged,
-            title: "Someone put a score in for this game while you were looking.",
-            detail: "Have a look at it, and change it if it's wrong.");
+        Refusals.Conflict(RefusalCode.ScoreChanged, "The score has a newer version.");
 }

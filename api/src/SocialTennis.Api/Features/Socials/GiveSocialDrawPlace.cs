@@ -56,9 +56,7 @@ public static class GiveSocialDrawPlace
             cancellationToken);
         if (waiting is null || holders.ContainsValue(waiting.Id))
         {
-            return Refusals.Conflict(
-                RefusalCode.NotWaiting,
-                title: "Only someone waiting can take a place in the draw.");
+            return Refusals.Conflict(RefusalCode.NotWaiting, "The entry isn't on the waiting list.");
         }
 
         var standing = await DrawnPlaces.BeforeAsync(db, schedule, now, cancellationToken);

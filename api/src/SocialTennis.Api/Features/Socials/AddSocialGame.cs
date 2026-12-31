@@ -48,7 +48,7 @@ public static class AddSocialGame
 
         if (draw.Format != SocialFormat.UpAndDownTheRiver)
         {
-            return Refusals.Conflict(RefusalCode.NotTheRiver, "Games are added in the river only: in this draw, every round is drawn already.");
+            return Refusals.Conflict(RefusalCode.NotTheRiver, "The draw isn't up and down the river.");
         }
 
         var errors = new Dictionary<string, string[]>();
@@ -86,14 +86,14 @@ public static class AddSocialGame
             .Select(place => holders.TryGetValue(place, out var holder) ? SocialDrawing.HolderKey(holder.EntryId, holder.PlayerId) : null));
         if (version != request.PlacesVersion)
         {
-            return Refusals.Conflict(RefusalCode.DrawChanged, "The draw changed while you were picking. Have a look and pick again.");
+            return Refusals.Conflict(RefusalCode.DrawChanged, "The draw has a newer version.");
         }
 
         var (side1, side2) = (request.Side1, request.Side2);
         var places = side1.Concat(side2).ToHashSet();
         if (places.Any(place => !holders.ContainsKey(place)))
         {
-            return Refusals.Conflict(RefusalCode.NotInTheDraw, "Pick players from the draw for that round: someone you picked wasn't in it.");
+            return Refusals.Conflict(RefusalCode.NotInTheDraw, "A picked player isn't in the draw for that round.");
         }
 
         if (!runs)
@@ -109,7 +109,7 @@ public static class AddSocialGame
         var replaced = round.Where(g => g.Court == request.Court || g.Places().Any(places.Contains)).ToList();
         if (replaced.Any(g => g.Scored))
         {
-            return Refusals.Conflict(RefusalCode.GameScored, "One of these players' games in that round has a score already. Change that one instead.");
+            return Refusals.Conflict(RefusalCode.GameScored, "A picked player has a scored game in that round.");
         }
 
         schedule.KeepOpen(db, now);

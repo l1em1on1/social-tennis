@@ -32,9 +32,7 @@ public static class UnassignSocialManager
 
         if (userId == user.UserId() && !await access.RunsClubAsync(user, clubId.Value, cancellationToken))
         {
-            return Refusals.Conflict(
-                RefusalCode.SelfRemoval,
-                title: "You can't take yourself off it. A manager of the club can.");
+            return Refusals.Conflict(RefusalCode.SelfRemoval, "The caller can't remove their own role.");
         }
 
         await db.SocialManagers

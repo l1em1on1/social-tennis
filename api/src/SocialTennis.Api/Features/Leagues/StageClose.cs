@@ -33,33 +33,19 @@ public static class StageClose
     }
 
     public static ProblemHttpResult AlreadyClosed() =>
-        Refusals.Conflict(
-            RefusalCode.StageClosed,
-            title: "This League's last Stage has closed: the League has ended.");
+        Refusals.Conflict(RefusalCode.StageClosed, "The League has ended.");
 
     public static ProblemHttpResult QueueNotEmpty() =>
-        Refusals.Conflict(
-            RefusalCode.StageQueueNotEmpty,
-            title: "Games with no score are holding the Stage up.",
-            detail: "Record each one's score, or mark it not played, then close the Stage.");
+        Refusals.Conflict(RefusalCode.StageQueueNotEmpty, "The Stage has games with no score.");
 
     public static ProblemHttpResult ScoresQueried() =>
-        Refusals.Conflict(
-            RefusalCode.StageQueueNotEmpty,
-            title: "Scores the two sides don't agree on are holding the Stage up.",
-            detail: "Settle each one on its game's page, then close the Stage.");
+        Refusals.Conflict(RefusalCode.StageQueueNotEmpty, "The Stage has disputed scores.");
 
     public static ProblemHttpResult StandingsChanged() =>
-        Refusals.Conflict(
-            RefusalCode.StandingsChanged,
-            title: "The Standings have changed since the close screen loaded.",
-            detail: "Something that ranks the Teams changed in the meantime, like a score or a move to another Division. Look at the close again.");
+        Refusals.Conflict(RefusalCode.StandingsChanged, "The Standings changed since they were read.");
 
     public static ProblemHttpResult LeagueChanged() =>
-        Refusals.Conflict(
-            RefusalCode.LeagueChanged,
-            title: "The Teams waiting for a place have changed since the close screen loaded.",
-            detail: "Look at the close again.");
+        Refusals.Conflict(RefusalCode.LeagueChanged, "The Teams waiting for a place changed since they were read.");
 
     /// <summary>
     /// As the Manager decided it. The close screen checks the replacements first, as this refuses them

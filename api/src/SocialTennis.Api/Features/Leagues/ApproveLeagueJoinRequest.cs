@@ -35,10 +35,7 @@ public static class ApproveLeagueJoinRequest
             case LeagueJoinRequestStatus.Approved:
                 return TypedResults.NoContent();
             case LeagueJoinRequestStatus.Rejected:
-                return Refusals.Conflict(
-                    RefusalCode.JoinRequestDecided,
-                    title: "This request was already rejected.",
-                    detail: "To let the Player in after all, add them to the League directly.");
+                return Refusals.Conflict(RefusalCode.JoinRequestDecided, "The request was rejected.");
         }
 
         // Either of a pair may have left the Club, or been removed, since asking.

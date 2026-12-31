@@ -56,10 +56,7 @@ public static class MarkTie
         var division = divisions.SingleOrDefault(d => d.Number == request.Division);
         if (division is null || !division.Competitors.Any(c => c.Players.Any(p => p.PlayerId == playerId)))
         {
-            return Refusals.Forbidden(
-                RefusalCode.NotInDivision,
-                title: "Only the Division's own Players say who goes.",
-                detail: "The Manager orders a tie when closing the Stage.");
+            return Refusals.Forbidden(RefusalCode.NotInDivision, "The Player isn't in the Division.");
         }
 
         if (division.PlayersTies.SingleOrDefault(t => t.Place == request.Place) is not { } tie)
@@ -96,8 +93,5 @@ public static class MarkTie
     }
 
     private static ProblemHttpResult NoTie() =>
-        Refusals.Conflict(
-            RefusalCode.NoTieToMark,
-            title: "Nobody is level there for the Players to settle.",
-            detail: "A tie is the Players' to mark once every Game in the Division has a score and none was not played. The ladder shows what's open.");
+        Refusals.Conflict(RefusalCode.NoTieToMark, "The Division has no tie to mark.");
 }

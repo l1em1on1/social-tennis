@@ -45,9 +45,7 @@ public static class AssignLeagueManager
         {
             if (!await access.RunsClubAsync(user, clubId.Value, cancellationToken))
             {
-                return Refusals.Conflict(
-                    RefusalCode.NotALeagueManager,
-                    title: "They aren't a league manager here, and only a manager of the club can make them one.");
+                return Refusals.Conflict(RefusalCode.NotALeagueManager, "The User isn't a league manager of the Club.");
             }
 
             db.ClubRoles.Add(new ClubRole
