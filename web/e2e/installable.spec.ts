@@ -1,4 +1,5 @@
 import { expect, test } from "./support/chromatic";
+import { APP_NAME } from "@/words/app";
 
 test("a phone can add the app to its Home Screen, before anyone signs in", async ({ page, request }) => {
   await page.goto("/login");
@@ -8,7 +9,7 @@ test("a phone can add the app to its Home Screen, before anyone signs in", async
   const response = await request.get(manifestLink!, { maxRedirects: 0 });
   expect(response.status()).toBe(200);
   const manifest = await response.json();
-  expect(manifest).toMatchObject({ name: "Hits & Giggles", start_url: "/", display: "standalone" });
+  expect(manifest).toMatchObject({ name: APP_NAME, start_url: "/", display: "standalone" });
 
   // What Chrome asks for before it offers to install (MDN, "Making PWAs installable").
   const icons = manifest.icons as { src: string; sizes: string }[];
