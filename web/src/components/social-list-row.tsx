@@ -30,7 +30,7 @@ function detailsOf(entry: Entry): { shown: string[]; said: string[] } {
   if (details?.gender) add(words.gender[details.gender].shown, words.gender[details.gender].said);
   if (details) add(words.rating.shown(details.rating), words.rating.said(details.rating));
   if (details && entry.socialRating !== null) {
-    const here = { rating: entry.socialRating, games: words.games(details.socialGames) };
+    const here = { rating: entry.socialRating, games: details.socialGames };
     add(words.socialRating.shown(here), words.socialRating.said(here));
   }
   if (entry.happyToPlaySingles) add(words.singles.shown, words.singles.said);

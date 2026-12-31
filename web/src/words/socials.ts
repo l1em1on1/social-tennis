@@ -1,5 +1,7 @@
 import { courtName } from "@/words/courts";
 
+export const gameCount = (games: number): string => `${games} ${games === 1 ? "game" : "games"}`;
+
 export const socialWords = {
   title: "Social",
   when: ({ weekday, start, end }: { weekday: string; start: string; end: string }) => `${weekday}s, ${start}–${end}`,
@@ -32,7 +34,7 @@ export const socialWords = {
   status: { Upcoming: "Not open yet", Open: "Open", Started: "Under way", Ended: "Played", Cancelled: "Cancelled" },
   rating: "Your rating here",
   ratings: "Your ratings here",
-  fromGames: (games: number) => `from ${games} ${games === 1 ? "game" : "games"}`,
+  fromGames: (games: number) => `from ${gameCount(games)}`,
   ratingHint: "From this social's scores alone, worked out afresh every night. Everyone who sees its lists sees the number by the name.",
 };
 

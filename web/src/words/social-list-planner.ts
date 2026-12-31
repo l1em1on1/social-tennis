@@ -1,4 +1,5 @@
 import { socialListWords } from "@/words/social-list";
+import { gameCount } from "@/words/socials";
 
 export const listAddWords = {
   title: "Add to the list",
@@ -68,10 +69,9 @@ export const listRowWords = {
   gender: { Female: { shown: "F", said: "Female" }, Male: { shown: "M", said: "Male" } },
   rating: { shown: (rating: number) => `R${rating}`, said: (rating: number) => `Rating ${rating}` },
   socialRating: {
-    shown: ({ rating, games }: { rating: number; games: string }) => `here ${rating} (${games})`,
-    said: ({ rating, games }: { rating: number; games: string }) => `Rating in this social ${rating} from ${games}`,
+    shown: ({ rating, games }: { rating: number; games: number }) => `here ${rating} (${gameCount(games)})`,
+    said: ({ rating, games }: { rating: number; games: number }) => `Rating in this social ${rating} from ${gameCount(games)}`,
   },
-  games: (count: number) => `${count} ${count === 1 ? "game" : "games"}`,
   singles: { shown: "singles", said: "happy to play singles" },
   place: ({ name, place }: { name: string; place: number }) => `${name}, place ${place}`,
   genderUnset: "Gender not set",

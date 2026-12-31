@@ -171,7 +171,7 @@ export const NoLongerASocialManager: Story = {
     await refusedOn(
       context,
       "not-a-social-manager",
-      refusalText(socialManagerNotices.words.refused["not-a-social-manager"]({ runsClub: true })),
+      "That didn't saveThey aren't a social manager here any more. Make them one again on Manage, then give them the social.",
     );
   },
 };
@@ -185,7 +185,7 @@ export const NoLongerASocialManagerToItsOwn: Story = {
     await refusedOn(
       context,
       "not-a-social-manager",
-      refusalText(socialManagerNotices.words.refused["not-a-social-manager"]({ runsClub: false })),
+      "That didn't saveThey aren't a social manager here any more. Only a manager of the club can make them one again.",
     );
   },
 };

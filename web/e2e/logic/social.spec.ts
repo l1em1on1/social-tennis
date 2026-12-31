@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { describeCourtsFilled } from "../../src/words/social-courts";
-import { drawTapWords, emptyPlaces } from "../../src/words/social-draw";
-import { describeMove, whatTakingOffDoes } from "../../src/words/social-list-planner";
-import { weekNow } from "../../src/words/social-running";
+import { drawTapWords, emptyPlaces, socialDrawWords } from "../../src/words/social-draw";
+import { describeMove, listPlannerWords, whatTakingOffDoes } from "../../src/words/social-list-planner";
+import { socialRunningWords, weekNow, weekPillWords } from "../../src/words/social-running";
+import { gameCount, nextSocialWords } from "../../src/words/socials";
 import { socialWeekStats } from "../../src/lib/social-week-stats";
 import {
   closureOn,
@@ -592,4 +593,32 @@ test("a tap in the draw says what happened, or what to tap next", () => {
   expect(scored.waitingPicked("Ella")).toBe(
     "Ella picked. Now tap a name in the draw, and Ella takes that place in every round without a score.",
   );
+});
+
+test("the board's key explains only the marks it shows", () => {
+  const { boardKey } = socialDrawWords;
+  expect(boardKey({ singles: false, missing: false })).toBe("Numbers are courts.");
+  expect(boardKey({ singles: true, missing: false })).toBe("Numbers are courts. S is a singles court.");
+  expect(boardKey({ singles: false, missing: true })).toBe("Numbers are courts. ? has no court now.");
+  expect(boardKey({ singles: true, missing: true })).toBe("Numbers are courts. S is a singles court. ? has no court now.");
+});
+
+test("a week that plays on a closed court asks for another, one or more", () => {
+  const { pickCourts, stillPlays } = socialRunningWords;
+  expect(`${stillPlays(1)} ${pickCourts(1)}`).toBe("This week still plays on it, unless you pick another. Pick another court");
+  expect(`${stillPlays(2)} ${pickCourts(2)}`).toBe("This week still plays on them, unless you pick others. Pick other courts");
+});
+
+test("counts read right for one and for more", () => {
+  expect([gameCount(1), gameCount(2)]).toEqual(["1 game", "2 games"]);
+  expect([listPlannerWords.maybesShown(1), listPlannerWords.maybesShown(2)]).toEqual(["Maybe:", "Maybes:"]);
+  expect([weekPillWords.playing({ count: 8, over: false }), weekPillWords.playing({ count: 8, over: true })]).toEqual([
+    "8 playing",
+    "8 played",
+  ]);
+});
+
+test("a first game with no court now says only when it starts", () => {
+  expect(nextSocialWords.first({ court: 3, time: "19:00" })).toBe("First up: Court 3 at 19:00.");
+  expect(nextSocialWords.first({ court: null, time: "19:00" })).toBe("First up at 19:00.");
 });
