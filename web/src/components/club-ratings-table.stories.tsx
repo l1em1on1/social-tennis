@@ -15,7 +15,7 @@ const player = {
 };
 
 const meta = {
-  title: "Clubs/ClubRatingsTable",
+  title: "Manage/ClubRatingsTable",
   component: ClubRatingsTable,
   args: { players: [player] },
 } satisfies Meta<typeof ClubRatingsTable>;
