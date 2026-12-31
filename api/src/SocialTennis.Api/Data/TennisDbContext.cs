@@ -171,8 +171,9 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         {
             social.Property(s => s.Name).HasMaxLength(Social.NameMaxLength);
             social.HasIndex(s => s.ClubId);
-            // In the database, since the API before this column adds rows without it during a release.
+            // In the database, since the API before these columns adds rows without them during a release.
             social.Property(s => s.DrawsUseSocialRating).HasDefaultValue(false);
+            social.Property(s => s.ShowRatingsToMembers).HasDefaultValue(false);
             social.HasOne(s => s.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
             social.ToTable(table =>
             {

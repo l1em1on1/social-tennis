@@ -64,7 +64,7 @@ A Player's skill number in a Club, worked out from their results each night or w
 _Avoid_: Score (on Player specifically — reserved for the per-game result)
 
 **Social rating**:
-A Player's number in one Social, worked out alongside the Player Rating from that Social's own scored games alone, each in full, by numbers of its own (`Domain/RatingFormula.cs`). It never moves the Player Rating, starts from the Level on the same scale, and goes with the membership. Unlike the Player Rating, everyone who sees the Social's lists sees it, while the Social keeps scores. A Player with no game there yet has none, nor has a guest. Its managers can switch the Social's draws to it: a Player with enough games there (`Domain/SocialRating.cs`) is then drawn by it, and anyone else as the Club counts them (see Player Rating).
+A Player's number in one Social, worked out alongside the Player Rating from that Social's own scored games alone, each in full, by numbers of its own (`Domain/RatingFormula.cs`). It never moves the Player Rating, starts from the Level on the same scale, and goes with the membership. While the Social keeps scores, those who run it see it. Members don't, their own included, unless its managers choose to show it: then everyone who sees the Social's lists does. A Player with no game there yet has none, nor has a guest. Its managers can switch the Social's draws to it: a Player with enough games there (`Domain/SocialRating.cs`) is then drawn by it, and anyone else as the Club counts them (see Player Rating).
 _Avoid_: Social score, Social ranking
 
 **Past results**:

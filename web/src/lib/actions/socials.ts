@@ -97,8 +97,9 @@ function socialSettingsFromForm(formData: FormData): SocialSettings | null {
     invitationOnly: formData.get("invitationOnly") === "on",
     keepScores: formData.get("keepScores") === "on",
     ratingWeight,
-    // Without Keep scores its box isn't there, and a hidden field sends it while it's on, so it's kept as ratingWeight is.
+    // Without Keep scores these boxes aren't there, and a hidden field sends each that's on, so they're kept as ratingWeight is.
     drawsUseSocialRating: formData.get("drawsUseSocialRating") === "on",
+    showRatingsToMembers: formData.get("showRatingsToMembers") === "on",
   };
 }
 

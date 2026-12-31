@@ -75,6 +75,12 @@ public class Social
     /// </summary>
     public bool DrawsUseSocialRating { get; set; }
 
+    /// <summary>
+    /// A Social's ratings start from the Level, so only those who run it see them until it's on (ADR-0024). It stays when
+    /// the Social stops keeping scores.
+    /// </summary>
+    public bool ShowRatingsToMembers { get; set; }
+
     /// <summary>Open for replies from the start, since there is no week before it.</summary>
     public DateOnly FirstDate { get; set; }
 

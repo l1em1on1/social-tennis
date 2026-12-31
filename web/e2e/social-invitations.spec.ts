@@ -42,6 +42,7 @@ test("a Social's manager invites a member to an invitation-only Social, who find
         invitationOnly: true,
         keepScores: false,
         drawsUseSocialRating: false,
+        showRatingsToMembers: false,
       },
     })
   ).data!;

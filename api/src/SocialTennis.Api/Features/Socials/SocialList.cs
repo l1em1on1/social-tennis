@@ -83,7 +83,7 @@ internal static class SocialList
             r.Player.Gender,
             r.Player.UserId != null));
 
-    public static SocialSessionList View(IReadOnlyList<Name> names, Social social, SocialWeek week, bool details)
+    public static SocialSessionList View(IReadOnlyList<Name> names, Social social, SocialWeek week, bool runs)
     {
         SocialListEntry Entry(Name name)
         {
@@ -94,8 +94,8 @@ internal static class SocialList
                 guest ? name.GuestName ?? SocialReply.ForgottenGuestName : name.PlayerName!,
                 guest,
                 name.HappyToPlaySingles,
-                name.InSocial?.Rating,
-                details
+                runs || social.ShowRatingsToMembers ? name.InSocial?.Rating : null,
+                runs
                     ? new SocialListDetails(
                         name.Level,
                         name.Gender,

@@ -71,9 +71,9 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Whoever_sees_the_list_sees_each_Players_rating_there_and_only_those_who_run_it_how_many_games_the_others_are_from()
+    public async Task Members_see_the_ratings_there_only_once_its_managers_show_them_and_never_how_many_games_the_others_are_from()
     {
-        var kept = With(Settings(), ("keepScores", true), ("invitationOnly", true));
+        var shown = With(Settings(), ("keepScores", true), ("showRatingsToMembers", true));
         var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
         // B is at Level 2, so starts at 1,400: the guest Lou and A, at 1,000, beat a Side at 1,200.
         (await manager.PutAsJsonAsync($"/clubs/{clubId}/members/{people['B'].PlayerId}/level", new { level = 2 })).EnsureSuccessStatusCode();
@@ -88,7 +88,19 @@ public partial class SocialsTests
         Assert.Equal(ratings, await SocialRatingsAsync(manager, socialId));
         Assert.Equal([1, 1, 1, 0], (await InsAsync(manager, socialId, Today)).Select(e => e.Details!.SocialGames));
 
-        // A member sees the same numbers, and no other detail: the Club's Rating still reaches no Player.
+        // Off to start: a member sees nobody's, their own included.
+        const string none = "A -, B -, C -, Lou -";
+        Assert.False((await SocialAsync(manager, socialId)).ShowRatingsToMembers);
+        Assert.Equal(none, await SocialRatingsAsync(people['C'].Client, socialId));
+        Assert.Empty((await SocialAsync(people['C'].Client, socialId)).YourRatings);
+
+        // Members can't switch it on.
+        Assert.Equal(HttpStatusCode.Forbidden, (await UpdateAsync(people['C'].Client, socialId, shown)).StatusCode);
+        Assert.Equal(none, await SocialRatingsAsync(people['C'].Client, socialId));
+
+        // On, a member sees the same numbers, and no other detail: the Club's Rating still reaches no Player.
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, shown)).StatusCode);
+        Assert.True((await SocialAsync(manager, socialId)).ShowRatingsToMembers);
         Assert.Equal(ratings, await SocialRatingsAsync(people['C'].Client, socialId));
         Assert.All(await InsAsync(people['C'].Client, socialId, Today), entry => Assert.Null(entry.Details));
         // On the Social, their own, with how many games it's from; someone with none there gets nothing.
@@ -100,7 +112,7 @@ public partial class SocialsTests
         // Nobody else: not another Club's manager, nor, once it's invitation only, a member who isn't invited.
         var (_, elsewhere) = await ClubAsync();
         Assert.False((await elsewhere.GetAsync($"/socials/{socialId}/sessions/{Iso(Today)}")).IsSuccessStatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, kept)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(shown, ("invitationOnly", true)))).StatusCode);
         Assert.False((await dan.Client.GetAsync($"/socials/{socialId}/sessions/{Iso(Today)}")).IsSuccessStatusCode);
         Assert.False((await dan.Client.GetAsync($"/socials/{socialId}")).IsSuccessStatusCode);
     }
@@ -108,7 +120,7 @@ public partial class SocialsTests
     [Fact]
     public async Task A_rating_in_a_Social_goes_with_the_membership_and_isnt_shown_while_the_Social_keeps_no_scores()
     {
-        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var (clubId, manager, socialId, people) = await DrawingAsync("ABC", "", ("keepScores", true), ("showRatingsToMembers", true));
         var gameId = await DrawnWithLouAsync(manager, socialId);
         factory.Clock.Now = London(Today, 19, 15);
         await ScoredAsync(manager, socialId, Today, gameId, 6, 2);
@@ -120,12 +132,13 @@ public partial class SocialsTests
         Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
+        Assert.Single((await SocialAsync(people['B'].Client, socialId)).YourRatings);
 
         // It stops keeping scores, so shows none, and has them back when it does again.
-        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, Settings())).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(Settings(), ("showRatingsToMembers", true)))).StatusCode);
         Assert.Equal("A -, B -, C -, Lou -", await SocialRatingsAsync(manager, socialId));
         Assert.Empty((await SocialAsync(people['B'].Client, socialId)).YourRatings);
-        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(Settings(), ("keepScores", true)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await UpdateAsync(manager, socialId, With(Settings(), ("keepScores", true), ("showRatingsToMembers", true)))).StatusCode);
         Assert.Equal("A -, B 988, C 988, Lou -", await SocialRatingsAsync(manager, socialId));
     }
 

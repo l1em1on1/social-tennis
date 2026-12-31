@@ -65,7 +65,7 @@ export default async function MemberSocialPage({ params }: PageProps<"/socials/[
         <SocialSettingsCard social={social} forMembers />
         <div className="flex flex-col gap-4">
           {!ended && <SocialWeeks basePath={basePath} title={words.coming} weeks={comingUp(toCome.sessions)} empty={words.noFuture} />}
-          <SocialRatingCard ratings={social.yourRatings} />
+          <SocialRatingCard ratings={social.yourRatings} membersSee={social.showRatingsToMembers} />
           {!ended && social.yourFollows.length > 0 && (
             <Card title={followWords.title}>
               <FollowPlayers

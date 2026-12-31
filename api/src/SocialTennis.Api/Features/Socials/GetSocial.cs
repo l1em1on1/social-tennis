@@ -49,7 +49,7 @@ public static class GetSocial
             .ToListAsync(cancellationToken);
         var userId = user.UserId();
         var ratings = await db.SocialRatings
-            .Where(r => r.SocialId == socialId && r.Social.KeepScores && r.Membership.Player.UserId == userId)
+            .Where(r => r.SocialId == socialId && r.Social.KeepScores && (runs || r.Social.ShowRatingsToMembers) && r.Membership.Player.UserId == userId)
             .OrderBy(r => r.Membership.Player.CreatedAt)
             .ThenBy(r => r.PlayerId)
             .Select(r => new YourSocialRating(r.PlayerId, r.Membership.Player.Name, r.Rating, r.Games))
@@ -91,6 +91,7 @@ public static class GetSocial
             social.KeepScores,
             social.RatingWeight,
             social.DrawsUseSocialRating,
+            social.ShowRatingsToMembers,
             social.FirstDate,
             social.EndedAt,
             next is null ? null : SocialSessionSummary.Of(next, schedule.Courts, runs),

@@ -128,10 +128,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         </p>
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
-          games alone, and how many games it&apos;s from. Its managers can have it balance that social&apos;s draw instead. This one
-          isn&apos;t only for managers: everyone who can see the social&apos;s lists sees it by the player&apos;s name. It starts from the
-          player&apos;s level, so others can roughly tell that level from it, a child&apos;s player included. It goes when the player leaves
-          the club.
+          games alone, and how many games it&apos;s from. Its managers can have it balance that social&apos;s draw instead. Those who run
+          the social see it, and members don&apos;t, unless its managers choose to show it. Then everyone who can see the social&apos;s
+          lists sees it by the player&apos;s name. It starts from the player&apos;s level, so others can roughly tell that level from it, a
+          child&apos;s player included. It goes when the player leaves the club.
         </p>
       </Section>
 
@@ -189,11 +189,11 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             Other members: players&apos; names in clubs and leagues, and their games and scores. A league says who runs it, by name. A
             game&apos;s agreed date, start time and court note are seen by its league, and so is who confirmed its score, or what they said
             instead. Each week of a social shows its list, its draw and its scores by name, guests included, to the club, and where it keeps
-            scores, each player&apos;s rating in it, which gives a rough idea of their level. A social only those invited can see is shown
-            to them, to whoever runs it, and to Admins. All approved club members can see club stats by player, including results from
-            invitation-only socials and past results added to a Social. Names from a spreadsheet stay private until matched to a member.
-            These stats leave out event and guest names. For coaching, members see how many are in, not who, and each coach&apos;s name,
-            contact email and the few words about them.
+            scores and its managers choose to show them, each player&apos;s rating in it, which gives a rough idea of their level. A social
+            only those invited can see is shown to them, to whoever runs it, and to Admins. All approved club members can see club stats by
+            player, including results from invitation-only socials and past results added to a Social. Names from a spreadsheet stay private
+            until matched to a member. These stats leave out event and guest names. For coaching, members see how many are in, not who, and
+            each coach&apos;s name, contact email and the few words about them.
           </li>
           <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with

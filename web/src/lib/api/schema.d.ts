@@ -2399,6 +2399,8 @@ export interface components {
             ratingWeight?: components["schemas"]["SocialRatingWeight"];
             /** @default false */
             drawsUseSocialRating: boolean;
+            /** @default false */
+            showRatingsToMembers: boolean;
         };
         CreateSocialResponse: {
             /** Format: uuid */
@@ -2781,6 +2783,7 @@ export interface components {
             keepScores: boolean;
             ratingWeight: components["schemas"]["SocialRatingWeight"];
             drawsUseSocialRating: boolean;
+            showRatingsToMembers: boolean;
             /** Format: date */
             firstDate: string;
             /** Format: date-time */
@@ -4077,6 +4080,8 @@ export interface components {
             ratingWeight?: components["schemas"]["SocialRatingWeight"];
             /** @default false */
             drawsUseSocialRating: boolean;
+            /** @default false */
+            showRatingsToMembers: boolean;
         };
         UpdateSocialSessionRequest: {
             /** Format: time */
