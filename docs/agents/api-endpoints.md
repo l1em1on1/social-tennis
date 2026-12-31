@@ -11,7 +11,7 @@ api/src/SocialTennis.Api/
 │   ├── <EndpointName>.cs       one file per endpoint, HandleAsync only
 │   └── Contracts/
 │       └── <RecordName>.cs     one file per request/response record
-├── Contracts/                  shared across features: PageInfo, SetScore, LeagueManagerName, Refusals
+├── Contracts/                  shared across features: PageInfo, SetScore, LeagueManagerName, Refusals, FieldErrors
 ├── Access/  Authentication/  Roles/  Membership/  Accounts/
 ├── Email/  Notifications/  Jobs/
 ├── Validation/  OpenApi/  Json/
@@ -19,7 +19,7 @@ api/src/SocialTennis.Api/
 ```
 
 - `Features/<Feature>/` is the vertical slice: its top level is exactly the HTTP surface. Cross-cutting code (an auth scheme, options, a helper) gets its own top-level folder.
-- The top-level `Contracts/` takes only records identical across features by construction, like `PageInfo` (ADR-0010), and `Refusals`, which answers with one (`RefusalProblem`).
+- The top-level `Contracts/` takes only records identical across features by construction, like `PageInfo` (ADR-0010), and the two helpers that answer with one: `Refusals` (`RefusalProblem`) and `FieldErrors` (`FieldError`).
 - Namespaces follow folders: `Features/Auth/Contracts/` is `SocialTennis.Api.Features.Auth.Contracts`.
 
 ## Adding an endpoint
