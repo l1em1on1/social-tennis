@@ -20,7 +20,8 @@ public record CreateSocialRequest(
     bool InvitationOnly = false,
     bool KeepScores = false,
     SocialRatingWeight RatingWeight = Social.DefaultRatingWeight,
-    bool DrawsUseSocialRating = false) : ISocialSettings
+    bool DrawsUseSocialRating = false,
+    bool ShowRatingsToMembers = false) : ISocialSettings
 {
     public sealed class Validator : AbstractValidator<CreateSocialRequest>
     {

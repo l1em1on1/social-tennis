@@ -45,6 +45,7 @@ interface SocialSettings extends SocialWeekSettings {
   ratingWeight: SocialRatingWeight;
   /** Only for players with enough games there. */
   drawsUseSocialRating: boolean;
+  showRatingsToMembers: boolean;
 }
 
 type SocialFormProps = {
@@ -84,6 +85,7 @@ const NEW_SOCIAL: SocialSettings = {
   // Social games are shorter than a league game.
   ratingWeight: "Half",
   drawsUseSocialRating: false,
+  showRatingsToMembers: false,
 };
 
 /**

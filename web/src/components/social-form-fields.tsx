@@ -137,13 +137,14 @@ export function ScoringFields({
   editing,
   error,
 }: {
-  start: { keepScores: boolean; ratingWeight: SocialRatingWeight; drawsUseSocialRating: boolean };
+  start: { keepScores: boolean; ratingWeight: SocialRatingWeight; drawsUseSocialRating: boolean; showRatingsToMembers: boolean };
   editing: boolean;
   error: FieldError;
 }): ReactNode {
   const [keepScores, setKeepScores] = useState(start.keepScores);
   const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);
   const [drawsUseSocialRating, setDrawsUseSocialRating] = useState(start.drawsUseSocialRating);
+  const [showRatingsToMembers, setShowRatingsToMembers] = useState(start.showRatingsToMembers);
   return (
     <>
       <Checkbox
@@ -174,12 +175,20 @@ export function ScoringFields({
             label={words.ownRatings}
             hint={words.ownRatingsHint}
           />
+          <Checkbox
+            name="showRatingsToMembers"
+            checked={showRatingsToMembers}
+            onChange={(event) => setShowRatingsToMembers(event.target.checked)}
+            label={words.showRatings}
+            hint={words.showRatingsHint}
+          />
         </>
       ) : (
         // Hidden without scores, and kept as they were for when they're kept again.
         <>
           <input type="hidden" name="ratingWeight" value={ratingWeight} />
           {drawsUseSocialRating && <input type="hidden" name="drawsUseSocialRating" value="on" />}
+          {showRatingsToMembers && <input type="hidden" name="showRatingsToMembers" value="on" />}
         </>
       )}
     </>

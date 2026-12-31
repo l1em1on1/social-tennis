@@ -1331,6 +1331,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<int>("RoundMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("ShowRatingsToMembers")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<int>("Singles")
                         .HasColumnType("integer");
 

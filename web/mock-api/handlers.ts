@@ -216,7 +216,7 @@ function clubSocialsOf(clubId: string, email: string): Schemas["ClubSocial"][] {
     );
 }
 
-/** Each name's details only for those who run it. */
+/** Each name's details only for those who run it, and its rating there for members only where the Social shows them. */
 function socialWeekOf(
   social: (typeof fixtureSocials)[string],
   week: Schemas["SocialSessionSummary"],
@@ -225,7 +225,11 @@ function socialWeekOf(
   const runs = rolesOf(email).runsSocial(social);
   const list = fixtureSocialLists[social.id]?.[week.date] ?? { playing: [], waiting: [], maybes: [], doublesCourts: 0, singlesCourts: 0 };
   const names = (entries: Schemas["SocialListEntry"][]): Schemas["SocialListEntry"][] =>
-    entries.map((entry) => ({ ...entry, details: runs ? entry.details : null }));
+    entries.map((entry) => ({
+      ...entry,
+      socialRating: runs || social.showRatingsToMembers ? entry.socialRating : null,
+      details: runs ? entry.details : null,
+    }));
   const answerOf = (playerId: string): Schemas["SocialAnswer"] | null =>
     list.playing.concat(list.waiting).some((entry) => entry.playerId === playerId)
       ? "In"
@@ -1039,7 +1043,8 @@ export const handlers = [
         email: clubManager ? runner : null,
       })),
       yourRatings: playersOf(emailOf(request) ?? "").flatMap((player) => {
-        const here = social.id === FIXTURE_FRIDAY_SOCIAL_ID ? fixtureFridayRatings[player.id] : undefined;
+        const seen = roles.runsSocial(social) || social.showRatingsToMembers;
+        const here = seen && social.id === FIXTURE_FRIDAY_SOCIAL_ID ? fixtureFridayRatings[player.id] : undefined;
         return here ? [{ playerId: player.id, name: player.name, ...here }] : [];
       }),
       yourFollows: playersOf(emailOf(request) ?? "")

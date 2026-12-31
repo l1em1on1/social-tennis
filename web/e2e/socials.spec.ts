@@ -140,6 +140,7 @@ async function socialOf(name: string, courts: number): Promise<{ socialId: strin
         invitationOnly: false,
         keepScores: false,
         drawsUseSocialRating: false,
+        showRatingsToMembers: false,
       },
     })
   ).data!;
@@ -491,6 +492,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
         invitationOnly: false,
         keepScores: false,
         drawsUseSocialRating: false,
+        showRatingsToMembers: false,
       },
     })
   ).data!;
@@ -817,6 +819,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
         invitationOnly: false,
         keepScores: true,
         drawsUseSocialRating: false,
+        showRatingsToMembers: false,
       },
     })
   ).data!;
@@ -1173,6 +1176,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
       invitationOnly: false,
       keepScores: false,
       drawsUseSocialRating: false,
+      showRatingsToMembers: false,
     },
   });
   const heads = socialCourtWords.clash({ socials: [late], court: 4 });

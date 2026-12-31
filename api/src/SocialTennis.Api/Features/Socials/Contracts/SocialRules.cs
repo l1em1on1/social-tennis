@@ -34,6 +34,8 @@ public interface ISocialSettings : IWeekSettings, ILevelRange
     SocialRatingWeight RatingWeight { get; }
 
     bool DrawsUseSocialRating { get; }
+
+    bool ShowRatingsToMembers { get; }
 }
 
 internal static class SocialRules

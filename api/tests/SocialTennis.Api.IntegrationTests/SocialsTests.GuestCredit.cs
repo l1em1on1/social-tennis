@@ -12,7 +12,7 @@ public partial class SocialsTests
     [Fact]
     public async Task Guest_credit_follows_a_correction_without_changing_the_draw_or_who_can_score()
     {
-        var (clubId, manager, social, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var (clubId, manager, social, people) = await DrawingAsync("ABC", "", ("keepScores", true), ("showRatingsToMembers", true));
         var member = await MemberAsync(manager, clubId, "Lou");
         var (_, outside) = await ClubAsync();
         (await AddGuestAsync(manager, social, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();

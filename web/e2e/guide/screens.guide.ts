@@ -864,6 +864,7 @@ test("the guides' screenshots", async ({ browser }) => {
         invitationOnly: false,
         keepScores: true,
         drawsUseSocialRating: false,
+        showRatingsToMembers: false,
       },
     })
   ).data!;
@@ -1112,6 +1113,7 @@ test("the guides' screenshots", async ({ browser }) => {
         invitationOnly: false,
         keepScores: false,
         drawsUseSocialRating: false,
+        showRatingsToMembers: false,
       },
     })
   ).data!;

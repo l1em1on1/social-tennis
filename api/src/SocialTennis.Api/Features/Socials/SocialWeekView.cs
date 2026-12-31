@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Features.Socials;
 
 /// <summary>
 /// Whoever sees the Social sees the list and the draw by name. Those who run it see each name's Level, gender and
-/// Rating too, never an email (ADR-0024).
+/// Rating too, never an email, and say whether members see the Social's own ratings (ADR-0024).
 /// </summary>
 internal static class SocialWeekView
 {

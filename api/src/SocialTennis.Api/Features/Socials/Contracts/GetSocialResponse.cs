@@ -28,6 +28,7 @@ public record GetSocialResponse(
     bool KeepScores,
     SocialRatingWeight RatingWeight,
     bool DrawsUseSocialRating,
+    bool ShowRatingsToMembers,
     DateOnly FirstDate,
     DateTimeOffset? EndedAt,
     SocialSessionSummary? NextSession,

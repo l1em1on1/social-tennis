@@ -4,7 +4,13 @@ import { Card } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 
 /** The API leaves out one with no scored game there. */
-export function SocialRatingCard({ ratings }: { ratings: components["schemas"]["YourSocialRating"][] }): ReactNode {
+export function SocialRatingCard({
+  ratings,
+  membersSee,
+}: {
+  ratings: components["schemas"]["YourSocialRating"][];
+  membersSee: boolean;
+}): ReactNode {
   if (ratings.length === 0) return null;
   return (
     <Card title={ratings.length === 1 ? words.rating : words.ratings}>
@@ -19,7 +25,9 @@ export function SocialRatingCard({ ratings }: { ratings: components["schemas"]["
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-fg-muted">{words.ratingHint}</p>
+      <p className="mt-3 text-sm text-fg-muted">
+        {words.ratingHint} {membersSee ? words.ratingSeen.byMembers : words.ratingSeen.byManagers}
+      </p>
     </Card>
   );
 }

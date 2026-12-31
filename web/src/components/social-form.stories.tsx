@@ -136,6 +136,7 @@ const FRIDAY_MORNINGS: Extract<ComponentProps<typeof SocialForm>, { mode: "edit"
   keepScores: true,
   ratingWeight: "Full",
   drawsUseSocialRating: false,
+  showRatingsToMembers: false,
 };
 
 export const Settings: Story = {
@@ -451,6 +452,26 @@ export const DrawnByItsOwnRatings: Story = {
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
       params: { path: { socialId: SOCIAL_ID } },
       body: expect.objectContaining({ keepScores: false, drawsUseSocialRating: true }),
+    });
+  },
+};
+
+export const RatingsShownToMembers: Story = {
+  args: Settings.args,
+  render: landing,
+  beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    const show = (): HTMLElement | null => canvas.queryByRole("checkbox", { name: new RegExp(socialFormWords.showRatings) });
+    await expect(show()).not.toBeChecked();
+    await userEvent.click(show()!);
+    const keepScores = canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) });
+    await userEvent.click(keepScores);
+    await expect(show()).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
+    await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
+      params: { path: { socialId: SOCIAL_ID } },
+      body: expect.objectContaining({ keepScores: false, showRatingsToMembers: true }),
     });
   },
 };

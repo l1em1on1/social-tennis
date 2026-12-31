@@ -32,14 +32,16 @@ test("the privacy notice opens from the login page without signing in", async ({
     page.getByText(/Admins: .*levels and ratings for members and players from past results.*how many results counted/),
   ).toBeVisible();
   await expect(page.getByText(/Managers: .*how many results counted and the date of the last one/)).toBeVisible();
-  // A Social's own rating: held, and seen by the others in it.
+  // A Social's own rating: held, and seen by the others in it only where its managers show it.
   await expect(
     page.getByText(
-      /everyone who can see the social's lists sees it by the player's name\. It starts from the player's level, so others can roughly tell that level from it/,
+      /members don't, unless its managers choose to show it\. Then everyone who can see the social's lists sees it by the player's name\. It starts from the player's level, so others can roughly tell that level from it/,
     ),
   ).toBeVisible();
   await expect(
-    page.getByText(/where it keeps scores, each player's rating in it, which gives a rough idea of their level\./),
+    page.getByText(
+      /where it keeps scores and its managers choose to show them, each player's rating in it, which gives a rough idea of their level\./,
+    ),
   ).toBeVisible();
   await expect(
     page.getByText(/All approved club members can see club stats by player, including results from invitation-only socials/),
