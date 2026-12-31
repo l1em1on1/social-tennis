@@ -23,21 +23,20 @@ public static class InviteToSocial
         // The holder's admission lock, then the Social's, as adding to a week's list takes them: an invitation made
         // while the account is being deleted waits, then finds the Player in no Club.
         await using var transaction = await SocialLock.BeginForPlayerAsync(db, socialId, playerId, cancellationToken);
-        var clubId = await db.Socials.Where(s => s.Id == socialId).Select(s => (Guid?)s.ClubId).SingleOrDefaultAsync(cancellationToken);
-        if (clubId is null
-            || !await ClubMembers.Active(db).AnyAsync(m => m.PlayerId == playerId && m.ClubId == clubId, cancellationToken))
+        if (await db.Socials.SingleOrDefaultAsync(s => s.Id == socialId, cancellationToken) is not { } social
+            || !await ClubMembers.Active(db).AnyAsync(m => m.PlayerId == playerId && m.ClubId == social.ClubId, cancellationToken))
         {
             return TypedResults.NotFound();
         }
 
-        if (!await AddAsync(db, socialId, playerId, clock.GetUtcNow(), cancellationToken))
+        if (!await AddAsync(db, social, playerId, clock.GetUtcNow(), cancellationToken))
         {
             return TypedResults.NoContent();
         }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        Tell(notifier, user, socialId, playerId, clubId.Value);
+        Tell(notifier, user, socialId, playerId, social.ClubId);
         return TypedResults.NoContent();
     }
 
@@ -45,14 +44,15 @@ public static class InviteToSocial
     /// The caller holds the locks <see cref="SocialLock.BeginForPlayerAsync"/> takes, saves, commits, and only then
     /// calls <see cref="Tell"/>.
     /// </summary>
-    internal static async Task<bool> AddAsync(TennisDbContext db, Guid socialId, Guid playerId, DateTimeOffset now, CancellationToken cancellationToken)
+    internal static async Task<bool> AddAsync(TennisDbContext db, Social social, Guid playerId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (await db.SocialInvitations.AnyAsync(i => i.SocialId == socialId && i.PlayerId == playerId, cancellationToken))
+        if (await db.SocialInvitations.AnyAsync(i => i.SocialId == social.Id && i.PlayerId == playerId, cancellationToken))
         {
             return false;
         }
 
-        db.SocialInvitations.Add(new SocialInvitation { SocialId = socialId, PlayerId = playerId, InvitedAt = now });
+        db.SocialInvitations.Add(new SocialInvitation { SocialId = social.Id, PlayerId = playerId, InvitedAt = now });
+        await SocialFollows.FollowAsync(db, social, playerId, cancellationToken);
         return true;
     }
 

@@ -6,11 +6,13 @@ import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { coachingNotices, coachingWords as words } from "@/words/coaching";
+import { followWords } from "@/words/follow";
 import { replyWords } from "@/words/replies";
 import { CoachingAtClub } from "./coaching-at-club";
 import { ALEX, COACH, RIVERSIDE_COACHING, RIVERSIDE_ID, SAM } from "./coaching-story-data";
 
 const WEEK = "/clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}";
+const FOLLOW = "/clubs/{clubId}/coaching/sessions/{sessionId}/followers/{playerId}";
 const [IMPROVERS] = RIVERSIDE_COACHING.sessions;
 const [NEXT, OFF, FULL] = IMPROVERS.weeks;
 
@@ -62,6 +64,21 @@ export const TwoPlayers: Story = {
       within(nextReply(canvasElement, words.player(ALEX.name).coming)).getByRole("button", { name: saidNow("In") }),
     ).toBeVisible();
     await expect(within(nextReply(canvasElement, words.player(SAM.name).coming)).getByRole("button", { name: "In" })).toBeVisible();
+  },
+};
+
+export const FollowingForOneOfTwo: Story = {
+  args: { players: [ALEX, SAM] },
+  beforeEach: () => scriptApi({ [`PUT ${FOLLOW}`]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("button", { name: `${followWords.unfollow}${followWords.forPlayer(ALEX.name)}` })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: `${followWords.follow}${followWords.forPlayer(SAM.name)}` }));
+    await waitFor(() =>
+      expect(apiCall).toHaveBeenCalledWith("PUT", FOLLOW, {
+        params: { path: { clubId: RIVERSIDE_ID, sessionId: IMPROVERS.id, playerId: SAM.id } },
+        body: { following: true },
+      }),
+    );
   },
 };
 

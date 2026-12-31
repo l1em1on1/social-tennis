@@ -42,7 +42,7 @@ public sealed class TellOpenWeeksJob(TennisDbContext db, Notifier notifier, Time
             return 0;
         }
 
-        var news = new List<(DateOnly Date, IReadOnlyList<Guid> PlayerIds)>();
+        var news = new List<WeekOpeningNews>();
         foreach (var week in schedule.Weeks.Upcoming(now).Where(w => w.Status == SocialSessionStatus.Open))
         {
             var row = await SocialSchedule.RowAsync(db, socialId, week.Date, cancellationToken);
@@ -52,14 +52,14 @@ public sealed class TellOpenWeeksJob(TennisDbContext db, Notifier notifier, Time
             }
 
             row.OpeningToldAt = now;
-            news.Add((week.Date, await WeekOpening.PlayersToTellAsync(db, schedule.Social, week.Date, cancellationToken)));
+            news.Add(await WeekOpening.NewsAsync(db, schedule.Social, week.Date, now, cancellationToken));
         }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        foreach (var (date, playerIds) in news)
+        foreach (var opening in news)
         {
-            WeekOpening.Raise(notifier, schedule.Social, date, playerIds, openedBy: null);
+            WeekOpening.Raise(notifier, schedule.Social, opening, openedBy: null);
         }
 
         return news.Count;

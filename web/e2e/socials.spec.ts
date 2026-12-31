@@ -10,6 +10,7 @@ import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { otherReplyWords, replyWords } from "@/words/replies";
 import { socialDrawWords } from "@/words/social-draw";
+import { followWords } from "@/words/follow";
 import { socialReplyWords } from "@/words/social-replies";
 import { expect, test } from "./support/chromatic";
 import type { Page, TestInfo, Locator } from "@playwright/test";
@@ -502,6 +503,14 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expect(namesIn(dee.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(dee.name)]);
   await expectNoSeriousA11yViolations(dee.page);
   await expectPhoneWidth(dee.page, "a week's page, as a member");
+
+  // Her In followed the social. She stops, and it stays stopped until she follows it again.
+  await dee.page.goto(`/socials/${socialId}`);
+  await dee.page.getByRole("button", { name: followWords.unfollow }).click();
+  await dee.page.getByRole("button", { name: followWords.follow, exact: true }).click();
+  await expect(dee.page.getByRole("button", { name: followWords.unfollow })).toBeVisible();
+  await expectNoSeriousA11yViolations(dee.page);
+  await dee.page.goto(weekPath);
 
   // Eve's level changes while she's looking: a Club's manager gives her 1, so her Maybe is refused, and the page says
   // whose reply didn't save and who the Social is for, with nothing to tap.

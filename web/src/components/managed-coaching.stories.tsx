@@ -15,7 +15,7 @@ const SESSION_PAGE = `/manage/clubs/${RIVERSIDE_ID}/coaching/sessions/${MANAGED_
 const meta = {
   title: "Manage/Coaching",
   component: ManagedCoachingWeeks,
-  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS, others: [{ date: LAST.date, outs: [JO] }] },
+  args: { clubId: RIVERSIDE_ID, session: MANAGED_IMPROVERS, others: [{ date: LAST.date, outs: [JO], noReply: [SAM] }] },
 } satisfies Meta<typeof ManagedCoachingWeeks>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -30,6 +30,9 @@ export const WhosComing: Story = {
     await expect(
       canvas.getByRole("list", { name: `${otherReplyWords.out(1)}${words.session.onDay(LAST.date)}`, hidden: true }),
     ).toHaveTextContent(JO.name);
+    await expect(
+      canvas.getByRole("list", { name: `${otherReplyWords.noReply(1)}${words.session.onDay(LAST.date)}`, hidden: true }),
+    ).toHaveTextContent(SAM.name);
   },
 };
 
