@@ -13,36 +13,48 @@ labelled="$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/events" \
 branch="$(gh pr view "$pr" --json headRefName --jq .headRefName)"
 
 # Any label starts a run, skipped unless it's this one, and a run takes a few seconds to appear.
-run=""
+result=""
 for _ in $(seq 12); do
   run="$(gh run list --workflow review.yml --branch "$branch" --limit 20 --json databaseId,createdAt,conclusion \
     --jq "[.[] | select(.createdAt >= \"$labelled\" and .conclusion != \"skipped\")][0].databaseId // empty")"
-  [ -z "$run" ] || break
+  if [ -n "$run" ]; then
+    gh run watch "$run" --interval 20 > /dev/null
+    result="$(gh run view "$run" --json conclusion --jq .conclusion)"
+    # Another label's run looks the same as this one until it's skipped.
+    [ "$result" = skipped ] || break
+  fi
   sleep 10
 done
-[ -n "$run" ] || { echo "No review ran for the label added at $labelled." >&2; exit 1; }
+case "$result" in
+  success) ;;
+  "" | skipped) echo "No review ran for the label added at $labelled." >&2; exit 1 ;;
+  *) echo "The review ended in $result: gh run view $run --log-failed" >&2; exit 1 ;;
+esac
 
-gh run watch "$run" --interval 20 --exit-status > /dev/null \
-  || { echo "The review didn't finish: gh run view $run --log-failed" >&2; exit 1; }
+summary="$(gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
+  --jq ".[] | select(.created_at >= \"$labelled\" and .user.login == \"github-actions[bot]\") | .body")"
+# The workflow passes without a review when its token isn't set.
+[ -n "$summary" ] || { echo "The run passed but posted no review: gh run view $run" >&2; exit 1; }
+printf '== Review\n%s\n' "$summary"
 
-echo "== Review"
-gh api --paginate "repos/{owner}/{repo}/issues/$pr/comments" \
-  --jq ".[] | select(.created_at >= \"$labelled\" and .user.login == \"github-actions[bot]\") | .body"
-
-echo "== Open threads (comment id, place, comment)"
+# Anyone can comment on a public PR, and an agent reads this, so a stranger's thread is only a link.
+echo "== Open threads (comment id, author, place, comment)"
 # shellcheck disable=SC2016 # GraphQL's variables, not the shell's
 gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -F pr="$pr" -f query='
   query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
     repository(owner: $owner, name: $repo) { pullRequest(number: $pr) {
       reviewThreads(first: 100, after: $endCursor) {
         pageInfo { hasNextPage endCursor }
-        nodes { isResolved comments(first: 1) { nodes { databaseId path line body } } }
+        nodes { isResolved comments(first: 1) { nodes { databaseId url path line body authorAssociation author { __typename login } } } }
       }
     } }
   }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved | not) | .comments.nodes[0]
-    | "\(.databaseId) \(.path):\(.line // "outdated")\n\(.body)\n"'
+    | (.author.login // "ghost") as $author
+    | if (.author.__typename == "Bot" and ($author | IN("github-actions", "chatgpt-codex-connector")))
+        or (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+      then "\(.databaseId) \($author) \(.path):\(.line // "outdated")\n\(.body)\n"
+      else "Not shown, from outside the project: \(.url)\n" end'
 
 echo "== Checks not passed (Chromatic's wait for the owner)"
-# `gh pr checks` exits non-zero while one is pending or failed.
-{ gh pr checks "$pr" --json name,bucket,link \
-  --jq '.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.bucket) \(.name) \(.link)"' || true; }
+gh pr checks "$pr" --json name,bucket,link \
+  --jq '.[] | select(.bucket != "pass" and .bucket != "skipping") | "\(.bucket) \(.name) \(.link)"'
