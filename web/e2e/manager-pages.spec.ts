@@ -230,7 +230,7 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   // Its courts, picked from the Club's: none yet. Court 6 can be, with a heads-up of the days it's closed.
-  const courts = page.getByRole("group", { name: "Courts", exact: true });
+  const courts = page.getByRole("group", { name: courtWords.title, exact: true });
   await expect(courts.getByRole("checkbox")).toHaveCount(6);
   await expect(courts.getByRole("checkbox", { name: `${courtName(3)} · Astro · ${courtWords.lights}`, exact: true })).not.toBeChecked();
   await expect(courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true })).toHaveAccessibleDescription(
@@ -454,7 +454,7 @@ test("changing a week, with a court closed that day, from fixed data", async ({ 
 
   await expect(page.getByRole("heading", { name: "Change Thursday 17 December 2026", level: 1 })).toBeVisible();
   // Court 3 alone. Court 6 is closed that day: it says so beside it, and picked, it's played on, with a heads-up.
-  const courts = page.getByRole("group", { name: "Courts", exact: true });
+  const courts = page.getByRole("group", { name: courtWords.title, exact: true });
   await expect(courts.getByRole("list", { name: courtWords.picker.picked }).getByRole("listitem")).toHaveCount(1);
   const six = courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true });
   await expect(six).toHaveAccessibleDescription(courtWords.closed("14–20 December"));

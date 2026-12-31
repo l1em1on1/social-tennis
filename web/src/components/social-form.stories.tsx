@@ -106,7 +106,7 @@ export const Refused: Story = {
     await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.create.save }));
     await canvas.findByText(socialFormModeWords.create.refused);
     await expect(canvas.getByLabelText(socialFormWords.round)).toHaveAccessibleDescription(/A round can't be longer than the social./);
-    await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(/Pick a court at least./);
+    await expect(canvas.getByRole("group", { name: courtWords.title })).toHaveAccessibleDescription(/Pick a court at least./);
     await expect(canvas.getByLabelText("Name")).toHaveValue("Thursday Club Night");
   },
 };
@@ -156,7 +156,7 @@ export const Settings: Story = {
 export const CourtOrder: Story = {
   args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: FRIDAY_MORNINGS },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(
+    await expect(canvas.getByRole("group", { name: courtWords.title })).toHaveAccessibleDescription(
       /^Played in this order: the first is the top court/,
     );
     await expect(picked(canvasElement)).toEqual([

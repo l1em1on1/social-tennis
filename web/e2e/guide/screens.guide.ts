@@ -813,7 +813,7 @@ test("the guides' screenshots", async ({ browser }) => {
   for (const court of courts) await niaPage.getByRole("checkbox", { name: courtLabel(court), exact: true }).check();
   const picked = niaPage.getByRole("list", { name: courtWords.picker.picked });
   await expect(picked.getByRole("listitem")).toHaveCount(courts.length);
-  await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: "Courts", exact: true }), ring: picked });
+  await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: courtWords.title, exact: true }), ring: picked });
   await niaPage.getByRole("group", { name: "Singles" }).getByText("Allowed", { exact: true }).click();
   const createSocial = niaPage.getByRole("button", { name: socialFormModeWords.create.save });
   await shot(niaPage, "social-04-format", {
@@ -1005,7 +1005,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
   await expect(niaPage.getByRole("main")).toContainText("Heads-up: Court 3 is closed");
   await niaPage.getByRole("link", { name: socialRunningWords.pickCourts(1) }).click();
-  const weekCourts = niaPage.getByRole("group", { name: "Courts", exact: true });
+  const weekCourts = niaPage.getByRole("group", { name: courtWords.title, exact: true });
   await weekCourts.getByRole("checkbox", { name: courtLabel(courts[2]), exact: true }).uncheck();
   await niaPage.getByRole("button", { name: socialFormModeWords.week.save }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();

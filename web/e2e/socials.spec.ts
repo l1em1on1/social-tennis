@@ -1033,7 +1033,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   // order, then court 7 moved up to be the top court. Four play, so on court 7 alone.
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto(`/manage/socials/${socialId}/weeks/${date}/edit`);
-  const courts = page.getByRole("group", { name: "Courts", exact: true });
+  const courts = page.getByRole("group", { name: courtWords.title, exact: true });
   await courts.getByRole("checkbox", { name: courtLabel(1), exact: true }).uncheck();
   await courts.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
   await courts.getByRole("checkbox", { name: courtLabel(7), exact: true }).check();

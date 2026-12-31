@@ -1,4 +1,4 @@
-import { requestWords } from "@/words/controls";
+import { removeWord, requestWords } from "@/words/controls";
 import { ROLE_NAMES } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -68,7 +68,7 @@ export const Actions: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     act.mockClear();
-    await expect(canvas.getByText("Remove")).toBeVisible();
+    await expect(canvas.getByText(removeWord)).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Remove Jo Bennett as a manager of Winter Singles" }));
     const sheet = canvas.getByRole("dialog", { name: "Remove Jo Bennett as a manager?" });
     await expect(act).not.toHaveBeenCalled();
