@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
 import {
-  describeManagers,
-  describeScoreFormat,
-  describeStructure,
   firstPickableDay,
   gameLabel,
   gamesIn,
@@ -12,6 +9,8 @@ import {
   relegate,
   sideNames,
 } from "../../src/lib/league";
+import { stageCloseWords } from "../../src/words/stage-close";
+import { describeManagers, describeScoreFormat, describeStructure } from "../../src/words/league-setup";
 
 /**
  * As RelegationTests (api/tests) writes them: the close screen previews the
@@ -111,6 +110,12 @@ test("a League's structure is said in a line", () => {
       standingsMode: "Standard",
     }),
   ).toBe("Divisional · 6 weeks Stages · Manager closes");
+});
+
+test("the close screen says whether the Stage has ended or closes early", () => {
+  const dates = { dates: "1–30 Nov 2026", end: "30 Nov 2026" };
+  expect(stageCloseWords.dates({ ...dates, heldUp: true })).toBe("1–30 Nov 2026. It ended on 30 Nov 2026.");
+  expect(stageCloseWords.dates({ ...dates, heldUp: false })).toBe("1–30 Nov 2026. It runs to 30 Nov 2026: closing early is fine.");
 });
 
 test("only Foursomes in a Knockout is a pair the setup form refuses", () => {

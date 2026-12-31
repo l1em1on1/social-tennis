@@ -13,7 +13,7 @@ import { apiWithSession } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
 import { operationsFor } from "@/lib/game";
 import { isId } from "@/lib/ids";
-import { describeManagers, describeScoreFormat } from "@/lib/league";
+import { describeManagers, describeScoreFormat } from "@/words/league-setup";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
 import { GameNotice } from "./game-notice";

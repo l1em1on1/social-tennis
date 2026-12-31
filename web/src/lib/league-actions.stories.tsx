@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { grantRole } from "@/words/club-roles";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -177,12 +178,7 @@ const ConfirmForm = ({ confirm }: { confirm: boolean }): ReactNode => (
         return notice && <p role="status">{notice.words}</p>;
       }}
     />
-    <SwitchForm
-      action={setConfirmScores}
-      fields={{ leagueId: LEAGUE, confirm: String(confirm) }}
-      label="The other side confirms each score"
-      on={!confirm}
-    >
+    <SwitchForm action={setConfirmScores} fields={{ leagueId: LEAGUE, confirm: String(confirm) }} label={ladderWords.confirm} on={!confirm}>
       As it stands.
     </SwitchForm>
   </div>
@@ -192,7 +188,7 @@ const confirmTurned = (confirm: boolean, notice: string, words: RegExp): Story =
   render: () => <ConfirmForm confirm={confirm} />,
   beforeEach: () => scriptApi({ "PUT /leagues/{leagueId}/confirm-scores": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("switch", { name: "The other side confirms each score" }));
+    await userEvent.click(canvas.getByRole("switch", { name: ladderWords.confirm }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(words);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=${notice}`);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/leagues/{leagueId}/confirm-scores", {

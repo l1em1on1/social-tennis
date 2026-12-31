@@ -11,7 +11,7 @@ import { Section } from "@/components/ui/section";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { endedLeaguesHref } from "@/lib/club";
-import { describeStructure, typeLabel } from "@/lib/league";
+import { describeStructure, typeLabel } from "@/words/league-setup";
 
 type ClubLeague = components["schemas"]["ClubLeague"];
 

@@ -1,3 +1,4 @@
+import { ladderWords } from "@/words/ladder";
 import { DeleteCompetition } from "@/components/delete-competition";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
@@ -16,7 +17,8 @@ import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { clubHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
-import { describeScoreFormat, describeStructure, isDoubles, typeLabel } from "@/lib/league";
+import { isDoubles } from "@/lib/league";
+import { describeScoreFormat, describeStructure, typeLabel } from "@/words/league-setup";
 import type { Query } from "@/lib/writes/core";
 import { getViewer } from "@/lib/viewer";
 import { AddMemberCard, JoinRequestsCard, PlayersCard } from "./entry";
@@ -191,7 +193,7 @@ function ConfirmScoresCard({ league, query }: { league: League; query: Query }):
         <SwitchForm
           action={setConfirmScores}
           fields={{ leagueId: league.id, confirm: String(!league.confirmScores) }}
-          label="The other side confirms each score"
+          label={ladderWords.confirm}
           on={league.confirmScores}
         >
           {league.confirmScores
