@@ -10,7 +10,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { askToJoinLeague } from "@/lib/actions/leagues";
 import type { components } from "@/lib/api/schema";
 import { formatDayOf } from "@/lib/dates";
-import { typeLabel } from "@/lib/league";
+import { typeLabel } from "@/words/league-setup";
 
 type PlayerLeague = components["schemas"]["PlayerLeague"];
 

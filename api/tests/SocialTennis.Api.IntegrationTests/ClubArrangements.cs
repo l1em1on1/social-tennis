@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Features.Auth.Contracts;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -19,6 +20,16 @@ public abstract class ClubArrangements
     /// captured twice, once by each class (CS9107).
     /// </summary>
     protected abstract AuthTestFactory Host { get; }
+
+    /// <summary>The refusal's code, once the answer has the status it should.</summary>
+    protected static async Task<string?> ProblemTypeAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        Assert.Equal(status, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
+    }
+
+    protected static Task<string?> ConflictTypeAsync(HttpResponseMessage response) =>
+        ProblemTypeAsync(response, HttpStatusCode.Conflict);
 
     protected async Task<Guid> NewClubAsync(params HttpClient[] managers)
     {

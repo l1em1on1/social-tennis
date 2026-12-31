@@ -4,7 +4,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
 import { leagueNotices } from "@/words/league-notices";
-import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
+import { leagueStartWords, startNotices } from "@/words/league-start";
 import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
@@ -64,8 +64,9 @@ export const LineMoved: Story = {
 
 export const Reordered: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Fewer Divisions" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.fewer }));
     await expect([1, 2].map((n) => division(canvas, n).length)).toEqual([5, 5]);
+    await expect(canvas.getByRole("status")).toHaveTextContent("2 Divisions: 5, 5.");
     await userEvent.click(toggle(canvas, "Dev Shah"));
     await userEvent.click(toggle(canvas, "Gus Ward"));
     await waitFor(() => expect(namesIn(canvas, 1)).toEqual(["Tom Reid", "Omar Ali", "Josh Lee", "Ravi Rao", "Dev Shah"]));
@@ -78,7 +79,7 @@ export const Reordered: Story = {
 export const DragTheWholeRow: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button", { name: /^Move Tom Reid/ })).toBeNull();
-    await expect(canvas.getByText("Drag or tap to sort")).toBeVisible();
+    await expect(canvas.getByText(leagueStartWords.sort)).toBeVisible();
     const tom = toggle(canvas, "Tom Reid");
     await expect(tom).toHaveAttribute("aria-pressed", "false");
     await waitFor(() =>
@@ -89,7 +90,7 @@ export const DragTheWholeRow: Story = {
       ]),
     );
     await expect(getComputedStyle(tom).touchAction).toBe("auto");
-    await expect(canvas.getByRole("button", { name: "Leave out Tom Reid" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Tom Reid") })).toBeVisible();
   },
 };
 
@@ -131,9 +132,9 @@ export const LeaveOutPicked: Story = {
   args: { competitors: singles(6), divisions: [3, 3] },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(toggle(canvas, "Omar Ali"));
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Omar Ali" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Omar Ali") }));
     await expect(canvas.queryByRole("button", { name: "Cancel" })).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Put back Omar Ali" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.restoreNamed("Omar Ali") }));
     await expect(toggle(canvas, "Omar Ali")).toHaveAttribute("aria-pressed", "false");
     await expect(toggle(canvas, "Omar Ali")).toHaveFocus();
     await expect(namesIn(canvas, 2).at(-1)).toBe("Omar Ali");
@@ -143,12 +144,12 @@ export const LeaveOutPicked: Story = {
 export const LeftOut: Story = {
   args: { competitors: singles(6), divisions: [3, 3] },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Tom Reid" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Tom Reid") }));
     await expect([1, 2].map((n) => division(canvas, n).length)).toEqual([2, 3]);
-    await expect(within(canvas.getByRole("list", { name: "Left out" })).getByRole("listitem")).toHaveTextContent("Tom Reid");
+    await expect(within(canvas.getByRole("list", { name: leagueStartWords.leftOut })).getByRole("listitem")).toHaveTextContent("Tom Reid");
     // Its row left the ladder; focus follows it to Put back, and back again.
-    await expect(canvas.getByRole("button", { name: "Put back Tom Reid" })).toHaveFocus();
-    await userEvent.click(canvas.getByRole("button", { name: "Put back Tom Reid" }));
+    await expect(canvas.getByRole("button", { name: leagueStartWords.restoreNamed("Tom Reid") })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.restoreNamed("Tom Reid") }));
     await expect(toggle(canvas, "Tom Reid")).toHaveFocus();
   },
 };
@@ -171,16 +172,16 @@ export const DoublesWithUnpaired: Story = {
 export const TooFew: Story = {
   args: { competitors: singles(3), divisions: [3] },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Tom Reid" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Omar Ali" }));
-    await expect(canvas.getByRole("button", { name: "Confirm and start" })).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Tom Reid") }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Omar Ali") }));
+    await expect(canvas.getByRole("button", { name: leagueStartWords.submit })).toBeDisabled();
     // Too few for a Division, the one left on the ladder is still there to act on.
-    await expect(within(canvas.getByRole("list", { name: "On the ladder" })).getByRole("listitem")).toHaveTextContent("Josh Lee");
-    await expect(canvas.getByRole("button", { name: "Leave out Josh Lee" })).toBeVisible();
+    await expect(within(canvas.getByRole("list", { name: leagueStartWords.onLadder })).getByRole("listitem")).toHaveTextContent("Josh Lee");
+    await expect(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Josh Lee") })).toBeVisible();
     // Put back onto a ladder still too short for a Division, focus stays on that Team.
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Josh Lee" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Put back Josh Lee" }));
-    await expect(canvas.getByRole("button", { name: "Leave out Josh Lee" })).toHaveFocus();
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Josh Lee") }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.restoreNamed("Josh Lee") }));
+    await expect(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Josh Lee") })).toHaveFocus();
   },
 };
 
@@ -189,22 +190,23 @@ export const Foursomes: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect([1, 2].map((n) => division(canvas, n).length)).toEqual([4, 4]);
     await expect(canvas.getByRole("heading", { name: /Division 1 · 4 Players · 3 Games/ })).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: "More Divisions" })).toBeNull();
-    await expect(canvas.queryByRole("button", { name: /Move the line/ })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: leagueStartWords.more })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: leagueStartWords.lineUp(0) })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: leagueStartWords.lineDown(0) })).toBeNull();
     await expect(canvas.queryByRole("button", { name: /^Move / })).toBeNull();
     await expect(canvas.getByRole("heading", { name: /Not in a Division · leave out 2, or add 2 more/ })).toBeVisible();
-    await expect(within(canvas.getByRole("list", { name: "Not in a Division" })).getAllByRole("listitem")).toHaveLength(2);
-    const confirm = canvas.getByRole("button", { name: "Confirm and start" });
+    await expect(within(canvas.getByRole("list", { name: leagueStartWords.unplaced })).getAllByRole("listitem")).toHaveLength(2);
+    const confirm = canvas.getByRole("button", { name: leagueStartWords.submit });
     await expect(confirm).toBeDisabled();
 
     // Moving the ninth Player up a place swaps them into Division 2; leaving out the last two lets it start.
     await userEvent.click(toggle(canvas, "Ben Hart"));
     await userEvent.click(toggle(canvas, "Nate Cole"));
     await waitFor(() => expect(namesIn(canvas, 2)).toContain("Ben Hart"));
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Nate Cole" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Nate Cole") }));
     await expect(canvas.getByRole("heading", { name: /Not in a Division · leave out 1, or add 3 more/ })).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Leave out Kit Moore" }));
-    await expect(canvas.queryByRole("list", { name: "Not in a Division" })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.leaveNamed("Kit Moore") }));
+    await expect(canvas.queryByRole("list", { name: leagueStartWords.unplaced })).toBeNull();
     await expect(confirm).toBeEnabled();
   },
 };
@@ -238,7 +240,7 @@ export const Started: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.submit }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(
       /^All set! Winter Ladder has started\. Each Division's games are to be played by 31 Dec 2026\.$/,
     );
@@ -256,22 +258,22 @@ export const StartedAlready: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 409, body: { type: "already-started" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.submit }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
     await expect(redirect).toHaveBeenCalledWith(LEAGUE_PAGE);
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   },
 };
 
+const said = ({ title, description }: { title: string; description: string }): string => `${title}${description}`;
+
 export const LeagueChanged: Story = {
   args: four,
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 409, body: { type: "league-changed" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      /^The league didn't startThings moved while you were looking: someone was added, paired or removed, so nothing started\./,
-    );
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.submit }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(said(startNotices.words.refused["league-changed"]));
     await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}/start?notice=start.league-changed`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },
@@ -282,10 +284,8 @@ export const LadderRefused: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [START]: { status: 400, body: { errors: { divisions: ["A Foursomes Division is always 4 Players."] } } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Confirm and start" }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      /^That ladder didn't workPut at least two on the ladder, each once\.$/,
-    );
+    await userEvent.click(canvas.getByRole("button", { name: leagueStartWords.submit }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(said(startNotices.words.refused["invalid"]));
     await expect(redirect).toHaveBeenCalledWith(`${LEAGUE_PAGE}/start?notice=start.invalid`);
     await expect(revalidatePath).not.toHaveBeenCalled();
   },

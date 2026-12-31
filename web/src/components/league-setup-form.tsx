@@ -1,4 +1,5 @@
 "use client";
+import { leagueSetupWords } from "@/words/league-setup";
 
 import { useActionState, useState, type ReactNode } from "react";
 import {
@@ -37,9 +38,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
     <form action={formAction} className="flex flex-col gap-5">
       <input type="hidden" name="clubId" value={clubId} />
 
-      {refused && (
-        <ErrorState title="That league wasn't created" description={error("form") ?? "Fix the fields marked below and try again."} />
-      )}
+      {refused && <ErrorState title={leagueSetupWords.failed} description={error("form") ?? leagueSetupWords.fix} />}
 
       <LeagueName error={error} />
       <TypeAndStructure type={type} structure={structure} onType={setType} onStructure={setStructure} error={error} />
@@ -49,10 +48,10 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
       <ScoreFormatChoices error={error} />
       <SubsAndConfirming error={error} />
 
-      <SubmitButton fullWidth pendingLabel="Creating…">
-        Create League
+      <SubmitButton fullWidth pendingLabel={leagueSetupWords.creating}>
+        {leagueSetupWords.create}
       </SubmitButton>
-      <p className="text-sm text-fg-muted">The type and format can&apos;t be changed after the League is created.</p>
+      <p className="text-sm text-fg-muted">{leagueSetupWords.fixedFormat}</p>
     </form>
   );
 }

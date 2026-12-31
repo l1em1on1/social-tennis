@@ -1,9 +1,13 @@
 import { formatDayAndMonth } from "@/lib/dates";
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
+import { ladderWords } from "@/words/ladder";
 import { leagueManagerWords } from "@/words/league-management";
 import { partnerNotices, partnerWords } from "@/words/league-partners";
+import { leagueSetupWords } from "@/words/league-setup";
+import { leagueStartWords } from "@/words/league-start";
 import { signInWords } from "@/words/sign-in";
+import { stageCloseWords } from "@/words/stage-close";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
@@ -307,15 +311,15 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByText(clubEventWords.noLeaguesToRun)).toBeVisible();
   await shot(jo, "league-01-manage", { ring: jo.getByRole("link", { name: clubEventWords.newLeague }) });
   await jo.getByRole("link", { name: clubEventWords.newLeague }).click();
-  await jo.getByLabel("Name", { exact: true }).fill(LEAGUE);
-  await jo.getByLabel("Starts").fill(starts);
-  await jo.getByLabel("Ends").fill(ends);
+  await jo.getByLabel(leagueSetupWords.name, { exact: true }).fill(LEAGUE);
+  await jo.getByLabel(leagueSetupWords.starts).fill(starts);
+  await jo.getByLabel(leagueSetupWords.ends).fill(ends);
   await shot(jo, "league-02-new");
-  await shot(jo, "league-03-format", { top: jo.getByRole("group", { name: "Standings" }) });
+  await shot(jo, "league-03-format", { top: jo.getByRole("group", { name: leagueSetupWords.standings }) });
   // Subs are allowed unless the League manager unticks the box; this league keeps them.
-  const subsAllowed = jo.getByRole("checkbox", { name: /Subs allowed/ });
+  const subsAllowed = jo.getByRole("checkbox", { name: leagueSetupWords.subs });
   await expect(subsAllowed).toBeChecked();
-  const create = jo.getByRole("button", { name: "Create League" });
+  const create = jo.getByRole("button", { name: leagueSetupWords.create });
   await create.click();
   await expect(jo.getByRole("heading", { name: LEAGUE, level: 1 })).toBeVisible();
   const leaguePath = new URL(jo.url()).pathname;
@@ -351,9 +355,9 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(jo.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(people.alex.name);
   const startLink = jo.getByRole("link", { name: leagueManagerWords.start });
   await startLink.click();
-  await expect(jo.getByRole("heading", { name: "Starting ladder" })).toBeVisible();
-  await shot(jo, "league-09-ladder", { top: jo.getByRole("heading", { name: "Starting ladder" }) });
-  const start = jo.getByRole("button", { name: "Confirm and start" });
+  await expect(jo.getByRole("heading", { name: leagueStartWords.ladder })).toBeVisible();
+  await shot(jo, "league-09-ladder", { top: jo.getByRole("heading", { name: leagueStartWords.ladder }) });
+  const start = jo.getByRole("button", { name: leagueStartWords.submit });
   await shot(jo, "league-10-start", { top: jo.getByRole("list", { name: "Division 2" }), ring: start });
   await start.click();
   await expect(jo.getByText("has started.")).toBeVisible();
@@ -437,7 +441,7 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // Jo asks for confirmation for Alex and Chris's game.
   await jo.goto(leaguePath);
-  const confirmScores = jo.getByRole("switch", { name: "The other side confirms each score" });
+  const confirmScores = jo.getByRole("switch", { name: ladderWords.confirm });
   await confirmScores.click();
   await expect(jo.getByRole("status").filter({ hasText: "the other side is asked to confirm each score" })).toBeVisible();
 
@@ -570,12 +574,12 @@ test("the guides' screenshots", async ({ browser }) => {
   const override = jo.getByRole("link", { name: resultWords.score.override });
   await shot(jo, "league-17-override", { ring: override });
   await jo.goto(leaguePath);
-  const close = jo.getByRole("link", { name: leagueManagerWords.close(1) });
+  const close = jo.getByRole("link", { name: stageCloseWords.heading(1) });
   await shot(jo, "league-19-ready", { top: card(jo, leagueManagerWords.beforeClose), ring: close });
   await close.click();
-  await expect(jo.getByRole("heading", { name: "Close Stage 1" })).toBeVisible();
+  await expect(jo.getByRole("heading", { name: stageCloseWords.heading(1) })).toBeVisible();
   await shot(jo, "league-20-close");
-  const closeButton = jo.getByRole("button", { name: /^Close Stage 1 and open/ });
+  const closeButton = jo.getByRole("button", { name: stageCloseWords.next(1) });
   await shot(jo, "league-21-next-stage", { top: jo.getByRole("heading", { name: "Stage 2", level: 2 }), ring: closeButton });
   await closeButton.click();
   await expect(jo.getByText(/Stage 1 is closed/)).toBeVisible();
@@ -741,12 +745,12 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- League manager: naming Alex's new partner, from To do.
   await jo.goto(doublesPath);
-  const partnersLeaving = jo.getByRole("list", { name: leagueManagerWords.leaving });
+  const partnersLeaving = jo.getByRole("list", { name: stageCloseWords.leavingList });
   await shot(jo, "league-28-name-partner", {
     top: card(jo, leagueManagerWords.beforeClose),
-    ring: partnersLeaving.getByRole("button", { name: leagueManagerWords.namePartner }),
+    ring: partnersLeaving.getByRole("button", { name: stageCloseWords.partner }),
   });
-  await partnersLeaving.getByRole("button", { name: leagueManagerWords.namePartner }).click();
+  await partnersLeaving.getByRole("button", { name: stageCloseWords.partner }).click();
   const naming = jo.getByRole("dialog", { name: partnerWords.replace(tom) });
   await naming.getByLabel(partnerWords.newPartner, { exact: true }).selectOption({ label: hana });
   await naming.getByRole("button", { name: partnerWords.submit }).click();

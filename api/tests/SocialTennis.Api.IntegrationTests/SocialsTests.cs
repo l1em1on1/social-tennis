@@ -129,9 +129,6 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         return await client.PutAsJsonAsync($"/socials/{socialId}", body);
     }
 
-    private static async Task<string?> ProblemTypeAsync(HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
-
     private static async Task<string[]> ErrorKeysAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -260,8 +257,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
 
         // Only to a Social manager: a member is made one first.
         var refused = await manager.PutAsync($"/socials/{created.Id}/managers/{mo.UserId}", null);
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Equal("not-a-social-manager", await ProblemTypeAsync(refused));
+        Assert.Equal("not-a-social-manager", await ConflictTypeAsync(refused));
         Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsync($"/socials/{created.Id}/managers/{Guid.NewGuid()}", null)).StatusCode);
 
         // A Club's manager runs it already: giving it to one changes nothing.
@@ -282,8 +278,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
 
         // A member without the role: refused, and not made a Social manager by it.
         var refused = await sam.Client.PutAsync($"/socials/{created.Id}/managers/{mo.UserId}", null);
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Equal("not-a-social-manager", await ProblemTypeAsync(refused));
+        Assert.Equal("not-a-social-manager", await ConflictTypeAsync(refused));
         var roles = (await manager.GetClubAsync(clubId)).Roles;
         Assert.DoesNotContain(roles, r => r.UserId == mo.UserId);
         Assert.False((await SocialAsync(mo.Client, created.Id)).CanManage);
@@ -311,8 +306,7 @@ public partial class SocialsTests(SocialsTests.Factory factory) : PeopleArrangem
         (await sam.Client.PutAsync($"/socials/{created.Id}/managers/{kim.UserId}", null)).EnsureSuccessStatusCode();
 
         var own = await kim.Client.DeleteAsync($"/socials/{created.Id}/managers/{kim.UserId}");
-        Assert.Equal(HttpStatusCode.Conflict, own.StatusCode);
-        Assert.Equal("self-removal", await ProblemTypeAsync(own));
+        Assert.Equal("self-removal", await ConflictTypeAsync(own));
         Assert.Equal(new[] { sam.UserId, kim.UserId }.Order(), (await SocialAsync(manager, created.Id)).Managers.Select(m => m.UserId).Order());
 
         Assert.Equal(HttpStatusCode.NoContent, (await kim.Client.DeleteAsync($"/socials/{created.Id}/managers/{sam.UserId}")).StatusCode);

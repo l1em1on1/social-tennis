@@ -1,6 +1,7 @@
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
+import { leagueStartWords } from "@/words/league-start";
 import { clubEventWords } from "@/words/club-events";
 import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
@@ -510,18 +511,15 @@ test("starting a League, from fixed data", async ({ page }, testInfo) => {
   await logIn(page, testInfo, FIXTURE_MANAGER);
   await page.goto(`/manage/leagues/${FIXTURE_LEAGUE_ID}/start`);
 
-  await expect(page.getByRole("heading", { name: "Start Winter Singles", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: leagueStartWords.heading("Winter Singles"), level: 1 })).toBeVisible();
   await expect(page.getByRole("list", { name: "Division 1" }).getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByText("1 join request is still waiting.", { exact: false })).toBeVisible();
+  await expect(page.getByText(/1 join request is still waiting\./)).toBeVisible();
   // Both Ratings are the same, so the proposal is the order they joined, and the screen says so.
-  await expect(page.getByText("Proposed in the order players joined", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Proposed in the order players joined, in Divisions of about 4\./)).toBeVisible();
   await expectButtonsApart(page, "the Start page");
   // Names have the row's space: no word is broken, and Leave out is a full tap target's height, but narrow.
   await expectWordsWhole(page.getByRole("list", { name: "Division 1" }).getByRole("listitem").locator("p"));
-  const leaveOut = (await page
-    .getByRole("button", { name: /^Leave out/ })
-    .first()
-    .boundingBox())!;
+  const leaveOut = (await page.getByRole("button", { name: leagueStartWords.leave }).first().boundingBox())!;
   expect(leaveOut.height).toBe(44);
   expect(leaveOut.width).toBeLessThanOrEqual(64);
   await expectNoSeriousA11yViolations(page);

@@ -244,8 +244,7 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
 
         (await AskAsync(player, leagueId, playerId)).EnsureSuccessStatusCode();
         var again = await AskAsync(player, leagueId, playerId);
-        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
-        Assert.Equal("already-asked", (await again.Content.ReadFromJsonAsync<ProblemDetails>())!.Type);
+        Assert.Equal("already-asked", await ConflictTypeAsync(again));
 
         (await manager.PutAsync($"/leagues/{leagueId}/join-requests/{playerId}/rejection", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await AskAsync(player, leagueId, playerId)).StatusCode);
@@ -263,8 +262,7 @@ public class LeaguesTests(AuthTestFactory factory) : LeagueArrangements, IClassF
         (await manager.PutAsync($"/leagues/{leagueId}/participants/{playerId}", null)).EnsureSuccessStatusCode();
 
         var ask = await AskAsync(player, leagueId, playerId);
-        Assert.Equal(HttpStatusCode.Conflict, ask.StatusCode);
-        Assert.Equal("already-in-league", (await ask.Content.ReadFromJsonAsync<ProblemDetails>())!.Type);
+        Assert.Equal("already-in-league", await ConflictTypeAsync(ask));
     }
 
     [Fact]

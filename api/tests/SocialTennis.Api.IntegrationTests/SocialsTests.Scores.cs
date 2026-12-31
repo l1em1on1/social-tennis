@@ -75,8 +75,7 @@ public partial class SocialsTests
         // Someone not in the game can't; nor can anyone outside the Club. A guest has no account: the others in their
         // game enter it, or its manager.
         var notInGame = await ScoreAsync(people['E'].Client, socialId, Today, first, 6, 0);
-        Assert.Equal(HttpStatusCode.Forbidden, notInGame.StatusCode);
-        Assert.Equal("not-in-game", await ProblemTypeAsync(notInGame));
+        Assert.Equal("not-in-game", await ProblemTypeAsync(notInGame, HttpStatusCode.Forbidden));
         var outsider = await factory.CreateSignedInClientAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await ScoreAsync(outsider, socialId, Today, first, 6, 0)).StatusCode);
         await ScoredAsync(people['F'].Client, socialId, Today, lous, 3, 6);
@@ -269,7 +268,7 @@ public partial class SocialsTests
         // So A adds the game they played in round 2, by its players. What they can't add: one they weren't in, someone
         // not in the draw, a level score, a court or round the draw hasn't, or a side of one on a doubles court.
         var notIn = await AddGameAsync(people['C'].Client, socialId, Today, 2, 1, Side("AH"), Side("DE"), 6, 3);
-        Assert.Equal((HttpStatusCode.Forbidden, "not-in-game"), (notIn.StatusCode, await ProblemTypeAsync(notIn)));
+        Assert.Equal("not-in-game", await ProblemTypeAsync(notIn, HttpStatusCode.Forbidden));
         await AssertRefusedAsync(await AddGameAsync(people['A'].Client, socialId, Today, 2, 1, Side("AI"), Side("DE"), 6, 3), "not-in-the-draw");
         Assert.Equal(["side2Games"], await ErrorKeysAsync(await AddGameAsync(people['A'].Client, socialId, Today, 2, 1, Side("AH"), Side("DE"), 5, 5)));
         Assert.Equal(["court"], await ErrorKeysAsync(await AddGameAsync(people['A'].Client, socialId, Today, 2, 3, Side("AH"), Side("DE"), 6, 3)));

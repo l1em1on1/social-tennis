@@ -181,7 +181,7 @@ public partial class ScoreTests
 
         // The Game's own state comes before its Stage's: it has a score.
         var closed = await ArrangeAsync(players[0], top, Day(7, 20));
-        Assert.Equal("already-scored", await ProblemTypeAsync(closed, HttpStatusCode.Conflict));
+        Assert.Equal("already-scored", await ConflictTypeAsync(closed));
         Assert.Null((await GameAsync(players[0].Client, top)).Availability);
     }
 
@@ -194,7 +194,7 @@ public partial class ScoreTests
         (await SubmitAsync(players[2].Client, ladder.Divisions[1].Games.Single().Id, players[2].PlayerId, [Set(6, 4), Set(6, 4)])).EnsureSuccessStatusCode();
         (await CloseAsync(manager, leagueId, Order([teams[0], teams[1]], [teams[2], teams[3]]))).EnsureSuccessStatusCode();
 
-        Assert.Equal("stage-closed", await ProblemTypeAsync(await FreeOnAsync(players[0], leagueId, Day(7, 20)), HttpStatusCode.Conflict));
+        Assert.Equal("stage-closed", await ConflictTypeAsync(await FreeOnAsync(players[0], leagueId, Day(7, 20))));
         Assert.Equal(HttpStatusCode.NotFound, (await players[0].Client.GetAsync($"/leagues/{leagueId}/players/{players[0].PlayerId}/availability")).StatusCode);
     }
 

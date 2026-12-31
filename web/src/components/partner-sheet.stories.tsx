@@ -1,5 +1,5 @@
+import { stageCloseWords } from "@/words/stage-close";
 import { partnerNotices, partnerWords } from "@/words/league-partners";
-import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -46,10 +46,10 @@ export const OnTheTeam: Story = {
 export const LeavingAtTheClose: Story = {
   args: {
     team: { ...meta.args.team, leavingPlayerId: BOB },
-    trigger: leagueManagerWords.namePartner,
+    trigger: stageCloseWords.partner,
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.namePartner }));
+    await userEvent.click(canvas.getByRole("button", { name: stageCloseWords.partner }));
     const sheet = within(await canvas.findByRole("dialog", { name: partnerWords.replace("Bob Ray") }));
     await expect(sheet.getByText(partnerWords.atClose({ name: "Bob Ray", team: "Ann Lee & Bob Ray" }))).toBeVisible();
     await expect(sheet.getByLabelText(partnerWords.newPartner)).toBeVisible();
@@ -76,7 +76,7 @@ export const TakenBack: Story = {
   ),
   beforeEach: () => scriptApi({ "DELETE /leagues/{leagueId}/teams/{teamId}/leaving": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.namePartner }));
+    await userEvent.click(canvas.getByRole("button", { name: stageCloseWords.partner }));
     const sheet = within(await canvas.findByRole("dialog", { name: partnerWords.replace("Bob Ray") }));
     await userEvent.click(sheet.getByRole("button", { name: partnerWords.undo("Bob Ray") }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(partnerNotices.words.done.stays);
@@ -90,7 +90,7 @@ export const TakenBackTooLate: Story = {
   render: TakenBack.render,
   beforeEach: () => scriptApi({ "DELETE /leagues/{leagueId}/teams/{teamId}/leaving": { status: 409, body: { type: "already-decided" } } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: leagueManagerWords.namePartner }));
+    await userEvent.click(canvas.getByRole("button", { name: stageCloseWords.partner }));
     const sheet = within(await canvas.findByRole("dialog", { name: partnerWords.replace("Bob Ray") }));
     await userEvent.click(sheet.getByRole("button", { name: partnerWords.undo("Bob Ray") }));
     await expect(await canvas.findByText(partnerNotices.words.refused["already-decided"].title)).toBeVisible();

@@ -1,4 +1,4 @@
-import { leagueManagerWords } from "@/words/league-management";
+import { closeNotices, stageCloseWords } from "@/words/stage-close";
 import type { ComponentProps, ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -15,11 +15,11 @@ import { isId } from "@/lib/ids";
 import { sideNames } from "@/lib/league";
 import { getViewer } from "@/lib/viewer";
 import { PageColumn } from "@/components/shell/page-column";
-import { closeNotices } from "./notices";
+
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Close the Stage" };
+export const metadata: Metadata = { title: stageCloseWords.title };
 
 /** Carried back through a refusal: only a well-formed one. */
 const typed = (value: string | string[] | undefined): string | null =>
@@ -80,26 +80,24 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
 
   return (
     <PageColumn>
-      <BackLink href={`/manage/leagues/${leagueId}`}>Back to the league</BackLink>
+      <BackLink href={`/manage/leagues/${leagueId}`}>{stageCloseWords.back}</BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>Close Stage {stage.number}</PageTitle>
+        <PageTitle>{stageCloseWords.heading(stage.number)}</PageTitle>
         <p className="text-fg-muted">
-          {formatDates(stage.startDate, stage.endDate)}
-          {close.heldUp
-            ? `. It ended on ${formatDate(stage.endDate)}.`
-            : `. It runs to ${formatDate(stage.endDate)}: closing early is fine.`}
+          {stageCloseWords.dates({
+            dates: formatDates(stage.startDate, stage.endDate),
+            end: formatDate(stage.endDate),
+            heldUp: close.heldUp,
+          })}
         </p>
       </div>
 
       {notice && <ErrorState {...notice.words} />}
       <PartnerMessages query={query} />
       {swap && (
-        <Card title="Name the new partners first" aria-label="Partners leaving">
-          <p className="mb-2 text-sm text-fg-muted">
-            A partner leaves each of these teams at this close. Name who takes their place, take it back if they&apos;re staying, or
-            withdraw the team on the league&apos;s page.
-          </p>
-          <ul aria-label={leagueManagerWords.leaving} className="flex flex-col gap-2 text-sm">
+        <Card title={stageCloseWords.partnersFirst} aria-label={stageCloseWords.leaving}>
+          <p className="mb-2 text-sm text-fg-muted">{stageCloseWords.replacePartner}</p>
+          <ul aria-label={stageCloseWords.leavingList} className="flex flex-col gap-2 text-sm">
             {leaving.map((teamId) => (
               <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words">{swap.leavingLine(teamId)}</span>
@@ -107,7 +105,7 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
                   leagueId={leagueId}
                   team={swap.team(teamId)}
                   {...swap.sheet}
-                  trigger={leagueManagerWords.namePartner}
+                  trigger={stageCloseWords.partner}
                   returnTo="close"
                 />
               </li>
@@ -117,19 +115,15 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
       )}
 
       {unscored.length > 0 && (
-        <Card title="Settle these first" aria-label="Settle these first">
-          <p className="mb-2 text-sm text-fg-muted">
-            A Stage closes only when every game has a score or is marked not played, so nobody moves on a missing result.
-          </p>
+        <Card title={stageCloseWords.settle} aria-label={stageCloseWords.settle}>
+          <p className="mb-2 text-sm text-fg-muted">{stageCloseWords.settleHint}</p>
           <GamesToSettle games={unscored} />
         </Card>
       )}
       {queried.length > 0 && (
-        <Card title="Scores not agreed" aria-label="Scores not agreed">
-          <p className="mb-2 text-sm text-fg-muted">
-            The two sides have different scores for these. Open each one and pick the right score.
-          </p>
-          <GamesToSettle games={queried} label="Scores not agreed" />
+        <Card title={stageCloseWords.disputed} aria-label={stageCloseWords.disputed}>
+          <p className="mb-2 text-sm text-fg-muted">{stageCloseWords.disputeHint}</p>
+          <GamesToSettle games={queried} label={stageCloseWords.disputed} />
         </Card>
       )}
       {unscored.length === 0 && queried.length === 0 && leaving.length === 0 && (
@@ -154,8 +148,8 @@ export default async function CloseStagePage({ params, searchParams }: PageProps
                 withdrawn: division.competitors.some((competitor) => competitor.teamId === standing.teamId && competitor.withdrawn),
                 // Points first where they rank: "5 pts, 2–0, +5". In Foursomes, the games banked that rank them.
                 record: foursomes
-                  ? `${standing.gamesFor} games${marked ? ` · the players say ${marked.place === "Up" ? "up" : "down"}` : ""}`
-                  : `${standing.points != null ? `${standing.points} pts, ` : ""}${standing.won}–${standing.lost}, ${signed(difference)}`,
+                  ? stageCloseWords.games({ games: standing.gamesFor, mark: marked?.place })
+                  : `${standing.points != null ? `${stageCloseWords.points(standing.points)}, ` : ""}${standing.won}–${standing.lost}, ${signed(difference)}`,
               };
             }),
             // Ties still open, and those the Players marked, which the Manager can still reorder.

@@ -4,13 +4,14 @@ import { isDay } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { getViewer } from "@/lib/viewer";
 import type { components } from "@/lib/api/schema";
-import { LEAGUE_TYPES, type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
+import { type LeagueStructure, type LeagueType, type StageLengthUnit } from "@/lib/league";
+import { LEAGUE_TYPES } from "@/words/league-setup";
 import { windowOf } from "@/lib/times";
 import { ids, refuse, write, writeForm, type Triage } from "@/lib/writes";
 import type { Landing } from "@/lib/writes/core";
 import { availabilityNotices } from "@/words/availability";
 import { joinNotices } from "@/words/leagues";
-import { closeNotices } from "@/app/(app)/manage/leagues/[leagueId]/close/notices";
+import { closeNotices } from "@/words/stage-close";
 import {
   entryNotices,
   leagueNotices,
@@ -22,7 +23,7 @@ import {
   teamNotices,
   withdrawalNotices,
 } from "@/words/league-notices";
-import { startNotices } from "@/app/(app)/manage/leagues/[leagueId]/start/notices";
+import { startNotices } from "@/words/league-start";
 import { partnerNotices } from "@/words/league-partners";
 import { tieNotices } from "@/words/tie-mark";
 

@@ -1,5 +1,7 @@
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
+import { leagueSetupWords } from "@/words/league-setup";
+import { leagueStartWords } from "@/words/league-start";
 import { clubEventWords } from "@/words/club-events";
 import { standingsWords } from "@/words/standings";
 import { gameListWords } from "@/words/game-lists";
@@ -42,7 +44,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
   for (const { name, email } of [una, vic, sam]) await addClubPlayer(manager, name, email);
   await manager.goto("/manage");
   await manager.getByRole("link", { name: clubEventWords.newLeague }).click();
-  await expect(manager.getByRole("checkbox", { name: /Subs allowed/ })).toBeChecked();
+  await expect(manager.getByRole("checkbox", { name: leagueSetupWords.subs })).toBeChecked();
   await createLeague(manager, league, undefined, datesFor("under way"));
   const leagueUrl = manager.url();
   for (const { name, email } of [una, vic]) {
@@ -51,7 +53,7 @@ test("a Player names a sub, who scores the Game for them; subs turned off still 
     await expect(manager.getByRole("list", { name: leagueManagerWords.inLeague })).toContainText(name);
   }
   await manager.getByRole("link", { name: leagueManagerWords.start }).click();
-  await manager.getByRole("button", { name: "Confirm and start" }).click();
+  await manager.getByRole("button", { name: leagueStartWords.submit }).click();
   await expect(manager.getByRole("status").filter({ hasText: "has started" })).toBeVisible();
 
   // Una can't make her Game: she picks Sam, who plays it at once.

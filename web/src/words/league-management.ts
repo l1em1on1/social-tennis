@@ -1,7 +1,6 @@
 export const leagueManagerWords = {
   inDivision: ({ team, division }: { team: string; division: number }) => `${team} · Division ${division}`,
   division: (number: number) => `Division ${number}`,
-  close: (stage: number) => `Close Stage ${stage}`,
   askedOn: (date: string) => `Asked ${date}`,
   forTeam: (team: string) => `For ${team}.`,
   approveLabel: (team: string) => `Approve: ${team} leaves`,
@@ -97,8 +96,6 @@ export const leagueManagerWords = {
   disputed: "Scores the two sides don't agree on",
   ties: "Ties that decide who moves",
   tiesHint: "You put them in order when you close the Stage.",
-  leaving: "Partners leaving at the close",
-  namePartner: "Name the new partner",
   moveTeam: "Move a Team",
   moveHint:
     "For the exceptional case, such as rebalancing after someone leaves. A Team with a result this Stage moves at the close instead.",

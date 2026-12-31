@@ -1,4 +1,5 @@
 import { leagueManagerWords } from "@/words/league-management";
+import { stageCloseWords } from "@/words/stage-close";
 import type { ComponentProps, ReactNode } from "react";
 import { formatDates } from "@/lib/dates";
 import { DivisionMark } from "@/components/division-mark";
@@ -117,12 +118,12 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
             </Section>
           )}
           {partnersLeaving.length > 0 && (
-            <Section id="partners-leaving" title={leagueManagerWords.leaving}>
-              <ul aria-label={leagueManagerWords.leaving} className="flex flex-col gap-2">
+            <Section id="partners-leaving" title={stageCloseWords.leavingList}>
+              <ul aria-label={stageCloseWords.leavingList} className="flex flex-col gap-2">
                 {partnersLeaving.map((teamId) => (
                   <li key={teamId} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="min-w-0 break-words">{swap.leavingLine(teamId)}</span>
-                    <PartnerSheet leagueId={ladder.id} team={swap.team(teamId)} {...swap.sheet} trigger={leagueManagerWords.namePartner} />
+                    <PartnerSheet leagueId={ladder.id} team={swap.team(teamId)} {...swap.sheet} trigger={stageCloseWords.partner} />
                   </li>
                 ))}
               </ul>
@@ -132,7 +133,7 @@ function ToDo({ ladder, stageNumber, swap }: { ladder: Ladder; stageNumber: numb
       )}
       <div className="mt-4">
         <ButtonLink href={`/manage/leagues/${ladder.id}/close`} variant={ladder.heldUp ? "primary" : "secondary"}>
-          {leagueManagerWords.close(stageNumber)}
+          {stageCloseWords.heading(stageNumber)}
         </ButtonLink>
       </div>
     </Card>

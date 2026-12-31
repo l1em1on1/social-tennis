@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.Leagues.Contracts;
@@ -35,12 +34,6 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
 
     private static async Task<bool> ManagesClubAsync(HttpClient client) =>
         (await MeAsync(client)).ManagesClub;
-
-    private static async Task<string?> ProblemTypeAsync(HttpResponseMessage response, HttpStatusCode status)
-    {
-        Assert.Equal(status, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<ProblemDetails>())!.Type;
-    }
 
     private static async Task<ClubRoleKind[]> RolesAsync(HttpClient manager, Guid clubId, Guid userId) =>
         (await manager.GetClubAsync(clubId)).Roles
@@ -159,7 +152,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         // A member without the role: refused, and not made a League manager by it.
         Assert.Equal(
             "not-a-league-manager",
-            await ProblemTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{mo.UserId}", null), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{mo.UserId}", null)));
         Assert.Empty(await RolesAsync(manager, clubId, mo.UserId));
         Assert.Equal(HttpStatusCode.Forbidden, (await mo.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
         // Nor given the League to wait for the role: made a League manager later, they still don't run it.
@@ -167,7 +160,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
         Assert.Equal(HttpStatusCode.Forbidden, (await mo.Client.GetAsync($"/leagues/{leagueId}")).StatusCode);
         Assert.Equal(
             "no-player-in-club",
-            await ProblemTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{stranger}", null), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{stranger}", null)));
 
         // A League manager: they run it beside Ada, for when she's away.
         Assert.Equal(HttpStatusCode.NoContent, (await ada.Client.PutAsync($"/leagues/{leagueId}/managers/{lee.UserId}", null)).StatusCode);
@@ -189,7 +182,7 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
 
         Assert.Equal(
             "self-removal",
-            await ProblemTypeAsync(await ada.Client.DeleteAsync($"/leagues/{leagueId}/managers/{ada.UserId}"), HttpStatusCode.Conflict));
+            await ConflictTypeAsync(await ada.Client.DeleteAsync($"/leagues/{leagueId}/managers/{ada.UserId}")));
         Assert.Equal([ada.UserId, lee.UserId], await ManagerIdsAsync(manager, leagueId));
 
         Assert.Equal(HttpStatusCode.NoContent, (await ada.Client.DeleteAsync($"/leagues/{leagueId}/managers/{lee.UserId}")).StatusCode);
@@ -253,8 +246,8 @@ public class LeagueManagersTests(AuthTestFactory factory) : PeopleArrangements, 
 
         foreach (var userId in new[] { stranger, waiting.UserId })
         {
-            Assert.Equal("no-player-in-club", await ProblemTypeAsync(await manager.PutAsync($"/clubs/{clubId}/league-managers/{userId}", null), HttpStatusCode.Conflict));
-            Assert.Equal("no-player-in-club", await ProblemTypeAsync(await manager.PutAsync($"/leagues/{leagueId}/managers/{userId}", null), HttpStatusCode.Conflict));
+            Assert.Equal("no-player-in-club", await ConflictTypeAsync(await manager.PutAsync($"/clubs/{clubId}/league-managers/{userId}", null)));
+            Assert.Equal("no-player-in-club", await ConflictTypeAsync(await manager.PutAsync($"/leagues/{leagueId}/managers/{userId}", null)));
         }
 
         Assert.Equal(HttpStatusCode.NotFound, (await manager.PutAsync($"/clubs/{clubId}/league-managers/{Guid.NewGuid()}", null)).StatusCode);
