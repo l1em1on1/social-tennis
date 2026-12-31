@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # sandbox.sh — create the project's Docker Sandbox if it doesn't exist, then run it.
-# Runs on the HOST. Needs `sbx` 0.51 or later. Options: see usage() or --help.
+# Runs on the HOST. Needs `sbx`, SBX_MIN_VERSION or later. Options: see usage() or --help.
 #
 set -euo pipefail
 # A relative --workspace is from where the script was called.
@@ -18,7 +18,10 @@ CODEX_NAME=social-tennis-codex
 # <agent>-setup kit is added below (.sbx/README.md). Names of directories in
 # .sbx/kits.
 KITS=(toolchain context7 github nuget rtk)
-SBX_MIN_VERSION=0.51.0
+# v3 kits need 0.51. 0.55.0 fixes CVE-2026-136998, where a changed kit could have
+# the proxy send a stored secret to another host:
+# https://docs.docker.com/security/security-announcements/
+SBX_MIN_VERSION=0.55.0
 # The Buildx builder sbx builds the kits with (see "sandbox" below).
 KIT_BUILDER=sbx-kit-builder
 
@@ -203,14 +206,13 @@ INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/sbx-$NAME"
 UNIT="sbx-$NAME.service"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-# --- sbx version: v3 kits need 0.51 ------------------------------------------
-# An older sbx reads the kits' schemaVersion "3" as unknown and refuses them.
+# --- sbx version: see SBX_MIN_VERSION ----------------------------------------
 # If the version can't be read, the script goes on and sbx has the last word.
 sbx_version=$(sbx version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)
 if [[ -z "$sbx_version" ]]; then
-  echo "warning: could not read sbx's version; the kits need $SBX_MIN_VERSION or later" >&2
+  echo "warning: could not read sbx's version; this needs $SBX_MIN_VERSION or later" >&2
 elif [[ "$(printf '%s\n' "$SBX_MIN_VERSION" "$sbx_version" | sort -V | head -n 1)" != "$SBX_MIN_VERSION" ]]; then
-  echo "sbx $sbx_version is too old: the kits are v3, which needs sbx $SBX_MIN_VERSION or later." >&2
+  echo "sbx $sbx_version is too old: update it to $SBX_MIN_VERSION or later, for its security fixes." >&2
   exit 1
 fi
 
@@ -474,8 +476,8 @@ exec_tty=(); [[ -t 0 && -t 1 ]] && exec_tty=(-it)
 # Update Claude Code on every run: the sandbox otherwise stays at the version
 # the claude kit's image carried when it was created. The kit installs it in
 # the agent's ~/.local/bin, which `claude update` can write. A failed update
-# (e.g. offline) only warns, so it never blocks attaching. Codex stays at the
-# standalone kit's version until the sandbox is created again.
+# (e.g. offline) only warns, so it never blocks attaching. Codex is updated by
+# hand (.sbx/README.md, "Updating").
 if [[ "$AGENT" == claude ]]; then
   sbx exec ${exec_tty[@]+"${exec_tty[@]}"} "$NAME" claude update ||
     echo "warning: claude update failed; continuing with the installed version" >&2

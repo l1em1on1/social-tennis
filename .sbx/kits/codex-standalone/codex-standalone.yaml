@@ -4,10 +4,10 @@ kind: mixin
 displayName: Standalone Codex
 description: "Codex CLI and its app-server package for the shell agent"
 sourceUrl: https://github.com/openai/codex
-# Match the Linux and shell pairing tests in #588. The single executable
+# The whole package, as the pairing tests in #588 used: the single executable
 # alone can't install the daemon. Keep the release and provides in sync.
 provides:
-  - codex@0.179.0
+  - codex@0.180.0
 
 # A distinct command lets the launcher recognise this kit in a shell sandbox.
 build: |
@@ -39,7 +39,7 @@ capabilities:
               installer=$(mktemp)
               trap 'rm -f "$installer"' EXIT
               curl -fsSL https://chatgpt.com/codex/install.sh -o "$installer"
-              CODEX_NON_INTERACTIVE=1 sh "$installer" --release 0.179.0
+              CODEX_NON_INTERACTIVE=1 sh "$installer" --release 0.180.0
               mkdir -p "$HOME/.codex"
           user: agent
           description: Install the complete standalone package before codex-setup registers RTK
