@@ -1,3 +1,4 @@
+import { signInWords } from "@/words/sign-in";
 import { expect, test } from "./support/chromatic";
 import type { Response } from "@playwright/test";
 import { logIn, personaEmail } from "./support/auth";
@@ -53,8 +54,8 @@ test("the login page keeps the address a link went to out of its own, without Ja
   const unscripted = await browser.newContext({ javaScriptEnabled: false, baseURL: testInfo.project.use.baseURL });
   for (const tab of [page, await unscripted.newPage()]) {
     await tab.goto("/login");
-    await tab.getByLabel("Email address").fill("someone@example.com");
-    await tab.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await tab.getByLabel(signInWords.email).fill("someone@example.com");
+    await tab.getByRole("button", { name: signInWords.request }).click();
     await expect(tab.getByText("We've sent a sign-in link to someone@example.com.")).toBeVisible();
     expect(new URL(tab.url()).search).toBe("");
   }
@@ -63,11 +64,11 @@ test("the login page keeps the address a link went to out of its own, without Ja
 
 test("the login page shows back nothing from its address", async ({ page }) => {
   await page.goto("/login?sent=someone%40example.com");
-  await expect(page.getByRole("heading", { name: "Check your email" })).toHaveCount(0);
-  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.getByRole("heading", { name: signInWords.checkInbox })).toHaveCount(0);
+  await expect(page.getByLabel(signInWords.email)).toBeVisible();
 
   // Only an error the page has words for: not a name every object answers to.
   await page.goto("/login?error=toString");
-  await expect(page.getByLabel("Email address")).toBeVisible();
+  await expect(page.getByLabel(signInWords.email)).toBeVisible();
   await expect(page.locator("form").getByRole("alert")).toHaveCount(0);
 });

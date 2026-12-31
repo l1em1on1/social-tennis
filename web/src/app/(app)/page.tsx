@@ -1,3 +1,5 @@
+import { profileWords } from "@/words/profiles";
+import { homeWords, welcomeNotices } from "@/words/home";
 import type { ReactNode } from "react";
 import { NextCoachingCard } from "@/components/next-coaching-card";
 import { NextSocialCard } from "@/components/next-social-card";
@@ -13,7 +15,6 @@ import { apiWithSession } from "@/lib/api/server";
 import { nextCoaching } from "@/lib/coaching";
 import { nextAnswered, readMemberSocials } from "@/lib/member-socials";
 import { getViewer } from "@/lib/viewer";
-import { welcomeNotices } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 
 /**
@@ -63,10 +64,10 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
   return (
     <>
       <div className="flex flex-col gap-1">
-        <PageTitle>Home</PageTitle>
+        <PageTitle>{homeWords.title}</PageTitle>
         {games && (games.leagues.length > 0 || standingIn.length > 0) && (
           <p className="text-fg-muted">
-            {actingPlayer?.name} · {owed === 0 ? "no scores owed" : `${owed} ${owed === 1 ? "score" : "scores"} needed`}
+            {actingPlayer?.name} · {owed === 0 ? homeWords.none : homeWords.owed(owed)}
           </p>
         )}
       </div>
@@ -87,34 +88,28 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
 
       {/* First sign-in: nobody to play as yet. Not a gate: a login that only runs leagues can leave it. */}
       {!actingPlayer && (
-        <Card title="Welcome! Who's playing?">
+        <Card title={homeWords.welcome}>
           {welcome && (
             <div className="mb-4">
               <ErrorState {...welcome.words} />
             </div>
           )}
-          <PlayerForm
-            id="welcome-name"
-            label="Your name"
-            hint="It's the name other players see on ladders and scores."
-            submitLabel="Save"
-            from="/"
-          />
+          <PlayerForm id="welcome-name" label={homeWords.name} hint={homeWords.hint} submitLabel={homeWords.save} from="/" />
         </Card>
       )}
 
       {actingPlayer && !inAClub && (
-        <Card title={waitingOn.length > 0 ? "Waiting to join" : "Join your club"}>
+        <Card title={waitingOn.length > 0 ? homeWords.waiting : homeWords.findClub}>
           <p className="text-fg-muted">
             {waitingOn.length > 0
-              ? `We've passed ${actingPlayer.name}'s request to join ${waitingOn.join(" and ")} to the club's manager. Once you're in, your leagues and games show up here.`
+              ? homeWords.pending({ name: actingPlayer.name, waitingOn })
               : viewer.managesClub
-                ? `Want to play too? Add ${viewer.email} to your club on Manage, and ${actingPlayer.name} is in straight away. Your leagues and games then show up here.`
-                : `Ask your club's manager for its join link, or to add ${viewer.email}. Once you're in, your leagues and games show up here.`}
+                ? homeWords.addSelf({ name: actingPlayer.name, email: viewer.email })
+                : homeWords.askLink(viewer.email)}
           </p>
           {waitingOn.length === 0 && viewer.managesClub && (
             <ButtonLink href="/manage" variant="secondary" className="mt-4">
-              Go to Manage
+              {homeWords.manage}
             </ButtonLink>
           )}
         </Card>
@@ -143,11 +138,11 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
         games &&
         (games.leagues.length === 0 && standingIn.length === 0 ? (
           <EmptyState
-            title="No games yet"
-            description={`${actingPlayer.name}'s games show up here once a league they're in starts. Ask to join one, or the league's manager can add you.`}
+            title={homeWords.noGames}
+            description={homeWords.gamesHint(actingPlayer.name)}
             action={
               <ButtonLink href="/leagues" variant="secondary">
-                See leagues
+                {homeWords.seeLeagues}
               </ButtonLink>
             }
           />
@@ -161,7 +156,7 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
               </div>
             )}
             {games.leagues.length > 0 && (
-              <ul aria-label="Your leagues" className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+              <ul aria-label={homeWords.leagues} className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
                 {games.leagues.map((league) => (
                   <li key={league.leagueId}>
                     <PlayerLeagueCard league={league} />
@@ -172,7 +167,7 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
           </>
         ))}
 
-      <p className="text-sm text-fg-muted">Signed in as {viewer.email}</p>
+      <p className="text-sm text-fg-muted">{profileWords.account.signedInAs(viewer.email)}</p>
     </>
   );
 }
