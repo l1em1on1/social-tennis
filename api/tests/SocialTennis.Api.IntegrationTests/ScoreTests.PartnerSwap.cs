@@ -170,17 +170,15 @@ public partial class ScoreTests
         var league = await LeagueAsync(singles.Manager, singles.LeagueId);
         Assert.Equal(
             "not-doubles",
-            await ProblemTypeAsync(
-                await SwapAsync(singles.Manager, singles.LeagueId, TeamOf(league, singles.Una.PlayerId), singles.Una.PlayerId, sam.PlayerId),
-                HttpStatusCode.Conflict));
+            await ConflictTypeAsync(
+                await SwapAsync(singles.Manager, singles.LeagueId, TeamOf(league, singles.Una.PlayerId), singles.Una.PlayerId, sam.PlayerId)));
 
         var doubles = await SwapDoublesAsync();
         (await doubles.Manager.PutAsync($"/leagues/{doubles.LeagueId}/teams/{doubles.EveFay}/withdrawal", null)).EnsureSuccessStatusCode();
         Assert.Equal(
             "already-withdrawn",
-            await ProblemTypeAsync(
-                await SwapAsync(doubles.Manager, doubles.LeagueId, doubles.EveFay, doubles.Players["Fay"].PlayerId, doubles.Players["Gus"].PlayerId),
-                HttpStatusCode.Conflict));
+            await ConflictTypeAsync(
+                await SwapAsync(doubles.Manager, doubles.LeagueId, doubles.EveFay, doubles.Players["Fay"].PlayerId, doubles.Players["Gus"].PlayerId)));
         Assert.Equal(
             HttpStatusCode.Forbidden,
             (await SwapAsync(doubles.Players["Ann"].Client, doubles.LeagueId, doubles.AnnBob, doubles.Players["Bob"].PlayerId, doubles.Players["Gus"].PlayerId)).StatusCode);

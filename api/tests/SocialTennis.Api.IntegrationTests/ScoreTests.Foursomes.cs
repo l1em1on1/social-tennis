@@ -123,9 +123,8 @@ public partial class ScoreTests
         // Nobody joins a Foursomes ladder at the close yet: none is offered, and naming one is refused.
         Assert.Equal(
             "league-changed",
-            await ProblemTypeAsync(
-                await CloseAsync(manager, leagueId, Order([.. teams[..4]], [.. teams[4..]]), joining: [teams[0]], start: $"{Year}-08-01", end: $"{Year}-08-31"),
-                HttpStatusCode.Conflict));
+            await ConflictTypeAsync(
+                await CloseAsync(manager, leagueId, Order([.. teams[..4]], [.. teams[4..]]), joining: [teams[0]], start: $"{Year}-08-01", end: $"{Year}-08-31")));
         (await CloseAsync(manager, leagueId, Order([.. teams[..4]], [.. teams[4..]]), start: $"{Year}-08-01", end: $"{Year}-08-31"))
             .EnsureSuccessStatusCode();
 
