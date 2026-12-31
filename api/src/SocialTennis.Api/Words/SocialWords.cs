@@ -22,7 +22,6 @@ public static class SocialWords
         [SeeTheTimes(club), "Follow it on its page to hear when each new week opens."],
         SeeWeek);
 
-    /// <summary>Not its times, so it stays true when they change.</summary>
     public static MessageWords WeekOpen(string social, string club, DateOnly date) => new(
         $"{social} is open for replies: {Written.Day(date)}", "A week of a social is open for replies", [SeeTheTimes(club)], SeeWeek);
 
@@ -102,5 +101,6 @@ public static class SocialWords
         someoneWaits ? "Someone's waiting, so you can give it to them." : "Nobody's waiting, so you'll need to find someone.",
     ];
 
+    /// <summary>In place of the times, so the message stays true when they change.</summary>
     private static string SeeTheTimes(string club) => $"It's at {club}. See the times, and say if you're in.";
 }

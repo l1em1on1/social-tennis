@@ -32,10 +32,9 @@ public static class GameWords
         [$"{clearedBy} cleared the date for your game.", match, where],
         SeeGame);
 
-    public static MessageWords ScoreIn(ScoredGame game, string whatNext) => Scored("Your game's score is in", "A game score is in", game, whatNext);
-
-    public static MessageWords ScoreChanged(ScoredGame game, string whatNext) =>
-        Scored("Your game's score was changed", "A game score was changed", game, whatNext);
+    public static MessageWords ScoreIn(ScoredGame game, string whatNext) => game.Changed
+        ? Scored("Your game's score was changed", "A game score was changed", game, whatNext)
+        : Scored("Your game's score is in", "A game score is in", game, whatNext);
 
     public static MessageWords ScoreToConfirm(ScoredGame game, DateTimeOffset answerBy) => Scored(
         "Can you confirm your game's score?",

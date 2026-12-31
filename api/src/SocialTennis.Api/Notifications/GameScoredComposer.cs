@@ -15,7 +15,6 @@ public sealed class GameScoredComposer(TennisDbContext db) : NotificationCompose
 
         var stageOpen = await db.Games.AnyAsync(g => g.Id == scored.GameId && g.Stage.ClosedAt == null, cancellationToken);
         var whatNext = stageOpen ? GameWords.AnyoneCanChangeIt : GameWords.AskAManager;
-        var game = news.For(scored.Changed);
-        return news.Message(scored.Changed ? GameWords.ScoreChanged(game, whatNext) : GameWords.ScoreIn(game, whatNext));
+        return news.Message(GameWords.ScoreIn(news.For(scored.Changed), whatNext));
     }
 }
