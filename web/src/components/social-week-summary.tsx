@@ -1,6 +1,5 @@
 "use client";
 
-import { courtCount } from "@/words/social-courts";
 import { weekNow, weekPillWords as pillWords, socialRunningWords as words } from "@/words/social-running";
 import { socialWeekWords } from "@/words/social-week";
 import Link from "next/link";
@@ -27,7 +26,7 @@ function pillsOf(week: Week): Pill[] {
     { key: "status", label: WEEK_STATUS[status].label, tone: WEEK_STATUS[status].tone },
     {
       key: "courts",
-      label: pillWords.courts({ courts: courtCount(week.courts.length), rounds }),
+      label: pillWords.courts({ courts: week.courts.length, rounds }),
       tone: "court",
     },
   ];

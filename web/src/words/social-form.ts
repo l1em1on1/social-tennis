@@ -1,3 +1,6 @@
+import { courtCount } from "@/words/social-courts";
+import { socialDrawWords } from "@/words/social-draw";
+
 const social = { saving: "Saving…", refused: "That didn't save" };
 
 /** What differs between a new social's form, a change to one, and a change to a week. */
@@ -25,7 +28,7 @@ export const socialFormWords = {
   courtOrder,
   socialCourtOrder: `${courtOrder} You can change any week's, up to its start.`,
   rounds: ({ rounds, minutes, courts, places }: { rounds: number; minutes: number; courts: number; places: number }) =>
-    `${rounds} ${rounds === 1 ? "round" : "rounds"} of ${minutes} minutes, on ${courts} ${courts === 1 ? "court" : "courts"}, for up to ${places} players.`,
+    `${socialDrawWords.rounds(rounds)} of ${minutes} minutes, on ${courtCount(courts)}, for up to ${places} players.`,
   editReach: "Changes reach every week still to come, except what a week changed for itself. Weeks already played keep what they had.",
   weekReach: "Only this week changes. Set anything back to the social's, and it follows the social again.",
   dayStays: "The day can't change after the social is created. Everything else can.",

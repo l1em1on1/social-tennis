@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { describeCourtsFilled } from "../../src/words/social-courts";
+import { drawTapWords, emptyPlaces } from "../../src/words/social-draw";
+import { describeMove, whatTakingOffDoes } from "../../src/words/social-list-planner";
+import { weekNow } from "../../src/words/social-running";
 import { socialWeekStats } from "../../src/lib/social-week-stats";
 import {
   closureOn,
@@ -516,4 +519,77 @@ test.describe("Social stats for one week", () => {
       { place: guest, played: 1, difference: -2 },
     ]);
   });
+});
+
+test("a week's managers read what they can do with it now", () => {
+  expect(weekNow("Open", false, true)).toBe("It's taking replies until it starts. Sort the list, add to it or take anyone off below.");
+  expect(weekNow("Started", false, false)).toBe(
+    "It's under way, so replies are closed. You can still sort the list, add to it or take anyone off below.",
+  );
+  expect(weekNow("Started", false, true)).toBe(
+    "It's under way, so replies are closed. You can still swap names in the draw, and change the list below.",
+  );
+  expect(weekNow("Ended", false, true)).toBe("It's been played.");
+  expect(weekNow("Open", true, true)).toBe("The social has ended, so this week stays as it is.");
+});
+
+test("taking someone off the list says whether they can come back", () => {
+  const sam = { name: "Sam Morgan", guest: false, over: false };
+  expect(whatTakingOffDoes(sam)).toBe("Sam Morgan comes off this week's list, with no reply. They can reply again, and go to the end.");
+  expect(whatTakingOffDoes({ ...sam, over: true })).toBe(
+    "Sam Morgan comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.",
+  );
+  expect(whatTakingOffDoes({ name: "Pat Visitor", guest: true, over: true })).toBe("Pat Visitor comes off this week's list.");
+});
+
+test("a move on the list says who gains or loses a place in the draw", () => {
+  const down = { name: "Pat", up: false, place: 5, plays: false };
+  expect(describeMove(down)).toBe("Pat moved down to place 5, waiting.");
+  expect(describeMove({ ...down, gets: "Ella" })).toBe("Pat moved down to place 5, waiting. Ella takes their place in the draw.");
+  expect(describeMove({ name: "Ella", up: true, place: 2, plays: true, loses: "Pat" })).toBe(
+    "Ella moved up to place 2, playing, and takes Pat's place in the draw.",
+  );
+});
+
+test("empty places in a draw say who can fill them, to each reader", () => {
+  const one = { empty: 1, someoneWaiting: false };
+  expect(emptyPlaces({ ...one, reader: "over" })).toBe("A place is empty in every round.");
+  expect(emptyPlaces({ ...one, reader: "member" })).toBe("A place is empty in every round. Whoever runs this social fills it.");
+  expect(emptyPlaces({ ...one, reader: "manager" })).toBe(
+    "A place is empty in every round: nobody's waiting to take it. Once someone's in, you can give it to them.",
+  );
+  expect(emptyPlaces({ empty: 1, reader: "manager", someoneWaiting: true })).toBe(
+    "A place is empty in every round. To fill it, tap it, then someone not in the draw.",
+  );
+  expect(emptyPlaces({ empty: 2, reader: "member", someoneWaiting: false })).toBe(
+    "2 places are empty in every round. Whoever runs this social fills them.",
+  );
+  expect(emptyPlaces({ empty: 2, reader: "manager", someoneWaiting: false })).toBe(
+    "2 places are empty in every round: nobody's waiting to take them. Once someone's in, you can give them one.",
+  );
+  expect(emptyPlaces({ empty: 2, reader: "manager", someoneWaiting: true })).toBe(
+    "2 places are empty in every round. To fill one, tap it, then someone not in the draw.",
+  );
+});
+
+test("a tap in the draw says what happened, or what to tap next", () => {
+  const { gives, swapped, placePicked, waitingPicked } = drawTapWords(false);
+  expect(gives({ player: "Ella", holder: "Nia" })).toBe("Done! Ella takes Nia's place, in every round.");
+  expect(gives({ player: "Ella", holder: null })).toBe("Done! Ella takes the empty place, in every round.");
+  expect(swapped({ first: "Jo", second: "Pat", round: 2 })).toBe("Done! Jo and Pat swapped, in round 2.");
+  expect(swapped({ first: null, second: "Pat", round: 2 })).toBe("Done! The empty place and Pat swapped, in round 2.");
+  expect(swapped({ first: "Jo", second: null, round: 2 })).toBe("Done! Jo and the empty place swapped, in round 2.");
+  expect(placePicked({ name: "Jo", round: 1, someoneWaiting: true })).toBe(
+    "Jo picked, in round 1. Now tap who to swap with in round 1, or someone not in the draw.",
+  );
+  expect(placePicked({ name: null, round: 1, someoneWaiting: false })).toBe(
+    "The empty place picked, in round 1. Now tap who to swap with in round 1.",
+  );
+  expect(waitingPicked("Ella")).toBe("Ella picked. Now tap a name in the draw, and Ella takes that place in every round.");
+
+  const scored = drawTapWords(true);
+  expect(scored.gives({ player: "Ella", holder: "Nia" })).toBe("Done! Ella takes Nia's place, in every round without a score.");
+  expect(scored.waitingPicked("Ella")).toBe(
+    "Ella picked. Now tap a name in the draw, and Ella takes that place in every round without a score.",
+  );
 });

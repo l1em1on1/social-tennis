@@ -101,8 +101,7 @@ export const drawFillWords = { tap: "tap to fill", nobody: "nobody's waiting" };
 export const outOfDateWords = {
   format: ({ then, now }: { then: string; now: string }) =>
     `It was drawn as ${then.toLowerCase()}, and this week's ${now.toLowerCase()} now.`,
-  rounds: ({ then, now }: { then: number; now: number }) =>
-    `It has ${then} ${then === 1 ? "round" : "rounds"}, and this week has ${now} now.`,
+  rounds: ({ then, now }: { then: number; now: number }) => `It has ${socialDrawWords.rounds(then)}, and this week has ${now} now.`,
   courts: ({ then, now }: { then: string; now: string }) => `It's on ${then}, and the list fills ${now} now.`,
   other: "This week's changed since the draw was made.",
   moves: ({ gain, wait }: { gain: string | null; wait: string | null }) =>

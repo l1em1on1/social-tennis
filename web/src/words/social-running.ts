@@ -1,5 +1,7 @@
 import type { SocialWeekStatus } from "@/lib/social";
 import { courtName } from "@/words/courts";
+import { courtCount } from "@/words/social-courts";
+import { socialDrawWords } from "@/words/social-draw";
 
 const WHAT_NOW: Record<SocialWeekStatus, string> = {
   Upcoming: "It opens for replies when the week before it ends. Open it early to take replies and add to its list now.",
@@ -44,7 +46,7 @@ export const socialRunningWords = {
 
 /** The week's counts, a pill each. */
 export const weekPillWords = {
-  courts: ({ courts, rounds }: { courts: string; rounds: number }) => `${courts} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
+  courts: ({ courts, rounds }: { courts: number; rounds: number }) => `${courtCount(courts)} · ${socialDrawWords.rounds(rounds)}`,
   listed: (count: number) => `${count} on the list`,
   drawn: (count: number) => `${count} in the draw`,
   empty: (count: number) => `${count} empty`,
