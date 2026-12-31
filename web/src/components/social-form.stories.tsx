@@ -1,10 +1,16 @@
+import { socialCourtWords } from "@/words/social-courts";
+import { THINGS_MOVED } from "@/lib/writes/core";
+import { SOCIAL_ENDED } from "@/words/social-ended";
+import { socialFormModeWords, socialFormWords } from "@/words/social-form";
+import { ratingWeightWords, riverStartWords, singlesWords } from "@/words/social-options";
+import { socialWeekNotices } from "@/words/social-week-notices";
 import { courtName, courtWords } from "@/words/courts";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import type { ComponentProps, ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { describeCourt, type CourtClash } from "@/lib/social";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
@@ -13,7 +19,7 @@ import { SocialForm } from "./social-form";
 import { CLUB_COURTS, courtsOf } from "./social-story-data";
 
 const SOCIAL_ID = "00000000-0000-4000-8000-000000000051";
-const RATING_WEIGHT = "How much its games count toward ratings";
+const RATING_WEIGHT = socialFormWords.ratingWeight;
 const CREATE = { mode: "create", clubId: "00000000-0000-4000-8000-000000000001", clubCourts: CLUB_COURTS } as const;
 
 const meta = {
@@ -39,12 +45,12 @@ export const New: Story = {
   args: CREATE,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByLabelText("Day")).toHaveValue("");
-    await expect(canvas.getByRole("radio", { name: "No singles" })).toBeChecked();
+    await expect(canvas.getByRole("radio", { name: singlesWords.None.label })).toBeChecked();
     await expect(canvas.getByRole("radio", { name: "Anyone" })).toBeChecked();
-    await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).not.toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) })).not.toBeChecked();
     await expect(canvas.queryByRole("group", { name: RATING_WEIGHT })).toBeNull();
     // Round 1's start is only for the river.
-    await expect(canvas.queryByRole("group", { name: "Round 1" })).toBeNull();
+    await expect(canvas.queryByRole("group", { name: socialFormWords.riverStart })).toBeNull();
     // No court picked yet; a closed one can be, its days beside it.
     await expect(canvas.queryByRole("list", { name: "Picked, the top court first" })).toBeNull();
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).toBeEnabled();
@@ -64,12 +70,14 @@ export const River: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[0]) }));
     await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[1]) }));
-    await userEvent.selectOptions(canvas.getByLabelText("How the games are drawn"), "UpAndDownTheRiver");
-    await expect(canvas.getByLabelText("How the games are drawn")).toHaveAccessibleDescription(/winners go up a court/);
+    await userEvent.selectOptions(canvas.getByLabelText(socialFormWords.format), "UpAndDownTheRiver");
+    await expect(canvas.getByLabelText(socialFormWords.format)).toHaveAccessibleDescription(/winners go up a court/);
     await expect(canvas.getByRole("radio", { name: "By level" })).toBeChecked();
-    await userEvent.click(canvas.getByText("At random"));
-    await expect(canvas.getByRole("group", { name: "Round 1" })).toHaveAccessibleDescription("Anyone can start on any court.");
-    await userEvent.click(canvas.getByText("Singles only"));
+    await userEvent.click(canvas.getByText(riverStartWords.AtRandom.label));
+    await expect(canvas.getByRole("group", { name: socialFormWords.riverStart })).toHaveAccessibleDescription(
+      riverStartWords.AtRandom.rule,
+    );
+    await userEvent.click(canvas.getByText(singlesWords.Only.label));
     await expect(canvas.getByText(/on 2 courts, for up to 4 players/)).toBeVisible();
     await userEvent.click(canvas.getByText("Women"));
     await expect(canvas.getByRole("group", { name: "For" })).toHaveAccessibleDescription(/whose gender isn't set can still reply/);
@@ -94,9 +102,9 @@ export const Refused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
     await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
-    await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
-    await canvas.findByText("That social wasn't created");
-    await expect(canvas.getByLabelText("Round (minutes)")).toHaveAccessibleDescription(/A round can't be longer than the social./);
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.create.save }));
+    await canvas.findByText(socialFormModeWords.create.refused);
+    await expect(canvas.getByLabelText(socialFormWords.round)).toHaveAccessibleDescription(/A round can't be longer than the social./);
     await expect(canvas.getByRole("group", { name: "Courts" })).toHaveAccessibleDescription(/Pick a court at least./);
     await expect(canvas.getByLabelText("Name")).toHaveValue("Thursday Club Night");
   },
@@ -136,11 +144,11 @@ export const Settings: Story = {
     await expect(canvas.getByLabelText("From level")).toHaveValue("2");
     await expect(canvas.getByLabelText("To level")).toHaveValue("4");
     await expect(canvas.getByRole("radio", { name: "Women" })).toBeChecked();
-    await expect(canvas.getByRole("checkbox", { name: /Keep scores/ })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) })).toBeChecked();
     const weight = canvas.getByRole("group", { name: RATING_WEIGHT });
     await expect(within(weight).getByRole("radio", { name: "In full" })).toBeChecked();
-    await expect(weight).toHaveAccessibleDescription("As much as a league game. A change reaches its past games too.");
-    await expect(canvas.getByRole("button", { name: "Save the settings" })).toBeVisible();
+    await expect(weight).toHaveAccessibleDescription(`${ratingWeightWords.Full.rule} ${socialFormWords.pastGames}`);
+    await expect(canvas.getByRole("button", { name: socialFormModeWords.edit.save })).toBeVisible();
   },
 };
 
@@ -199,16 +207,16 @@ export const ClashingCourt: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[0]) })).not.toHaveAccessibleDescription();
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[1]) })).toHaveAccessibleDescription(
-      "Heads-up: Friday Juniors has Court 2 then too.",
+      socialCourtWords.clash({ socials: ["Friday Juniors"], court: 2 }),
     );
     // Court 5 says nothing until it's picked, then names both.
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) })).not.toHaveAccessibleDescription();
     await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[4]) }));
-    await expect(canvas.getByText("Heads-up: Friday Juniors and Cardio Tennis have Court 5 then too.")).toBeVisible();
+    await expect(canvas.getByText(socialCourtWords.clash({ socials: ["Friday Juniors", "Cardio Tennis"], court: 5 }))).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[1]) }));
     await expect(canvas.queryByText(/Court 2 then too/)).toBeNull();
     await expect(sent(canvasElement)).toEqual([1, 5]);
-    await expect(canvas.getByRole("button", { name: "Save the settings" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: socialFormModeWords.edit.save })).toBeEnabled();
   },
 };
 
@@ -238,12 +246,12 @@ export const Week: Story = {
     }),
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByLabelText("Name")).toBeNull();
-    await expect(canvas.getByLabelText("Note for this week (optional)")).toHaveValue("Just court 3 this week: the juniors have the rest.");
+    await expect(canvas.getByLabelText(socialFormWords.note)).toHaveValue("Just court 3 this week: the juniors have the rest.");
     await expect(canvas.getByText(/4 rounds of 30 minutes, on 1 court, for up to 4 players/)).toHaveTextContent(/^This week:/);
     // Court 6's closure is a later week's.
     await expect(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[5]) })).not.toHaveAccessibleDescription();
-    await userEvent.click(canvas.getByRole("button", { name: "Save this week" }));
-    await canvas.findByText("That didn't save");
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.week.save }));
+    await canvas.findByText(socialFormModeWords.week.refused);
     await expect(canvas.getByLabelText("Starts")).toHaveAccessibleDescription("That time has gone already. Pick one still to come.");
   },
 };
@@ -298,7 +306,7 @@ export const WeekWithAClashingCourt: Story = {
     roundMinutes: 30,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const heads = "Heads-up: Thursday Juniors has Court 4 then too.";
+    const heads = socialCourtWords.clash({ socials: ["Thursday Juniors"], court: 4 });
     const four = canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[3]) });
     await expect(four).toHaveAccessibleDescription(heads);
     await userEvent.click(four);
@@ -307,7 +315,7 @@ export const WeekWithAClashingCourt: Story = {
     await userEvent.click(canvas.getByRole("checkbox", { name: describeCourt(CLUB_COURTS[3]) }));
     await expect(sent(canvasElement)).toEqual([3, 4, 5]);
     await expect(canvas.getByText(heads)).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Save this week" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: socialFormModeWords.week.save })).toBeEnabled();
   },
 };
 
@@ -346,7 +354,7 @@ const landing: Story["render"] = (args) => (
   </div>
 );
 
-async function landedOn(canvas: Play["canvas"], url: string, says: RegExp): Promise<void> {
+async function landedOn(canvas: Play["canvas"], url: string, says: string | RegExp): Promise<void> {
   await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(url);
   await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -359,7 +367,7 @@ export const Created: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
     await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
-    await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.create.save }));
     await landedOn(
       canvas,
       `${SOCIAL_PAGE}?notice=social.created`,
@@ -379,11 +387,11 @@ export const CreatedWithScores: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
     await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
-    await userEvent.click(canvas.getByRole("checkbox", { name: /Keep scores/ }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) }));
     const weight = canvas.getByRole("group", { name: RATING_WEIGHT });
     await expect(within(weight).getByRole("radio", { name: "Half" })).toBeChecked();
-    await expect(weight).toHaveAccessibleDescription("Half as much as a league game, since social games are shorter.");
-    await userEvent.click(canvas.getByRole("button", { name: "Create social" }));
+    await expect(weight).toHaveAccessibleDescription(ratingWeightWords.Half.rule);
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.create.save }));
     await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.created`, /^All set!/);
     await expect(apiCall).toHaveBeenCalledWith("POST", "/clubs/{clubId}/socials", {
       params: { path: { clubId: CREATE.clubId } },
@@ -397,7 +405,7 @@ export const SettingsSaved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
     await landedOn(
       canvas,
       `${SOCIAL_PAGE}?notice=social.saved`,
@@ -411,13 +419,13 @@ export const RatingWeightKept: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    const keepScores = canvas.getByRole("checkbox", { name: /Keep scores/ });
+    const keepScores = canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) });
     await userEvent.click(keepScores);
     await expect(canvas.queryByRole("group", { name: RATING_WEIGHT })).toBeNull();
     await userEvent.click(keepScores);
     await expect(within(canvas.getByRole("group", { name: RATING_WEIGHT })).getByRole("radio", { name: "In full" })).toBeChecked();
     await userEvent.click(keepScores);
-    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
     await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
       params: { path: { socialId: SOCIAL_ID } },
@@ -431,13 +439,13 @@ export const DrawnByItsOwnRatings: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    const own = (): HTMLElement | null => canvas.queryByRole("checkbox", { name: /Draw by this social's own ratings/ });
+    const own = (): HTMLElement | null => canvas.queryByRole("checkbox", { name: new RegExp(socialFormWords.ownRatings) });
     await expect(own()).not.toBeChecked();
     await userEvent.click(own()!);
-    const keepScores = canvas.getByRole("checkbox", { name: /Keep scores/ });
+    const keepScores = canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.keepScores) });
     await userEvent.click(keepScores);
     await expect(own()).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
     await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
       params: { path: { socialId: SOCIAL_ID } },
@@ -451,12 +459,12 @@ export const InvitationOnlyTurnedOn: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    const invitationOnly = canvas.getByRole("checkbox", { name: /Invitation only/ });
+    const invitationOnly = canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.invitationOnly) });
     await expect(invitationOnly).not.toBeChecked();
-    await expect(canvas.queryByText("Anyone not invited comes off the weeks still to come.")).toBeNull();
+    await expect(canvas.queryByText(socialFormWords.uninvitedLeave)).toBeNull();
     await userEvent.click(invitationOnly);
-    await expect(canvas.getByText("Anyone not invited comes off the weeks still to come.")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await expect(canvas.getByText(socialFormWords.uninvitedLeave)).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
     await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
       params: { path: { socialId: SOCIAL_ID } },
@@ -468,8 +476,8 @@ export const InvitationOnlyTurnedOn: Story = {
 export const InvitationOnlySettings: Story = {
   args: { ...Settings.args, social: { ...FRIDAY_MORNINGS, invitationOnly: true } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("checkbox", { name: /Invitation only/ })).toBeChecked();
-    await expect(canvas.queryByText("Anyone not invited comes off the weeks still to come.")).toBeNull();
+    await expect(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.invitationOnly) })).toBeChecked();
+    await expect(canvas.queryByText(socialFormWords.uninvitedLeave)).toBeNull();
   },
 };
 
@@ -478,12 +486,8 @@ export const WeekSaved: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_WEEK]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save this week" }));
-    await landedOn(
-      canvas,
-      `${SOCIAL_PAGE}/weeks/2026-11-26?notice=week.saved`,
-      /^Got it! This week's changes are saved\. The list's places follow its courts\.$/,
-    );
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.week.save }));
+    await landedOn(canvas, `${SOCIAL_PAGE}/weeks/2026-11-26?notice=week.saved`, socialWeekNotices.words.done.saved);
   },
 };
 
@@ -492,7 +496,7 @@ export const SettingsGone: Story = {
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 404 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Save the settings" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
     await landedOn(canvas, SOCIAL_PAGE, /^$/);
   },
 };
@@ -502,7 +506,7 @@ const refusedInTheForm = (
   [field, typed]: [label: string, typed: string],
   press: string,
   script: ApiScript,
-  says: RegExp,
+  description: string,
 ): Story => ({
   args,
   beforeEach: () => scriptApi(script),
@@ -510,7 +514,7 @@ const refusedInTheForm = (
     await userEvent.clear(canvas.getByLabelText(field));
     await userEvent.type(canvas.getByLabelText(field), typed);
     await userEvent.click(canvas.getByRole("button", { name: press }));
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(refusalText({ title: socialFormModeWords.edit.refused, description }));
     await expect(canvas.getByLabelText(field)).toHaveValue(typed);
     await expect(redirect).not.toHaveBeenCalled();
     await expect(revalidatePath).not.toHaveBeenCalled();
@@ -519,32 +523,32 @@ const refusedInTheForm = (
 
 export const SettingsOfAnEndedSocial = refusedInTheForm(
   Settings.args,
-  ["Name", "Friday Evenings"],
-  "Save the settings",
+  [socialFormWords.name, "Friday Evenings"],
+  socialFormModeWords.edit.save,
   { [SAVE_SETTINGS]: { status: 409, body: { type: "social-ended" } } },
-  /^That didn't saveThis social has ended, so nothing about it changes now\.$/,
+  SOCIAL_ENDED,
 );
 
 export const WeekStarted = refusedInTheForm(
   Week.args,
-  ["Note for this week (optional)", "Bring a jumper."],
-  "Save this week",
+  [socialFormWords.note, "Bring a jumper."],
+  socialFormModeWords.week.save,
   { [SAVE_WEEK]: { status: 409, body: { type: "session-started" } } },
-  /^That didn't saveThis week has started, so it stays as it is now\.$/,
+  socialFormWords.weekStarted,
 );
 
 export const WeekChanged = refusedInTheForm(
   Week.args,
-  ["Note for this week (optional)", "Bring a jumper."],
-  "Save this week",
+  [socialFormWords.note, "Bring a jumper."],
+  socialFormModeWords.week.save,
   { [SAVE_WEEK]: { status: 409, body: { type: "something-new" } } },
-  /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
+  THINGS_MOVED,
 );
 
 export const NotOffered = refusedInTheForm(
   Settings.args,
-  ["Name", "Friday Evenings"],
-  "Save the settings",
+  [socialFormWords.name, "Friday Evenings"],
+  socialFormModeWords.edit.save,
   { [SAVE_SETTINGS]: { status: 400, body: { title: "Bad Request", status: 400 } } },
-  /^That didn't saveSome of the choices weren't ones this form offers\. Reload and try again\.$/,
+  socialFormWords.notOffered,
 );

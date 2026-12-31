@@ -1,3 +1,4 @@
+import { invitationWords } from "@/words/social-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
@@ -31,9 +32,11 @@ type Story = StoryObj<typeof meta>;
 
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Invited (2)" })).toBeVisible();
-    await expect(canvas.getByRole("list", { name: "Invited to Thursday Club Night" })).toHaveTextContent("alex.carter@example.com");
-    await expect(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: invitationWords.title(2) })).toBeVisible();
+    await expect(canvas.getByRole("list", { name: invitationWords.list("Thursday Club Night") })).toHaveTextContent(
+      "alex.carter@example.com",
+    );
+    await expect(canvas.getByRole("button", { name: invitationWords.remove("Sam Okafor") })).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Jo Bennett (jo.bennett@example.com)" })).toBeInTheDocument();
     await expect(canvas.queryByRole("option", { name: /Alex Carter/ })).toBeNull();
   },
@@ -41,7 +44,7 @@ export const ClubManager: Story = {
 
 export const RemoveAsksFirst: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.remove("Sam Okafor") }));
     await expect(canvas.getByRole("dialog", { name: "Remove Sam Okafor?" })).toHaveTextContent(/they come off its weeks still to come/);
   },
 };
@@ -64,7 +67,7 @@ export const KeptWhileOpen: Story = {
 export const NoneYet: Story = {
   args: { players: [ALEX, JO, SAM].map((player) => ({ ...player, invited: false })) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Invited (0)" })).toBeVisible();
+    await expect(canvas.getByRole("heading", { name: invitationWords.title(0) })).toBeVisible();
     await expect(canvas.queryByRole("list")).toBeNull();
   },
 };
@@ -72,7 +75,7 @@ export const NoneYet: Story = {
 export const EveryoneInvited: Story = {
   args: { players: [ALEX, JO, SAM].map((player) => ({ ...player, invited: true })) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Every member of Riverside Tennis Club is invited.")).toBeVisible();
+    await expect(canvas.getByText(invitationWords.everyone("Riverside Tennis Club"))).toBeVisible();
   },
 };
 
@@ -80,7 +83,7 @@ export const Ended: Story = {
   args: { social: { ...SOCIAL, ended: true } },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("button", { name: /from the invitations/ })).toBeNull();
-    await expect(canvas.queryByLabelText("Invite a member")).toBeNull();
+    await expect(canvas.queryByLabelText(invitationWords.invite)).toBeNull();
   },
 };
 
@@ -116,8 +119,8 @@ export const Invited: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("Invite a member"), JO.playerId);
-    await userEvent.click(canvas.getByRole("button", { name: "Invite them" }));
+    await userEvent.selectOptions(canvas.getByLabelText(invitationWords.invite), JO.playerId);
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.submit }));
     await expect(await canvas.findByRole("status")).toHaveTextContent("All set! Jo Bennett is invited.");
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${JO.playerId}&notice=invitations.invited`);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}/invitations/{playerId}", {
@@ -131,8 +134,8 @@ export const TakenOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Remove from the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.remove("Sam Okafor") }));
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.confirm }));
     await expect(await canvas.findByRole("status")).toHaveTextContent(
       "Done! Sam Okafor is off the invitations, and off the weeks still to come.",
     );
@@ -146,8 +149,8 @@ export const NotTheirsToInvite: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "PUT /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.selectOptions(canvas.getByLabelText("Invite a member"), JO.playerId);
-    await userEvent.click(canvas.getByRole("button", { name: "Invite them" }));
+    await userEvent.selectOptions(canvas.getByLabelText(invitationWords.invite), JO.playerId);
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.submit }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${JO.playerId}`);
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -158,8 +161,8 @@ export const NotTheirsToTakeOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/invitations/{playerId}": { status: 403 } }),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Remove Sam Okafor from the invitations" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Remove from the invitations" }));
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.remove("Sam Okafor") }));
+    await userEvent.click(canvas.getByRole("button", { name: invitationWords.confirm }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toBeEmptyDOMElement();
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?player=${SAM.playerId}`);
     await expect(revalidatePath).toHaveBeenCalledWith("/", "layout");

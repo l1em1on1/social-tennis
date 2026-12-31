@@ -1,3 +1,4 @@
+import { courtCount } from "@/words/social-courts";
 import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -6,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatDayWithYear } from "@/lib/dates";
-import { WEEK_STATUS, courtCount, describePlace, describeWhen, describeWhoFor, keptOutLabel, placeOf } from "@/lib/social";
+import { WEEK_STATUS, describePlace, describeWhen, describeWhoFor, keptOutLabel, placeOf } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Schemas = components["schemas"];

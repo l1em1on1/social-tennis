@@ -1,4 +1,4 @@
-import { courtName } from "@/words/courts";
+import { nextSocialWords, socialWords } from "@/words/socials";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -23,7 +23,7 @@ export function NextSocialCard({
   const status = WEEK_STATUS[week.status];
   const first = place.kind === "playing" && week.status !== "Cancelled" ? player.rounds[0] : undefined;
   return (
-    <Card title="Your next social" aria-label="Your next social" aside={<Badge tone={status.tone}>{status.label}</Badge>}>
+    <Card title={nextSocialWords.title} aria-label={nextSocialWords.title} aside={<Badge tone={status.tone}>{status.label}</Badge>}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -35,11 +35,7 @@ export function NextSocialCard({
           <Badge tone={tone}>{label}</Badge>
         </div>
         {first && (
-          <p className="font-semibold break-words">
-            {/* By its number at the Club: a game with no court now, the week having fewer since the draw, says none. */}
-            First up{first.courtNumber === null || first.courtNumber === undefined ? "" : `: ${courtName(first.courtNumber)}`} at{" "}
-            {hhmm(first.startTime)}.
-          </p>
+          <p className="font-semibold break-words">{nextSocialWords.first({ court: first.courtNumber, time: hhmm(first.startTime) })}</p>
         )}
         {place.kind === "filling" && (
           <p className="text-sm text-fg-muted">{notEnoughIn({ singles: week.singles, over: isOver(week.status) })}</p>
@@ -47,7 +43,7 @@ export function NextSocialCard({
         {week.note && <p className="text-sm break-words whitespace-pre-line">{week.note}</p>}
         <div>
           <ButtonLink href={`/socials/${week.socialId}/weeks/${week.date}`} variant="secondary">
-            See the week
+            {socialWords.seeWeek}
           </ButtonLink>
         </div>
       </div>

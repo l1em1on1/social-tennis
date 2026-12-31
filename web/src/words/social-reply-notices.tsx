@@ -14,7 +14,7 @@ const didntSave =
 /**
  * By the API's type. The limits refuse only a member's own reply, since a
  * manager's add skips them. A score's notices are in
- * `components/social-score-notices.tsx`.
+ * `words/social-score-notices.tsx`.
  */
 export const replyNotices = notices("reply", {
   refused: {

@@ -1,3 +1,5 @@
+import { socialManagerNotices } from "@/words/social-notices";
+import { socialManagerWords } from "@/words/social-management";
 import { leagueManagerWords } from "@/words/league-management";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
@@ -5,7 +7,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { SocialNotice } from "@/app/(app)/manage/socials/[socialId]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { SocialManagers } from "./social-managers";
 
@@ -34,12 +36,14 @@ type Story = StoryObj<typeof meta>;
 
 export const ClubManager: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("list", { name: "Managers of Thursday Club Night" })).toHaveTextContent("jo.bennett@example.com");
+    await expect(canvas.getByRole("list", { name: socialManagerWords.list("Thursday Club Night") })).toHaveTextContent(
+      "jo.bennett@example.com",
+    );
     await expect(
       canvas.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "Thursday Club Night" }) }),
     ).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Nia Brooks (nia.brooks@example.com)" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Give them the social" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: socialManagerWords.submit })).toBeVisible();
   },
 };
 
@@ -56,8 +60,8 @@ export const NoneToGive: Story = {
     couldRun: [],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Run by the club's managers.")).toBeVisible();
-    await expect(canvas.getByText(/has no social managers to give it to/)).toBeVisible();
+    await expect(canvas.getByText(socialManagerWords.clubRun)).toBeVisible();
+    await expect(canvas.getByText(socialManagerWords.nobody("Riverside Tennis Club"))).toBeVisible();
   },
 };
 
@@ -78,7 +82,7 @@ export const SocialManager: Story = {
     viewerId: JO.userId,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Those who run this social, beside the club's managers.")).toBeVisible();
+    await expect(canvas.getByText(socialManagerWords.colleagues)).toBeVisible();
     await expect(canvas.queryByText("jo.bennett@example.com")).toBeNull();
     await expect(
       canvas.queryByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "Thursday Club Night" }) }),
@@ -87,7 +91,7 @@ export const SocialManager: Story = {
       canvas.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Sam Okafor", runName: "Thursday Club Night" }) }),
     ).toBeVisible();
     await expect(canvas.getByRole("option", { name: "Nia Brooks" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Give them the social" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: socialManagerWords.submit })).toBeVisible();
   },
 };
 
@@ -123,8 +127,8 @@ const landing: Story["render"] = (args) => (
 );
 
 async function giveNia({ canvas, userEvent }: Play): Promise<void> {
-  await userEvent.selectOptions(canvas.getByLabelText("Give this social to"), NIA.userId);
-  await userEvent.click(canvas.getByRole("button", { name: "Give them the social" }));
+  await userEvent.selectOptions(canvas.getByLabelText(socialManagerWords.give), NIA.userId);
+  await userEvent.click(canvas.getByRole("button", { name: socialManagerWords.submit }));
 }
 
 export const Given: Story = {
@@ -153,7 +157,7 @@ export const NotTheirsToGive: Story = {
   },
 };
 
-async function refusedOn({ canvas }: Play, notice: string, says: RegExp): Promise<void> {
+async function refusedOn({ canvas }: Play, notice: string, says: string): Promise<void> {
   await expect(await canvas.findByRole("alert")).toHaveTextContent(says);
   await expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=managers.${notice}`);
   await expect(revalidatePath).not.toHaveBeenCalled();
@@ -167,7 +171,7 @@ export const NoLongerASocialManager: Story = {
     await refusedOn(
       context,
       "not-a-social-manager",
-      /^That didn't saveThey aren't a social manager here any more\. Make them one again on Manage, then give them the social\.$/,
+      "That didn't saveThey aren't a social manager here any more. Make them one again on Manage, then give them the social.",
     );
   },
 };
@@ -181,7 +185,7 @@ export const NoLongerASocialManagerToItsOwn: Story = {
     await refusedOn(
       context,
       "not-a-social-manager",
-      /^That didn't saveThey aren't a social manager here any more\. Only a manager of the club can make them one again\.$/,
+      "That didn't saveThey aren't a social manager here any more. Only a manager of the club can make them one again.",
     );
   },
 };
@@ -194,6 +198,6 @@ export const ManagersChanged: Story = {
       context.canvas.getByRole("button", { name: leagueManagerWords.removeManager({ who: "Jo Bennett", runName: "Thursday Club Night" }) }),
     );
     await context.userEvent.click(context.canvas.getByRole("button", { name: leagueManagerWords.removeRole }));
-    await refusedOn(context, "changed", /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/);
+    await refusedOn(context, "changed", refusalText(socialManagerNotices.words.refused.changed()));
   },
 };

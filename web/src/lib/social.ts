@@ -1,4 +1,8 @@
 import { courtName, courtWords } from "@/words/courts";
+import { describeCourtsFilled, socialCourtWords } from "@/words/social-courts";
+import { outOfDateWords, socialDrawWords } from "@/words/social-draw";
+import { formatWords, ratingWeightWords, riverStartWords, singlesWords, whoForWords } from "@/words/social-options";
+import { socialScoreWords } from "@/words/social-scores";
 import { socialWords } from "@/words/socials";
 import type { components } from "@/lib/api/schema";
 import { describeLevels } from "@/lib/club";
@@ -43,8 +47,8 @@ export const describeCourt = (court: { number: number; surface: CourtSurface; li
   [courtName(court.number), court.surface, ...(court.lights ? [courtWords.lights] : [])].join(" · ");
 
 export function describeCourts(courts: readonly SocialCourt[]): string {
-  if (courts.length === 0) return "No courts";
-  return courts.length === 1 ? courtName(courts[0].number) : `Courts ${andList(courts.map((court) => String(court.number)))}`;
+  if (courts.length === 0) return socialCourtWords.none;
+  return courts.length === 1 ? courtName(courts[0].number) : socialCourtWords.several(courts.map((court) => court.number));
 }
 
 export function describeClosure({ firstDay, lastDay }: Closure): string {
@@ -65,61 +69,26 @@ export function closureOn<C extends Closure>(closures: readonly C[], date: strin
 }
 
 export function describeClash(court: { id: string; number: number }, clashes: readonly CourtClash[]): string | null {
-  const names = clashes.filter((clash) => clash.courtId === court.id).map((clash) => clash.socialName);
-  if (names.length === 0) return null;
-  return `Heads-up: ${andList(names)} ${names.length === 1 ? "has" : "have"} ${courtName(court.number)} then too.`;
+  const socials = clashes.filter((clash) => clash.courtId === court.id).map((clash) => clash.socialName);
+  return socials.length === 0 ? null : socialCourtWords.clash({ socials, court: court.number });
 }
 
-export const SOCIAL_FORMATS: { value: SocialFormat; label: string; rule: string }[] = [
-  { value: "FullRedraw", label: "Full redraw", rule: "Every round is mixed afresh, with even sides." },
-  {
-    value: "NeighbouringCourts",
-    label: "Neighbouring courts",
-    rule: "Similar levels share a court, and each round everyone moves to the next court along.",
-  },
-  {
-    value: "UpAndDownTheRiver",
-    label: "Up and down the river",
-    rule: "We draw round 1. Then winners go up a court, losers go down, and pairs split.",
-  },
-];
+/** In the order a form offers them, which is the words' own. */
+const optionsOf = <Value extends string, Words>(words: Record<Value, Words>): (Words & { value: Value })[] =>
+  (Object.keys(words) as Value[]).map((value) => ({ value, ...words[value] }));
 
-export const RIVER_STARTS: { value: RiverStart; label: string; rule: string }[] = [
-  { value: "ByLevel", label: "By level", rule: "The strongest start on court 1." },
-  { value: "AtRandom", label: "At random", rule: "Anyone can start on any court." },
-];
-
-export const SOCIAL_SINGLES: { value: SocialSingles; label: string; rule: string }[] = [
-  { value: "None", label: "No singles", rule: "Doubles only. Anyone left over waits." },
-  {
-    value: "Allowed",
-    label: "Allowed",
-    rule: "Two left over get a singles court if two or more tick “Happy to play singles”. Everyone who ticked takes turns on it.",
-  },
-  { value: "Only", label: "Singles only", rule: "Two to a court." },
-];
-
-export const SOCIAL_GENDERS: { value: "" | SocialGender; label: string }[] = [
-  { value: "", label: "Anyone" },
-  { value: "Female", label: "Women" },
-  { value: "Male", label: "Men" },
-];
-
-export const SOCIAL_RATING_WEIGHTS: { value: SocialRatingWeight; label: string; rule: string }[] = [
-  { value: "Full", label: "In full", rule: "As much as a league game." },
-  { value: "Half", label: "Half", rule: "Half as much as a league game, since social games are shorter." },
-  { value: "None", label: "Not at all", rule: "Its scores don't change anyone's rating." },
-];
-
-const formatLabel = (format: SocialFormat): string => SOCIAL_FORMATS.find((option) => option.value === format)?.label ?? format;
+export const SOCIAL_FORMATS = optionsOf(formatWords);
+export const RIVER_STARTS = optionsOf(riverStartWords);
+export const SOCIAL_SINGLES = optionsOf(singlesWords);
+export const SOCIAL_RATING_WEIGHTS = optionsOf(ratingWeightWords);
+export const SOCIAL_GENDERS = (["", "Female", "Male"] as const).map((value) => ({ value, label: whoForWords.genders[value] }));
 
 export function describeFormat(format: SocialFormat, riverStart: RiverStart | null): string {
-  const start = RIVER_STARTS.find((option) => option.value === riverStart);
-  return format === "UpAndDownTheRiver" && start ? `${formatLabel(format)}, ${start.label.toLowerCase()}` : formatLabel(format);
+  const { label } = formatWords[format];
+  return format === "UpAndDownTheRiver" && riverStart ? `${label}, ${riverStartWords[riverStart].label.toLowerCase()}` : label;
 }
 
-export const describeSingles = (singles: SocialSingles): string =>
-  ({ None: "No singles", Allowed: "Singles allowed", Only: "Singles only" })[singles];
+export const describeSingles = (singles: SocialSingles): string => singlesWords[singles].described;
 
 /**
  * Who a Social is for: "Levels 3–5 · Women", "Level 2 · Men" or "Anyone"; one that's invitation only is "Invited
@@ -135,13 +104,13 @@ export function describeWhoFor(
   reader: "manager" | "member",
 ): string {
   // Its invitations override its limits.
-  if (social.invitationOnly) return reader === "manager" ? "Invited members" : "Private";
-  const gender = social.gender === "Female" ? "Women" : social.gender === "Male" ? "Men" : null;
-  return [describeLevels(social), gender].filter(Boolean).join(" · ") || "Anyone";
+  if (social.invitationOnly) return whoForWords.invited[reader];
+  const gender = social.gender && whoForWords.genders[social.gender];
+  return [describeLevels(social), gender].filter(Boolean).join(" · ") || whoForWords.anyone;
 }
 
 export const describeWhen = (weekday: Weekday, startTime: string, endTime: string): string =>
-  `${weekday}s, ${hhmm(startTime)}–${hhmm(endTime)}`;
+  socialWords.when({ weekday, start: hhmm(startTime), end: hhmm(endTime) });
 
 const minutesOf = (time: string): number | null =>
   /^\d{2}:\d{2}/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) : null;
@@ -152,20 +121,12 @@ export function roundsIn(startTime: string, endTime: string, roundMinutes: numbe
   return from !== null && to !== null && to > from && roundMinutes > 0 ? Math.floor((to - from) / roundMinutes) : 0;
 }
 
-export const courtCount = (courts: number): string => `${courts} ${courts === 1 ? "court" : "courts"}`;
-
-/**
- * Its week has fewer courts now than when it was drawn: its managers draw
- * again.
- */
-const NO_COURT = "No court now";
-
 /**
  * By its number at the Club. The draw's court 1, the top court, is the week's
  * first pick, and a singles court comes after the doubles.
  */
 export const courtLabel = (game: { courtNumber?: number | null }): string =>
-  game.courtNumber === null || game.courtNumber === undefined ? NO_COURT : courtName(game.courtNumber);
+  game.courtNumber === null || game.courtNumber === undefined ? socialCourtWords.gone : courtName(game.courtNumber);
 
 export const WEEK_STATUS: Record<SocialWeekStatus, { label: string; tone: "neutral" | "success" | "warning" | "info" }> = {
   Upcoming: { label: socialWords.status.Upcoming, tone: "neutral" },
@@ -234,18 +195,6 @@ export function placesOf(
   return { playing: placed, doublesCourts, singlesCourts: 0 };
 }
 
-export function describeCourtsFilled({ doublesCourts, singlesCourts }: { doublesCourts: number; singlesCourts: number }): string {
-  const doubles = doublesCourts === 0 ? null : `${doublesCourts} doubles ${doublesCourts === 1 ? "court" : "courts"}`;
-  const singles = singlesCourts === 0 ? null : singlesCourts === 1 ? "a singles court" : `${singlesCourts} singles courts`;
-  return [doubles, singles].filter(Boolean).join(" and ") || "no courts yet";
-}
-
-/** Why nothing about a Social changes any more, wherever a change to it is refused (`social-ended`). */
-export const SOCIAL_ENDED = "This social has ended, so nothing about it changes now.";
-
-/** A change to a week's draw, or a score for one of its games, refused with no words of its own. */
-export const DRAW_MOVED = "Things moved while you were looking at the draw. Have a look and try again.";
-
 export type SocialAnswer = NonNullable<Schemas["SocialAnswer"]>;
 export type SocialLimit = NonNullable<Schemas["SocialLimit"]>;
 type SessionList = Schemas["SocialSessionList"];
@@ -292,14 +241,13 @@ export const sideNames = (side: readonly DrawPlace[]): string => side.map(nameIn
 
 export function resultFor(score: Pick<GameScore, "side1" | "side2">, side: number): string {
   const [own, theirs] = side === 1 ? [score.side1, score.side2] : [score.side2, score.side1];
-  return `${own > theirs ? "Won" : own < theirs ? "Lost" : "Drew"} ${own}–${theirs}`;
+  const result = own > theirs ? socialScoreWords.won : own < theirs ? socialScoreWords.lost : socialScoreWords.drew;
+  return `${result} ${own}–${theirs}`;
 }
 
 /** Whether a game is on a court of the river, not the singles court beside it: there it can't end level. */
 export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">, court: number): boolean =>
   draw.format === "UpAndDownTheRiver" && court <= (draw.doublesCourts > 0 ? draw.doublesCourts : draw.singlesCourts);
-
-export const RIVER_SCORES = "Put each score in as the game ends: the next round comes once every court's in.";
 
 /**
  * Who's waiting for a place in a week's draw: the Ins holding none, in list order. Once there's a draw it says who
@@ -311,7 +259,7 @@ export function waitingForDraw(list: SessionList, draw: SocialDraw): ListEntry[]
   return [...list.playing, ...list.waiting].filter((entry) => !held.has(entry.id));
 }
 
-export const nameInDraw = (place: DrawPlace): string => (place.empty || !place.name ? "an empty place" : place.name);
+export const nameInDraw = (place: DrawPlace): string => (place.empty || !place.name ? socialDrawWords.anEmpty : place.name);
 
 type DrawnWeek = { format: SocialFormat; riverStart: RiverStart | null; startTime: string; endTime: string; roundMinutes: number };
 
@@ -323,23 +271,22 @@ export function whyOutOfDate(week: DrawnWeek, list: SessionList, draw: SocialDra
   const reasons: string[] = [];
   const then = describeFormat(draw.format, draw.riverStart);
   const now = describeFormat(week.format, week.riverStart);
-  if (then !== now) reasons.push(`It was drawn as ${then.toLowerCase()}, and this week's ${now.toLowerCase()} now.`);
+  if (then !== now) reasons.push(outOfDateWords.format({ then, now }));
   const rounds = roundsIn(week.startTime, week.endTime, week.roundMinutes);
-  if (rounds !== draw.roundCount) {
-    reasons.push(`It has ${draw.roundCount} ${draw.roundCount === 1 ? "round" : "rounds"}, and this week has ${rounds} now.`);
-  }
+  if (rounds !== draw.roundCount) reasons.push(outOfDateWords.rounds({ then: draw.roundCount, now: rounds }));
   const filled = { doublesCourts: list.doublesCourts, singlesCourts: list.singlesCourts };
   const drawn = { doublesCourts: draw.doublesCourts, singlesCourts: draw.singlesCourts };
   if (filled.doublesCourts !== drawn.doublesCourts || filled.singlesCourts !== drawn.singlesCourts) {
-    reasons.push(`It's on ${describeCourtsFilled(drawn)}, and the list fills ${describeCourtsFilled(filled)} now.`);
+    reasons.push(outOfDateWords.courts({ then: describeCourtsFilled(drawn), now: describeCourtsFilled(filled) }));
   }
-  return reasons.length > 0 ? reasons : ["This week's changed since the draw was made."];
+  return reasons.length > 0 ? reasons : [outOfDateWords.other];
 }
 
 export function whoMovesIfRedrawn(draw: Pick<SocialDraw, "nowIn" | "nowOut">): string | null {
-  const gain = draw.nowIn.length > 0 ? `${andList(draw.nowIn.map((entry) => entry.name))} would get a place` : null;
-  const wait = draw.nowOut.length > 0 ? `${andList(draw.nowOut.map((entry) => entry.name))} would wait` : null;
-  return gain || wait ? `Made again, ${[gain, wait].filter(Boolean).join(", and ")}.` : null;
+  const names = (entries: SocialDraw["nowIn"]): string | null => (entries.length > 0 ? andList(entries.map((entry) => entry.name)) : null);
+  const gain = names(draw.nowIn);
+  const wait = names(draw.nowOut);
+  return gain || wait ? outOfDateWords.moves({ gain, wait }) : null;
 }
 
 export const SOCIAL_ANSWERS: SocialAnswer[] = ["In", "Maybe", "Out"];

@@ -1,3 +1,6 @@
+import { listPlannerWords } from "@/words/social-list-planner";
+import { socialManagementWords } from "@/words/social-management";
+import { socialWeekWords } from "@/words/social-week";
 import { publicUrl } from "@/lib/session";
 import { SocialWeekShare } from "@/components/social-week-share";
 import type { ReactNode } from "react";
@@ -21,7 +24,7 @@ import { WeekNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "A week of a social" };
+export const metadata: Metadata = { title: socialWeekWords.page };
 
 /**
  * A member who can see the Social but doesn't run it is answered as for a page
@@ -63,7 +66,7 @@ export default async function SocialWeekPage({
     <>
       <div className="-my-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 py-2">
-          <BackLink href={`/manage/socials/${socialId}`}>Back to {week.socialName}</BackLink>
+          <BackLink href={`/manage/socials/${socialId}`}>{socialManagementWords.backTo(week.socialName)}</BackLink>
         </div>
         <SocialWeekShare key={week.date} url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)} />
       </div>
@@ -84,12 +87,12 @@ export default async function SocialWeekPage({
         <SocialDrawCard socialId={socialId} week={week} manage ended={social.endedAt !== null} />
 
         <Card
-          title={`The list (${ins.length})`}
+          title={socialWeekWords.list(ins.length)}
           aside={
             listOpen && ins.length > 1 ? (
               // Heard too: tapping a name, then where it goes, is a screen reader's way as well as a thumb's.
               <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-court-muted">
-                <Icon name="grip" className="size-4" /> Drag or tap to sort
+                <Icon name="grip" className="size-4" /> {listPlannerWords.sort}
               </span>
             ) : undefined
           }

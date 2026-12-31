@@ -1,3 +1,4 @@
+import { nextSocialWords } from "@/words/socials";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { NextSocialCard } from "./next-social-card";
@@ -27,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 export const Playing: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("region", { name: "Your next social" })).toBeVisible();
+    await expect(canvas.getByRole("region", { name: nextSocialWords.title })).toBeVisible();
     await expect(canvas.getByText("Thursday Club Night")).toBeVisible();
     await expect(canvas.getByText("Thursday 26 November 2026, 19:00–21:00")).toBeVisible();
     await expect(canvas.getByText("You're playing")).toBeVisible();

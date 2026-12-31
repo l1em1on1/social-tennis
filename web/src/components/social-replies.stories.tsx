@@ -1,12 +1,14 @@
+import { replyNotices } from "@/words/social-reply-notices";
+import { weekNow } from "@/words/social-running";
 import { replyWords } from "@/words/replies";
-import { socialReplyWords } from "@/words/social-replies";
+import { socialReplyWords, keptOutLabel } from "@/words/social-replies";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { ReplyNotice } from "@/app/(app)/socials/[socialId]/weeks/[date]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialReplies } from "./social-replies";
 import {
@@ -126,7 +128,7 @@ export const NotInvited: Story = {
   args: { ...NotEnoughYet.args, players: [yours(PLAYERS.alex, null), yours(PLAYERS.sam, null, { keptOutBy: "NotInvited" })] },
   play: async ({ canvas }) => {
     const sam = canvas.getByRole("region", { name: PLAYERS.sam.name });
-    await expect(within(sam).getByText("Private")).toBeVisible();
+    await expect(within(sam).getByText(keptOutLabel({ limit: "NotInvited", gender: null }))).toBeVisible();
     await expect(within(sam).getByText("A private social, for invited members only. Its managers send the invitations.")).toBeVisible();
     await expect(within(sam).queryByRole("button")).toBeNull();
     await expect(within(canvas.getByRole("region", { name: PLAYERS.alex.name })).getByRole("button", { name: "In" })).toBeVisible();
@@ -148,7 +150,7 @@ export const Played: Story = {
     players: [yours(PLAYERS.alex, "In"), yours(PLAYERS.ella, "In", { singles: true }), yours(PLAYERS.sam, null)],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("It's been played.")).toBeVisible();
+    await expect(canvas.getByText(weekNow("Ended", false, false))).toBeVisible();
     await expect(reply(canvas, "Alex Morgan").getByText(socialReplyWords.played)).toBeVisible();
     await expect(reply(canvas, "Ella Grant").getByText(socialReplyWords.missed)).toBeVisible();
     await expect(reply(canvas, "Sam Morgan").getByText("No reply", { exact: true })).toBeVisible();
@@ -284,7 +286,7 @@ export const Replied: Story = {
   },
 };
 
-const replyRefused = (answer: Reply, notice: string, says: RegExp): Story => ({
+const replyRefused = (answer: Reply, notice: string, says: string): Story => ({
   render: landing,
   beforeEach: repliedWith(answer),
   play: async ({ canvas, userEvent }) => {
@@ -298,17 +300,17 @@ const replyRefused = (answer: Reply, notice: string, says: RegExp): Story => ({
 export const ReplyRefused = replyRefused(
   { status: 409, body: { type: "no-level" } },
   "no-level",
-  /^Sam Morgan's reply didn't saveThis social is for set levels, and this player hasn't got one yet\. A club manager sets levels\.$/,
+  refusalText(replyNotices.words.refused["no-level"](PLAYERS.sam.name)),
 );
 
 export const ReplyChanged = replyRefused(
   { status: 409, body: { type: "something-new" } },
   "changed",
-  /^Sam Morgan's reply didn't saveThings moved while you were replying\. Have a look and try again\.$/,
+  refusalText(replyNotices.words.refused.changed(PLAYERS.sam.name)),
 );
 
 export const ReplyOutOfDate = replyRefused(
   { status: 400, body: { errors: { happyToPlaySingles: ["This week has no singles."] } } },
   "changed",
-  /^Sam Morgan's reply didn't saveThings moved while you were replying\. Have a look and try again\.$/,
+  refusalText(replyNotices.words.refused.changed(PLAYERS.sam.name)),
 );

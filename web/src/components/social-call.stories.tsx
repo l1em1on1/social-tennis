@@ -1,9 +1,11 @@
+import { callNotices } from "@/words/social-week-notices";
+import { callWords } from "@/words/social-running";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { SocialCall } from "./social-call";
 import { CLUB_NIGHT_COURTS, CLUB_NIGHT_ID, drawOf, EMPTY_PLACE_DRAW, EMPTY_PLACE_LIST, named, PLAYERS, weekOf } from "./social-story-data";
@@ -31,18 +33,18 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 type Play = Parameters<NonNullable<Story["play"]>>[0];
 
-async function askThem({ canvas, canvasElement, userEvent }: Play, says: RegExp): Promise<void> {
-  await userEvent.click(canvas.getByRole("button", { name: "Call for players" }));
-  const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Call for players?" });
+async function askThem({ canvas, canvasElement, userEvent }: Play, says: string): Promise<void> {
+  await userEvent.click(canvas.getByRole("button", { name: callWords.trigger }));
+  const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: callWords.title });
   await expect(sheet).toHaveTextContent(says);
-  await userEvent.click(within(sheet).getByRole("button", { name: "Ask them" }));
+  await userEvent.click(within(sheet).getByRole("button", { name: callWords.submit }));
 }
 
 export const ShortOfACourt: Story = {
   beforeEach: () => scriptApi({ [CALL]: { status: 204 } }),
   play: async (context) => {
-    await askThem(context, /Whoever says In goes on the list, as usual\./);
-    await expect(await context.canvas.findByText(/^Done! We've asked everyone who could play\./)).toBeVisible();
+    await askThem(context, callWords.undrawn);
+    await expect(await context.canvas.findByText(callNotices.words.done.called)).toBeVisible();
     await expect(apiCall).toHaveBeenCalledWith("POST", "/socials/{socialId}/sessions/{date}/calls", {
       params: { path: { socialId: CLUB_NIGHT_ID, date: "2026-11-26" } },
     });
@@ -53,8 +55,8 @@ export const CalledMeanwhile: Story = {
   args: { week: weekOf({ canManage: true, courts: CLUB_NIGHT_COURTS, list: EMPTY_PLACE_LIST, draw: EMPTY_PLACE_DRAW }) },
   beforeEach: () => scriptApi({ [CALL]: { status: 409, body: { type: "called-lately" } } }),
   play: async (context) => {
-    await askThem(context, /whoever says In waits until you give them a place\./);
-    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(/^Nobody was askedSomeone called for players/);
+    await askThem(context, callWords.drawn);
+    await expect(await context.canvas.findByRole("alert")).toHaveTextContent(refusalText(callNotices.words.refused["called-lately"]));
     await expect(redirect).toHaveBeenCalledWith(`/manage/socials/${CLUB_NIGHT_ID}/weeks/2026-11-26?notice=call.called-lately`);
   },
 };
@@ -62,7 +64,7 @@ export const CalledMeanwhile: Story = {
 export const CalledLately: Story = {
   args: { week: weekOf({ canManage: true, courts: CLUB_NIGHT_COURTS, calledLately: true }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/^The call for players has gone out\./)).toBeVisible();
+    await expect(canvas.getByText(callWords.lately)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -88,7 +90,7 @@ const TWO_EMPTY = drawOf(
 export const EmptyPlacesInTheDraw: Story = {
   args: { week: weekOf({ canManage: true, courts: CLUB_NIGHT_COURTS, list: SIX_IN, draw: TWO_EMPTY }) },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Call for players" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: callWords.trigger })).toBeVisible();
   },
 };
 

@@ -1,3 +1,6 @@
+import { courtCount, describeCourtsFilled } from "@/words/social-courts";
+import { socialListWords } from "@/words/social-list";
+import { listPlannerWords as words, whatTakingOffDoes } from "@/words/social-list-planner";
 // For `SocialListPlanner` alone, so not an entry of its own ("use client").
 import type { ReactNode, RefObject } from "react";
 import { IconButton } from "@/components/ui/icon-button";
@@ -5,7 +8,7 @@ import { SheetDialog } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removeFromSocialList } from "@/lib/actions/socials";
 import type { components } from "@/lib/api/schema";
-import { courtCount, describeCourtsFilled, notEnoughIn, type SocialSingles } from "@/lib/social";
+import { notEnoughIn, type SocialSingles } from "@/lib/social";
 
 type Entry = components["schemas"]["SocialListEntry"];
 
@@ -46,15 +49,16 @@ export function WhoPlays({
   over: boolean;
   off: boolean;
 }): ReactNode {
-  if (listed === 0) return <p className="text-sm">{over ? "Nobody's on the list." : "Nobody's in yet."}</p>;
+  if (listed === 0) return <p className="text-sm">{over ? socialListWords.nobody : socialListWords.yet}</p>;
   // A week that's off has nobody playing: the list is kept as it was, for its coming back.
-  if (off) return <HowMany count={listed} what="in" note="it's off, so nobody plays" />;
+  if (off) return <HowMany count={listed} what={words.listed} note={socialListWords.off} />;
   if (drawn) {
-    const empty = drawn.empty === 0 ? "" : `, ${drawn.empty === 1 ? "a place" : `${drawn.empty} places`} empty`;
-    return <HowMany count={playing} what="playing" note={`in the draw, on ${describeCourtsFilled(places)}${empty}`} />;
+    const note = socialListWords.drawn({ filled: describeCourtsFilled(places), empty: drawn.empty });
+    return <HowMany count={playing} what={words.playing} note={note} />;
   }
   if (playing === 0) return <p className="text-sm">{notEnoughIn({ singles, over })}</p>;
-  return <HowMany count={playing} what="playing" note={`${describeCourtsFilled(places)}, of ${courtCount(courts)}`} />;
+  const note = socialListWords.courts({ filled: describeCourtsFilled(places), total: courtCount(courts) });
+  return <HowMany count={playing} what={words.playing} note={note} />;
 }
 
 export function Maybes({
@@ -70,21 +74,20 @@ export function Maybes({
     <div className="flex flex-wrap items-center gap-x-2 text-sm">
       {/* Heard as the list's name, "Maybes", with how many. */}
       <span aria-hidden="true" className="text-fg-muted">
-        {maybes.length === 1 ? "Maybe:" : "Maybes:"}
+        {words.maybesShown(maybes.length)}
       </span>
-      <ul aria-label="Maybes" className="flex flex-wrap items-center gap-x-2">
+      <ul aria-label={socialListWords.maybes} className="flex flex-wrap items-center gap-x-2">
         {maybes.map((entry, index) => (
           <li key={entry.id} className="flex min-h-11 items-center">
             <span className="break-words">
-              {entry.name}
-              {entry.guest && " (guest)"}
+              {entry.guest ? socialListWords.guestNamed(entry.name) : entry.name}
               {!editable && index < maybes.length - 1 && ","}
             </span>
             {editable && (
               <IconButton
                 icon="personMinus"
                 tone="danger"
-                label={`Take off ${entry.name}`}
+                label={words.takeOff(entry.name)}
                 aria-haspopup="dialog"
                 onClick={() => onTakeOff(entry)}
               />
@@ -94,13 +97,6 @@ export function Maybes({
       </ul>
     </div>
   );
-}
-
-function whatTakingOffDoes(entry: Entry, over: boolean): string {
-  const comesOff = `${entry.name} comes off this week's list`;
-  if (entry.guest) return `${comesOff}.`;
-  if (over) return `${comesOff}, with no reply. Replies are closed, so only a manager can put them back.`;
-  return `${comesOff}, with no reply. They can reply again, and go to the end.`;
 }
 
 export function TakeOffSheet({
@@ -117,17 +113,17 @@ export function TakeOffSheet({
   over: boolean;
 }): ReactNode {
   return (
-    <SheetDialog dialogRef={sheet} title={leaving ? `Take ${leaving.name} off the list?` : "Take them off the list?"}>
+    <SheetDialog dialogRef={sheet} title={words.takeOffTitle(leaving?.name)}>
       {leaving && (
         <>
-          <p className="text-fg-muted">{whatTakingOffDoes(leaving, over)}</p>
+          <p className="text-fg-muted">{whatTakingOffDoes({ name: leaving.name, guest: leaving.guest, over })}</p>
           <form action={removeFromSocialList}>
             <input type="hidden" name="socialId" value={socialId} />
             <input type="hidden" name="date" value={date} />
             <input type="hidden" name="entryId" value={leaving.id} />
             <input type="hidden" name="name" value={leaving.name} />
-            <SubmitButton variant="danger" fullWidth pendingLabel="Taking off…">
-              Take off the list
+            <SubmitButton variant="danger" fullWidth pendingLabel={words.takingOff}>
+              {words.takeOffConfirm}
             </SubmitButton>
           </form>
         </>

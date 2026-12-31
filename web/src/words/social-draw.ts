@@ -38,6 +38,7 @@ export const socialDrawWords = {
   won: " won",
   scored: "It has a score, so changes to the list leave it as it was played.",
   empty: "Empty place",
+  anEmpty: "an empty place",
   guest: "Guest",
   singles: "singles",
   roundPrefix,
@@ -74,3 +75,35 @@ export function emptyPlaces({
     ? `${which}. To fill ${empty === 1 ? "it, tap it" : "one, tap it"}, then someone not in the draw.`
     : `${which}: nobody's waiting to take ${it}. Once someone's in, you can give ${empty === 1 ? "it to them" : "them one"}.`;
 }
+
+/** What a tap or a swap did, or what to tap next, for the page's status line. */
+export function drawTapWords(someScored: boolean): {
+  gives: (given: { player: string; holder: string | null }) => string;
+  swapped: (swap: { first: string | null; second: string | null; round: number }) => string;
+  placePicked: (picked: { name: string | null; round: number; someoneWaiting: boolean }) => string;
+  waitingPicked: (name: string) => string;
+} {
+  // A place given goes to every round still to score once one has a score.
+  const every = someScored ? "in every round without a score" : "in every round";
+  return {
+    gives: ({ player, holder }) => `Done! ${player} takes ${holder ? `${holder}'s place` : "the empty place"}, ${every}.`,
+    swapped: ({ first, second, round }) =>
+      `Done! ${first ?? "The empty place"} and ${second ?? "the empty place"} swapped, in round ${round}.`,
+    placePicked: ({ name, round, someoneWaiting }) =>
+      `${name ?? "The empty place"} picked, in round ${round}. Now tap who to swap with in round ${round}${someoneWaiting ? ", or someone not in the draw" : ""}.`,
+    waitingPicked: (name) => `${name} picked. Now tap a name in the draw, and ${name} takes that place ${every}.`,
+  };
+}
+
+export const drawFillWords = { tap: "tap to fill", nobody: "nobody's waiting" };
+
+/** Why a draw made now would differ from the one there is. */
+export const outOfDateWords = {
+  format: ({ then, now }: { then: string; now: string }) =>
+    `It was drawn as ${then.toLowerCase()}, and this week's ${now.toLowerCase()} now.`,
+  rounds: ({ then, now }: { then: number; now: number }) => `It has ${socialDrawWords.rounds(then)}, and this week has ${now} now.`,
+  courts: ({ then, now }: { then: string; now: string }) => `It's on ${then}, and the list fills ${now} now.`,
+  other: "This week's changed since the draw was made.",
+  moves: ({ gain, wait }: { gain: string | null; wait: string | null }) =>
+    `Made again, ${[gain && `${gain} would get a place`, wait && `${wait} would wait`].filter(Boolean).join(", and ")}.`,
+};

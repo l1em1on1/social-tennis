@@ -1,10 +1,11 @@
 "use client";
 
-import { courtName } from "@/words/courts";
+import { weekNow, weekPillWords as pillWords, socialRunningWords as words } from "@/words/social-running";
+import { socialWeekWords } from "@/words/social-week";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { SocialCall } from "@/components/social-call";
-import { SocialWeekActions, weekChangeable, weekNow } from "@/components/social-week-actions";
+import { SocialWeekActions, weekChangeable } from "@/components/social-week-actions";
 import { WeekDetails, WeekNote } from "@/components/social-week-card";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,16 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { Note } from "@/components/ui/note";
 import type { components } from "@/lib/api/schema";
-import {
-  WEEK_STATUS,
-  courtCount,
-  describeClosure,
-  describeCourts,
-  describeFormat,
-  drawPlaces,
-  roundsIn,
-  waitingForDraw,
-} from "@/lib/social";
+import { WEEK_STATUS, describeClosure, describeCourts, describeFormat, drawPlaces, roundsIn, waitingForDraw } from "@/lib/social";
 
 type Week = components["schemas"]["GetSocialSessionResponse"];
 type Pill = { key: string; label: string; tone: BadgeTone; dashed?: boolean };
@@ -34,21 +26,21 @@ function pillsOf(week: Week): Pill[] {
     { key: "status", label: WEEK_STATUS[status].label, tone: WEEK_STATUS[status].tone },
     {
       key: "courts",
-      label: `${courtCount(week.courts.length)} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
+      label: pillWords.courts({ courts: week.courts.length, rounds }),
       tone: "court",
     },
   ];
   if (status === "Cancelled") {
-    return [...pills, { key: "listed", label: `${list.playing.length + list.waiting.length} on the list`, tone: "neutral" }];
+    return [...pills, { key: "listed", label: pillWords.listed(list.playing.length + list.waiting.length), tone: "neutral" }];
   }
   if (draw) {
     const { places, empty } = drawPlaces(draw);
-    pills.push({ key: "drawn", label: `${places - empty} in the draw`, tone: "neutral" });
-    if (empty > 0) pills.push({ key: "empty", label: `${empty} empty`, tone: "warning", dashed: true });
-    pills.push({ key: "waiting", label: `${waitingForDraw(list, draw).length} waiting`, tone: "neutral" });
+    pills.push({ key: "drawn", label: pillWords.drawn(places - empty), tone: "neutral" });
+    if (empty > 0) pills.push({ key: "empty", label: pillWords.empty(empty), tone: "warning", dashed: true });
+    pills.push({ key: "waiting", label: pillWords.waiting(waitingForDraw(list, draw).length), tone: "neutral" });
   } else {
-    pills.push({ key: "playing", label: `${list.playing.length} ${status === "Ended" ? "played" : "playing"}`, tone: "neutral" });
-    pills.push({ key: "waiting", label: `${list.waiting.length} waiting`, tone: "neutral" });
+    pills.push({ key: "playing", label: pillWords.playing({ count: list.playing.length, over: status === "Ended" }), tone: "neutral" });
+    pills.push({ key: "waiting", label: pillWords.waiting(list.waiting.length), tone: "neutral" });
   }
   return pills;
 }
@@ -71,14 +63,14 @@ export function SocialWeekSummary({ socialId, week, ended }: { socialId: string;
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 id={heading} className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
-                This week
+                {socialWeekWords.title}
               </h2>
               <p className="font-semibold break-words">
                 {WEEK_STATUS[week.status].label} · {describeCourts(week.courts)} · {describeFormat(week.format, week.riverStart)}
               </p>
             </div>
             <Button variant="secondary" aria-expanded={open} aria-controls={panel} onClick={() => setOpen(!open)} className="shrink-0 px-3">
-              {changeable ? "Change" : "Details"}
+              {changeable ? words.change : words.details}
               <Icon name="more" />
             </Button>
           </div>
@@ -87,15 +79,13 @@ export function SocialWeekSummary({ socialId, week, ended }: { socialId: string;
             <Note tone="warning" compact>
               {closed.map(({ court, closure }) => (
                 <p key={court.id}>
-                  <strong>
-                    Heads-up: {courtName(court.number)} is closed {describeClosure(closure)}.
-                  </strong>
+                  <strong>{words.closed({ court: court.number, when: describeClosure(closure) })}</strong>
                 </p>
               ))}
               <p>
-                This week still plays on {closed.length === 1 ? "it, unless you pick another" : "them, unless you pick others"}.{" "}
+                {words.stillPlays(closed.length)}{" "}
                 <Link href={`/manage/socials/${socialId}/weeks/${week.date}/edit`} className="font-semibold underline">
-                  {closed.length === 1 ? "Pick another court" : "Pick other courts"}
+                  {words.pickCourts(closed.length)}
                 </Link>
               </p>
             </Note>
@@ -110,7 +100,7 @@ export function SocialWeekSummary({ socialId, week, ended }: { socialId: string;
           <SocialCall socialId={socialId} week={week} ended={ended} />
         </div>
       </Card>
-      <ul aria-label="This week at a glance" className="flex flex-wrap gap-1.5">
+      <ul aria-label={words.glance} className="flex flex-wrap gap-1.5">
         {pillsOf(week).map((pill) => (
           <li key={pill.key}>
             <Badge tone={pill.tone} dashed={pill.dashed}>

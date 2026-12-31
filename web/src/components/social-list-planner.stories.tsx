@@ -1,10 +1,13 @@
+import { listPlannerWords, describeMove, whatTakingOffDoes } from "@/words/social-list-planner";
+import { socialListWords } from "@/words/social-list";
+import { listNotices } from "@/words/social-week-notices";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor, within } from "storybook/test";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialListPlanner } from "./social-list-planner";
 import type { SocialListEntry } from "./social-list";
@@ -78,7 +81,7 @@ const seen = (element: Element | undefined): string => {
 };
 
 const rows = (canvas: Canvas): string[] =>
-  within(canvas.getByRole("list", { name: "On the list" }))
+  within(canvas.getByRole("list", { name: listPlannerWords.list }))
     .getAllByRole("listitem")
     .map((row) => {
       const [name, details] = row.querySelectorAll(".block");
@@ -103,7 +106,7 @@ export const OpenWeek: Story = {
     ]);
     await expect(canvas.getByText("Level 4, Male, Rating 12")).toHaveClass("sr-only");
     await expect(canvas.getByText("Level 2, Rating 1, happy to play singles, waiting")).toHaveClass("sr-only");
-    await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
+    await expect(within(canvas.getByRole("list", { name: socialListWords.maybes })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
     // Each name is one toggle, to drag or to tap, with its own Take off beside it.
     await expect(toggle(canvas, "Jo Bennett")).toHaveAttribute("aria-pressed", "false");
     await expect(toggle(canvas, "Chris Lee")).toHaveAccessibleName("Chris Lee, place 6 Level 2, Rating 1, happy to play singles, waiting");
@@ -150,7 +153,7 @@ export const TapToMove: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(toggle(canvas, "Ella Grant"));
     await expect(toggle(canvas, "Ella Grant")).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByRole("status")).toHaveTextContent("Ella Grant picked, at place 5. Now tap where they go.");
+    await expect(canvas.getByRole("status")).toHaveTextContent(listPlannerWords.picked({ name: "Ella Grant", place: 5 }));
     await expect(canvas.getByRole("button", { name: "Cancel" })).toBeVisible();
     await userEvent.click(toggle(canvas, "Alex Morgan"));
     await waitFor(() => expect(rows(canvas)[2]).toBe("3 Ella Grant · L2 · F · R1 · singles"));
@@ -205,17 +208,21 @@ export const OneTick: Story = {
 export const TakeOff: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Take off Pat Visitor" }));
-    const pat = page.getByRole("dialog", { name: "Take Pat Visitor off the list?" });
-    await expect(pat).toHaveTextContent("Pat Visitor comes off this week's list.");
-    await expect(within(pat).getByRole("button", { name: "Take off the list" })).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: listPlannerWords.takeOff("Pat Visitor") }));
+    const pat = page.getByRole("dialog", { name: listPlannerWords.takeOffTitle("Pat Visitor") });
+    await expect(pat).toHaveTextContent(whatTakingOffDoes({ name: "Pat Visitor", guest: true, over: false }));
+    await expect(within(pat).getByRole("button", { name: listPlannerWords.takeOffConfirm })).toBeVisible();
   },
 };
 
 export const TakeOffAMaybe: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("button", { name: "Take off Sam Morgan" }));
-    const sam = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take Sam Morgan off the list?" });
+    await userEvent.click(
+      within(canvas.getByRole("list", { name: socialListWords.maybes })).getByRole("button", {
+        name: listPlannerWords.takeOff("Sam Morgan"),
+      }),
+    );
+    const sam = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: listPlannerWords.takeOffTitle("Sam Morgan") });
     await expect(sam).toHaveTextContent("They can reply again, and go to the end.");
   },
 };
@@ -223,11 +230,9 @@ export const TakeOffAMaybe: Story = {
 export const TakeOffUnderWay: Story = {
   args: { over: true },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Take off Alex Morgan" }));
-    const alex = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take Alex Morgan off the list?" });
-    await expect(alex).toHaveTextContent(
-      "Alex Morgan comes off this week's list, with no reply. Replies are closed, so only a manager can put them back.",
-    );
+    await userEvent.click(canvas.getByRole("button", { name: listPlannerWords.takeOff("Alex Morgan") }));
+    const alex = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: listPlannerWords.takeOffTitle("Alex Morgan") });
+    await expect(alex).toHaveTextContent(whatTakingOffDoes({ name: "Alex Morgan", guest: false, over: true }));
     await expect(alex).not.toHaveTextContent(/reply again/);
   },
 };
@@ -252,14 +257,12 @@ export const WithADraw: Story = {
   args: { drawn: { places: 4, empty: 0, doublesCourts: 1, singlesCourts: 0 } },
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("· in the draw, on 1 doubles court")).toBeVisible();
-    await expect(
-      canvas.getByText("The draw follows the list: move someone down to waiting, and whoever moves up takes their place in every round."),
-    ).toBeVisible();
+    await expect(canvas.getByText(listPlannerWords.follows)).toBeVisible();
     await userEvent.click(toggle(canvas, "Pat Visitor"));
     await userEvent.click(toggle(canvas, "Ella Grant"));
     await waitFor(() => expect(rows(canvas)[4]).toBe("5 Pat Visitor · Guest · R3 · waiting"));
     await expect(canvas.getByRole("status")).toHaveTextContent(
-      "Pat Visitor moved down to place 5, waiting. Ella Grant takes their place in the draw.",
+      describeMove({ name: "Pat Visitor", up: false, place: 5, plays: false, gets: "Ella Grant" }),
     );
     await expect(toggle(canvas, "Pat Visitor")).toHaveFocus();
     await userEvent.click(toggle(canvas, "Chris Lee"));
@@ -326,7 +329,7 @@ export const Off: Story = {
 export const Empty: Story = {
   args: { ins: [], maybes: [] },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Nobody's in yet.")).toBeVisible();
+    await expect(canvas.getByText(socialListWords.yet)).toBeVisible();
   },
 };
 
@@ -365,7 +368,7 @@ export const MoveSaved: Story = {
   },
 };
 
-const moveRefused = (reply: Reply, notice: string, says: RegExp): Story => ({
+const moveRefused = (reply: Reply, notice: string, says: string): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [REORDER]: reply }),
   play: async ({ canvas, userEvent }) => {
@@ -380,28 +383,28 @@ const moveRefused = (reply: Reply, notice: string, says: RegExp): Story => ({
 export const ListChanged = moveRefused(
   { status: 400, body: { errors: { order: ["Each name is on the list once."] } } },
   "list-changed",
-  /^That didn't saveThings moved while you were sorting the list\. Have a look and try again\.$/,
+  refusalText(listNotices.words.refused["list-changed"]),
 );
 
 export const MoveRefused = moveRefused(
   { status: 409, body: { type: "session-ended" } },
   "session-ended",
-  /^That didn't saveThis week's been played, so its list stays as it was\.$/,
+  refusalText(listNotices.words.refused["session-ended"]),
 );
 
 export const MoveChanged = moveRefused(
   { status: 409, body: { type: "something-new" } },
   "changed",
-  /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
+  refusalText(listNotices.words.refused.changed),
 );
 
 export const TakenOff: Story = {
   render: landing,
   beforeEach: () => scriptApi({ "DELETE /socials/{socialId}/sessions/{date}/list/{entryId}": { status: 204 } }),
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Take off Pat Visitor" }));
-    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Take Pat Visitor off the list?" });
-    await userEvent.click(within(sheet).getByRole("button", { name: "Take off the list" }));
+    await userEvent.click(canvas.getByRole("button", { name: listPlannerWords.takeOff("Pat Visitor") }));
+    const sheet = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: listPlannerWords.takeOffTitle("Pat Visitor") });
+    await userEvent.click(within(sheet).getByRole("button", { name: listPlannerWords.takeOffConfirm }));
     await expect(await canvas.findByRole("region", { name: "Where it landed" })).toHaveTextContent(/^Done! Pat Visitor is off the list\.$/);
     await expect(redirect).toHaveBeenCalledWith(`${PAGE}?name=Pat%20Visitor&notice=list.removed`);
     await expect(apiCall).toHaveBeenCalledWith("DELETE", "/socials/{socialId}/sessions/{date}/list/{entryId}", {

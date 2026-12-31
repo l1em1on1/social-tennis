@@ -1,3 +1,6 @@
+import { socialDrawWords } from "@/words/social-draw";
+import { socialScoreWords } from "@/words/social-scores";
+import { courtName } from "@/words/courts";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { SocialNight } from "./social-night";
@@ -55,9 +58,9 @@ export const YourNight: Story = {
     await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
     await expect(row(canvas, "Alex Morgan")).toHaveAttribute("tabindex", "0");
 
-    const earlier = await canvas.findByRole("button", { name: "Alex Morgan's earlier rounds" });
+    const earlier = await canvas.findByRole("button", { name: socialDrawWords.earlier("Alex Morgan") });
     await expect(earlier).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(canvas.getByRole("button", { name: "Alex Morgan's later rounds" }));
+    await userEvent.click(canvas.getByRole("button", { name: socialDrawWords.later("Alex Morgan") }));
     await waitFor(() => expect(row(canvas, "Alex Morgan").scrollLeft).toBeGreaterThan(0));
     await waitFor(() => expect(earlier).toHaveAttribute("aria-disabled", "false"));
 
@@ -120,8 +123,16 @@ export const WithScores: Story = {
       "10:00 Round 1 / Court 1 / with Sam Morgan / vagainst Nia Brooks & Ella Grant / Won 6–4",
       "10:20 Round 2 / Court 1 / with Ella Grant / vagainst Nia Brooks & Sam Morgan",
     ]);
-    await expect(canvas.getByRole("button", { name: "Change the score, round 1, Court 1" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Put the score in, round 2, Court 1" })).toBeVisible();
+    await expect(
+      canvas.getByRole("button", {
+        name: socialScoreWords.buttonLabel({ button: socialScoreWords.change.full, round: 1, court: courtName(1) }),
+      }),
+    ).toBeVisible();
+    await expect(
+      canvas.getByRole("button", {
+        name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 2, court: courtName(1) }),
+      }),
+    ).toBeVisible();
   },
 };
 

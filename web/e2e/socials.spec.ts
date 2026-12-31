@@ -1,3 +1,13 @@
+import { socialListWords } from "@/words/social-list";
+import { socialCourtWords } from "@/words/social-courts";
+import { socialScoreNotices } from "@/words/social-score-notices";
+import { drawChangeNotices, listNotices } from "@/words/social-week-notices";
+import { socialFormModeWords, socialFormWords } from "@/words/social-form";
+import { socialManagerWords } from "@/words/social-management";
+import { socialRunningWords } from "@/words/social-running";
+import { listAddWords, listPlannerWords } from "@/words/social-list-planner";
+import { addGameWords, socialScoreWords } from "@/words/social-scores";
+import { socialWeekWords } from "@/words/social-week";
 import { leagueManagerWords } from "@/words/league-management";
 import { formatDayAndMonth } from "@/lib/dates";
 import { courtName, courtWords } from "@/words/courts";
@@ -5,13 +15,13 @@ import { courtNotices } from "@/words/manage-notices";
 import { pastResultsNotices, uploadWords } from "@/words/past-upload";
 import { clubEventWords } from "@/words/club-events";
 import { grantRole, ROLE_NAMES, memberActionWords } from "@/words/club-roles";
-import { socialWords, socialSettingsWords } from "@/words/socials";
+import { socialWords, socialSettingsWords, nextSocialWords } from "@/words/socials";
 import { navigationWords } from "@/words/navigation";
 import { clubStatsWords } from "@/words/club-stats";
 import { socialStatsWords, weekStatsWords } from "@/words/social-week-stats";
 import { competitionNotices, deletionWords } from "@/words/delete-competition";
 import { otherReplyWords, replyWords } from "@/words/replies";
-import { socialDrawWords } from "@/words/social-draw";
+import { socialDrawWords, drawTapWords, emptyPlaces } from "@/words/social-draw";
 import { followWords } from "@/words/follow";
 import { socialReplyWords } from "@/words/social-replies";
 import { expect, test } from "./support/chromatic";
@@ -60,10 +70,10 @@ async function createSocial(
   await page.getByLabel("Day", { exact: true }).selectOption(weekdayAhead());
   await page.getByLabel("Starts", { exact: true }).fill("19:00");
   await page.getByLabel("Ends", { exact: true }).fill("21:00");
-  await page.getByLabel("Round (minutes)", { exact: true }).fill("30");
+  await page.getByLabel(socialFormWords.round, { exact: true }).fill("30");
   for (const court of courts) await page.getByRole("checkbox", { name: court, exact: true }).check();
   await page.getByRole("group", { name: "Singles" }).getByText("Allowed").click();
-  await page.getByRole("button", { name: "Create social" }).click();
+  await page.getByRole("button", { name: socialFormModeWords.create.save }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "is open for replies now" })).toBeVisible();
 
@@ -78,12 +88,12 @@ async function createSocial(
 const namesIn = (page: Page, part: "Playing" | "Waiting"): Locator => page.getByRole("list", { name: part }).getByRole("listitem");
 
 /** As its managers plan it: one list, each marked "waiting" when it is. */
-const listed = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
+const listed = (page: Page): Locator => page.getByRole("list", { name: listPlannerWords.list }).getByRole("listitem");
 const waitingOn = (page: Page): Locator => listed(page).filter({ hasText: "waiting" });
 
 /** Heard as the name, then its place. */
 const onTheList = (page: Page, name: string): Locator =>
-  page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+  page.getByRole("list", { name: listPlannerWords.list }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** By tapping it, then the name in the place it goes to. */
 async function tapToMove(page: Page, name: string, to: string): Promise<void> {
@@ -99,8 +109,8 @@ async function changeTheWeek(page: Page): Promise<void> {
 }
 
 async function adding(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Add a member or a guest" }).click();
-  return page.getByRole("dialog", { name: "Add to the list" });
+  await page.getByRole("button", { name: listAddWords.trigger }).click();
+  return page.getByRole("dialog", { name: listAddWords.title });
 }
 
 /**
@@ -196,7 +206,7 @@ const replyOf = (member: { page: Page; name: string }): Locator => member.page.g
 /** Each side's, then the other's. */
 const namesInRound = (page: Page, round: number): Promise<string[]> =>
   page
-    .getByRole("list", { name: `Round ${round}'s courts` })
+    .getByRole("list", { name: socialDrawWords.courts(round) })
     .getByRole("button")
     .evaluateAll((buttons) => buttons.map((button) => (button.getAttribute("aria-label") ?? "").replace(/, round \d+, Court \d+$/, "")));
 
@@ -242,25 +252,25 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expect(listed(page)).toHaveCount(3);
   await expect(page.getByText("Not enough in for a court yet: four make one.")).toBeVisible();
   await changeTheWeek(page);
-  await page.getByRole("link", { name: "Change this week" }).click();
+  await page.getByRole("link", { name: socialRunningWords.edit }).click();
   await expect(page.getByRole("heading", { name: /^Change /, level: 1 })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: courtLabel(1), exact: true })).toBeChecked();
   await page.getByRole("checkbox", { name: courtLabel(2), exact: true }).uncheck();
-  await page.getByLabel("Note for this week (optional)").fill("Court 1 only this week.");
-  await page.getByRole("button", { name: "Save this week" }).click();
+  await page.getByLabel(socialFormWords.note).fill("Court 1 only this week.");
+  await page.getByRole("button", { name: socialFormModeWords.week.save }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   await expect(page.getByText("Court 1 only this week.")).toBeVisible();
   await expect(page.getByText("Open · Court 1 · Full redraw")).toBeVisible();
 
   // They add a guest, then themselves, at the end, each from the sheet: one court takes four, so they wait.
   let sheet = await adding(page);
-  await sheet.getByLabel("A guest's name").fill(guest);
-  await sheet.getByLabel("Their level (optional)").selectOption("4");
-  await sheet.getByRole("button", { name: "Add the guest" }).click();
+  await sheet.getByLabel(listAddWords.guest).fill(guest);
+  await sheet.getByLabel(listAddWords.level).selectOption("4");
+  await sheet.getByRole("button", { name: listAddWords.submitGuest }).click();
   await expect(page.getByRole("status").filter({ hasText: `${guest} is on the list, at the end` })).toBeVisible();
   sheet = await adding(page);
-  await sheet.getByLabel("A member").selectOption({ label: runner });
-  await sheet.getByRole("button", { name: "Add to the list" }).click();
+  await sheet.getByLabel(listAddWords.member).selectOption({ label: runner });
+  await sheet.getByRole("button", { name: listAddWords.submit }).click();
   await expect(page.getByRole("status").filter({ hasText: `${runner} is on the list, at the end` })).toBeVisible();
   await expect(listed(page)).toHaveText([
     /Ann Early/,
@@ -278,7 +288,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expect(listed(page).nth(3)).toContainText(runner);
   await expect(onTheList(page, runner)).toBeFocused();
   await expect(onTheList(page, runner)).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  await expect(page.getByRole("list", { name: listPlannerWords.list })).not.toHaveAttribute("aria-busy");
   await page.reload();
   await expect(listed(page)).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(runner), new RegExp(guest)]);
   await expect(waitingOn(page)).toHaveText([new RegExp(guest)]);
@@ -289,9 +299,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   });
   await tapToMove(page, guest, runner);
   // Not the router's own announcer, which is an alert too.
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Things moved while you were sorting the list. Have a look and try again." }),
-  ).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: listNotices.words.refused["list-changed"].description })).toBeVisible();
   await expect(waitingOn(page)).toHaveText([new RegExp(guest), /Dee Sudden/]);
 
   // Moving again, with the list as it is now, is saved, and the refusal no longer shows.
@@ -305,10 +313,10 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
   await expect(waitingOn(page)).toHaveText([new RegExp(runner), /Dee Sudden/]);
 
   // They take the guest off, by the guest's own button: the next one waiting takes the place.
-  await page.getByRole("button", { name: `Take off ${guest}`, exact: true }).click();
+  await page.getByRole("button", { name: listPlannerWords.takeOff(guest), exact: true }).click();
   await page
-    .getByRole("dialog", { name: `Take ${guest} off the list?` })
-    .getByRole("button", { name: "Take off the list" })
+    .getByRole("dialog", { name: listPlannerWords.takeOffTitle(guest) })
+    .getByRole("button", { name: listPlannerWords.takeOffConfirm })
     .click();
   await expect(page.getByRole("status").filter({ hasText: `${guest} is off the list` })).toBeVisible();
   await expect(listed(page)).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(runner), /Dee Sudden/]);
@@ -339,31 +347,31 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   const manager = await managerContext.newPage();
   await logIn(manager, testInfo, personaEmail(testInfo, "manager"));
   await createSocial(manager, social);
-  await expect(manager.getByText("Run by the club's managers.")).toBeVisible();
+  await expect(manager.getByText(socialManagerWords.clubRun)).toBeVisible();
   // They change its settings, a third court: every week to come follows.
   await manager.getByRole("link", { name: socialSettingsWords.edit }).click();
   await expect(manager.getByRole("heading", { name: `Change ${social}`, level: 1 })).toBeVisible();
   await expect(manager.getByLabel("Day", { exact: true })).toHaveCount(0);
   await manager.getByRole("checkbox", { name: courtLabel(3), exact: true }).check();
-  await manager.getByRole("button", { name: "Save the settings" }).click();
+  await manager.getByRole("button", { name: socialFormModeWords.edit.save }).click();
   await expect(manager.getByRole("status").filter({ hasText: "The weeks still to come follow the new settings" })).toBeVisible();
   await expect(manager.getByRole("list", { name: socialWords.future }).getByRole("listitem").first()).toContainText("3 courts");
 
   // Their role is taken meanwhile: giving it to them is refused, and the page says why.
   const runnerRole = { params: { path: { clubId: suiteClub(), userId: await userIdOf(email) } } };
   await asAdmin().DELETE("/clubs/{clubId}/social-managers/{userId}", runnerRole);
-  await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
-  await manager.getByRole("button", { name: "Give them the social" }).click();
+  await manager.getByLabel(socialManagerWords.give).selectOption({ label: `${runner} (${email})` });
+  await manager.getByRole("button", { name: socialManagerWords.submit }).click();
   const refused = manager.getByRole("alert").filter({ hasText: "They aren't a social manager here any more" });
   await expect(refused).toBeVisible();
   // Once they have it again, giving it works, and the refusal no longer shows.
   await asAdmin().PUT("/clubs/{clubId}/social-managers/{userId}", runnerRole);
   await manager.reload();
-  await manager.getByLabel("Give this social to").selectOption({ label: `${runner} (${email})` });
-  await manager.getByRole("button", { name: "Give them the social" }).click();
-  await expect(manager.getByRole("list", { name: `Managers of ${social}` })).toContainText(runner);
+  await manager.getByLabel(socialManagerWords.give).selectOption({ label: `${runner} (${email})` });
+  await manager.getByRole("button", { name: socialManagerWords.submit }).click();
+  await expect(manager.getByRole("list", { name: socialManagerWords.list(social) })).toContainText(runner);
   await expect(refused).toHaveCount(0);
-  const managers = manager.getByRole("list", { name: `Managers of ${social}` });
+  const managers = manager.getByRole("list", { name: socialManagerWords.list(social) });
   await expect(managers).toContainText(runner);
 
   // They run it now: its second week, not open yet, they open early, cancel and bring back.
@@ -375,15 +383,18 @@ test("a Club's manager changes a Social, gives it to a Social manager who opens 
   await second.click();
   // Each under the week's "Change ⋯".
   await changeTheWeek(page);
-  await page.getByRole("button", { name: "Open it early" }).click();
+  await page.getByRole("button", { name: socialRunningWords.open }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week is open for replies now" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add a member or a guest" })).toBeVisible();
+  await expect(page.getByRole("button", { name: listAddWords.trigger })).toBeVisible();
   await changeTheWeek(page);
-  await page.getByRole("button", { name: "Cancel this week" }).click();
-  await page.getByRole("dialog", { name: "Cancel this week?" }).getByRole("button", { name: "Cancel the week" }).click();
+  await page.getByRole("button", { name: socialRunningWords.cancel }).click();
+  await page
+    .getByRole("dialog", { name: socialRunningWords.cancelTitle })
+    .getByRole("button", { name: socialRunningWords.cancelConfirm })
+    .click();
   await expect(page.getByRole("status").filter({ hasText: "This week is off" })).toBeVisible();
   await changeTheWeek(page);
-  await page.getByRole("button", { name: "Bring it back" }).click();
+  await page.getByRole("button", { name: socialRunningWords.restore }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week is back on, list and all." })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
 
@@ -432,13 +443,13 @@ test("a Social's manager gives it to another Social manager to run beside them, 
 
   // Its own manager offers the club's social managers alone, by name, and has no Remove on their own row.
   await createSocial(page, social);
-  const managers = page.getByRole("list", { name: `Managers of ${social}` });
+  const managers = page.getByRole("list", { name: socialManagerWords.list(social) });
   await expect(managers).toContainText(owner);
   await expect(page.getByRole("button", { name: leagueManagerWords.removeManager({ who: owner, runName: social }) })).toHaveCount(0);
-  const giveTo = page.getByLabel("Give this social to");
+  const giveTo = page.getByLabel(socialManagerWords.give);
   await expect(giveTo.getByRole("option", { name: member })).toHaveCount(0);
   await giveTo.selectOption({ label: helper });
-  await page.getByRole("button", { name: "Give them the social" }).click();
+  await page.getByRole("button", { name: socialManagerWords.submit }).click();
   await expect(managers).toContainText(helper);
   await expect(managers).not.toContainText("@");
   await expectNoSeriousA11yViolations(page);
@@ -539,7 +550,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expect(eve.page.getByRole("status").filter({ hasText: `Got it! ${eve.name} is a maybe.` })).toBeVisible();
   await expect(refused).toHaveCount(0);
   await expect(reply(eve)).toContainText("Maybe");
-  await expect(eve.page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveText([new RegExp(eve.name)]);
+  await expect(eve.page.getByRole("list", { name: socialListWords.maybes }).getByRole("listitem")).toHaveText([new RegExp(eve.name)]);
 
   // Fay replies In after the court is full: she waits, first in line.
   const fay = await memberSignedIn(browser, testInfo, "Fay Later", 4);
@@ -564,7 +575,7 @@ test("members reply to a week: an In takes a place, a reply a limit refuses says
   await expect(namesIn(fay.page, "Playing")).toHaveText([/Ann Early/, /Ben Middle/, /Cat Late/, new RegExp(fay.name)]);
   // Home says so too: her next social, and her place.
   await mainNav(fay.page).getByRole("link", { name: navigationWords.home }).click();
-  const next = fay.page.getByRole("region", { name: "Your next social" });
+  const next = fay.page.getByRole("region", { name: nextSocialWords.title });
   await expect(next).toContainText(social);
   await expect(next).toContainText(socialReplyWords.playing);
 
@@ -629,13 +640,15 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
 
   // They swap two names in round 2, a partner for an opponent: that round alone changes, at once, and it's saved.
   const round2 = await namesInRound(page, 2);
-  const inRound2 = page.getByRole("list", { name: "Round 2's courts" }).getByRole("button");
+  const inRound2 = page.getByRole("list", { name: socialDrawWords.courts(2) }).getByRole("button");
   await inRound2.nth(0).click();
   await expect(inRound2.nth(0)).toHaveAttribute("aria-pressed", "true");
   await inRound2.nth(2).click();
   const swapped = [round2[2], round2[1], round2[0], round2[3]];
   await expect.poll(() => namesInRound(page, 2)).toEqual(swapped);
-  await expect(page.getByRole("status").filter({ hasText: `Done! ${round2[0]} and ${round2[2]} swapped, in round 2.` })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: drawTapWords(false).swapped({ first: round2[0], second: round2[2], round: 2 }) }),
+  ).toBeVisible();
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
   await page.reload();
   await expect.poll(() => namesInRound(page, 2)).toEqual(swapped);
@@ -643,9 +656,11 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
 
   // Eve, waiting, takes a place for every round: tap her, then a name in the draw who isn't Ben. Whoever held it waits.
   const leaving = round1.find((name) => name !== ben.name)!;
-  await page.getByRole("button", { name: `${eve.name}, not in the draw` }).click();
+  await page.getByRole("button", { name: socialDrawWords.waitingName(eve.name) }).click();
   await page.getByRole("button", { name: `${leaving}, round 3, Court 1` }).click();
-  await expect(page.getByRole("status").filter({ hasText: `Done! ${eve.name} takes ${leaving}'s place, in every round.` })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: drawTapWords(false).gives({ player: eve.name, holder: leaving }) }),
+  ).toBeVisible();
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
   await page.reload();
   const given = round1.map((name) => (name === leaving ? eve.name : name));
@@ -659,13 +674,9 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   const week = (await asAdmin().GET("/socials/{socialId}/sessions/{date}", { params: { path: { socialId, date } } })).data!;
   const fayEntry = week.list.waiting.find((entry) => entry.playerId === fay.playerId)!.id;
   await asAdmin().DELETE("/socials/{socialId}/sessions/{date}/list/{entryId}", { params: { path: { socialId, date, entryId: fayEntry } } });
-  await page.getByRole("button", { name: `${fay.name}, not in the draw` }).click();
+  await page.getByRole("button", { name: socialDrawWords.waitingName(fay.name) }).click();
   await page.getByRole("button", { name: `${given[0]}, round 1, Court 1` }).click();
-  await expect(
-    page
-      .getByRole("alert")
-      .filter({ hasText: "They aren't waiting any more: things moved while you were looking. Have a look and try again." }),
-  ).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: drawChangeNotices.words.refused["not-waiting"].description })).toBeVisible();
   await expect(page.getByRole("list", { name: socialDrawWords.waiting }).getByRole("button")).toHaveText([leaving]);
   // It didn't happen, so nothing still says it did.
   await expect(page.getByRole("status").filter({ hasText: `Done! ${fay.name}` })).toHaveCount(0);
@@ -690,7 +701,9 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await expectPhoneWidth(ben.page, "a week's page with its draw, as a member");
   // Home says where and when he starts.
   await mainNav(ben.page).getByRole("link", { name: navigationWords.home }).click();
-  await expect(ben.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 1 at 19:00.");
+  await expect(ben.page.getByRole("region", { name: nextSocialWords.title })).toContainText(
+    nextSocialWords.first({ court: 1, time: "19:00" }),
+  );
   await ben.close();
 });
 
@@ -729,7 +742,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expect(rae.page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
   await expect(namesIn(rae.page, "Playing")).toHaveCount(7);
   await expect(rae.page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
-  await expect(rae.page.getByText("A place is empty in every round. Whoever runs this social fills it.")).toBeVisible();
+  await expect(rae.page.getByText(emptyPlaces({ empty: 1, reader: "member", someoneWaiting: false }))).toBeVisible();
   await expect(
     rae.page.getByRole("table", { name: socialDrawWords.caption }).getByRole("rowheader", { name: socialDrawWords.empty }),
   ).toHaveCount(1);
@@ -737,7 +750,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expectPhoneWidth(rae.page, "a week's page with a place empty, as a member");
   // Home says so too.
   await mainNav(rae.page).getByRole("link", { name: navigationWords.home }).click();
-  const next = rae.page.getByRole("region", { name: "Your next social" });
+  const next = rae.page.getByRole("region", { name: nextSocialWords.title });
   await expect(next).toContainText(socialReplyWords.playing);
   await expect(next).toContainText(/First up: Court [12] at 19:00\./);
 
@@ -747,7 +760,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expect(page.getByRole("button", { name: /^Empty place: nobody's waiting, round 1, Court [12]$/ })).toBeVisible();
   await expect(page.getByText("7 playing")).toBeVisible();
   await expect(page.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
-  await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
+  await expect(page.getByRole("list", { name: socialRunningWords.glance })).toContainText("1 empty");
   await expectNoSeriousA11yViolations(page);
 
   for (const member of [quin, rae]) await member.close();
@@ -827,7 +840,7 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
   await kim.page.goto(`/socials/${socialId}/weeks/${date}`);
   const night = kim.page.getByRole("list", { name: `${kim.name}'s night` }).getByRole("listitem");
   await expect(night).toHaveCount(1);
-  await expect(kim.page.getByRole("button", { name: /^Put the score in/ })).toHaveCount(0);
+  await expect(kim.page.getByRole("button", { name: new RegExp(`^${socialScoreWords.add.full}`) })).toHaveCount(0);
   await expect
     .poll(async () => (await asAdmin().GET("/socials/{socialId}/sessions/{date}", { params: { path: { socialId, date } } })).data!.status, {
       timeout: 200_000,
@@ -837,38 +850,38 @@ test("with Keep scores, a member puts a game's score in once the week starts, th
 
   // Under way: Kim puts round 1's score in from her card. It's in at once, and round 2 follows from it.
   await kim.page.reload();
-  await kim.page.getByRole("button", { name: "Put the score in, round 1, Court 1" }).click();
-  const sheet = kim.page.getByRole("dialog", { name: "Round 1 · Court 1" });
-  await expect(sheet).toContainText("A river game can't end level: settle it on court first.");
+  await kim.page
+    .getByRole("button", { name: socialScoreWords.buttonLabel({ button: socialScoreWords.add.full, round: 1, court: courtName(1) }) })
+    .click();
+  const sheet = kim.page.getByRole("dialog", { name: socialScoreWords.title({ round: 1, court: courtName(1) }) });
+  await expect(sheet).toContainText(socialScoreWords.howManyRiver);
   await expectNoSeriousA11yViolations(kim.page);
   await sheet.getByRole("spinbutton").nth(0).fill("6");
   await sheet.getByRole("spinbutton").nth(1).fill("3");
-  await sheet.getByRole("button", { name: "Save the score" }).click();
+  await sheet.getByRole("button", { name: socialScoreWords.save }).click();
   await expect(kim.page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 6–3 .+\.$/ })).toBeVisible();
   await expect(night).toHaveCount(2);
   await expect(night.first()).toContainText(/(Won 6–3|Lost 3–6)/);
-  await expect(kim.page.getByRole("region", { name: "Scores", exact: true }).getByRole("list", { name: "Round 1's courts" })).toContainText(
-    "6–3",
-  );
+  await expect(
+    kim.page.getByRole("region", { name: socialWeekWords.scores, exact: true }).getByRole("list", { name: socialDrawWords.courts(1) }),
+  ).toContainText("6–3");
   await expectPhoneWidth(kim.page, "a week's page with its scores, as a member");
 
   // Its manager corrects it: a level score is refused in the river, then the tie broken on court goes in.
   await logIn(page, testInfo, personaEmail(testInfo, "manager"));
   await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
-  await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("6–3");
-  await expect(page.getByRole("button", { name: "Add a game" })).toBeVisible();
+  await expect(page.getByRole("list", { name: socialDrawWords.courts(1) })).toContainText("6–3");
+  await expect(page.getByRole("button", { name: addGameWords.title })).toBeVisible();
   await page.getByRole("button", { name: "Change, round 1, Court 1" }).click();
-  const change = page.getByRole("dialog", { name: "Round 1 · Court 1" });
+  const change = page.getByRole("dialog", { name: socialScoreWords.title({ round: 1, court: courtName(1) }) });
   await change.getByRole("spinbutton").nth(0).fill("5");
   await change.getByRole("spinbutton").nth(1).fill("5");
-  await change.getByRole("button", { name: "Save the score" }).click();
-  await expect(
-    page.getByRole("alert").filter({ hasText: "A river game can't end level: settle it on court, then put in the winning score." }),
-  ).toBeVisible();
+  await change.getByRole("button", { name: socialScoreWords.save }).click();
+  await expect(page.getByRole("alert").filter({ hasText: socialScoreNotices.words.refused.level.description })).toBeVisible();
   await page.getByRole("button", { name: "Change, round 1, Court 1" }).click();
   await change.getByRole("spinbutton").nth(0).fill("5");
   await change.getByRole("spinbutton").nth(1).fill("6");
-  await change.getByRole("button", { name: "Save the score" }).click();
+  await change.getByRole("button", { name: socialScoreWords.save }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in: .+ 5–6 .+\.$/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
   await expectNoSeriousA11yViolations(page);
@@ -1031,7 +1044,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   await expect(picked).toHaveText([courtLabel(7), courtLabel(3)]);
   await expect(courts.getByRole("button", { name: courtWords.down(7) })).toBeFocused();
   await expectNoSeriousA11yViolations(page);
-  await page.getByRole("button", { name: "Save this week" }).click();
+  await page.getByRole("button", { name: socialFormModeWords.week.save }).click();
   await expect(page.getByRole("status").filter({ hasText: "This week's changes are saved." })).toBeVisible();
   // The week's line says its courts in order, and its settings, under "Change ⋯", each one.
   await expect(page.getByText("Open · Courts 7 and 3 · Full redraw")).toBeVisible();
@@ -1040,7 +1053,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
 
   // Drawn, its court 1 is the top court, court 7, on the managers' page and to a screen reader.
   await page.getByRole("button", { name: socialDrawWords.make }).click();
-  await expect(page.getByRole("list", { name: "Round 1's courts" }).getByText(courtName(7), { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: socialDrawWords.courts(1) }).getByText(courtName(7), { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: `${gil.name}, round 1, Court 7`, exact: true })).toBeVisible();
 
   // Gil reads it on his night's cards, the board, and on Home.
@@ -1057,9 +1070,11 @@ test("its manager picks a week's courts in its own order, and the draw, a member
       .getByRole("cell", { name: courtName(7) })
       .first(),
   ).toBeVisible();
-  await expect(gil.page.getByText("Numbers are courts.", { exact: true })).toBeVisible();
+  await expect(gil.page.getByText(socialDrawWords.boardKey({ singles: false, missing: false }), { exact: true })).toBeVisible();
   await mainNav(gil.page).getByRole("link", { name: navigationWords.home }).click();
-  await expect(gil.page.getByRole("region", { name: "Your next social" })).toContainText("First up: Court 7 at 19:00.");
+  await expect(gil.page.getByRole("region", { name: nextSocialWords.title })).toContainText(
+    nextSocialWords.first({ court: 7, time: "19:00" }),
+  );
   await gil.close();
 });
 
@@ -1127,8 +1142,8 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
   await page.goto(`/manage/socials/${socialId}/weeks/${date}`);
   await expect(page.getByText(/^Open · Courts 4 and 5 · /)).toBeVisible();
   await expect(page.getByRole("main")).toContainText(/Heads-up: Court 4 is closed \d+ \w+\./);
-  await expect(page.getByRole("main")).toContainText("This week still plays on it, unless you pick another.");
-  await page.getByRole("link", { name: "Pick another court" }).click();
+  await expect(page.getByRole("main")).toContainText(socialRunningWords.stillPlays(1));
+  await page.getByRole("link", { name: socialRunningWords.pickCourts(1) }).click();
   await expect(page.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · ${courtWords.lights}`, exact: true })).toBeChecked();
   await expect(
     page.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · ${courtWords.lights}`, exact: true }),
@@ -1161,7 +1176,7 @@ test("a Club's manager adds its courts on Manage, a Social picks them, and a cou
       drawsUseSocialRating: false,
     },
   });
-  const heads = `Heads-up: ${late} has Court 4 then too.`;
+  const heads = socialCourtWords.clash({ socials: [late], court: 4 });
   await page.reload();
   await expect(page.getByText(heads, { exact: true })).toBeVisible();
   await page.goto(`/manage/socials/${socialId}/edit`);
@@ -1199,7 +1214,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   // Flo, sixth and waiting, dragged by her name to the top (the whole name drags, not a handle): she plays, and Di
   // waits. The mouse works on what's on the screen, so the list is brought to its middle first, clear of the nav fixed
   // to its foot.
-  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await page.getByRole("list", { name: listPlannerWords.list }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   const from = (await onTheList(page, names[5]).boundingBox())!;
   const to = (await onTheList(page, names[0]).boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
@@ -1211,7 +1226,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   await page.mouse.up();
   await expect(listed(page).first()).toContainText(names[5]);
   await expect(page.getByRole("status").filter({ hasText: `${names[5]} moved up to place 1, playing.` })).toBeAttached();
-  await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  await expect(page.getByRole("list", { name: listPlannerWords.list })).not.toHaveAttribute("aria-busy");
   // A drag isn't a tap: nothing's picked once it's dropped.
   await expect(onTheList(page, names[5])).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
@@ -1227,7 +1242,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   const touchAt = async (type: "touchStart" | "touchMove" | "touchEnd", x: number, y: number): Promise<void> => {
     await touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   };
-  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await page.getByRole("list", { name: listPlannerWords.list }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   const finger = (await onTheList(page, names[4]).boundingBox())!;
   const second = (await onTheList(page, names[0]).boundingBox())!;
   const x = finger.x + finger.width / 2;
@@ -1238,14 +1253,14 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   }
   await touchAt("touchEnd", x, second.y + 4);
   await expect(page.getByRole("status").filter({ hasText: `${names[4]} moved up to place 2, playing.` })).toBeAttached();
-  await expect(page.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  await expect(page.getByRole("list", { name: listPlannerWords.list })).not.toHaveAttribute("aria-busy");
   await page.reload();
   const sorted = [names[5], names[4], ...names.slice(0, 4)].map((name) => new RegExp(name));
   await expect(listed(page)).toHaveText(sorted);
 
   // A swipe that starts on a name, with no hold, scrolls the page and moves nobody: a whole name to drag mustn't
   // trap a thumb scrolling past the list.
-  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await page.getByRole("list", { name: listPlannerWords.list }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   const swiped = (await onTheList(page, names[2]).boundingBox())!;
   const scrolled = await page.evaluate(() => window.scrollY);
   await touchAt("touchStart", x, swiped.y + swiped.height / 2);
@@ -1265,7 +1280,7 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
     await page.waitForTimeout(400);
     await touchAt("touchEnd", x, held.y + held.height / 2);
   };
-  await page.getByRole("list", { name: "On the list" }).evaluate((list) => list.scrollIntoView({ block: "center" }));
+  await page.getByRole("list", { name: listPlannerWords.list }).evaluate((list) => list.scrollIntoView({ block: "center" }));
   await holdOn(names[3]);
   await expect(onTheList(page, names[3])).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();

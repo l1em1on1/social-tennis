@@ -1,3 +1,4 @@
+import { socialManagementWords as words } from "@/words/social-management";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -9,7 +10,7 @@ import { getViewer } from "@/lib/viewer";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 
-export const metadata: Metadata = { title: "Change a social" };
+export const metadata: Metadata = { title: words.editPage };
 
 /** The same form as a new one's, without the day, which stays. */
 export default async function EditSocialPage({ params }: PageProps<"/manage/socials/[socialId]/edit">): Promise<ReactNode> {
@@ -32,12 +33,10 @@ export default async function EditSocialPage({ params }: PageProps<"/manage/soci
 
   return (
     <PageColumn>
-      <BackLink href={`/manage/socials/${social.id}`}>Back to {social.name}</BackLink>
+      <BackLink href={`/manage/socials/${social.id}`}>{words.backTo(social.name)}</BackLink>
       <div className="flex flex-col gap-1">
-        <PageTitle>Change {social.name}</PageTitle>
-        <p className="text-fg-muted">
-          {social.clubName} · every {social.weekday}, which stays: to move the night, end this social and create another.
-        </p>
+        <PageTitle>{words.edit(social.name)}</PageTitle>
+        <p className="text-fg-muted">{words.dayStays({ club: social.clubName, weekday: social.weekday })}</p>
       </div>
       {/* Its settings only: the page's other facts (who runs it, its weeks) aren't the form's to send to the browser. */}
       <SocialForm

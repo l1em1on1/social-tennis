@@ -1,10 +1,12 @@
+import { listAddWords } from "@/words/social-list-planner";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
-import { WeekNotice, listNotices } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { listNotices } from "@/words/social-week-notices";
+import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { addPlayerToSocialList } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialListAdd } from "./social-list-add";
@@ -28,18 +30,20 @@ type Story = StoryObj<typeof meta>;
 type Context = Parameters<NonNullable<Story["play"]>>[0];
 
 async function openSheet({ canvas, canvasElement, userEvent }: Context): Promise<ReturnType<typeof within>> {
-  await userEvent.click(canvas.getByRole("button", { name: "Add a member or a guest" }));
-  return within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add to the list" }));
+  await userEvent.click(canvas.getByRole("button", { name: listAddWords.trigger }));
+  return within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: listAddWords.title }));
 }
 
 export const MembersAndGuests: Story = {
   play: async (context) => {
     const sheet = await openSheet(context);
     await expect(sheet.getByRole("option", { name: "Sam Morgan (alex.morgan@example.com)" })).toBeInTheDocument();
-    await expect(sheet.getByLabelText("A member")).toHaveAccessibleDescription(/even if the social isn't for their level or gender/);
-    await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");
+    await expect(sheet.getByLabelText(listAddWords.member)).toHaveAccessibleDescription(
+      /even if the social isn't for their level or gender/,
+    );
+    await context.userEvent.type(sheet.getByLabelText(listAddWords.guest), "Pat Visitor");
     await expect(sheet.queryByLabelText(/rating/i)).toBeNull();
-    const level = sheet.getByLabelText("Their level (optional)");
+    const level = sheet.getByLabelText(listAddWords.level);
     await expect(level).not.toBeRequired();
     await expect(level).toHaveValue("");
     await expect(level).toHaveAccessibleDescription(/Not sure\? They count as level 1\./);
@@ -48,7 +52,7 @@ export const MembersAndGuests: Story = {
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toEqual(["Not sure", "1", "2", "3", "4", "5"]);
-    await expect(sheet.getByRole("button", { name: "Add the guest" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: listAddWords.submitGuest })).toBeVisible();
   },
 };
 
@@ -56,9 +60,7 @@ export const InvitationOnly: Story = {
   args: { invitationOnly: true },
   play: async (context) => {
     const sheet = await openSheet(context);
-    await expect(sheet.getByLabelText("A member")).toHaveAccessibleDescription(
-      "In at the end of the list. Not invited yet? We'll invite them to the social too, and let them know.",
-    );
+    await expect(sheet.getByLabelText(listAddWords.member)).toHaveAccessibleDescription(listAddWords.invitedHint);
   },
 };
 
@@ -66,8 +68,8 @@ export const EveryoneIn: Story = {
   args: { addable: [] },
   play: async (context) => {
     const sheet = await openSheet(context);
-    await expect(sheet.getByText("Every member of Riverside Tennis Club is on the list already.")).toBeVisible();
-    await expect(sheet.queryByLabelText("A member")).toBeNull();
+    await expect(sheet.getByText(listAddWords.everyone("Riverside Tennis Club"))).toBeVisible();
+    await expect(sheet.queryByLabelText(listAddWords.member)).toBeNull();
   },
 };
 
@@ -94,15 +96,15 @@ const landing: Story["render"] = (args) => (
 
 async function addSam(context: Context): Promise<void> {
   const sheet = await openSheet(context);
-  await context.userEvent.selectOptions(sheet.getByLabelText("A member"), SAM.playerId);
-  await context.userEvent.click(sheet.getByRole("button", { name: "Add to the list" }));
+  await context.userEvent.selectOptions(sheet.getByLabelText(listAddWords.member), SAM.playerId);
+  await context.userEvent.click(sheet.getByRole("button", { name: listAddWords.submit }));
 }
 
 async function addPat(context: Context): Promise<void> {
   const sheet = await openSheet(context);
-  await context.userEvent.type(sheet.getByLabelText("A guest's name"), "Pat Visitor");
-  await context.userEvent.selectOptions(sheet.getByLabelText("Their level (optional)"), "3");
-  await context.userEvent.click(sheet.getByRole("button", { name: "Add the guest" }));
+  await context.userEvent.type(sheet.getByLabelText(listAddWords.guest), "Pat Visitor");
+  await context.userEvent.selectOptions(sheet.getByLabelText(listAddWords.level), "3");
+  await context.userEvent.click(sheet.getByRole("button", { name: listAddWords.submitGuest }));
 }
 
 export const MemberAdded: Story = {
@@ -149,7 +151,7 @@ export const MemberGone: Story = {
   },
 };
 
-const addRefused = (add: (context: Context) => Promise<void>, script: ApiScript, notice: string, says: RegExp): Story => ({
+const addRefused = (add: (context: Context) => Promise<void>, script: ApiScript, notice: string, says: string): Story => ({
   render: landing,
   beforeEach: () => scriptApi(script),
   play: async (context) => {
@@ -164,21 +166,21 @@ export const GuestRefused = addRefused(
   addPat,
   { [ADD_GUEST]: { status: 400, body: { errors: { name: ["Give the guest a name."] } } } },
   "guest",
-  /^That guest wasn't addedGive them a name of up to 100 characters, and a level from 1 to 5, or none\.$/,
+  refusalText(listNotices.words.refused.guest),
 );
 
 export const AddRefused = addRefused(
   addSam,
   { [ADD]: { status: 409, body: { type: "session-off" } } },
   "session-off",
-  /^That didn't saveThis week's social is off, so its list stays as it is\. Bring it back first\.$/,
+  refusalText(listNotices.words.refused["session-off"]),
 );
 
 export const AddChanged = addRefused(
   addSam,
   { [ADD]: { status: 409, body: { type: "something-new" } } },
   "changed",
-  /^That didn't saveThings moved while you were looking\. Have a look and try again\.$/,
+  refusalText(listNotices.words.refused.changed),
 );
 
 export const NobodyPicked: Story = {
@@ -190,9 +192,6 @@ export const NobodyPicked: Story = {
     const landed = `${PAGE}?notice=list.pick`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
-    await expect(listNotices.read(queryOf(landed))?.words).toEqual({
-      title: "Nobody was added",
-      description: "Pick a member from the list, then add them.",
-    });
+    await expect(listNotices.read(queryOf(landed))?.words).toEqual(listNotices.words.refused.pick);
   },
 };

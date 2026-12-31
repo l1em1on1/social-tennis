@@ -1,3 +1,4 @@
+import { courtCount } from "@/words/social-courts";
 import { socialWords as words } from "@/words/socials";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +8,7 @@ import { Pager, pageRange } from "@/components/ui/pager";
 import { Phrases } from "@/components/ui/phrases";
 import type { components } from "@/lib/api/schema";
 import { formatShortDayWithYear } from "@/lib/dates";
-import { WEEK_STATUS, courtCount } from "@/lib/social";
+import { WEEK_STATUS } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 type Week = components["schemas"]["SocialSessionSummary"];

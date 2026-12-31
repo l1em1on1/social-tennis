@@ -11,6 +11,7 @@ export const socialListWords = {
   manual: "a manager fills any place that comes up",
   automatic: "in order: the first moves up when someone leaves",
   guest: "Guest",
+  guestNamed: (name: string) => `${name} (guest)`,
   rating: "rating ",
   guide: "The number by a name is their rating in this social, from its scores alone.",
   drawn: ({ filled, empty }: { filled: string; empty: number }) =>

@@ -55,7 +55,7 @@ export const OneCourt: Story = {
         .map((header) => header.textContent),
     ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
     await expect(rows(canvas)[1]).toBe("Jo Bennett | Court 3 | Court 3 | Court 3 | Court 3");
-    await expect(canvas.getByText("Numbers are courts.")).toBeVisible();
+    await expect(canvas.getByText(socialDrawWords.boardKey({ singles: false, missing: false }))).toBeVisible();
     await expect(canvas.getByRole("region", { name: socialDrawWords.caption })).toHaveAttribute("tabindex", "0");
   },
 };
@@ -71,7 +71,7 @@ export const ClubCourtsAndSingles: Story = {
       "Nia Brooks | Court 3 | Court 4, singles",
       "Pat Visitor | Court 3 | Court 3",
     ]);
-    await expect(canvas.getByText("Numbers are courts. S is a singles court.")).toBeVisible();
+    await expect(canvas.getByText(socialDrawWords.boardKey({ singles: true, missing: false }))).toBeVisible();
   },
 };
 

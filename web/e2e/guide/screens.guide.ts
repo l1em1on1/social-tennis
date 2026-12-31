@@ -1,3 +1,8 @@
+import { socialFormModeWords, socialFormWords } from "@/words/social-form";
+import { invitationWords, socialManagerWords } from "@/words/social-management";
+import { socialRunningWords } from "@/words/social-running";
+import { listAddWords, listPlannerWords } from "@/words/social-list-planner";
+import { addGameWords, socialScoreWords } from "@/words/social-scores";
 import { formatDayAndMonth } from "@/lib/dates";
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
@@ -26,7 +31,7 @@ import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { api, type Api } from "../support/api";
 import { signInThroughApi, takeNewestMagicLink } from "../support/auth";
 import { playerFormWords, profileWords, usualWeekWords, weekNotices } from "@/words/profiles";
-import { socialDrawWords } from "@/words/social-draw";
+import { socialDrawWords, drawTapWords } from "@/words/social-draw";
 import { socialReplyWords } from "@/words/social-replies";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { arrangeWords, arrangementNotices, confirmScoreWords, resultWords, scoreNotices, subNotices, subWords } from "@/words/game";
@@ -802,15 +807,18 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.getByLabel("Day", { exact: true }).selectOption(clubNightDay);
   await niaPage.getByLabel("Starts", { exact: true }).fill("19:00");
   await niaPage.getByLabel("Ends", { exact: true }).fill("21:00");
-  await niaPage.getByLabel("Round (minutes)", { exact: true }).fill("30");
+  await niaPage.getByLabel(socialFormWords.round, { exact: true }).fill("30");
   await shot(niaPage, "social-02-new");
   for (const court of courts) await niaPage.getByRole("checkbox", { name: courtLabel(court), exact: true }).check();
   const picked = niaPage.getByRole("list", { name: "Picked, the top court first" });
   await expect(picked.getByRole("listitem")).toHaveCount(courts.length);
   await shot(niaPage, "social-03-courts", { top: niaPage.getByRole("group", { name: "Courts", exact: true }), ring: picked });
   await niaPage.getByRole("group", { name: "Singles" }).getByText("Allowed", { exact: true }).click();
-  const createSocial = niaPage.getByRole("button", { name: "Create social" });
-  await shot(niaPage, "social-04-format", { top: niaPage.getByText("Who it's for", { exact: true }).first(), ring: createSocial });
+  const createSocial = niaPage.getByRole("button", { name: socialFormModeWords.create.save });
+  await shot(niaPage, "social-04-format", {
+    top: niaPage.getByText(socialFormWords.audience, { exact: true }).first(),
+    ring: createSocial,
+  });
   await createSocial.click();
   await expect(niaPage.getByRole("heading", { name: CLUB_NIGHT, level: 1 })).toBeVisible();
   await expect(niaPage.getByRole("status").filter({ hasText: "is open for replies now" })).toBeVisible();
@@ -822,12 +830,12 @@ test("the guides' screenshots", async ({ browser }) => {
   const nextWeek = await dateOf(weekLinks.nth(1));
   await shot(niaPage, "social-05-created");
   // She gives it to Jo too, to run beside her.
-  const giveSocial = niaPage.getByLabel("Give this social to");
+  const giveSocial = niaPage.getByLabel(socialManagerWords.give);
   await giveSocial.selectOption({ label: people.jo.name });
-  const giveThem = niaPage.getByRole("button", { name: "Give them the social" });
+  const giveThem = niaPage.getByRole("button", { name: socialManagerWords.submit });
   await shot(niaPage, "social-22-give", { top: card(niaPage, /^Managers/), ring: [giveSocial, giveThem] });
   await giveThem.click();
-  await expect(niaPage.getByRole("list", { name: `Managers of ${CLUB_NIGHT}` })).toContainText(people.jo.name);
+  await expect(niaPage.getByRole("list", { name: socialManagerWords.list(CLUB_NIGHT) })).toContainText(people.jo.name);
 
   // River Night, played today on courts 1 and 2: up and down the river, by level, keeping scores, in three rounds of 20
   // minutes. The club's manager creates it, which no guide shows, and gives it to Nia. Its list replies and is drawn
@@ -911,18 +919,18 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // ---- Social manager: the week's page, and its list.
   const onTheList = (name: string): Locator =>
-    niaPage.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
-  const listed = niaPage.getByRole("list", { name: "On the list" }).getByRole("listitem");
+    niaPage.getByRole("list", { name: listPlannerWords.list }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+  const listed = niaPage.getByRole("list", { name: listPlannerWords.list }).getByRole("listitem");
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
   await expect(listed).toHaveCount(13);
   await shot(niaPage, "social-07-week", { ring: niaPage.getByRole("button", { name: "Change", exact: true }) });
   // A guest comes along: on the list, at the end.
-  await niaPage.getByRole("button", { name: "Add a member or a guest" }).click();
-  const addToList = niaPage.getByRole("dialog", { name: "Add to the list" });
-  await addToList.getByLabel("A guest's name").fill(GUEST);
-  await addToList.getByLabel("Their level (optional)").selectOption("3");
-  await shot(niaPage, "social-08-add", { ring: addToList.getByRole("button", { name: "Add the guest" }) });
-  await addToList.getByRole("button", { name: "Add the guest" }).click();
+  await niaPage.getByRole("button", { name: listAddWords.trigger }).click();
+  const addToList = niaPage.getByRole("dialog", { name: listAddWords.title });
+  await addToList.getByLabel(listAddWords.guest).fill(GUEST);
+  await addToList.getByLabel(listAddWords.level).selectOption("3");
+  await shot(niaPage, "social-08-add", { ring: addToList.getByRole("button", { name: listAddWords.submitGuest }) });
+  await addToList.getByRole("button", { name: listAddWords.submitGuest }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: `${GUEST} is on the list, at the end` })).toBeVisible();
   await expect(listed).toHaveCount(14);
   // She moves the guest up to Jo's place, twelfth, by tapping one then the other: Lou plays, and Jo waits.
@@ -931,17 +939,17 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(niaPage, "social-09-sort", { top: onTheList(people.alex.name), ring: [onTheList(GUEST), onTheList(people.jo.name)] });
   await onTheList(people.jo.name).click();
   await expect(listed.nth(11)).toContainText(GUEST);
-  await expect(niaPage.getByRole("list", { name: "On the list" })).not.toHaveAttribute("aria-busy");
+  await expect(niaPage.getByRole("list", { name: listPlannerWords.list })).not.toHaveAttribute("aria-busy");
   // Taking someone off: Nia looks, and leaves Dana on.
-  await niaPage.getByRole("button", { name: `Take off ${people.dana.name}`, exact: true }).click();
-  const takingOff = niaPage.getByRole("dialog", { name: `Take ${people.dana.name} off the list?` });
-  await shot(niaPage, "social-10-take-off", { ring: takingOff.getByRole("button", { name: "Take off the list" }) });
+  await niaPage.getByRole("button", { name: listPlannerWords.takeOff(people.dana.name), exact: true }).click();
+  const takingOff = niaPage.getByRole("dialog", { name: listPlannerWords.takeOffTitle(people.dana.name) });
+  await shot(niaPage, "social-10-take-off", { ring: takingOff.getByRole("button", { name: listPlannerWords.takeOffConfirm }) });
   await niaPage.keyboard.press("Escape");
 
   // ---- Social manager: the week after, and opening it early.
   await niaPage.goto(`${clubNightPath}/weeks/${nextWeek}`);
   await niaPage.getByRole("button", { name: "Change", exact: true }).click();
-  await shot(niaPage, "social-11-change", { ring: niaPage.getByRole("button", { name: "Open it early" }) });
+  await shot(niaPage, "social-11-change", { ring: niaPage.getByRole("button", { name: socialRunningWords.open }) });
 
   // ---- Social manager: Club Night's draw, a swap, and a place given to someone waiting.
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
@@ -949,35 +957,35 @@ test("the guides' screenshots", async ({ browser }) => {
   await shot(niaPage, "social-13-make-draw", { top: card(niaPage, socialDrawWords.title), ring: makeDraw });
   await makeDraw.click();
   await expect(niaPage.getByRole("status").filter({ hasText: "The draw's made, and members can see their rounds now." })).toBeVisible();
-  const roundTwo = niaPage.getByRole("list", { name: "Round 2's courts" }).getByRole("button");
+  const roundTwo = niaPage.getByRole("list", { name: socialDrawWords.courts(2) }).getByRole("button");
   await roundTwo.nth(0).click();
   await expect(roundTwo.nth(0)).toHaveAttribute("aria-pressed", "true");
   await shot(niaPage, "social-15-swap", {
-    top: niaPage.getByRole("list", { name: "Round 2's courts" }),
+    top: niaPage.getByRole("list", { name: socialDrawWords.courts(2) }),
     ring: [roundTwo.nth(0), roundTwo.nth(2)],
   });
   await roundTwo.nth(2).click();
   await expect(niaPage.getByRole("status").filter({ hasText: /swapped, in round 2\.$/ })).toBeVisible();
   await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
   // Jo, waiting, takes Zoe's place for the evening: tap Jo, then Zoe in any round.
-  const waitingJo = niaPage.getByRole("button", { name: `${people.jo.name}, not in the draw` });
+  const waitingJo = niaPage.getByRole("button", { name: socialDrawWords.waitingName(people.jo.name) });
   await waitingJo.click();
   const zoeInRound4 = niaPage.getByRole("button", { name: new RegExp(`^${zoe}, round 4, `) });
   await shot(niaPage, "social-16-give-place", {
-    top: niaPage.getByRole("list", { name: "Round 4's courts" }),
+    top: niaPage.getByRole("list", { name: socialDrawWords.courts(4) }),
     ring: [waitingJo, zoeInRound4],
   });
   await zoeInRound4.click();
   await expect(
-    niaPage.getByRole("status").filter({ hasText: `Done! ${people.jo.name} takes ${zoe}'s place, in every round.` }),
+    niaPage.getByRole("status").filter({ hasText: drawTapWords(false).gives({ player: people.jo.name, holder: zoe }) }),
   ).toBeVisible();
   await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
   // Tom can't come after all: his place is empty, and Nia gives it to Zoe, waiting.
   await reply(clubNightId, night, tom, "Out");
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
   await niaPage.getByRole("button", { name: /^Empty place: tap to fill, round 1, / }).click();
-  await niaPage.getByRole("button", { name: `${zoe}, not in the draw` }).click();
-  await expect(niaPage.getByRole("status").filter({ hasText: `Done! ${zoe} takes the empty place, in every round.` })).toBeVisible();
+  await niaPage.getByRole("button", { name: socialDrawWords.waitingName(zoe) }).click();
+  await expect(niaPage.getByRole("status").filter({ hasText: drawTapWords(false).gives({ player: zoe, holder: null }) })).toBeVisible();
   await expect(niaPage.locator("[aria-busy=true]")).toHaveCount(0);
 
   // ---- Club manager: court 3 closes on the night, for its lights to be fixed. Club Night still plays on it.
@@ -995,15 +1003,15 @@ test("the guides' screenshots", async ({ browser }) => {
   // she picks court 4 in its place.
   await niaPage.goto(`${clubNightPath}/weeks/${night}`);
   await expect(niaPage.getByRole("main")).toContainText("Heads-up: Court 3 is closed");
-  await niaPage.getByRole("link", { name: "Pick another court" }).click();
+  await niaPage.getByRole("link", { name: socialRunningWords.pickCourts(1) }).click();
   const weekCourts = niaPage.getByRole("group", { name: "Courts", exact: true });
   await weekCourts.getByRole("checkbox", { name: courtLabel(courts[2]), exact: true }).uncheck();
-  await niaPage.getByRole("button", { name: "Save this week" }).click();
+  await niaPage.getByRole("button", { name: socialFormModeWords.week.save }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   await shot(niaPage, "social-18-out-of-date", { top: card(niaPage, socialDrawWords.title) });
   await niaPage.goto(`${clubNightPath}/weeks/${night}/edit`);
   await weekCourts.getByRole("checkbox", { name: `${courtName(4)} · Acrylic · ${courtWords.lights}`, exact: true }).check();
-  await niaPage.getByRole("button", { name: "Save this week" }).click();
+  await niaPage.getByRole("button", { name: socialFormModeWords.week.save }).click();
   await expect(niaPage.getByRole("status").filter({ hasText: "This week's changes are saved" })).toBeVisible();
   // Out of date still, the draw's made again from the list as it is now.
   if (await niaPage.getByText(socialDrawWords.staleTitle).isVisible()) {
@@ -1035,8 +1043,8 @@ test("the guides' screenshots", async ({ browser }) => {
   const scoring = alex.getByRole("dialog", { name: /^Round 1 · / });
   await scoring.getByRole("spinbutton").nth(0).fill("6");
   await scoring.getByRole("spinbutton").nth(1).fill("4");
-  await shot(alex, "member-37-social-score", { ring: scoring.getByRole("button", { name: "Save the score" }) });
-  await scoring.getByRole("button", { name: "Save the score" }).click();
+  await shot(alex, "member-37-social-score", { ring: scoring.getByRole("button", { name: socialScoreWords.save }) });
+  await scoring.getByRole("button", { name: socialScoreWords.save }).click();
   await expect(alex.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in/ })).toBeVisible();
   // The other court's score, from one of its players.
   const roundOne = (await riverWeek()).draw!.rounds[0];
@@ -1056,17 +1064,17 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.goto(`/manage/socials/${river.id}/weeks/${river.firstDate}`);
   await expect(niaPage.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
   await shot(niaPage, "social-20-river", { top: card(niaPage, socialDrawWords.title) });
-  await niaPage.getByRole("button", { name: "Add a game" }).click();
-  const addGame = niaPage.getByRole("dialog", { name: "Add a game" });
-  const oneSide = addGame.getByRole("group", { name: "One side" });
-  const otherSide = addGame.getByRole("group", { name: "The other side" });
-  await oneSide.getByLabel("First player").selectOption({ label: people.alex.name });
-  await oneSide.getByLabel("Partner").selectOption({ label: priya });
-  await oneSide.getByLabel("Games won").fill("6");
-  await otherSide.getByLabel("First player").selectOption({ label: hana });
-  await otherSide.getByLabel("Partner").selectOption({ label: leo });
-  await otherSide.getByLabel("Games won").fill("3");
-  await shot(niaPage, "social-21-add-game", { ring: addGame.getByRole("button", { name: "Add the game" }) });
+  await niaPage.getByRole("button", { name: addGameWords.title }).click();
+  const addGame = niaPage.getByRole("dialog", { name: addGameWords.title });
+  const oneSide = addGame.getByRole("group", { name: addGameWords.one });
+  const otherSide = addGame.getByRole("group", { name: addGameWords.other });
+  await oneSide.getByLabel(addGameWords.first).selectOption({ label: people.alex.name });
+  await oneSide.getByLabel(addGameWords.partner).selectOption({ label: priya });
+  await oneSide.getByLabel(addGameWords.games).fill("6");
+  await otherSide.getByLabel(addGameWords.first).selectOption({ label: hana });
+  await otherSide.getByLabel(addGameWords.partner).selectOption({ label: leo });
+  await otherSide.getByLabel(addGameWords.games).fill("3");
+  await shot(niaPage, "social-21-add-game", { ring: addGame.getByRole("button", { name: addGameWords.submit }) });
   await niaPage.keyboard.press("Escape");
 
   // ---- Member: a child on the same login. Last, so the socials' pages answer for Alex alone.
@@ -1112,12 +1120,12 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.goto(`/manage/socials/${squad.id}/edit`);
   const invitationOnly = niaPage.getByRole("checkbox", { name: /^Invitation only/ });
   await invitationOnly.check();
-  const saveSettings = niaPage.getByRole("button", { name: "Save the settings" });
+  const saveSettings = niaPage.getByRole("button", { name: socialFormModeWords.edit.save });
   await saveSettings.click();
   await expect(niaPage.getByRole("heading", { name: SQUAD, level: 1 })).toBeVisible();
-  const invitations = niaPage.getByRole("region", { name: "Invitations" });
-  const inviteMember = invitations.getByLabel("Invite a member");
-  const inviteThem = invitations.getByRole("button", { name: "Invite them" });
+  const invitations = niaPage.getByRole("region", { name: invitationWords.label });
+  const inviteMember = invitations.getByLabel(invitationWords.invite);
+  const inviteThem = invitations.getByRole("button", { name: invitationWords.submit });
   await inviteMember.selectOption({ label: priya });
   await inviteThem.click();
   await expect(niaPage.getByRole("status").filter({ hasText: `All set! ${priya} is invited.` })).toBeVisible();

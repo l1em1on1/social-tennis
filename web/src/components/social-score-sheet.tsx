@@ -1,3 +1,5 @@
+import { socialDrawWords } from "@/words/social-draw";
+import { socialScoreWords as words } from "@/words/social-scores";
 import type { ReactNode } from "react";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
@@ -14,8 +16,8 @@ function SideNames({ side }: { side: readonly DrawPlace[] }): ReactNode {
     // A name that wraps hangs its later lines, so where one partner ends and the next begins still shows.
     <span key={index} className="block pl-3 -indent-3">
       {/* Spaced both sides, so its text reads as heard too: "Alex Morgan and Sam Morgan". */}
-      {index > 0 && <span className="sr-only">{" and "}</span>}
-      {place.empty || !place.name ? "Empty place" : place.name}
+      {index > 0 && <span className="sr-only">{words.and}</span>}
+      {place.empty || !place.name ? socialDrawWords.empty : place.name}
     </span>
   ));
 }
@@ -58,13 +60,13 @@ export function SocialScoreSheet({
    */
   whose?: string;
 }): ReactNode {
-  const label = game.score ? (short ? "Change" : "Change the score") : short ? "Score" : "Put the score in";
+  const label = (game.score ? words.change : words.add)[short ? "short" : "full"];
   const box = (side: 1 | 2): string => `score-${whose ? `${whose}-` : ""}${game.id}-${side}`;
   return (
     <Sheet
-      title={`Round ${round} · ${court}`}
+      title={words.title({ round, court })}
       trigger={label}
-      triggerLabel={`${label}, round ${round}, ${court}`}
+      triggerLabel={words.buttonLabel({ button: label, round, court })}
       triggerVariant="secondary"
       triggerClassName={triggerClassName}
     >
@@ -74,11 +76,7 @@ export function SocialScoreSheet({
         <input type="hidden" name="gameId" value={game.id} />
         <input type="hidden" name="from" value={manage ? "manage" : "member"} />
         {game.score && <input type="hidden" name="version" value={String(game.score.version)} />}
-        <p className="text-fg-muted">
-          {river
-            ? "How many games did each side win? A river game can't end level: settle it on court first."
-            : "How many games did each side win?"}
-        </p>
+        <p className="text-fg-muted">{river ? words.howManyRiver : words.howMany}</p>
         {/* Each side's label above its box, a partner to a line, and the boxes on one line however many lines the
             labels take: the labels share the first row, at its foot, the boxes the second. */}
         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
@@ -101,8 +99,8 @@ export function SocialScoreSheet({
             />
           ))}
         </div>
-        <SubmitButton fullWidth pendingLabel="Saving the score…">
-          Save the score
+        <SubmitButton fullWidth pendingLabel={words.saving}>
+          {words.save}
         </SubmitButton>
       </form>
     </Sheet>

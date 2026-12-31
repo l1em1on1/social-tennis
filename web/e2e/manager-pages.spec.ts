@@ -1,3 +1,10 @@
+import { drawNotices, listNotices } from "@/words/social-week-notices";
+import { socialFormModeWords } from "@/words/social-form";
+import { socialManagerWords } from "@/words/social-management";
+import { socialRunningWords, weekNow } from "@/words/social-running";
+import { listAddWords, listPlannerWords, listRowWords } from "@/words/social-list-planner";
+import { addGameWords, socialScoreWords } from "@/words/social-scores";
+import { socialListWords } from "@/words/social-list";
 import { adminWords } from "@/words/admin";
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
@@ -16,7 +23,7 @@ import { gameListWords } from "@/words/game-lists";
 // see playwright.config.ts), through e2e/support/chromatic.ts, which keeps the bottom
 // nav off a long page's content. Otherwise identical to @playwright/test.
 import { navigationWords } from "@/words/navigation";
-import { socialDrawWords } from "@/words/social-draw";
+import { socialDrawWords, emptyPlaces, drawFillWords } from "@/words/social-draw";
 import { mainNav } from "./support/nav";
 import { expect, PICTURED, test } from "./support/chromatic";
 import type { Page, Locator } from "@playwright/test";
@@ -228,7 +235,7 @@ test("a new social, from fixed data", async ({ page }, testInfo) => {
   await expect(courts.getByRole("checkbox", { name: `${courtName(6)} · Astro`, exact: true })).toHaveAccessibleDescription(
     courtWords.closed("14–20 December"),
   );
-  await expect(page.getByRole("button", { name: "Create social" })).toBeVisible();
+  await expect(page.getByRole("button", { name: socialFormModeWords.create.save })).toBeVisible();
   await expectButtonsApart(page, "a new social");
   await expectNoSeriousA11yViolations(page);
 });
@@ -249,8 +256,8 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("navigation", { name: "Pages of weeks to come" })).toHaveCount(0);
   await expect(page.getByRole("list", { name: socialWords.past }).getByRole("listitem").first()).toContainText("Thu 19 Nov 2026");
   // Jo runs it; a Club's manager could give it to Nia, the other Social manager.
-  await expect(page.getByRole("list", { name: "Managers of Thursday Club Night" })).toContainText("Jo Bennett");
-  await expect(page.getByLabel("Give this social to")).toContainText("Nia Brooks (nia.brooks@example.com)");
+  await expect(page.getByRole("list", { name: socialManagerWords.list("Thursday Club Night") })).toContainText("Jo Bennett");
+  await expect(page.getByLabel(socialManagerWords.give)).toContainText("Nia Brooks (nia.brooks@example.com)");
   await expectButtonsApart(page, "a Social's page");
   await expectPhoneWidth(page, "a Social's page");
   await expectNoSeriousA11yViolations(page);
@@ -271,18 +278,18 @@ test("a Social's weeks to come on its own day, from fixed data", async ({ page }
 });
 
 /** One list, in order, each marked "waiting" when it is. */
-const listed = (page: Page): Locator => page.getByRole("list", { name: "On the list" }).getByRole("listitem");
+const listed = (page: Page): Locator => page.getByRole("list", { name: listPlannerWords.list }).getByRole("listitem");
 
 /** Heard as the name, then its place. */
 const onTheList = (page: Page, name: string): Locator =>
-  page.getByRole("list", { name: "On the list" }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
+  page.getByRole("list", { name: listPlannerWords.list }).getByRole("button", { name: new RegExp(`^${name}, place \\d`) });
 
 /** One court this week, so four play, two wait, with a Maybe. */
 async function expectOpenWeek(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Thursday 26 November 2026", level: 1 })).toBeVisible();
   await expect(listed(page)).toHaveCount(6);
   await expect(listed(page).filter({ hasText: "waiting" })).toHaveText([/Ella Grant/, /Chris Lee/]);
-  await expect(page.getByRole("list", { name: "Maybes" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list", { name: socialListWords.maybes }).getByRole("listitem")).toHaveCount(1);
 }
 
 test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo) => {
@@ -293,7 +300,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await expectOpenWeek(page);
   // The week on a line, and how it stands at a glance.
   await expect(page.getByText("Open · Court 3 · Full redraw")).toBeVisible();
-  await expect(page.getByRole("list", { name: "This week at a glance" }).getByRole("listitem")).toHaveText([
+  await expect(page.getByRole("list", { name: socialRunningWords.glance }).getByRole("listitem")).toHaveText([
     "Open",
     "1 court · 4 rounds",
     "4 in the draw",
@@ -318,11 +325,11 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
 
   // "Change ⋯" shows the week's settings and what can change, under its line.
   await page.getByRole("button", { name: "Change" }).click();
-  await expect(page.getByRole("link", { name: "Change this week" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Cancel this week" })).toBeVisible();
+  await expect(page.getByRole("link", { name: socialRunningWords.edit })).toBeVisible();
+  await expect(page.getByRole("button", { name: socialRunningWords.cancel })).toBeVisible();
   await expect(page.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`, { exact: true })).toBeVisible();
   // Each name has its own Take off; a name tapped is picked, and the bar pinned above the nav says where to tap next.
-  await expect(page.getByRole("button", { name: "Take off Ella Grant", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: listPlannerWords.takeOff("Ella Grant"), exact: true })).toBeVisible();
   await onTheList(page, "Ella Grant").click();
   await expect(onTheList(page, "Ella Grant")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
@@ -330,10 +337,10 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await expectNoSeriousA11yViolations(page);
 
   // One button adds a member not In yet, or a guest, in a sheet.
-  await page.getByRole("button", { name: "Add a member or a guest" }).click();
-  const adding = page.getByRole("dialog", { name: "Add to the list" });
-  await expect(adding.getByLabel("A member")).toContainText("Sam Morgan (alex.morgan@example.com)");
-  await expect(adding.getByRole("button", { name: "Add the guest" })).toBeVisible();
+  await page.getByRole("button", { name: listAddWords.trigger }).click();
+  const adding = page.getByRole("dialog", { name: listAddWords.title });
+  await expect(adding.getByLabel(listAddWords.member)).toContainText("Sam Morgan (alex.morgan@example.com)");
+  await expect(adding.getByRole("button", { name: listAddWords.submitGuest })).toBeVisible();
   await expectButtonsApart(page, "the sheet to add to a week's list");
   await expectNoSeriousA11yViolations(page);
   await adding.getByRole("button", { name: "Close" }).click();
@@ -342,7 +349,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(onTheList(page, "Ella Grant")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("button", { name: "Change" }).click();
-  await expect(page.getByRole("link", { name: "Change this week" })).toBeHidden();
+  await expect(page.getByRole("link", { name: socialRunningWords.edit })).toBeHidden();
 });
 
 test("an open week, after a move the list changed under, from fixed data", async ({ page }, testInfo) => {
@@ -351,9 +358,7 @@ test("an open week, after a move the list changed under, from fixed data", async
   await page.goto(`/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}?notice=list.list-changed`);
 
   // Not the router's own announcer, which is an alert too.
-  await expect(
-    page.getByRole("alert").filter({ hasText: "Things moved while you were sorting the list. Have a look and try again." }),
-  ).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: listNotices.words.refused["list-changed"].description })).toBeVisible();
   await expectOpenWeek(page);
 });
 
@@ -365,28 +370,26 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
 
   await expect(page.getByRole("heading", { name: "Friday 20 November 2026", level: 1 })).toBeVisible();
   // Not the router's own announcer, which is an alert too.
-  await expect(page.getByRole("alert").filter({ hasText: "The draw wasn't made" })).toContainText(
-    "This week's social has started, so the draw can't be made again. You can still swap names.",
+  await expect(page.getByRole("alert").filter({ hasText: drawNotices.words.refused["session-started"].title })).toContainText(
+    drawNotices.words.refused["session-started"].description,
   );
-  await expect(
-    page.getByText("It's under way, so replies are closed. You can still swap names in the draw, and change the list below."),
-  ).toBeVisible();
+  await expect(page.getByText(weekNow("Started", false, true))).toBeVisible();
   // Its settings stay once it's started: "Details", not "Change".
   await expect(page.getByRole("button", { name: "Details" })).toBeVisible();
   // For women: Sam's gender isn't set, which its managers see.
-  await expect(listed(page).nth(3)).toContainText("Gender not set");
+  await expect(listed(page).nth(3)).toContainText(listRowWords.genderUnset);
   // Its managers change the list on the night too, until the week ends: a late arrival, or someone who can't stay.
-  await expect(page.getByRole("button", { name: "Add a member or a guest" })).toBeVisible();
+  await expect(page.getByRole("button", { name: listAddWords.trigger })).toBeVisible();
   // The river by level: its names swap on the night, but it isn't made again. Round 1's score is in, on its court's
   // card, so round 2 came from it; each card takes its score, and a game can be added.
   await expect(page.getByText("Up and down the river, by level · round 2 of 6 · 1 doubles court")).toBeVisible();
-  await expect(page.getByText("Put each score in as the game ends: the next round comes once every court's in.")).toBeVisible();
+  await expect(page.getByText(socialScoreWords.river)).toBeVisible();
   await expect(page.getByRole("button", { name: "Alex Morgan, round 1, Court 1" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Round 1's courts" })).toContainText("6–4");
+  await expect(page.getByRole("list", { name: socialDrawWords.courts(1) })).toContainText("6–4");
   await expect(page.getByText(socialDrawWords.scored)).toBeVisible();
   await expect(page.getByRole("button", { name: "Change, round 1, Court 1" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Score, round 2, Court 1" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add a game", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: addGameWords.title, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: socialDrawWords.remake })).toHaveCount(0);
   await expectButtonsApart(page, "a week under way, with its draw");
   await expectPhoneWidth(page, "a week under way, with its draw");
@@ -394,7 +397,7 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
 
   // On the night, its managers still sort the list and take anyone off.
   await expect(onTheList(page, "Alex Morgan")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Take off Alex Morgan", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: listPlannerWords.takeOff("Alex Morgan"), exact: true })).toBeVisible();
 });
 
 test("a week whose draw has a place empty, from fixed data", async ({ page }, testInfo) => {
@@ -404,11 +407,13 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
 
   // Drawn for eight on two courts; Sam went Maybe with nobody waiting. The place is empty, and highlighted.
   await expect(page.getByRole("heading", { name: "Thursday 10 December 2026", level: 1 })).toBeVisible();
+  await expect(page.getByText(emptyPlaces({ empty: 1, reader: "manager", someoneWaiting: false }))).toBeVisible();
   await expect(
-    page.getByText("A place is empty in every round: nobody's waiting to take it. Once someone's in, you can give it to them."),
+    page.getByRole("button", {
+      name: socialDrawWords.place({ name: socialDrawWords.emptyHint(drawFillWords.nobody), round: 1, court: courtName(4) }),
+    }),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Empty place: nobody's waiting, round 1, Court 4" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "This week at a glance" })).toContainText("1 empty");
+  await expect(page.getByRole("list", { name: socialRunningWords.glance })).toContainText("1 empty");
   await expect(page.getByRole("list", { name: socialDrawWords.waiting })).toHaveCount(0);
   // The list's line is the draw's: all seven play, though the courts' cut would fill one court.
   await expect(page.getByText("7 playing")).toBeVisible();
@@ -427,7 +432,7 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   // Drawn on courts 3 and 6, with a singles court, then court 6 dropped from it: it says why, and who'd wait.
   await expect(page.getByRole("heading", { name: "Thursday 17 December 2026", level: 1 })).toBeVisible();
   await expect(page.getByText("Open · Court 3 · Full redraw")).toBeVisible();
-  await expect(page.getByText("Out of date", { exact: true })).toBeVisible();
+  await expect(page.getByText(socialDrawWords.stale, { exact: true })).toBeVisible();
   await expect(page.getByText("It's on 1 doubles court and a singles court, and the list fills 1 doubles court now.")).toBeVisible();
   await expect(page.getByText("Made again, Ella Grant and Chris Lee would wait.")).toBeVisible();
   // The singles court was court 6's: it has no court now.
@@ -467,14 +472,14 @@ test("a cancelled week, from fixed data", async ({ page }, testInfo) => {
 
   await expect(page.getByRole("heading", { name: "Thursday 3 December 2026", level: 1 })).toBeVisible();
   await expect(page.getByText("Off for the club's Christmas party.")).toBeVisible();
-  await expect(page.getByText("Nobody's in yet.")).toBeVisible();
+  await expect(page.getByText(socialListWords.yet)).toBeVisible();
   await expectButtonsApart(page, "a cancelled week's page");
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("button", { name: "Change" }).click();
-  await expect(page.getByRole("button", { name: "Bring it back" })).toBeVisible();
+  await expect(page.getByRole("button", { name: socialRunningWords.restore })).toBeVisible();
   await expectButtonsApart(page, "a cancelled week's page, with its week open");
   await page.getByRole("button", { name: "Change" }).click();
-  await expect(page.getByRole("button", { name: "Bring it back" })).toBeHidden();
+  await expect(page.getByRole("button", { name: socialRunningWords.restore })).toBeHidden();
 });
 
 test("a League's Manager page, from fixed data", PICTURED, async ({ page }, testInfo) => {

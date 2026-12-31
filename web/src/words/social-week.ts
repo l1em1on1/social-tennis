@@ -1,3 +1,5 @@
+import { socialDrawWords } from "@/words/social-draw";
+
 export const socialWeekWords = {
   times: "Times",
   courts: "Courts",
@@ -13,5 +15,5 @@ export const socialWeekWords = {
   changed: "This week has changed some of the social's settings for itself.",
   list: (count: number) => `The list (${count})`,
   schedule: ({ start, end, rounds, minutes }: { start: string; end: string; rounds: number; minutes: number }) =>
-    `${start}–${end}, ${rounds} ${rounds === 1 ? "round" : "rounds"} of ${minutes} minutes`,
+    `${start}–${end}, ${socialDrawWords.rounds(rounds)} of ${minutes} minutes`,
 };

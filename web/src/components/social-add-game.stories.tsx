@@ -1,13 +1,15 @@
+import { addGameWords } from "@/words/social-scores";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { addSocialGame } from "@/lib/actions/socials";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialAddGame } from "./social-add-game";
-import { SocialScoreNotice, socialGameNotices } from "./social-score-notices";
+import { socialGameNotices } from "@/words/social-score-notices";
+import { SocialScoreNotice } from "./social-score-notices";
 import {
   CLUB_NIGHT_COURTS,
   CLUB_NIGHT_COURTS_DRAW,
@@ -36,46 +38,48 @@ type Story = StoryObj<typeof meta>;
 type Body = ReturnType<typeof within>;
 
 const sheetOf = (canvasElement: HTMLElement): Body =>
-  within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "Add a game" }));
+  within(within(canvasElement.ownerDocument.body).getByRole("dialog", { name: addGameWords.title }));
 
 export const AsAMember: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Add a game you played" }));
+    await userEvent.click(canvas.getByRole("button", { name: addGameWords.triggerMember }));
     const sheet = sheetOf(canvasElement);
     await expect(sheet.getByLabelText("Round")).toHaveValue("3");
-    await expect(sheet.getByLabelText("Court")).toHaveValue("1");
-    const one = within(sheet.getByRole("group", { name: "One side" }));
-    await expect(one.getByLabelText("First player")).toHaveDisplayValue("Alex Morgan");
-    await expect(one.getByLabelText("Partner")).toBeVisible();
-    await expect([...(one.getByLabelText("Partner") as HTMLSelectElement).options].map((option) => option.textContent)).toEqual([
-      "Pick a player…",
+    await expect(sheet.getByLabelText(addGameWords.court)).toHaveValue("1");
+    const one = within(sheet.getByRole("group", { name: addGameWords.one }));
+    await expect(one.getByLabelText(addGameWords.first)).toHaveDisplayValue("Alex Morgan");
+    await expect(one.getByLabelText(addGameWords.partner)).toBeVisible();
+    await expect([...(one.getByLabelText(addGameWords.partner) as HTMLSelectElement).options].map((option) => option.textContent)).toEqual([
+      addGameWords.pick,
       "Alex Morgan",
       "Ella Grant",
       "Nia Brooks",
       "Sam Morgan",
     ]);
-    await expect(within(sheet.getByRole("group", { name: "The other side" })).getByLabelText("Games won")).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Add the game" })).toBeVisible();
+    await expect(within(sheet.getByRole("group", { name: addGameWords.other })).getByLabelText(addGameWords.games)).toBeVisible();
+    await expect(sheet.getByRole("button", { name: addGameWords.submit })).toBeVisible();
   },
 };
 
 export const AsAManager: Story = {
   args: { manage: true, yours: new Set() },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Add a game" }));
-    await expect(within(sheetOf(canvasElement).getByRole("group", { name: "One side" })).getByLabelText("First player")).toHaveValue("");
+    await userEvent.click(canvas.getByRole("button", { name: addGameWords.title }));
+    await expect(
+      within(sheetOf(canvasElement).getByRole("group", { name: addGameWords.one })).getByLabelText(addGameWords.first),
+    ).toHaveValue("");
   },
 };
 
 export const AKeptRound: Story = {
   args: { manage: true, draw: KEPT_ROUND_DRAW, yours: new Set() },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Add a game" }));
+    await userEvent.click(canvas.getByRole("button", { name: addGameWords.title }));
     const sheet = sheetOf(canvasElement);
     const options = (): string[] =>
-      [...(within(sheet.getByRole("group", { name: "One side" })).getByLabelText("First player") as HTMLSelectElement).options].map(
-        (option) => option.textContent,
-      );
+      [
+        ...(within(sheet.getByRole("group", { name: addGameWords.one })).getByLabelText(addGameWords.first) as HTMLSelectElement).options,
+      ].map((option) => option.textContent);
     await expect(sheet.getByLabelText("Round")).toHaveValue("2");
     await expect(options()).toContain("Ella Grant");
     await userEvent.selectOptions(sheet.getByLabelText("Round"), "Round 1");
@@ -87,12 +91,12 @@ export const AKeptRound: Story = {
 export const OnASinglesCourt: Story = {
   args: { draw: { ...CLUB_NIGHT_COURTS_DRAW, roundCount: 4 }, courts: CLUB_NIGHT_COURTS, yours: new Set([PLAYERS.ella.id]) },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Add a game you played" }));
+    await userEvent.click(canvas.getByRole("button", { name: addGameWords.triggerMember }));
     const sheet = sheetOf(canvasElement);
-    await userEvent.selectOptions(sheet.getByLabelText("Court"), "Court 4 · singles");
-    const one = within(sheet.getByRole("group", { name: "One side" }));
+    await userEvent.selectOptions(sheet.getByLabelText(addGameWords.court), "Court 4 · singles");
+    const one = within(sheet.getByRole("group", { name: addGameWords.one }));
     await expect(one.getByLabelText("Player")).toBeVisible();
-    await expect(one.queryByLabelText("Partner")).toBeNull();
+    await expect(one.queryByLabelText(addGameWords.partner)).toBeNull();
   },
 };
 
@@ -117,16 +121,16 @@ const landing: Story["render"] = (args) => (
 );
 
 async function addGame({ canvas, canvasElement, userEvent }: Play, [first, second]: [string, string]): Promise<void> {
-  await userEvent.click(canvas.getByRole("button", { name: "Add a game you played" }));
+  await userEvent.click(canvas.getByRole("button", { name: addGameWords.triggerMember }));
   const sheet = sheetOf(canvasElement);
-  const one = within(sheet.getByRole("group", { name: "One side" }));
-  const other = within(sheet.getByRole("group", { name: "The other side" }));
-  await userEvent.selectOptions(one.getByLabelText("Partner"), "Sam Morgan");
-  await userEvent.type(one.getByLabelText("Games won"), first);
-  await userEvent.selectOptions(other.getByLabelText("First player"), "Nia Brooks");
-  await userEvent.selectOptions(other.getByLabelText("Partner"), "Ella Grant");
-  await userEvent.type(other.getByLabelText("Games won"), second);
-  await userEvent.click(sheet.getByRole("button", { name: "Add the game" }));
+  const one = within(sheet.getByRole("group", { name: addGameWords.one }));
+  const other = within(sheet.getByRole("group", { name: addGameWords.other }));
+  await userEvent.selectOptions(one.getByLabelText(addGameWords.partner), "Sam Morgan");
+  await userEvent.type(one.getByLabelText(addGameWords.games), first);
+  await userEvent.selectOptions(other.getByLabelText(addGameWords.first), "Nia Brooks");
+  await userEvent.selectOptions(other.getByLabelText(addGameWords.partner), "Ella Grant");
+  await userEvent.type(other.getByLabelText(addGameWords.games), second);
+  await userEvent.click(sheet.getByRole("button", { name: addGameWords.submit }));
 }
 
 export const Added: Story = {
@@ -146,7 +150,7 @@ export const Added: Story = {
   },
 };
 
-const addRefused = (games: [string, string], reply: Reply, notice: string, says: RegExp): Story => ({
+const addRefused = (games: [string, string], reply: Reply, notice: string, says: string): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [ADD]: reply }),
   play: async (context) => {
@@ -161,28 +165,28 @@ export const LevelGame = addRefused(
   ["5", "5"],
   { status: 400, body: { errors: { side1Games: ["A river game can't end level."] } } },
   "level",
-  /^That game wasn't addedA river game can't end level: settle it on court, then put in the winning score\.$/,
+  refusalText(socialGameNotices.words.refused.level),
 );
 
 export const GameDoesntFit = addRefused(
   ["6", "4"],
   { status: 400, body: { errors: { side1: ["Two a side on a doubles court."] } } },
   "game",
-  /^That game wasn't addedPick the round and court it was played on, and who played, two a side on a doubles court\.$/,
+  refusalText(socialGameNotices.words.refused.game),
 );
 
 export const GameScored = addRefused(
   ["6", "4"],
   { status: 409, body: { type: "game-scored" } },
   "game-scored",
-  /^That game wasn't addedOne of these players' games in that round has a score already\. Change that one instead\.$/,
+  refusalText(socialGameNotices.words.refused["game-scored"]),
 );
 
 export const GameChanged = addRefused(
   ["6", "4"],
   { status: 409, body: { type: "something-new" } },
   "changed",
-  /^That game wasn't addedThings moved while you were looking at the draw\. Have a look and try again\.$/,
+  refusalText(socialGameNotices.words.refused.changed),
 );
 
 export const GamesLeftOut: Story = {
@@ -195,9 +199,6 @@ export const GamesLeftOut: Story = {
     const landed = `${PAGE}?notice=game.games`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
-    await expect(socialGameNotices.read(queryOf(landed))?.words).toEqual({
-      title: "That game wasn't added",
-      description: "Put in each side's games, from 0 to 99.",
-    });
+    await expect(socialGameNotices.read(queryOf(landed))?.words).toEqual(socialGameNotices.words.refused.games);
   },
 };

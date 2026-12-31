@@ -59,7 +59,7 @@ export const ForMembers: Story = {
   play: async ({ canvas }) => {
     await expect(names(canvas, "Playing")).toEqual(["1. Jo Bennett", "2. Nia Brooks", "3. Alex Morgan", "4. Pat Visitor Guest"]);
     await expect(names(canvas, "Waiting")).toEqual(["1. Ella Grant", "2. Chris Lee"]);
-    await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
+    await expect(within(canvas.getByRole("list", { name: socialListWords.maybes })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
     await expect(canvas.getByRole("heading", { name: /Playing \(4\)/ })).toHaveTextContent("1 doubles court, of 1 court");
     await expect(canvas.queryByText(/rating|level/i)).toBeNull();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
@@ -79,7 +79,7 @@ export const WithRatings: Story = {
         .map((row) => (row.textContent ?? "").replace(/\s+/g, " ").trim());
     await expect(said("Playing")).toEqual(["1. Jo Bennett rating 1823", "2. Nia Brooks", "3. Alex Morgan", "4. Pat Visitor Guest"]);
     await expect(said("Waiting")).toEqual(["1. Ella Grant rating 988"]);
-    await expect(said("Maybes")).toEqual(["Sam Morgan rating 1012"]);
+    await expect(said(socialListWords.maybes)).toEqual(["Sam Morgan rating 1012"]);
   },
 };
 
@@ -97,7 +97,7 @@ export const Off: Story = {
     await expect(canvas.queryByRole("list", { name: "Playing" })).toBeNull();
     await expect(canvas.queryByRole("list", { name: "Waiting" })).toBeNull();
     await expect(canvas.queryByText(/court/)).toBeNull();
-    await expect(within(canvas.getByRole("list", { name: "Maybes" })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
+    await expect(within(canvas.getByRole("list", { name: socialListWords.maybes })).getByRole("listitem")).toHaveTextContent("Sam Morgan");
   },
 };
 

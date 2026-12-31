@@ -1,10 +1,11 @@
-import { SOCIAL_ENDED } from "@/lib/social";
+import { SOCIAL_ENDED } from "@/words/social-ended";
+import { socialFormWords } from "@/words/social-form";
 import { THINGS_MOVED } from "@/lib/writes/core";
 import type { RefusalCode } from "@/lib/writes";
 
 const REFUSALS = {
   "social-ended": SOCIAL_ENDED,
-  "session-started": "This week has started, so it stays as it is now.",
+  "session-started": socialFormWords.weekStarted,
 } satisfies Partial<Record<RefusalCode, string>>;
 
 /**
