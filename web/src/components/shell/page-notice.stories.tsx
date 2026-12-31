@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { PageNotice } from "./page-notice";
+import { refusalText } from "@/lib/__mocks__/landed";
+import { conflictWords } from "@/words/writes";
 
 const meta = { title: "Shell/PageNotice", component: PageNotice } satisfies Meta<typeof PageNotice>;
 export default meta;
@@ -9,9 +11,7 @@ type Story = StoryObj<typeof meta>;
 export const Conflict: Story = {
   parameters: { nextjs: { navigation: { query: { notice: "page.conflict" } } } },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("alert")).toHaveTextContent(
-      /^That didn't go throughThings moved while you were looking\. Have a look and try again\.$/,
-    );
+    await expect(canvas.getByRole("alert")).toHaveTextContent(refusalText(conflictWords));
   },
 };
 

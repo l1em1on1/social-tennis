@@ -10,7 +10,7 @@ import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
 import { leagueWords } from "@/words/leagues";
 import { withdrawalWords } from "@/words/league-withdrawal";
-import { availabilityWords } from "@/words/availability";
+import { availabilityWords, availabilityNotices } from "@/words/availability";
 import { standingsWords } from "@/words/standings";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav } from "./support/nav";
@@ -857,7 +857,7 @@ test.describe("with a Player whose name is one long word", () => {
     // Your usual week, with a window's two time boxes showing.
     await longPage.getByRole("link", { name: usualWeekWords.title }).click();
     await longPage.getByRole("group", { name: "Monday" }).getByText(usualWeekWords.window).click();
-    await expect(longPage.getByLabel("Monday, from")).toBeVisible();
+    await expect(longPage.getByLabel(availabilityWords.fromFor("Monday"))).toBeVisible();
     await expectNoSidewaysScroll(longPage, usualWeekWords.title);
     // Your availability in the League, with a picked day open at a time of its own.
     await longPage.goto(`${ladderUrl}/availability`);
@@ -1271,8 +1271,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   const ownTime = async (who: Page, day: string, from: string, to: string): Promise<void> => {
     await who.getByRole("button", { name: availabilityWords.editDay(day) }).click();
     await who.getByRole("group", { name: day }).getByText("From – to").click();
-    await who.getByLabel(`${day}, from`).fill(from);
-    await who.getByLabel(`${day}, to`).fill(to);
+    await who.getByLabel(availabilityWords.fromFor(day)).fill(from);
+    await who.getByLabel(availabilityWords.toFor(day)).fill(to);
   };
   const save = async (who: Page): Promise<void> => {
     // Its own answer, not just "Got it!": after the first save that's on the page already, so a second save would
@@ -1294,8 +1294,8 @@ test("two Players say when they're free, see the time that suits both, and agree
   await unaPage.getByRole("link", { name: usualWeekWords.title }).click();
   await expect(unaPage.getByRole("heading", { name: usualWeekWords.title, level: 1 })).toBeVisible();
   await unaPage.getByRole("group", { name: "Thursday" }).getByText(usualWeekWords.window).click();
-  await unaPage.getByLabel("Thursday, from").fill("18:00");
-  await unaPage.getByLabel("Thursday, to").fill("22:00");
+  await unaPage.getByLabel(availabilityWords.fromFor("Thursday")).fill("18:00");
+  await unaPage.getByLabel(availabilityWords.toFor("Thursday")).fill("22:00");
   await unaPage.getByRole("button", { name: usualWeekWords.submit }).click();
   await expect(unaPage.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
   await expectNoSeriousA11yViolations(unaPage);
@@ -1331,7 +1331,9 @@ test("two Players say when they're free, see the time that suits both, and agree
   await tick(vicPage, named(sat));
   await ownTime(vicPage, named(sat), "20:00", "18:00");
   await vicPage.getByRole("button", { name: availabilityWords.save }).click();
-  await expect(vicPage.getByRole("alert").filter({ hasText: "That didn't save" })).toContainText("ends before it starts");
+  await expect(vicPage.getByRole("alert").filter({ hasText: availabilityNotices.words.refused.invalid.title })).toContainText(
+    availabilityNotices.words.refused.invalid.description,
+  );
   await vicPage.reload();
   await expect(vicPage.getByRole("checkbox", { name: named(sat) })).not.toBeChecked();
   // He picks the Thursday from 19:00 to 23:00, and the Friday at his default, any time.

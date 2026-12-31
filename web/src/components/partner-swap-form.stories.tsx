@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
-import { queryOf } from "@/lib/__mocks__/landed";
+import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { changePartner } from "@/lib/actions/leagues";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { partnerNotices } from "@/words/league-partners";
@@ -110,7 +110,7 @@ async function swapInHal({ canvas, userEvent }: Play): Promise<void> {
   await userEvent.click(canvas.getByRole("button", { name: partnerWords.submit }));
 }
 
-const swapRefused = (reply: { status: number; body?: unknown }, notice: string, says: RegExp): Story => ({
+const swapRefused = (reply: { status: number; body?: unknown }, notice: string, says: string): Story => ({
   render: landing,
   beforeEach: () => scriptApi({ [NOW]: reply }),
   play: async (context) => {
@@ -157,19 +157,19 @@ export const LeavesAtTheClose: Story = {
 export const SwapRefused = swapRefused(
   { status: 409, body: { type: "in-a-team" } },
   "in-a-team",
-  /^That didn't saveThe new partner has a partner in this league already\. Pick someone else, or unpair them first\.$/,
+  refusalText(partnerNotices.words.refused["in-a-team"]),
 );
 
 export const SwapChanged = swapRefused(
   { status: 409, body: { type: "something-new" } },
   "changed",
-  /^That didn't saveThings moved while you were picking\. Have a look and try again\.$/,
+  refusalText(partnerNotices.words.refused.changed),
 );
 
 export const SwapInvalid = swapRefused(
   { status: 400, body: { errors: { newPlayerId: ["Pick someone else."] } } },
   "invalid",
-  /^That didn't saveSome of the choices weren't ones this form offers\. Reload and try again\.$/,
+  refusalText(partnerNotices.words.refused.invalid),
 );
 
 export const NoNewPartnerPicked: Story = {
@@ -187,9 +187,6 @@ export const NoNewPartnerPicked: Story = {
     const landed = `${LEAGUE_PAGE}?notice=partner.pick`;
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
-    await expect(partnerNotices.read(queryOf(landed))?.words).toEqual({
-      title: "That didn't save",
-      description: "Pick the new partner, then save again.",
-    });
+    await expect(partnerNotices.read(queryOf(landed))?.words).toEqual(partnerNotices.words.refused.pick);
   },
 };

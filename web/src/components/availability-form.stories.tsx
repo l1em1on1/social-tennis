@@ -61,13 +61,13 @@ export const TickingAndChanging: Story = {
     await userEvent.click(
       within(canvas.getByRole("group", { name: "Wednesday 25 November" })).getByRole("radio", { name: usualWeekWords.window }),
     );
-    await expect(canvas.getByLabelText("Wednesday 25 November, from")).toBeVisible();
+    await expect(canvas.getByLabelText(availabilityWords.fromFor("Wednesday 25 November"))).toBeVisible();
     // Its times not given yet: the summary asks for them, in the app's words.
     await expect(within(list).getByText("Wed 25 Nov").closest("p")).toHaveTextContent("Wed 25 Nov · pick your times changed");
     // A row folded away keeps its fields in the form, so its own time is still sent.
     await userEvent.click(canvas.getByRole("button", { name: availabilityWords.doneDay("Wednesday 25 November") }));
-    await expect(canvas.getByLabelText("Wednesday 25 November, from")).not.toBeVisible();
-    await expect(canvas.getByLabelText("Thursday 26 November, from")).toHaveValue("10:00");
+    await expect(canvas.getByLabelText(availabilityWords.fromFor("Wednesday 25 November"))).not.toBeVisible();
+    await expect(canvas.getByLabelText(availabilityWords.fromFor("Thursday 26 November"))).toHaveValue("10:00");
     await userEvent.click(canvas.getByRole("checkbox", { name: "Wednesday 25 November" }));
     await expect(within(list).queryByText("Wed 25 Nov")).toBeNull();
   },
@@ -88,8 +88,8 @@ export const SummaryMatchesTheChoice: Story = {
     const tuesday = (): HTMLParagraphElement => within(list).getByText("Tue 24 Nov").closest("p")!;
     // Times typed for Thursday's own window show once its row is folded away.
     await userEvent.click(canvas.getByRole("button", { name: availabilityWords.editDay("Thursday 26 November") }));
-    await userEvent.clear(canvas.getByLabelText("Thursday 26 November, to"));
-    await userEvent.type(canvas.getByLabelText("Thursday 26 November, to"), "13:00");
+    await userEvent.clear(canvas.getByLabelText(availabilityWords.toFor("Thursday 26 November")));
+    await userEvent.type(canvas.getByLabelText(availabilityWords.toFor("Thursday 26 November")), "13:00");
     await userEvent.click(canvas.getByRole("button", { name: availabilityWords.doneDay("Thursday 26 November") }));
     await expect(within(list).getByText("Thu 26 Nov").closest("p")).toHaveTextContent("Thu 26 Nov · 10:00–13:00 changed");
     // Tuesday set to any time, then unticked and ticked again: back to its default, in the summary and the choice.

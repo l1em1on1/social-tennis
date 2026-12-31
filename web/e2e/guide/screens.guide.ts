@@ -395,8 +395,8 @@ test("the guides' screenshots", async ({ browser }) => {
   await expect(alex.getByRole("heading", { name: usualWeekWords.title, level: 1 })).toBeVisible();
   for (const weekday of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) {
     await alex.getByRole("group", { name: weekday }).getByText(usualWeekWords.window).click();
-    await alex.getByLabel(`${weekday}, from`).fill("18:00");
-    await alex.getByLabel(`${weekday}, to`).fill("21:00");
+    await alex.getByLabel(availabilityWords.fromFor(weekday)).fill("18:00");
+    await alex.getByLabel(availabilityWords.toFor(weekday)).fill("21:00");
   }
   await alex.getByRole("button", { name: usualWeekWords.submit }).click();
   await expect(alex.getByRole("status").filter({ hasText: weekNotices.words.done.saved })).toBeVisible();
@@ -413,8 +413,8 @@ test("the guides' screenshots", async ({ browser }) => {
   const ownDay = longDay(alexDays[3]);
   await alex.getByRole("button", { name: `Change ${ownDay}` }).click();
   await alex.getByRole("group", { name: ownDay }).getByText("From – to").click();
-  await alex.getByLabel(`${ownDay}, from`).fill("17:00");
-  await alex.getByLabel(`${ownDay}, to`).fill("21:00");
+  await alex.getByLabel(availabilityWords.fromFor(ownDay)).fill("17:00");
+  await alex.getByLabel(availabilityWords.toFor(ownDay)).fill("21:00");
   const saveDays = alex.getByRole("button", { name: availabilityWords.save });
   await saveDays.click();
   await expect(alex.getByRole("status").filter({ hasText: "Got it!" })).toBeVisible();

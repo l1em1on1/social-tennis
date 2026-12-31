@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { usualWeekWords } from "@/words/profiles";
 import { DefaultTimesForm } from "./default-times-form";
+import { availabilityWords } from "@/words/availability";
 
 const meta = {
   title: "Forms/DefaultTimesForm",
@@ -23,10 +24,10 @@ export const WeekdayEvenings: Story = {
     const monday = canvas.getByRole("group", { name: "Monday" });
     await expect(canvas.getAllByRole("radio", { name: usualWeekWords.window, checked: true })).toHaveLength(5);
     await expect(canvas.getAllByRole("radio", { name: usualWeekWords.anyTime, checked: true })).toHaveLength(2);
-    await expect(canvas.getByLabelText("Monday, from")).toHaveValue("18:00");
-    await expect(canvas.getByLabelText("Saturday, from")).not.toBeVisible();
+    await expect(canvas.getByLabelText(availabilityWords.fromFor("Monday"))).toHaveValue("18:00");
+    await expect(canvas.getByLabelText(availabilityWords.fromFor("Saturday"))).not.toBeVisible();
     await userEvent.click(canvas.getAllByRole("radio", { name: usualWeekWords.anyTime })[0]);
-    await expect(canvas.getByLabelText("Monday, from")).not.toBeVisible();
+    await expect(canvas.getByLabelText(availabilityWords.fromFor("Monday"))).not.toBeVisible();
     await expect(monday).toBeVisible();
   },
 };

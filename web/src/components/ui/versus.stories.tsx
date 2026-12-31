@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 import { PageTitle } from "@/components/shell/page-title";
 import { Versus, VersusTitle } from "./versus";
+import { versusWord } from "@/words/controls";
 
 const meta = {
   title: "UI/Versus",
@@ -28,7 +29,7 @@ export const LongNames: Story = {
     </p>
   ),
   play: async ({ canvas }) => {
-    const [ball, second] = ["v", "Maximiliana Featherstonehaugh & Bartholomew Cholmondeley"].map((words) =>
+    const [ball, second] = [versusWord, "Maximiliana Featherstonehaugh & Bartholomew Cholmondeley"].map((words) =>
       canvas.getByText(words).getBoundingClientRect(),
     );
     await expect(second.height).toBeGreaterThan(ball.height * 1.5);
@@ -46,7 +47,7 @@ export const Title: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("heading", { name: "Ann Lee & Bob Ray v Cat Moss & Dan Hill" })).toBeVisible();
-    const [first, ball, second] = ["Ann Lee & Bob Ray", "v", "Cat Moss & Dan Hill"].map((words) =>
+    const [first, ball, second] = ["Ann Lee & Bob Ray", versusWord, "Cat Moss & Dan Hill"].map((words) =>
       canvas.getByText(words).getBoundingClientRect(),
     );
     await expect(ball.top).toBeGreaterThanOrEqual(first.bottom);

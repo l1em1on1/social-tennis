@@ -72,6 +72,7 @@ import { profileWords, usualWeekWords } from "@/words/profiles";
 import { gamesOf } from "./support/score";
 import { scoreFormWords } from "@/words/score-entry";
 import { arrangeWords, arrangementNotices, gameStatusWords, gameWords, resultWords, scoreFormClosedNotices, subWords } from "@/words/game";
+import { conflictWords } from "@/words/writes";
 
 /**
  * The app's screens, from the mock API's fixed world: one test per
@@ -394,8 +395,8 @@ test.describe("a member, with a child on the same login", () => {
   test("Your usual week, as a Player", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/profiles/${FIXTURE_MEMBER_PLAYER_ID}/default-times`);
     await expect(h1(page, usualWeekWords.title)).toBeVisible();
-    await expect(page.getByLabel("Monday, from")).toHaveValue("18:00");
-    await expect(page.getByLabel("Saturday, from")).not.toBeVisible();
+    await expect(page.getByLabel(availabilityWords.fromFor("Monday"))).toHaveValue("18:00");
+    await expect(page.getByLabel(availabilityWords.fromFor("Saturday"))).not.toBeVisible();
     // The choice is one row of buttons, side by side, under the app's content security policy (no inline styles).
     const monday = page.getByRole("group", { name: "Monday" });
     const [anyTime, window] = await Promise.all([
@@ -473,9 +474,8 @@ test.describe("a member, with a child on the same login", () => {
 
   test.describe("a write that conflicted, with no words for why", () => {
     test("says so above the page", async ({ page }, testInfo) => {
-      const said = "Things moved while you were looking. Have a look and try again.";
       await as(page, testInfo, FIXTURE_MEMBER, "/leagues?notice=page.conflict");
-      await expect(page.getByRole("alert").filter({ hasText: "That didn't go through" })).toContainText(said);
+      await expect(page.getByRole("alert").filter({ hasText: conflictWords.title })).toContainText(conflictWords.description);
     });
   });
 
