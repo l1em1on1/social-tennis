@@ -43,10 +43,10 @@ export function WeekNote({ note }: { note: string }): ReactNode {
 }
 
 /** Its managers read the week on a line of its own (`SocialWeekSummary`). */
-export function SocialWeekCard({ week }: { week: Week }): ReactNode {
+export function SocialWeekCard({ week, className }: { week: Week; className?: string }): ReactNode {
   const status = WEEK_STATUS[week.status];
   return (
-    <Card title={words.title} aside={<Badge tone={status.tone}>{status.label}</Badge>}>
+    <Card title={words.title} aside={<Badge tone={status.tone}>{status.label}</Badge>} className={className}>
       <div className="flex flex-col gap-3">
         <WeekDetails week={week} />
         {week.note && <WeekNote note={week.note} />}

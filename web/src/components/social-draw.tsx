@@ -1,7 +1,7 @@
 "use client";
 
 import { socialDrawWords as words } from "@/words/social-draw";
-import type { ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import type { Entry } from "@/components/social-draw-change";
 import { Name, spoken } from "@/components/social-draw-name";
 import { SocialDrawRound } from "@/components/social-draw-round";
@@ -9,7 +9,7 @@ import { PickBar } from "@/components/ui/pick-bar";
 import { Section } from "@/components/ui/section";
 import { useSocialDraw, type WaitingTaps } from "@/components/use-social-draw";
 import { cx } from "@/lib/cx";
-import type { SocialDraw as Draw } from "@/lib/social";
+import { roundFinished, type SocialDraw as Draw } from "@/lib/social";
 
 const waitingToggleClasses = cx(
   "min-h-11 w-full min-w-0 rounded-md border border-border px-2 py-1 text-left font-medium transition-colors hover:bg-surface-muted",
@@ -38,6 +38,28 @@ function NotInTheDraw({ date, waiting, taps }: { date: string; waiting: Entry[];
       </ul>
     </Section>
   );
+}
+
+/**
+ * Starts folded once every court has its score, but for the last round. One
+ * open stays open when its last score goes in.
+ */
+function FoldingRound({
+  last,
+  round,
+  manager,
+  date,
+  onHide,
+}: { last: boolean; onHide: () => void } & Pick<ComponentProps<typeof SocialDrawRound>, "round" | "date"> & {
+    manager: NonNullable<ComponentProps<typeof SocialDrawRound>["manager"]>;
+  }): ReactNode {
+  const finished = !last && roundFinished(manager.draw, round);
+  const [folded, setFolded] = useState(finished);
+  const toggle = (): void => {
+    if (!folded) onHide();
+    setFolded(!folded);
+  };
+  return <SocialDrawRound round={round} fold={finished ? { folded, toggle } : undefined} date={date} manager={manager} />;
 }
 
 /**
@@ -77,8 +99,15 @@ export function SocialDraw({
         </p>
       )}
       <div className="flex flex-col gap-6" aria-busy={taps.saving || undefined}>
-        {shown.rounds.map((round) => (
-          <SocialDrawRound key={round.round} round={round} date={date} manager={{ socialId, draw, taps: swappable ? taps.places : null }} />
+        {shown.rounds.map((round, index) => (
+          <FoldingRound
+            key={round.round}
+            round={round}
+            last={index === shown.rounds.length - 1}
+            date={date}
+            manager={{ socialId, draw, taps: swappable ? taps.places : null }}
+            onHide={() => taps.hideRound(round.round)}
+          />
         ))}
         {swappable && shown.waiting.length > 0 && <NotInTheDraw date={date} waiting={shown.waiting} taps={taps.waiting} />}
       </div>

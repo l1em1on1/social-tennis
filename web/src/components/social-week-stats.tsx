@@ -12,7 +12,7 @@ export function SocialWeekStats({ draw, yours }: { draw: SocialDraw; yours: Read
   const leaders = rows.filter((row) => row.gamesFor === most);
 
   return (
-    <section className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2 md:max-w-184">
       <h3 className="text-xl font-black">{words.title}</h3>
       <PlayerStatsTable
         title={words.title}

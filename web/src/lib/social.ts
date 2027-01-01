@@ -249,6 +249,10 @@ export function resultFor(score: Pick<GameScore, "side1" | "side2">, side: numbe
 export const inTheRiver = (draw: Pick<SocialDraw, "format" | "doublesCourts" | "singlesCourts">, court: number): boolean =>
   draw.format === "UpAndDownTheRiver" && court <= (draw.doublesCourts > 0 ? draw.doublesCourts : draw.singlesCourts);
 
+/** Every court has its game and its score: a round of the river can be short of a game, added as it's played. */
+export const roundFinished = (draw: Pick<SocialDraw, "doublesCourts" | "singlesCourts">, round: SocialDraw["rounds"][number]): boolean =>
+  round.games.length === draw.doublesCourts + draw.singlesCourts && round.games.every((game) => game.score);
+
 /**
  * Who's waiting for a place in a week's draw: the Ins holding none, in list order. Once there's a draw it says who
  * plays, not the list's cut by the courts: after someone leaves, their place is empty until a manager fills it, so a

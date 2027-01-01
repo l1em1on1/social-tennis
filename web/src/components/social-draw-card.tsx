@@ -3,7 +3,6 @@ import { describeCourtsFilled } from "@/words/social-courts";
 import { socialScoreWords } from "@/words/social-scores";
 import type { ReactNode } from "react";
 import { SocialAddGame } from "@/components/social-add-game";
-import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
 import { SocialNight } from "@/components/social-night";
 import { SocialScores } from "@/components/social-scores";
@@ -127,10 +126,9 @@ export function SocialDrawCard({
         {manage ? (
           <SocialDraw socialId={socialId} date={date} draw={draw} waiting={swappable ? waiting : []} swappable={swappable} />
         ) : (
-          // Members: their own night first, then everyone's court each round, then the pairings or scores.
+          // Members: their own night first, then the pairings or scores.
           <>
             <SocialNight players={week.yourPlayers} scoring={scoring} />
-            <SocialBoard date={date} draw={draw} yours={yours} />
             <SocialScores date={date} draw={draw} />
             {/* Finish with this week's stats once there's a complete result to count. */}
             <SocialWeekStats draw={draw} yours={yours} />

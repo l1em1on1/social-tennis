@@ -87,7 +87,7 @@ test.beforeEach(({}, testInfo) => {
 
 const h1 = (page: Page, name: string | RegExp): Locator => page.getByRole("heading", { name, level: 1 });
 
-/** A row of cards or a wide board scrolls on its own. */
+/** A row of cards scrolls on its own. */
 async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
@@ -532,19 +532,13 @@ test.describe("a member, with a child on the same login", () => {
     ]);
     await expect(page.getByRole("list", { name: "Waiting" }).getByRole("listitem")).toHaveText([/^1\.\s*Ella Grant/, /^2\.\s*Chris Lee/]);
     await expect(page.getByText(/Rating \d/)).toHaveCount(0);
-    // The draw's made: Alex's night as cards, then the board of everyone's court, the guest's too, with nothing to tap.
+    // The draw's made: Alex's night as cards, then the full draw, with nothing to tap.
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
     await expect(night).toHaveCount(4);
     // On court 3, the one the week picked, by its number at the Club.
     for (const words of ["19:00", socialDrawWords.round(1), "Court 3", "with Pat Visitor", "Jo Bennett & Nia Brooks"]) {
       await expect(night.first()).toContainText(words);
     }
-    const board = page.getByRole("table", { name: socialDrawWords.caption });
-    await expect(board.getByRole("columnheader", { name: "Round 4, 20:30" })).toBeVisible();
-    await expect(board.getByRole("rowheader", { name: "Alex Morgan (yours)" })).toBeVisible();
-    await expect(board.getByRole("rowheader", { name: "Pat Visitor" })).toBeVisible();
-    await expect(board.getByRole("cell", { name: "Court 3" }).first()).toBeVisible();
-    await expect(page.getByText(socialDrawWords.boardKey({ singles: false, missing: false }), { exact: true })).toBeVisible();
     const draw = page.getByRole("region", { name: socialScoreWords.fullDraw });
     await expect(draw.getByRole("list")).toHaveCount(4);
     const firstRound = draw.getByRole("list", { name: socialDrawWords.courts(1) });
@@ -552,7 +546,7 @@ test.describe("a member, with a child on the same login", () => {
     await expect(firstRound.getByText("Pat Visitor")).toBeVisible();
     await expect(firstRound.getByText("Nia Brooks")).toBeVisible();
     // The week's settings say its court, its surface and its lights.
-    await expect(page.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`${courtName(3)} · Astro · ${courtWords.lights}`, { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sam Morgan's night" })).toHaveCount(0);
     await expect(page.getByRole("main").getByRole("button", { name: /round \d/ })).toHaveCount(0);
     await expectPhoneWidth(page, "a week's page with its draw, as a member");
@@ -629,7 +623,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a week's page under way, keeping scores, as a member (#16 PR 7)", async ({ page }, testInfo) => {
     // Friday Mornings, the river: round 1's score is in, and round 2 came from it. Alex's cards say how it went, from
-    // Alex's side, and round 2's takes its score; every game's score is under the board; and Alex can add a game.
+    // Alex's side, and round 2's takes its score; every game's score is under them; and Alex can add a game.
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
     await expect(page.getByText("Up and down the river, by level · round 2 of 6 · 1 doubles court")).toBeVisible();
     const night = page.getByRole("list", { name: "Alex Morgan's night" }).getByRole("listitem");
@@ -777,10 +771,6 @@ test.describe("other members, on Socials (#15)", () => {
       await expect(first).toContainText(words);
     }
     await expect(page.getByText(emptyPlaces({ empty: 1, reader: "member", someoneWaiting: false }))).toBeVisible();
-    // The board's last row is the empty place, muted.
-    await expect(page.getByRole("table", { name: socialDrawWords.caption }).getByRole("rowheader").last()).toHaveText(
-      socialDrawWords.empty,
-    );
     // The list says the same: seven playing, by the draw, and nobody waiting.
     await expect(page.getByRole("heading", { name: /^Playing \(7\)/ })).toContainText("a place empty");
     await expect(page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
@@ -1065,6 +1055,37 @@ test.describe("on a desktop screen", () => {
   test("a week's page as a member, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toBeVisible();
+  });
+
+  test("a week's draw as a member fits every desktop width", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    const card = (name: string | RegExp): Locator => page.locator("section").filter({ has: page.getByRole("heading", { name, level: 2 }) });
+    const draw = card(socialDrawWords.title);
+    const list = card(/^The list/);
+    await expect(draw).toBeVisible();
+    // On the page twice, for the order at each size, and seen once: above the draw here.
+    const week = card(socialWeekWords.title).filter({ visible: true });
+    await expect(week).toHaveCount(1);
+    expect((await week.boundingBox())!.y).toBeLessThan((await draw.boundingBox())!.y);
+    await expect(page.getByRole("list", { name: "Playing", exact: true })).toHaveCSS("column-count", "3");
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const [above, below] = [(await draw.boundingBox())!, (await list.boundingBox())!];
+      expect(below.width, `the list as wide as the draw at ${width}px`).toBe(above.width);
+      expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("a week's draw as its manager fits every desktop width", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    await expect(page.getByRole("heading", { name: socialDrawWords.title, level: 2 })).toBeVisible();
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+    }
   });
 
   test("the Leagues page, on a desktop", async ({ page }, testInfo) => {
