@@ -74,7 +74,7 @@ public partial class SocialsTests
     public async Task A_Socials_past_doubles_count_toward_its_own_ratings_with_its_scored_games_and_no_other_Socials()
     {
         var (clubId, manager, social, people) = await DrawingAsync("ABC", "", ("keepScores", true));
-        var other = (await CreatedAsync(manager, clubId, Settings("Second Social"))).Id;
+        var other = (await CreatedAsync(manager, clubId, With(Settings("Second Social"), ("keepScores", true)))).Id;
         await RepliedAsync(people['A'], other, Today, "In");
         var game = await DrawnWithLouAsync(manager, social);
         var admin = await factory.AdminClientAsync();
