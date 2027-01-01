@@ -18,7 +18,13 @@ The script creates the sandbox if there is none, starts it detached, so it runs 
 
 **Two clones.** The sandbox mounts the agent's checkout and can write all of it, `.git/` included. So keep a second clone for yourself, which no sandbox mounts, do your own git work there, and run `sandbox.sh` from it. Look at the agent's work on GitHub, or fetch its branches into your clone. Run nothing from the agent's checkout.
 
-**Replacing a sandbox.** Kits attach at creation only, so a changed kit needs a new sandbox: `sbx rm <name>`, then the script again. The repo is a bind mount and stays. `~/.claude` goes, and the agent's memory notes with it, so save those first. The script creates from `origin/main`'s kits only, unless given `--any-kits`.
+**Replacing a sandbox.** Kits attach at creation only, so a changed kit needs a new sandbox: `sbx rm <name>`, then the script again. The repo is a bind mount and stays; what's only in the sandbox goes. That's the owner's decision. Before removing one:
+
+- Save the agent's memory notes, in `~/.claude`.
+- Look through `git worktree list` for work that isn't committed and pushed.
+- The sign-in and pairing go too (`~/.codex` for Codex). If you use it from your phone, keep the old sandbox until a new one, with its own `--name` and checkout, is paired and answers.
+
+The script creates from `origin/main`'s kits only, unless given `--any-kits`.
 
 **Updating.** Each part updates on its own:
 
@@ -72,11 +78,11 @@ Codex runs on sbx's shell agent, since the built-in Codex kit couldn't pair with
 
 1. Run the script with `--no-attach` from a terminal, and complete the device login in your browser.
 2. Run the pairing command it prints, and enter the code in the Android app, signed in to the same account. Keep both codes private.
-3. Check that a new task runs in the mounted checkout before turning on start at boot.
+3. Check that a new task runs in the mounted checkout before turning on [start at boot](#at-boot).
 
 If the login expires, run the script interactively again.
 
-**Credentials.** The ChatGPT login is stored under `~/.codex` in the sandbox, where anything the agent runs can read it. GitHub's and Context7's stay on the host. To stop remote access and sign out, turn off any boot service first, then:
+**Credentials.** The ChatGPT login is stored under `~/.codex` in the sandbox, where anything the agent runs can read it. GitHub's and Context7's stay on the host. To stop remote access and sign out, turn off any [boot service](#at-boot) first, then:
 
 ```bash
 sbx exec social-tennis-codex project-codex remote-control stop
@@ -108,7 +114,7 @@ For Claude Code. For Android with Codex, see [Codex](#codex).
 
 ### At boot
 
-On Linux with systemd, once the sandbox exists:
+On Linux with systemd, once the sandbox exists. For Codex, add `--agent codex` to the first command and use `sbx-social-tennis-codex` in the others:
 
 ```bash
 ./sandbox.sh --workspace <the agent's checkout> --install-service   # from your clone, on an up-to-date main
@@ -123,13 +129,13 @@ The service runs a copy of the script kept outside the agent's checkout, which t
 
 ## Context7 API key
 
-The script asks for the key (from the [Context7 dashboard](https://context7.com/dashboard)) the first time. Give it the raw `ctx7sk-...` key. To replace it: `../sandbox.sh --set-secret context7`. An exported `CONTEXT7_API_KEY` on the host does nothing, and the Docker MCP Toolkit's copy can't be reused.
+The script asks for the key (from the [Context7 dashboard](https://context7.com/dashboard)) the first time. Give it the raw `ctx7sk-...` key. To replace it: `./sandbox.sh --set-secret context7`. An exported `CONTEXT7_API_KEY` on the host does nothing, and the Docker MCP Toolkit's copy can't be reused.
 
 The key stays on the host: in the sandbox `CONTEXT7_API_KEY` holds a stand-in, and the proxy puts the real one on requests to Context7.
 
 ## GitHub access
 
-The agent works as its own account, **`l1em1on1-claude`**, a collaborator with write access to this repo and nothing else. As with Context7, the script asks for its token once, and the token never enters the sandbox. To replace it: `../sandbox.sh --set-secret github`.
+The agent works as its own account, **`l1em1on1-claude`**, a collaborator with write access to this repo and nothing else. As with Context7, the script asks for its token once, and the token never enters the sandbox. To replace it: `./sandbox.sh --set-secret github`.
 
 Create the token signed in as `l1em1on1-claude`, at [github.com/settings/tokens](https://github.com/settings/tokens):
 
@@ -166,3 +172,13 @@ bash .sbx/check-kits.sh
 ```
 
 It compares the kits the sandbox was created with to `main`'s, and changes nothing. Exit 0 means they match, 1 that they differ, 2 that it can't tell (an older Codex sandbox, `--any-kits`, a missing tool), and 3 to run `git fetch origin main` and try again. `--cached` skips the remote check.
+
+Before replacing a sandbox that differs, do what "Replacing a sandbox" says under [Running](#running).
+
+## Launcher checks
+
+After changing `sandbox.sh` or `check-kits.sh`, from the repo root. They use pretend host commands, so they create no sandbox and need no sign-in:
+
+```bash
+docker compose run --rm -T --no-deps -v "$PWD:/project:ro" -w /project api-tests bash -c 'bash .sbx/test-codex.sh && bash .sbx/test-kits.sh'
+```
