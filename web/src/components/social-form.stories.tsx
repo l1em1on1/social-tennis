@@ -477,23 +477,34 @@ export const RatingsShownToMembers: Story = {
   },
 };
 
-/** Its own ratings come from doubles games alone, so a social with none isn't offered them. */
-export const SinglesOnlyHasNoRatingsOfItsOwn: Story = {
-  args: { mode: "edit", clubCourts: CLUB_COURTS, socialId: SOCIAL_ID, social: { ...FRIDAY_MORNINGS, drawsUseSocialRating: true } },
+export const SinglesOnlyOffersNoRatingsOfItsOwn: Story = {
+  args: Settings.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("radio", { name: singlesWords.Only.label }));
+    await expect(canvas.queryByRole("checkbox", { name: new RegExp(socialFormWords.ownRatings) })).toBeNull();
+    await expect(canvas.queryByRole("checkbox", { name: new RegExp(socialFormWords.showRatings) })).toBeNull();
+    await expect(canvas.getByRole("group", { name: RATING_WEIGHT })).toBeVisible();
+  },
+};
+
+/** It may have some from doubles before. */
+export const SinglesOnlyCanTurnItsRatingsOff: Story = {
+  args: {
+    mode: "edit",
+    clubCourts: CLUB_COURTS,
+    socialId: SOCIAL_ID,
+    social: { ...FRIDAY_MORNINGS, singles: "Only", drawsUseSocialRating: true, showRatingsToMembers: true },
+  },
   render: landing,
   beforeEach: () => scriptApi({ [SAVE_SETTINGS]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    const box = (label: string): HTMLElement | null => canvas.queryByRole("checkbox", { name: new RegExp(label) });
-    await expect(box(socialFormWords.ownRatings)).toBeChecked();
-    await userEvent.click(canvas.getByRole("radio", { name: singlesWords.Only.label }));
-    await expect(box(socialFormWords.ownRatings)).toBeNull();
-    await expect(box(socialFormWords.showRatings)).toBeNull();
-    await expect(canvas.getByRole("group", { name: RATING_WEIGHT })).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.ownRatings) }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.showRatings) }));
     await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.edit.save }));
     await landedOn(canvas, `${SOCIAL_PAGE}?notice=social.saved`, /^Got it!/);
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/socials/{socialId}", {
       params: { path: { socialId: SOCIAL_ID } },
-      body: expect.objectContaining({ singles: "Only", keepScores: true, drawsUseSocialRating: true, showRatingsToMembers: false }),
+      body: expect.objectContaining({ singles: "Only", drawsUseSocialRating: false, showRatingsToMembers: false }),
     });
   },
 };

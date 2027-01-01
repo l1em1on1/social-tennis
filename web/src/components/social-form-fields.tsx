@@ -147,8 +147,9 @@ export function ScoringFields({
   const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);
   const [drawsUseSocialRating, setDrawsUseSocialRating] = useState(start.drawsUseSocialRating);
   const [showRatingsToMembers, setShowRatingsToMembers] = useState(start.showRatingsToMembers);
-  // A social's own ratings come from its doubles games alone.
-  const hasOwnRatings = keepScores && !singlesOnly;
+  // A social's own ratings come from doubles games alone. Singles only, it may have some from before, so what's on can be turned off.
+  const offersOwnRatings = keepScores && (!singlesOnly || start.drawsUseSocialRating);
+  const offersShowRatings = keepScores && (!singlesOnly || start.showRatingsToMembers);
   // What's hidden keeps its value, for when it's offered again.
   return (
     <>
@@ -175,28 +176,27 @@ export function ScoringFields({
       ) : (
         <input type="hidden" name="ratingWeight" value={ratingWeight} />
       )}
-      {hasOwnRatings ? (
-        <>
-          <Checkbox
-            name="drawsUseSocialRating"
-            checked={drawsUseSocialRating}
-            onChange={(event) => setDrawsUseSocialRating(event.target.checked)}
-            label={words.ownRatings}
-            hint={words.ownRatingsHint}
-          />
-          <Checkbox
-            name="showRatingsToMembers"
-            checked={showRatingsToMembers}
-            onChange={(event) => setShowRatingsToMembers(event.target.checked)}
-            label={words.showRatings}
-            hint={words.showRatingsHint}
-          />
-        </>
+      {offersOwnRatings ? (
+        <Checkbox
+          name="drawsUseSocialRating"
+          checked={drawsUseSocialRating}
+          onChange={(event) => setDrawsUseSocialRating(event.target.checked)}
+          label={words.ownRatings}
+          hint={words.ownRatingsHint}
+        />
       ) : (
-        <>
-          {drawsUseSocialRating && <input type="hidden" name="drawsUseSocialRating" value="on" />}
-          {showRatingsToMembers && <input type="hidden" name="showRatingsToMembers" value="on" />}
-        </>
+        drawsUseSocialRating && <input type="hidden" name="drawsUseSocialRating" value="on" />
+      )}
+      {offersShowRatings ? (
+        <Checkbox
+          name="showRatingsToMembers"
+          checked={showRatingsToMembers}
+          onChange={(event) => setShowRatingsToMembers(event.target.checked)}
+          label={words.showRatings}
+          hint={words.showRatingsHint}
+        />
+      ) : (
+        showRatingsToMembers && <input type="hidden" name="showRatingsToMembers" value="on" />
       )}
     </>
   );
