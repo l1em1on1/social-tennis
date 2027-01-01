@@ -69,6 +69,36 @@ test.describe("on a desktop screen", () => {
   });
 });
 
+test("the first Tab is a link past the header, which works again on the next page and leaves Back alone", async ({ page }, testInfo) => {
+  await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
+  const skip = page.getByRole("link", { name: navigationWords.skip });
+  const main = page.getByRole("main");
+
+  await expect(skip).not.toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport({ ratio: 1 });
+
+  await page.keyboard.press("Enter");
+  await expect(main).toBeFocused();
+  await expect(skip).not.toBeInViewport();
+
+  await page.keyboard.press("Tab");
+  const first = main.locator("a[href], button, input, select").filter({ visible: true }).first();
+  await expect(first).toBeFocused();
+  const header = (await page.getByRole("banner").boundingBox())!;
+  expect((await first.boundingBox())!.y, "below the sticky header").toBeGreaterThanOrEqual(header.y + header.height);
+
+  await mainNav(page).getByRole("link", { name: navigationWords.profiles }).click();
+  await expect(page.getByRole("heading", { name: profileWords.title, level: 1 })).toBeVisible();
+  await skip.focus();
+  await page.keyboard.press("Enter");
+  await expect(main).toBeFocused();
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
+});
+
 test.describe("at the narrow end of lg, where the labels show", () => {
   test.use({ viewport: { width: 1024, height: 768 }, isMobile: false, hasTouch: false });
 

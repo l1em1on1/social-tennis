@@ -7,12 +7,15 @@ import { NotificationBell } from "@/components/shell/notification-bell";
 import { PageNotice } from "@/components/shell/page-notice";
 import { PlayerSwitcher } from "@/components/shell/player-switcher";
 import { PushDeviceKeeper } from "@/components/shell/push-device-keeper";
+import { SkipLink } from "@/components/shell/skip-link";
 import { unreadNotifications } from "@/lib/notifications";
 import { getViewer } from "@/lib/viewer";
 
 // Every signed-in page is rendered per request: the session check and the
 // acting Player are request-time facts, never a build-time snapshot.
 export const dynamic = "force-dynamic";
+
+const CONTENT = "content";
 
 /**
  * Manage and Admin entries appear only for Users who manage something or are an
@@ -27,6 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <SkipLink to={CONTENT} />
       <PushDeviceKeeper userId={viewer.userId} />
       {/* On the court's blue, ruled with a white line near its edge. */}
       <header className="sticky top-0 z-10 bg-court pb-2 text-court-fg shadow-[inset_0_-4px_0_var(--st-court),inset_0_-7px_0_#fff]">
@@ -43,7 +47,11 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
         </div>
       </header>
       {/* Below md, bottom padding clears the fixed bar of tabs. */}
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 pt-4 pb-24 md:max-w-5xl md:pt-6 md:pb-10">
+      <main
+        id={CONTENT}
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-md flex-1 scroll-mt-16 flex-col gap-4 px-4 pt-4 pb-24 outline-none md:max-w-5xl md:pt-6 md:pb-10"
+      >
         <PageNotice />
         {children}
         <FooterLinks className="mt-auto pt-4" />
