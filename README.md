@@ -135,8 +135,6 @@ The restore comes first: `dotnet-ef` reads the project before building it, and t
 docker compose down -v   # removes the pgdata volume; next start recreates and re-migrates
 ```
 
-**After the migrations are reset to one `InitialCreate`:** a database migrated before then holds the old migrations' history, and the API fails to start on it, because its tables exist already. Run `docker compose down -v` in each checkout and worktree that has a database: each has its own compose project, and so its own `pgdata` volume.
-
 ## Run a scheduled job
 
 Scheduled jobs are commands in the API image that run once and exit; in production a Container Apps Job runs each on a cron schedule. Run one by hand against the local database (start the stack first, so migrations are applied):
@@ -183,12 +181,6 @@ unset key
 A new key stops every device turned on with the old one until its owner turns it on again, so change it only if it leaks. A local plan without it (`TF_VAR_push_signing_key` in the shell) shows push being turned off.
 
 Releases normally go through GitHub: a merge to `main` that changes `web/` or `api/` publishes images, and **Actions → deploy → Run workflow** plans, waits for approval, applies, and checks the site. It deploys the newest published images unless you give it a commit SHA; to roll back, give it an earlier published one. A failed apply is tried once more by the workflow; if the run still fails, read the error and run the workflow again: Terraform picks up from what it had changed. Going back past a migration means restoring the database too: [docs/runbooks/restore-database.md](docs/runbooks/restore-database.md).
-
-**To release a reset of the migrations:** production's data goes, and the release starts from an empty database. Merge the reset, wait for its images to publish, then run this instead of the usual deploy. It backs the database up, stops the API, empties the database, has you run the deploy, and checks the result:
-
-```sh
-bash scripts/release-fresh-database.sh
-```
 
 By hand, `terraform apply` with the same arguments deploys that image tag. `-var web_always_on=true` keeps the web app running, so something always answers, though the first page still waits for the API to wake. `-var api_always_on=true` keeps the API running: with both, only the database still wakes. Either leaves the free grant. Both are tick boxes on the deploy workflow, and apply to that deploy only: the next deploy without them puts the default back.
 

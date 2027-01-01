@@ -2,10 +2,9 @@
 # Fails when files that must pin the same image don't, tag and digest.
 # Dependabot moves docker-compose.yml's Postgres and infra/Dockerfile's Azure
 # CLI; it can't see the copies in Terraform and the scripts, which are bumped
-# by hand (docs/architecture.md, "Pins"), and which trailed unnoticed until
-# #535. The backup job's pg_dump writes the dumps and the two scripts'
-# pg_restore reads them, so those three must match each other; matching
-# compose's keeps them moving. CI runs it in infra.yml's validate job. It
+# by hand (docs/architecture.md, "Pins"). The backup job's pg_dump writes the
+# dumps and the restore drill's pg_restore reads them, so those two must match;
+# matching compose's keeps them moving. CI runs it in infra.yml's validate job. It
 # needs only grep, so it runs the same way anywhere:
 #
 #   scripts/check-pins.sh
@@ -34,6 +33,6 @@ same_pin() {
 }
 
 same_pin Postgres 'postgres:[^@" ]*@sha256:[0-9a-f]\{64\}' \
-  docker-compose.yml infra/modules/backup/main.tf scripts/restore-drill.sh scripts/release-fresh-database.sh
+  docker-compose.yml infra/modules/backup/main.tf scripts/restore-drill.sh
 same_pin "Azure CLI" 'azure-cli:[^@" ]*@sha256:[0-9a-f]\{64\}' \
   infra/Dockerfile infra/modules/backup/main.tf
