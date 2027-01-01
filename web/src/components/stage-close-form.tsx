@@ -13,7 +13,7 @@ import {
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Note } from "@/components/ui/note";
-import { closeStage, type CloseStageState } from "@/lib/actions/leagues";
+import { closeStage, type CloseStageState } from "@/lib/actions/league-stages";
 import { formatDate } from "@/lib/dates";
 import { relegate } from "@/lib/league";
 

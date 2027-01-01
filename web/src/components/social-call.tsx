@@ -2,7 +2,7 @@ import { callWords as words } from "@/words/social-running";
 import type { ReactNode } from "react";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { callForPlayers } from "@/lib/actions/socials";
+import { callForPlayers } from "@/lib/actions/social-weeks";
 import type { components } from "@/lib/api/schema";
 import { drawPlaces, waitingForDraw } from "@/lib/social";
 

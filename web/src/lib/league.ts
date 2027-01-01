@@ -121,3 +121,5 @@ export function relegate(divisions: string[][], joining: string[]): string[][] {
  * its League's end.
  */
 export const firstPickableDay = (today: string, firstDay: string): string => (today > firstDay ? today : firstDay);
+
+export const leaguePage = (leagueId: string): string => `/manage/leagues/${leagueId}`;

@@ -6,7 +6,7 @@ import { HiddenFields } from "@/components/ui/hidden-fields";
 import { Decline, RequestRow } from "@/components/ui/request-row";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { decideWithdrawal } from "@/lib/actions/leagues";
+import { decideWithdrawal } from "@/lib/actions/league-withdrawals";
 import { formatDayOf } from "@/lib/dates";
 
 interface WithdrawalRequestRow {

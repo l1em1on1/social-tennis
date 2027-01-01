@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/field";
 import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { inviteToSocial, uninviteFromSocial } from "@/lib/actions/socials";
+import { inviteToSocial, uninviteFromSocial } from "@/lib/actions/social-people";
 import type { components } from "@/lib/api/schema";
 
 /**

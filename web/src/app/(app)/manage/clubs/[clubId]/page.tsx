@@ -1,4 +1,3 @@
-import { ROLE_NAMES } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import { navigationWords } from "@/words/navigation";
 import { addAccountWords } from "@/words/add-account";
@@ -16,22 +15,12 @@ import { CopyField } from "@/components/copy-field";
 import { JoinLinkSwitch } from "@/components/join-link-switch";
 import { RememberClub } from "@/components/remember-club";
 import { ResetJoinLink } from "@/components/reset-join-link";
-import { ActionRow } from "@/components/ui/action-row";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { LinkPending } from "@/components/ui/link-pending";
-import { RemoveSheet } from "@/components/ui/remove-sheet";
 import { Approve, Decline, RequestRow } from "@/components/ui/request-row";
 import { SubmitButton } from "@/components/ui/submit-button";
-import {
-  addToClub,
-  approveClubMember,
-  removeClubMember,
-  removeCoachingManagerRole,
-  removeLeagueManagerRole,
-  removeSocialManagerRole,
-} from "@/lib/actions/clubs";
+import { addToClub, approveClubMember, removeClubMember } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import { PRE_APPROVED, clubHref, membersHref } from "@/lib/club";
@@ -40,6 +29,7 @@ import { joinPath } from "@/lib/join";
 import { managedClubs } from "@/lib/managed-clubs";
 import { publicUrl } from "@/lib/session";
 import { getViewer } from "@/lib/viewer";
+import { ClubManagers } from "./managers";
 import { ClubNotice, CompetitionNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { TextLink } from "@/components/ui/text-link";
@@ -242,92 +232,6 @@ function AskingToJoin({ clubId, asking }: { clubId: string; asking: Schemas["Pen
         })}
       </ul>
     </Section>
-  );
-}
-
-type Role = Schemas["ClubRoleSummary"];
-
-function byPerson(roles: Role[]): [string, Role[]][] {
-  const people = new Map<string, Role[]>();
-  for (const role of roles) {
-    people.set(role.userId, [...(people.get(role.userId) ?? []), role]);
-  }
-  return [...people];
-}
-
-/** An Admin chooses the Club's managers, so their role can't be taken here. */
-function ClubManagers({ club, roles }: { club: Club; roles: Role[] }): ReactNode {
-  const people = byPerson(roles);
-  return (
-    <Section id="managers" title={manageWords.managers} count={people.length}>
-      <p className="text-sm text-fg-muted">{manageWords.roles}</p>
-      <ul className="divide-y divide-border">
-        {people.map(([userId, held]) => {
-          const { email } = held[0];
-          return (
-            <ActionRow
-              key={userId}
-              // The email is all that says who they are: never cut short.
-              title={<span className="break-all">{email}</span>}
-              actions={
-                <RemoveRole
-                  club={club}
-                  userId={userId}
-                  email={email}
-                  roles={held.flatMap(({ role }) => (role === "Manager" ? [] : [role]))}
-                />
-              }
-            >
-              <ul aria-label={manageWords.rolesOf(email)} className="flex flex-wrap gap-1 pt-1">
-                {held.map(({ role }) => (
-                  <li key={role}>
-                    <Badge tone={role === "Manager" ? "accent" : undefined}>{ROLE_NAMES[role]}</Badge>
-                  </li>
-                ))}
-              </ul>
-            </ActionRow>
-          );
-        })}
-      </ul>
-    </Section>
-  );
-}
-
-const REMOVALS = {
-  LeagueManager: removeLeagueManagerRole,
-  SocialManager: removeSocialManagerRole,
-  CoachingManager: removeCoachingManagerRole,
-} as const;
-
-/** Someone with a few has one button too, and its sheet asks which. */
-function RemoveRole({
-  club,
-  userId,
-  email,
-  roles,
-}: {
-  club: Club;
-  userId: string;
-  email: string;
-  roles: (keyof typeof REMOVALS)[];
-}): ReactNode {
-  const [first, ...others] = roles.map((role) => {
-    const name = ROLE_NAMES[role].toLowerCase();
-    return { action: REMOVALS[role], role, name, confirm: manageWords.confirm(name) };
-  });
-  if (!first) return null;
-  const several = others.length > 0;
-  return (
-    <RemoveSheet
-      label={several ? manageWords.removeRole(email) : manageWords.remove({ email, role: first.name })}
-      title={several ? manageWords.chooseRole : manageWords.removeTitle(first.name)}
-      action={first.action}
-      fields={{ clubId: club.id, userId }}
-      confirm={first.confirm}
-      or={others.map(({ action, confirm }) => ({ action, confirm }))}
-    >
-      {several ? manageWords.removeOne({ email, club: club.name }) : manageWords.removeOnly[first.role]({ email, club: club.name })}
-    </RemoveSheet>
   );
 }
 

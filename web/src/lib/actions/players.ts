@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { apiWithSession } from "@/lib/api/server";
 import { isJoinCode, joinPath, type NameFormPage } from "@/lib/join";
 import { ACTING_PLAYER_COOKIE, LAST_CLUB_COOKIE, cookieOptions, sessionCookie } from "@/lib/session";
-import { getViewer } from "@/lib/viewer";
+import { holdsPlayer } from "@/lib/viewer";
 import { WEEKDAYS, windowOf } from "@/lib/times";
 import { ids, refuse, write } from "@/lib/writes";
 import { welcomeNotices } from "@/words/home";
@@ -14,8 +14,7 @@ import { playerNotices, weekNotices } from "@/words/profiles";
 /** An id the User doesn't hold is ignored, not stored. */
 export async function switchActingPlayer(formData: FormData): Promise<void> {
   const playerId = formData.get("playerId");
-  const viewer = await getViewer();
-  if (typeof playerId !== "string" || !viewer.players.some((player) => player.id === playerId)) {
+  if (typeof playerId !== "string" || !(await holdsPlayer(playerId))) {
     return;
   }
 
@@ -94,8 +93,7 @@ export async function updatePlayer(formData: FormData): Promise<void> {
 export async function askToJoinClub(formData: FormData): Promise<void> {
   const code = formData.get("code");
   const player = ids(formData, "playerId");
-  const viewer = await getViewer();
-  if (!isJoinCode(code) || !player || !viewer.players.some(({ id }) => id === player.playerId)) {
+  if (!isJoinCode(code) || !player || !(await holdsPlayer(player.playerId))) {
     return;
   }
 
@@ -104,8 +102,7 @@ export async function askToJoinClub(formData: FormData): Promise<void> {
 
 export async function leaveClub(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "playerId");
-  const viewer = await getViewer();
-  if (!path || !viewer.players.some((player) => player.id === path.playerId)) {
+  if (!path || !(await holdsPlayer(path.playerId))) {
     return;
   }
   await write((api) => api.DELETE("/players/{playerId}/clubs/{clubId}", { params: { path } }));
@@ -114,8 +111,7 @@ export async function leaveClub(formData: FormData): Promise<void> {
 export async function saveDefaultTimes(formData: FormData): Promise<void> {
   const path = ids(formData, "playerId");
   if (!path) return;
-  const viewer = await getViewer();
-  if (!viewer.players.some((player) => player.id === path.playerId)) return;
+  if (!(await holdsPlayer(path.playerId))) return;
   const league = ids(formData, "leagueId");
   const week = weekNotices.at(`/profiles/${path.playerId}/default-times${league ? `?league=${league.leagueId}` : ""}`);
 

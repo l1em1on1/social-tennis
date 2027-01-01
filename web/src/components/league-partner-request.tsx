@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { ButtonVariant } from "@/components/ui/button";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { takeBackLeagueJoinRequest } from "@/lib/actions/leagues";
+import { takeBackLeagueJoinRequest } from "@/lib/actions/league-entry";
 import type { components } from "@/lib/api/schema";
 import { formatDayOf } from "@/lib/dates";
 

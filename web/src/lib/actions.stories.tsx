@@ -20,7 +20,7 @@ import { SwitchForm } from "@/components/ui/switch-form";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { addToClub, turnOnJoinLink } from "@/lib/actions/clubs";
 import { askToJoinClub } from "@/lib/actions/players";
-import { unpairTeam } from "@/lib/actions/leagues";
+import { unpairTeam } from "@/lib/actions/league-teams";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { JOIN_CODE_HEADER } from "@/lib/join";
 

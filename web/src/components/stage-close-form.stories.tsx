@@ -6,7 +6,7 @@ import { stageNotices } from "@/words/league-notices";
 import { closeNotices, stageCloseWords } from "@/words/stage-close";
 import { queryOf } from "@/lib/__mocks__/landed";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
-import { closeStage } from "@/lib/actions/leagues";
+import { closeStage } from "@/lib/actions/league-stages";
 import { StageCloseForm, type StageCloseFormProps } from "./stage-close-form";
 
 const team = (

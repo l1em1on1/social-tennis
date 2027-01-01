@@ -17,8 +17,8 @@ import {
   approveLeagueJoinRequest,
   rejectLeagueJoinRequest,
   removeLeagueParticipant,
-  withdrawTeam,
-} from "@/lib/actions/leagues";
+} from "@/lib/actions/league-entry";
+import { withdrawTeam } from "@/lib/actions/league-withdrawals";
 import type { components } from "@/lib/api/schema";
 import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
 

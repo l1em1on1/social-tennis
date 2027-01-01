@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { PartnerSwapForm, type AtClose, type SwapCandidate, type SwapPlayer } from "@/components/partner-swap-form";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { takeBackPartnerLeaving } from "@/lib/actions/leagues";
+import { takeBackPartnerLeaving } from "@/lib/actions/league-withdrawals";
 
 export interface PartnerTeam {
   teamId: string;

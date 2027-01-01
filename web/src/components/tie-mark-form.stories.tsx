@@ -6,7 +6,7 @@ import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, waitFor } from "storybook/test";
 import { ErrorState } from "@/components/ui/states";
 import { queryOf } from "@/lib/__mocks__/landed";
-import { markTie } from "@/lib/actions/leagues";
+import { markTie } from "@/lib/actions/league-stages";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { TieMarkForm } from "./tie-mark-form";
 

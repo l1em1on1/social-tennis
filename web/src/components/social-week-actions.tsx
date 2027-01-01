@@ -4,7 +4,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { ButtonStack } from "@/components/ui/button-stack";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { cancelSocialWeek, openSocialWeek, uncancelSocialWeek } from "@/lib/actions/socials";
+import { cancelSocialWeek, openSocialWeek, uncancelSocialWeek } from "@/lib/actions/social-weeks";
 import type { SocialWeekStatus } from "@/lib/social";
 
 export const weekChangeable = (status: SocialWeekStatus, ended: boolean): boolean =>

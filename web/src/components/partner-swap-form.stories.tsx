@@ -5,7 +5,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked } from "storybook/test";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
-import { changePartner } from "@/lib/actions/leagues";
+import { changePartner } from "@/lib/actions/league-withdrawals";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { partnerNotices } from "@/words/league-partners";
 import { PartnerMessages } from "./partner-messages";

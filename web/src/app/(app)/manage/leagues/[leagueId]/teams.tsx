@@ -7,7 +7,7 @@ import { ActionRow } from "@/components/ui/action-row";
 import { Card } from "@/components/ui/card";
 import { Section } from "@/components/ui/section";
 import { SubmitIconButton } from "@/components/ui/icon-button";
-import { unpairTeam } from "@/lib/actions/leagues";
+import { unpairTeam } from "@/lib/actions/league-teams";
 import { isDoubles } from "@/lib/league";
 import { type League, PlaceBadge, PlaceMark, type Roster } from "./roster";
 import type { PartnerSwap } from "@/components/partner-messages";

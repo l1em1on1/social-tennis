@@ -1,7 +1,7 @@
 import { socialManagerWords as words } from "@/words/social-management";
 import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
-import { assignSocialManager, unassignSocialManager } from "@/lib/actions/socials";
+import { assignSocialManager, unassignSocialManager } from "@/lib/actions/social-people";
 import type { components } from "@/lib/api/schema";
 
 /**

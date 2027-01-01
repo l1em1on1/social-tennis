@@ -6,7 +6,7 @@ import type { ReactNode, RefObject } from "react";
 import { IconButton } from "@/components/ui/icon-button";
 import { SheetDialog } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { removeFromSocialList } from "@/lib/actions/socials";
+import { removeFromSocialList } from "@/lib/actions/social-list";
 import type { components } from "@/lib/api/schema";
 import { notEnoughIn, type SocialSingles } from "@/lib/social";
 

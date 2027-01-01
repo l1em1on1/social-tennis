@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { askToWithdraw, cancelWithdrawal } from "@/lib/actions/leagues";
+import { askToWithdraw, cancelWithdrawal } from "@/lib/actions/league-withdrawals";
 import type { components } from "@/lib/api/schema";
 import { formatDayOf } from "@/lib/dates";
 
