@@ -40,7 +40,7 @@ export const ForMembers: Story = {};
 
 export const ForManagers: Story = { args: { manage: true } };
 
-/** The same draw with one more score in each court of a round. */
+/** Every round before this one scored, and this one's first `courts` courts. */
 const scoredTo = (round: number, courts: number): typeof BUSY_DRAW => ({
   ...BUSY_DRAW,
   rounds: BUSY_DRAW.rounds.map((drawn) => ({

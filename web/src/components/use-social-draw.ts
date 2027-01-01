@@ -33,6 +33,8 @@ export interface DrawTaps {
   anyPicked: boolean;
   places: PlaceTaps;
   waiting: WaitingTaps;
+  /** Its names go out of sight, so one picked there is unpicked. */
+  hideRound: (round: number) => void;
   escape: TapPick<Picked>["escape"];
   pickBar: TapPick<Picked>["bar"];
 }
@@ -134,6 +136,9 @@ export function useSocialDraw({ socialId, date, draw }: { socialId: string; date
       tap: tapPlace,
     },
     waiting: { idOf: waitingId, isPicked: waitingPicked, tap: tapWaiting },
+    hideRound: (round) => {
+      if (picked?.kind === "place" && picked.round === round) pick.unpick();
+    },
     escape: pick.escape,
     pickBar: pick.bar,
   };
