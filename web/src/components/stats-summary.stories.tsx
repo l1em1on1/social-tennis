@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
 import { allModes } from "../../.storybook/modes";
+import { weekStatsWords as words } from "@/words/social-week-stats";
 import { StatsSummary } from "./stats-summary";
 
 const meta = {
@@ -26,3 +28,39 @@ export const Club: Story = {
 };
 
 export const League: Story = { args: { league: true } };
+
+/** A tap on a heading sorts by it, and another turns it round. */
+export const Sorted: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const names = (): (string | undefined)[] => canvas.getAllByRole("rowheader").map((cell) => cell.textContent?.replace(words.yours, ""));
+    const [alex, elizabeth, cat] = names();
+    const heading = (name: string): HTMLElement => canvas.getByRole("columnheader", { name });
+    const tap = (name: string): Promise<void> => userEvent.click(within(heading(name)).getByRole("button"));
+
+    await expect(heading(words.record)).toHaveAttribute("aria-sort", "descending");
+    await expect(canvas.getByText(words.order.record.first)).toBeVisible();
+
+    await tap(words.player);
+    await expect(names()).toEqual([alex, cat, elizabeth]);
+    await expect(heading(words.player)).toHaveAttribute("aria-sort", "ascending");
+    await expect(heading(words.record)).not.toHaveAttribute("aria-sort");
+    await expect(canvas.getByText(words.order.player.first)).toBeVisible();
+    await tap(words.player);
+    await expect(names()).toEqual([elizabeth, cat, alex]);
+
+    for (const [column, label] of [
+      ["played", words.played],
+      ["record", words.record],
+      ["games", words.gamesLabel],
+      ["difference", words.difference],
+    ] as const) {
+      await tap(label);
+      await expect(names()).toEqual([alex, elizabeth, cat]);
+      await expect(heading(label)).toHaveAttribute("aria-sort", "descending");
+      await userEvent.keyboard("{Enter}");
+      await expect(names()).toEqual([cat, elizabeth, alex]);
+      await expect(heading(label)).toHaveAttribute("aria-sort", "ascending");
+      await expect(canvas.getByText(words.order[column].reversed)).toBeVisible();
+    }
+  },
+};
