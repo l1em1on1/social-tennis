@@ -13,7 +13,7 @@ using SocialTennis.Api.Data;
 namespace SocialTennis.Api.Migrations
 {
     [DbContext(typeof(TennisDbContext))]
-    [Migration("20270101185828_PastNotifications")]
+    [Migration("20270101210329_PastNotifications")]
     partial class PastNotifications
     {
         /// <inheritdoc />
@@ -1937,26 +1937,8 @@ namespace SocialTennis.Api.Migrations
 
                     b.HasIndex("SocialId", "WeekDate");
 
-                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId")
-                        .IsUnique();
-
-                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate")
-                        .IsUnique();
-
-                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId")
-                        .IsUnique();
-
-                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_UserNotifications_UserId_GameId_SocialId_PlayerId_WeekDate~1");
-
-                    b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId", "LeagueId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_UserNotifications_UserId_GameId_SocialId_PlayerId_WeekDate~2");
-
                     b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId", "LeagueId", "CoachingSessionId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_UserNotifications_UserId_GameId_SocialId_PlayerId_WeekDate~3");
+                        .IsUnique();
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId", "LeagueId", "CoachingSessionId"), false);
 
