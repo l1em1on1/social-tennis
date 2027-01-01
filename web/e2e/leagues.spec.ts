@@ -10,7 +10,7 @@ import { clubEventWords } from "@/words/club-events";
 import { tieWords } from "@/words/tie-mark";
 import { leagueWords } from "@/words/leagues";
 import { withdrawalWords } from "@/words/league-withdrawal";
-import { availabilityWords, availabilityNotices } from "@/words/availability";
+import { availabilityWords } from "@/words/availability";
 import { standingsWords } from "@/words/standings";
 import { navigationWords, switcherWords } from "@/words/navigation";
 import { mainNav } from "./support/nav";
@@ -1323,7 +1323,7 @@ test("two Players say when they're free, see the time that suits both, and agree
   ]);
   await expectNoSeriousA11yViolations(unaPage);
 
-  // Vic: a window that ends before it starts saves nothing, and says so.
+  // Vic: a window that ends before it starts saves nothing, and the day says so.
   const vicContext = await browser.newContext();
   const vicPage = await vicContext.newPage();
   await vic.signIn(vicPage);
@@ -1331,9 +1331,9 @@ test("two Players say when they're free, see the time that suits both, and agree
   await tick(vicPage, named(sat));
   await ownTime(vicPage, named(sat), "20:00", "18:00");
   await vicPage.getByRole("button", { name: availabilityWords.save }).click();
-  await expect(vicPage.getByRole("alert").filter({ hasText: availabilityNotices.words.refused.invalid.title })).toContainText(
-    availabilityNotices.words.refused.invalid.description,
-  );
+  await expect(vicPage.getByLabel(availabilityWords.toFor(named(sat)))).toHaveAccessibleDescription(availabilityWords.problem.order);
+  // The message moves the button as it shows, and the press still reaches it.
+  await expect(vicPage.getByLabel(availabilityWords.toFor(named(sat)))).toBeFocused();
   await vicPage.reload();
   await expect(vicPage.getByRole("checkbox", { name: named(sat) })).not.toBeChecked();
   // He picks the Thursday from 19:00 to 23:00, and the Friday at his default, any time.

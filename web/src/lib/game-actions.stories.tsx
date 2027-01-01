@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
-import { expect, mocked, waitFor } from "storybook/test";
+import { expect, fn, mocked, waitFor, within } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/game-notice";
 import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 import { availabilityNotices, availabilityWords } from "@/words/availability";
@@ -16,7 +16,9 @@ import { SubstitutesCard } from "@/components/substitutes-card";
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { queryOf } from "@/lib/__mocks__/landed";
+import { saveAvailability } from "@/lib/actions/availability";
 import { nameSubstitute, unvoidGame, voidGame } from "@/lib/actions/games";
+import { saveDefaultTimes } from "@/lib/actions/players";
 import { apiCall, scriptApi, type ApiScript, type Reply } from "@/lib/api/__mocks__/scripted";
 import type { SetEntry } from "@/lib/score";
 import type { Query } from "@/lib/writes/core";
@@ -576,7 +578,7 @@ export const NotOnThatSide = refused({
 
 const usualWeek = [{ weekday: "Tuesday" as const, from: "18:00:00", to: "22:00:00" }];
 
-const availability = (reply: Reply, to = "14:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
+const availability = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
   form: (
     <AvailabilityForm
       leagueId={LEAGUE}
@@ -585,7 +587,7 @@ const availability = (reply: Reply, to = "14:00:00"): Pick<RoundTrip, "form" | "
       lastDay="2026-11-30"
       today="2026-11-20"
       defaults={usualWeek}
-      days={[{ date: "2026-11-24", times: "Window", from: "12:00:00", to }]}
+      days={[{ date: "2026-11-24", times: "Window", from: "12:00:00", to: "14:00:00" }]}
     />
   ),
   press: availabilityWords.save,
@@ -610,11 +612,25 @@ export const DaysSaved = sends(
   },
 );
 
-export const DayEndsBeforeItStarts = refused({
-  ...availability({ status: 204 }, "10:00:00"),
-  landed: `/leagues/${LEAGUE}/availability?notice=availability.invalid`,
-  says: `${availabilityNotices.words.refused.invalid.title}${availabilityNotices.words.refused.invalid.description}`,
+/** The forms stop these times first, so the actions are called as a form changed by hand would. */
+const backwards = (form: ReactNode, action: (form: FormData) => Promise<void>, fields: Record<string, string>, landed: string): Story => ({
+  render: () => onPage(form),
+  beforeEach: () => scriptApi(ANN_SIGNED_IN),
+  play: async () => {
+    const sent = new FormData();
+    for (const [name, value] of Object.entries({ playerId: ANN, leagueId: LEAGUE, ...fields })) sent.set(name, value);
+    await expect(action(sent)).rejects.toThrow();
+    await expect(redirect).toHaveBeenCalledWith(landed);
+    await expect(apiCall).not.toHaveBeenCalledWith("PUT", expect.anything(), expect.anything());
+  },
 });
+
+export const DayEndsBeforeItStarts = backwards(
+  availability({ status: 204 }).form,
+  saveAvailability,
+  { dates: "2026-11-24", "times-2026-11-24": "Window", "times-2026-11-24-from": "12:00", "times-2026-11-24-to": "10:00" },
+  `/leagues/${LEAGUE}/availability?notice=availability.invalid`,
+);
 
 export const DaysMoved = refused({
   ...availability({ status: 409, body: { type: "stage-closed" } }),
@@ -622,8 +638,8 @@ export const DaysMoved = refused({
   says: `${availabilityNotices.words.refused.changed.title}${availabilityNotices.words.refused.changed.description}`,
 });
 
-const week = (reply: Reply, to = "22:00:00"): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
-  form: <DefaultTimesForm playerId={ANN} leagueId={LEAGUE} defaults={[{ ...usualWeek[0], to }]} />,
+const week = (reply: Reply): Pick<RoundTrip, "form" | "press" | "script" | "shows"> => ({
+  form: <DefaultTimesForm playerId={ANN} leagueId={LEAGUE} defaults={usualWeek} />,
   press: usualWeekWords.submit,
   script: { "PUT /players/{playerId}/default-times": reply },
   shows: (query) => {
@@ -643,8 +659,38 @@ export const WeekSaved = sends(
   { params: { path: { playerId: ANN } }, body: { days: [{ weekday: "Tuesday", from: "18:00", to: "22:00" }] } },
 );
 
-export const WeekEndsBeforeItStarts = refused({
-  ...week({ status: 204 }, "17:00:00"),
-  landed: `/profiles/${ANN}/default-times?league=${LEAGUE}&notice=week.invalid`,
-  says: `${weekNotices.words.refused.invalid.title}${weekNotices.words.refused.invalid.description}`,
+export const WeekEndsBeforeItStarts = backwards(
+  week({ status: 204 }).form,
+  saveDefaultTimes,
+  { "default-Tuesday": "Window", "default-Tuesday-from": "18:00", "default-Tuesday-to": "17:00" },
+  `/profiles/${ANN}/default-times?league=${LEAGUE}&notice=week.invalid`,
+);
+
+/**
+ * React resets a form once its action finishes, whatever became of the save. Storybook mounts a story again on a
+ * redirect, so here the action finishes without one: the Player isn't this login's any more.
+ */
+const keepsTyped = ({ form, press }: Pick<RoundTrip, "form" | "press">, day: string, unfold?: string): Story => ({
+  render: () => onPage(form),
+  beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, "GET /players": { status: 200, body: { players: [] } } }),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reset = fn();
+    canvasElement.querySelector("form")?.addEventListener("reset", reset);
+    if (unfold) await userEvent.click(canvas.getByRole("button", { name: unfold }));
+    const to = canvas.getByLabelText(availabilityWords.toFor(day));
+    await userEvent.clear(to);
+    await userEvent.type(to, "20:30");
+    await userEvent.click(canvas.getByRole("button", { name: press }));
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+    await expect(to).toHaveValue("20:30");
+    await expect(within(canvas.getByRole("group", { name: day })).getByRole("radio", { name: usualWeekWords.window })).toBeChecked();
+  },
 });
+
+export const DaysKeptUnsaved = keepsTyped(
+  availability({ status: 204 }),
+  "Tuesday 24 November",
+  availabilityWords.editDay("Tuesday 24 November"),
+);
+
+export const WeekKeptUnsaved = keepsTyped(week({ status: 204 }), "Tuesday");

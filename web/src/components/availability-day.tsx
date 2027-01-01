@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { TimesChoice } from "@/components/times-choice";
 import type { components } from "@/lib/api/schema";
 import { formatDay, formatShortDay } from "@/lib/dates";
-import { describeWindow } from "@/lib/times";
+import { describeWindow, windowProblem } from "@/lib/times";
 
 type SavedDay = components["schemas"]["AvailabilityDay"];
 
@@ -27,11 +27,12 @@ const timesOf = (saved: SavedDay | undefined): DayEdit =>
     ? { choice: "Window", from: saved.from, to: saved.to }
     : { choice: saved?.times ?? "Default", from: null, to: null };
 
-/** A window still being typed asks for its times. */
 function describeTimes({ choice, from, to }: DayEdit, usual: string): string {
   if (choice === "Default") return usual;
   if (choice === "AnyTime") return words.any;
-  return from && to ? describeWindow(from, to) : words.pick;
+  const problem = windowProblem(from, to);
+  if (problem) return problem === "order" ? words.backwards : words.pick;
+  return describeWindow(from, to);
 }
 
 function UsualOrChanged({ usual }: { usual: boolean }): ReactNode {
@@ -55,6 +56,7 @@ export function AvailabilityDayRow({
   usual,
   expanded,
   onExpand,
+  onUnfold,
   onEdit,
 }: {
   date: string;
@@ -65,6 +67,8 @@ export function AvailabilityDayRow({
   usual: string;
   expanded: boolean;
   onExpand: () => void;
+  /** Its times need a fix before the form can be saved. */
+  onUnfold: () => void;
   onEdit: (edit: DayEdit) => void;
 }): ReactNode {
   const savedTimes = timesOf(saved);
@@ -98,6 +102,7 @@ export function AvailabilityDayRow({
           choice={savedTimes.choice}
           from={savedTimes.from}
           to={savedTimes.to}
+          onFix={onUnfold}
           onChange={(next) => onEdit({ ...next, choice: next.choice as DayEdit["choice"] })}
         />
       </div>
