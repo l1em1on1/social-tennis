@@ -23,6 +23,13 @@ Make worktrees through Claude Code (`claude --worktree <name>`, or `"#<PR>"` for
 
 **Enter the worktree you work in.** The language servers answer for the folder the session is in. From the main checkout they read its code, so a lookup on a worktree's file finds nothing, or old code. Switch the session with the `EnterWorktree` tool and the worktree's `path` (make a new one with the create hook first). That starts both servers in the worktree. A C# server takes about 20 seconds to load, so retry an empty lookup once before falling back to grep.
 
+### Cost
+
+Most of a session's cost is its own conversation: what goes in, then reading it again on every call. So keep it small:
+
+- **Use these two agents without asking** (`.claude/agents/`, on Haiku, read-only). `Explore` is for a search over many files when only the answer matters. `log-reader` is for a long log: save it to a file, then hand over the path. Read a file yourself when you're about to change it, and check a finding before acting on it. Any other agent, or a workflow, needs the owner's request. Asking for a skill that starts agents counts as one.
+- **Conversations are summarised early** (`autoCompactWindow` in `.claude/settings.json`). Going lower costs more in summaries than it saves. What must outlive a summary goes on the ticket.
+
 ### RTK and commits
 
 RTK's hook leaves `git commit` and `git push` as they are, because `security-guidance` reviews them: run them as plain `git commit` and `git push` in the worktree.
