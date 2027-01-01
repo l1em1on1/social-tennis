@@ -48,7 +48,7 @@ internal static class CoachingCancellation
 
         week.CancelledAt = cancelled ? now : null;
         await db.SaveChangesAsync(cancellationToken);
-        // Whoever made the change hears nothing new, so nothing would replace the news of theirs.
+        // Whoever made the change may hear nothing new, so nothing would replace the news of theirs.
         await db.UserNotifications
             .Where(n => n.CoachingSessionId == sessionId && n.WeekDate == date)
             .ExecuteDeleteAsync(cancellationToken);

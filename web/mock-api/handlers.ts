@@ -663,7 +663,7 @@ export const handlers = [
           leagues: true,
           managing: runs ? true : null,
           managingPushed,
-          ownChanges: runs ? false : null,
+          ownChanges: runs || (roles && roles.managesCoaching) ? false : null,
         })
       : response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
   }),

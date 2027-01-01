@@ -90,7 +90,7 @@ internal sealed class DrawnPlaces
     }
 
     /// <summary>
-    /// Save the change first. The User who made the change hears nothing new, so nothing would replace the news of
+    /// Save the change first. The User who made the change may hear nothing new, so nothing would replace the news of
     /// theirs.
     /// </summary>
     public async Task<Dictionary<(DateOnly Date, Guid PlayerId), bool>> TakeBackAsync(CancellationToken cancellationToken)

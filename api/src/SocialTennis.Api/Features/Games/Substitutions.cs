@@ -73,7 +73,7 @@ public static class Substitutions
     }
 
     /// <summary>
-    /// Before the change that makes it untrue is committed, since the next news never reaches the User who made it.
+    /// Before the change that makes it untrue is committed, since the next news may not reach the User who made it.
     /// </summary>
     public static Task TakeBackNewsAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> gameIds, IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken) =>

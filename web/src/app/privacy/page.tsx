@@ -77,7 +77,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             league&apos;s managers and its club&apos;s, they can name whoever&apos;s asking to join the league, any partner they named, and
             whoever&apos;s asking to withdraw. When a club or a league answers, whoever asked gets an update naming that player and saying
             whether they&apos;re in. In doubles, a partner let in with them gets it too, and both partners get the answer when either asks
-            to withdraw. These name both, and who asked. Only you see yours. We also keep which kinds you&apos;ve turned off.
+            to withdraw. These name both, and who asked. Only you see yours. We also keep which kinds you&apos;ve turned off and, if you run
+            something, whether you&apos;ve asked to hear of your own changes.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that

@@ -7,7 +7,7 @@ namespace SocialTennis.Api.Features.Socials;
 internal static class WeekNews
 {
     /// <summary>
-    /// The manager who made the change hears nothing new, so nothing would replace the news of theirs. News that a
+    /// The manager who made the change may hear nothing new, so nothing would replace the news of theirs. News that a
     /// Player was taken off, or that the week is short of players, still holds. Under the Social's lock, before the
     /// commit. With stillOpen, those not on the list keep the news that it's open: they hear nothing of the change.
     /// </summary>

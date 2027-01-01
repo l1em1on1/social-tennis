@@ -143,13 +143,14 @@ public static class GameScores
             return new ScoreChanging(null, ScoreChanged());
         }
 
-        // The one who changed it hears nothing new, so what they were told of the old Score wouldn't be replaced.
+        // The one who changed it may hear nothing new, so what they were told of the old Score wouldn't be replaced.
         await ScoreConfirmations.TakeBackNewsAsync(db, score.GameId, cancellationToken);
         return new ScoreChanging(score.Version);
     }
 
     /// <summary>
-    /// Not the Player who entered or changed it, nor any other that User holds. The side asked to confirm it hears so.
+    /// Not the Player who entered or changed it, nor any other that User holds, unless a manager did and asked
+    /// to hear it. The side asked to confirm it hears so.
     /// </summary>
     public static async Task TellAsync(
         TennisDbContext db,
