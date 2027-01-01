@@ -364,6 +364,55 @@ export const RIVER_PLAYED_DRAW = drawOf(
   { startTime: "10:00", roundMinutes: 20 },
 );
 
+const BUSY_NAMES = [
+  "Alex Morgan",
+  "Elizabeth Featherstonehaugh",
+  "Jo Bennett",
+  "Nia Brooks",
+  "Ella Grant",
+  "Chris Lee",
+  "Sam Morgan",
+  "Christopher Ellingham",
+  "Priya Shah",
+  "Tom Okafor",
+  "Hannah Whitworth",
+  "Marek Nowak",
+  "Grace Kim",
+  "Oliver Pemberton",
+  "Zoe Carr",
+  "Dan Fletcher",
+  "Maria Santos",
+  "Ben Ali",
+  "Charlotte Ashdown",
+  "Leo Rossi",
+  "Ruth Adeyemi",
+  "Jack Hughes",
+  "Ines Moreau",
+  "Will Turner",
+];
+
+/** Six courts and 24 players: three rounds of six scored. */
+export const BUSY_LIST: Schemas["SocialSessionList"] = {
+  playing: BUSY_NAMES.map((name, index) => named(101 + index, index === 0 ? PLAYERS.alex : { id: id("71", index), name })),
+  waiting: [],
+  maybes: [],
+  doublesCourts: 6,
+  singlesCourts: 0,
+};
+
+export const BUSY_DRAW = drawOf(
+  BUSY_LIST.playing,
+  // Each step shares no factor with 24, so every round has each place once.
+  [1, 5, 7, 11, 13, 17].map((step, round) =>
+    [0, 1, 2, 3, 4, 5].map((court) => {
+      const [a, b, c, d] = [0, 1, 2, 3].map((seat) => (((court * 4 + seat) * step) % 24) + 1);
+      return { court: court + 1, side1: [a, b], side2: [c, d], score: round < 3 ? ([6, court % 5] as [number, number]) : undefined };
+    }),
+  ),
+  {},
+  { roundMinutes: 20, canScore: true },
+);
+
 /**
  * After round 1, Pat, the guest, couldn't stay: Ella, first waiting, took Pat's
  * place in the rounds still to score, and round 1 keeps Pat, as it was played.

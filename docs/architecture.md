@@ -329,7 +329,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   │   └── proxy.ts            the route gate and the security headers ("Authentication")
 │   ├── mock-api/               the mock API ("Web app shell")
 │   ├── e2e/                    the Playwright specs and support/; logic/ calls src/lib's pure functions; guide/ takes the how-to guides' pictures
-│   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
+│   └── .storybook/, storybook-tests/   Storybook, and its browser checks ("Testing seam")
 ├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
 ├── scripts/                    the hosting and domain wizards, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines, waiting for a PR's review and answering it
 ├── .github/                    the workflows ("CI", "Release flow"), the reviews' brief (review/), Dependabot, CODEOWNERS, CodeQL's model packs
@@ -520,8 +520,8 @@ flowchart LR
 ```mermaid
 flowchart LR
     SB["storybook (profile storybook)<br/>own node_modules volume<br/>npm run build-storybook (--stats-json)"] --> ST[/"web/storybook-static<br/>+ preview-stats.json"/]
-    ST --> AX["storybook<br/>npm run test-storybook<br/>axe on every story, light + dark<br/>drag after drag on the Social list"]
-    ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light at 360px"])
+    ST --> AX["storybook<br/>npm run test-storybook<br/>axe on every story, light + dark<br/>drags, and layouts on a computer"]
+    ST --> C2["chromatic (profiles e2e, storybook)<br/>npx chromatic --storybook-build-dir --only-changed"] --> CH2(["Chromatic Storybook project<br/>light at 360px, and wide or only wide if the story asks"])
 ```
 
 `web/.storybook/` sets Storybook up. `web/storybook-tests/` checks the built stories, with `web/playwright.storybook.config.ts`, and needs no app. What holds across them:

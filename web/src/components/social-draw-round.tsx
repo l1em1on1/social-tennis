@@ -2,6 +2,7 @@ import { socialDrawWords as words } from "@/words/social-draw";
 import { Fragment, type ReactNode } from "react";
 import type { Round } from "@/components/social-draw-change";
 import { Name, spoken } from "@/components/social-draw-name";
+import { Button } from "@/components/ui/button";
 import { SocialScoreSheet } from "@/components/social-score-sheet";
 import type { PlaceTaps } from "@/components/use-social-draw";
 import { cx } from "@/lib/cx";
@@ -155,27 +156,50 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
   );
 }
 
-export function SocialDrawRound({ round, ...drawn }: { round: Round } & Drawn): ReactNode {
+/** On a wide screen only: a phone shows every round. */
+interface Fold {
+  folded: boolean;
+  toggle: () => void;
+}
+
+export function SocialDrawRound({ round, fold, ...drawn }: { round: Round; fold?: Fold } & Drawn): ReactNode {
   const n = round.round;
   const Heading = drawn.manager ? "h3" : "h4";
   const heading = `round-${drawn.date}-${n}`;
+  const courts = `${heading}-courts`;
+  const folded = fold?.folded ?? false;
   return (
-    <section aria-labelledby={heading} className="flex flex-col gap-2">
-      <Heading id={heading} className="flex items-center justify-between gap-2">
-        <span className="text-xl font-black">{words.round(n)}</span>{" "}
-        <span className="rounded-full bg-ball px-3 py-0.5 text-sm font-bold text-ball-fg">
-          <span className="sr-only">· </span>
-          {hhmm(round.startTime)}
-        </span>
-      </Heading>
-      {round.scored && drawn.manager?.taps && <p className="text-sm text-fg-muted">{words.scored}</p>}
-      {/* Each court at least 9rem, so two abreast on a phone and three on a wide screen; growing, they fill the row
-          they're on. */}
-      <ol aria-label={words.courts(n)} className="flex flex-wrap gap-2">
-        {round.games.map((game) => (
-          <Court key={game.court} round={n} game={game} {...drawn} />
-        ))}
-      </ol>
+    <section
+      aria-labelledby={heading}
+      className={cx("flex flex-col gap-2", folded && "md:rounded-md md:border md:border-border md:px-3 md:py-1")}
+    >
+      <div className="flex items-center gap-3">
+        <Heading id={heading} className="flex flex-1 items-center justify-between gap-2">
+          <span className="text-xl font-black">{words.round(n)}</span>{" "}
+          <span className="rounded-full bg-ball px-3 py-0.5 text-sm font-bold text-ball-fg">
+            <span className="sr-only">· </span>
+            {hhmm(round.startTime)}
+          </span>
+        </Heading>
+        {fold && (
+          <div className="hidden items-center gap-3 md:flex">
+            {folded && <p className="text-sm text-fg-muted">{words.allScored(round.games.length)}</p>}
+            <Button variant="ghost" aria-expanded={!folded} aria-controls={courts} aria-describedby={heading} onClick={fold.toggle}>
+              {folded ? words.show : words.hide}
+            </Button>
+          </div>
+        )}
+      </div>
+      <div id={courts} className={cx("flex flex-col gap-2", folded && "md:hidden")}>
+        {round.scored && drawn.manager?.taps && <p className="text-sm text-fg-muted">{words.scored}</p>}
+        {/* Each court at least 9rem, so two abreast on a phone and up to six on a wide screen; growing, they fill the row
+            they're on. */}
+        <ol aria-label={words.courts(n)} className="flex flex-wrap gap-2">
+          {round.games.map((game) => (
+            <Court key={game.court} round={n} game={game} {...drawn} />
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }

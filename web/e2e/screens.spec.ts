@@ -1067,6 +1067,32 @@ test.describe("on a desktop screen", () => {
     await expect(page.getByRole("region", { name: "Alex Morgan" })).toBeVisible();
   });
 
+  test("a week's draw as a member fits every desktop width", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    const card = (name: string | RegExp): Locator => page.locator("section").filter({ has: page.getByRole("heading", { name, level: 2 }) });
+    const draw = card(socialDrawWords.title);
+    const list = card(/^The list/);
+    await expect(draw).toBeVisible();
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const [above, below] = [(await draw.boundingBox())!, (await list.boundingBox())!];
+      expect(below.width, `the list as wide as the draw at ${width}px`).toBe(above.width);
+      expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test("a week's draw as its manager fits every desktop width", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    await expect(page.getByRole("heading", { name: socialDrawWords.title, level: 2 })).toBeVisible();
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test("the Leagues page, on a desktop", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/leagues");
     await expect(page.getByRole("region", { name: "You can join" })).toBeVisible();

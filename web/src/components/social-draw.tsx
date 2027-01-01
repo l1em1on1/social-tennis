@@ -1,7 +1,7 @@
 "use client";
 
 import { socialDrawWords as words } from "@/words/social-draw";
-import type { ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import type { Entry } from "@/components/social-draw-change";
 import { Name, spoken } from "@/components/social-draw-name";
 import { SocialDrawRound } from "@/components/social-draw-round";
@@ -41,6 +41,16 @@ function NotInTheDraw({ date, waiting, taps }: { date: string; waiting: Entry[];
 }
 
 /**
+ * Starts folded once every court has its score, but for the last round. One
+ * open stays open when its last score goes in.
+ */
+function FoldingRound({ last, round, ...drawn }: { last: boolean } & ComponentProps<typeof SocialDrawRound>): ReactNode {
+  const finished = !last && round.games.length > 0 && round.games.every((game) => game.score);
+  const [folded, setFolded] = useState(finished);
+  return <SocialDrawRound round={round} fold={finished ? { folded, toggle: () => setFolded(!folded) } : undefined} {...drawn} />;
+}
+
+/**
  * Two names tapped in the same round swap for that round; a name in the draw
  * and someone waiting, either way round, give that place to the one waiting in
  * every round. Each name is a toggle button, so it works by keyboard and screen
@@ -77,8 +87,14 @@ export function SocialDraw({
         </p>
       )}
       <div className="flex flex-col gap-6" aria-busy={taps.saving || undefined}>
-        {shown.rounds.map((round) => (
-          <SocialDrawRound key={round.round} round={round} date={date} manager={{ socialId, draw, taps: swappable ? taps.places : null }} />
+        {shown.rounds.map((round, index) => (
+          <FoldingRound
+            key={round.round}
+            round={round}
+            last={index === shown.rounds.length - 1}
+            date={date}
+            manager={{ socialId, draw, taps: swappable ? taps.places : null }}
+          />
         ))}
         {swappable && shown.waiting.length > 0 && <NotInTheDraw date={date} waiting={shown.waiting} taps={taps.waiting} />}
       </div>
