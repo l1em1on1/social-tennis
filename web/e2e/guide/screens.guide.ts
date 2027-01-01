@@ -24,7 +24,7 @@ import { memberSearchWords } from "@/words/member-search";
 import { availabilityWords } from "@/words/availability";
 import { switcherWords } from "@/words/navigation";
 import { gameListWords } from "@/words/game-lists";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from "node:fs";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import type { components } from "../../src/lib/api/schema";
 import { coachingWords, manageCoachingWords } from "@/words/coaching";
@@ -39,9 +39,7 @@ import { stepperWords } from "@/words/controls";
 
 /**
  * The screenshots of the how-to guides. Everyone in them is made up. Needs an
- * empty database, and to start by 21:00 in London: River Night starts a few
- * minutes after the story reaches it, and runs an hour. Start at about 19:00,
- * so it's shown in the evening.
+ * empty database, and the API on the story's clock (docker-compose.guide.yml).
  */
 
 const OUT = process.env.GUIDE_OUT ?? "/guide";
@@ -85,21 +83,18 @@ const courts: { number: number; surface: components["schemas"]["CourtSurface"]; 
 const courtLabel = ({ number, surface, lights }: { number: number; surface: string; lights: boolean }): string =>
   [courtName(number), surface, ...(lights ? [courtWords.lights] : [])].join(" · ");
 
-function londonNow(): { weekday: components["schemas"]["Weekday"]; minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date());
-  const part = (type: string): string => parts.find((each) => each.type === type)!.value;
-  return { weekday: part("weekday") as components["schemas"]["Weekday"], minutes: Number(part("hour")) * 60 + Number(part("minute")) };
-}
-const hhmmOf = (minutes: number): string => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-
 const iso = (date: Date): string => date.toISOString().slice(0, 10);
-const today = new Date();
+/** A Friday in winter, when London's time is UTC, so the pictures' dates are the same whenever they're taken. */
+const today = new Date("2027-01-15T18:00:00Z");
+const RIVER_STARTS = "19:00";
+/** Sets the API's clock, which runs on from there. Written over in place, since the API has the file mapped (clock.c). */
+function setClock(to: Date): void {
+  const seconds = Buffer.alloc(8);
+  seconds.writeBigInt64LE(BigInt(Math.round((to.getTime() - Date.now()) / 1000)));
+  const file = openSync("/clock/offset", "r+");
+  writeSync(file, seconds);
+  closeSync(file);
+}
 const ahead = (n: number): string => iso(new Date(today.getTime() + n * 86_400_000));
 /** Started two weeks ago, so on any day Stage 1, its first month, has days behind it to score and days ahead to pick. */
 const startDay = new Date(today.getTime() - 14 * 86_400_000);
@@ -108,6 +103,8 @@ const ends = iso(new Date(Date.UTC(startDay.getUTCFullYear(), startDay.getUTCMon
 /** As the availability calendar labels its box: "Thursday 3 December". */
 const longDay = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+
+const weekdayOf = (day: string): components["schemas"]["Weekday"] => longDay(day).split(" ")[0] as components["schemas"]["Weekday"];
 
 /** For setting up what no guide shows. */
 const signedIn = async (email: string): Promise<Api> => api((await signInThroughApi(email)).token);
@@ -122,8 +119,31 @@ async function signIn(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: signInWords.request }).click();
   await expect(page.getByRole("heading", { name: signInWords.checkInbox })).toBeVisible();
   await page.goto(`/auth/verify?token=${encodeURIComponent(await takeNewestMagicLink(email))}`);
-  await page.getByRole("button", { name: signInWords.signIn, exact: true }).click();
+  await finishSignIn(page, page.getByRole("button", { name: signInWords.signIn, exact: true }));
   await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
+}
+
+/**
+ * Presses `finish`, and keeps the session for as long as the browser is open: its cookie ends by the story's clock, and
+ * the browser, on the real one, drops a cookie whose end is past.
+ */
+async function finishSignIn(page: Page, finish: Locator): Promise<void> {
+  await page.route("**/auth/verify*", async (route) => {
+    if (route.request().method() !== "POST") return await route.fallback();
+    const response = await route.fetch({ maxRedirects: 0 });
+    const headers = response.headersArray();
+    const isCookie = ({ name }: { name: string }): boolean => name.toLowerCase() === "set-cookie";
+    for (const { value } of headers.filter(isCookie)) {
+      const [, name, held] = /^([^=]+)=([^;]*)/.exec(value)!;
+      if (held === "") continue;
+      await page.context().addCookies([{ name, value: held, url: new URL(response.url()).origin, httpOnly: true }]);
+    }
+    const others = headers.filter((header) => !isCookie(header)).map(({ name, value }) => [name, value]);
+    await route.fulfill({ response, headers: Object.fromEntries(others) });
+  });
+  await finish.click();
+  await page.waitForURL((url) => url.pathname !== "/auth/verify");
+  await page.unroute("**/auth/verify*");
 }
 
 /** Manage, once it has moved on to its Club's page: a picture can't be taken while the page changes. */
@@ -195,10 +215,8 @@ const card = (page: Page, title: string | RegExp): Locator =>
     .first();
 
 test("the guides' screenshots", async ({ browser }) => {
-  // Over the config's timeout: River Night's scores wait for it to start, which can be ten minutes off.
-  test.setTimeout(1_800_000);
-  // River Night is played this evening, and ends before midnight.
-  if (londonNow().minutes > 21 * 60) throw new Error("Take the pictures before 21:00 in London: River Night is played the same evening");
+  test.setTimeout(900_000);
+  setClock(today);
   mkdirSync(OUT, { recursive: true });
   converter = await newPage(browser);
 
@@ -241,7 +259,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await alex.goto(`/auth/verify?token=${encodeURIComponent(await takeNewestMagicLink(people.alex.email))}&join=${code}`);
   const finish = alex.getByRole("button", { name: signInWords.signIn, exact: true });
   await shot(alex, "member-03-finish", { ring: finish });
-  await finish.click();
+  await finishSignIn(alex, finish);
   await alex.getByLabel(homeWords.name).fill(people.alex.name);
   await shot(alex, "member-04-name", { ring: alex.getByRole("button", { name: homeWords.save, exact: true }) });
   await alex.getByRole("button", { name: homeWords.save, exact: true }).click();
@@ -269,7 +287,8 @@ test("the guides' screenshots", async ({ browser }) => {
   }
   // Someone let in ahead of time, with no player yet.
   await admin.POST("/clubs/{clubId}/invites", { params: clubPath, body: { email: people.dana.email } });
-  // Most have signed in and said a little about themselves; the rest show "Not signed in yet".
+  // Most have signed in and said a little about themselves; the rest show "Not signed in yet". Their levels put the
+  // first four in Winter Singles' Division 1, as a new league's ladder goes by rating.
   for (const [index, name] of players.slice(0, 5).entries()) {
     const them = await signedIn(emailOf(name));
     const [held] = (await them.GET("/players")).data!.players;
@@ -278,7 +297,7 @@ test("the guides' screenshots", async ({ browser }) => {
     // A level is the club's to give, each club its own.
     await admin.PUT("/clubs/{clubId}/members/{playerId}/level", {
       params: { path: { clubId: club.id, playerId: held.id } },
-      body: { level: [3, 4, 2, 3, 2][index] },
+      body: { level: [5, 4, 4, 4, 3][index] },
     });
   }
   const jo = await newPage(browser);
@@ -804,7 +823,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await newSocial.click();
   await expect(niaPage.getByRole("heading", { name: clubEventWords.newSocial, level: 1 })).toBeVisible();
   await niaPage.getByLabel("Name", { exact: true }).fill(CLUB_NIGHT);
-  const clubNightDay = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Europe/London" });
+  const clubNightDay = weekdayOf(ahead(3));
   await niaPage.getByLabel("Day", { exact: true }).selectOption(clubNightDay);
   await niaPage.getByLabel("Starts", { exact: true }).fill("19:00");
   await niaPage.getByLabel("Ends", { exact: true }).fill("21:00");
@@ -817,7 +836,7 @@ test("the guides' screenshots", async ({ browser }) => {
   await niaPage.getByRole("group", { name: "Singles" }).getByText("Allowed", { exact: true }).click();
   const createSocial = niaPage.getByRole("button", { name: socialFormModeWords.create.save });
   await shot(niaPage, "social-04-format", {
-    top: niaPage.getByText(socialFormWords.audience, { exact: true }).first(),
+    top: niaPage.getByText("From level", { exact: true }),
     ring: createSocial,
   });
   await createSocial.click();
@@ -840,19 +859,17 @@ test("the guides' screenshots", async ({ browser }) => {
 
   // River Night, played today on courts 1 and 2: up and down the river, by level, keeping scores, in three rounds of 20
   // minutes. The club's manager creates it, which no guide shows, and gives it to Nia. Its list replies and is drawn
-  // before it starts, a few minutes from now; its scores come later in the story.
+  // before it starts; its scores come later in the story.
   const clubCourts = (await admin.GET("/clubs/{clubId}/courts", { params: clubPath })).data!.courts;
   const courtId = (number: number): string => clubCourts.find((court) => court.number === number)!.id;
-  const now = londonNow();
-  const riverStarts = Math.ceil((now.minutes + 6) / 5) * 5;
   const river = (
     await admin.POST("/clubs/{clubId}/socials", {
       params: clubPath,
       body: {
         name: RIVER_NIGHT,
-        weekday: now.weekday,
-        startTime: hhmmOf(riverStarts),
-        endTime: hhmmOf(riverStarts + 60),
+        weekday: weekdayOf(iso(today)),
+        startTime: RIVER_STARTS,
+        endTime: "20:00",
         roundMinutes: 20,
         courtIds: [courtId(1), courtId(2)],
         format: "UpAndDownTheRiver",
@@ -1038,13 +1055,16 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- River Night: once it's under way, scores go in, and round 2 follows from round 1's.
   const riverWeek = async (): Promise<components["schemas"]["GetSocialSessionResponse"]> =>
     (await admin.GET("/socials/{socialId}/sessions/{date}", { params: riverWeekPath })).data!;
-  await expect.poll(async () => (await riverWeek()).status, { timeout: 1_200_000, intervals: [5_000] }).toBe("Started");
+  setClock(new Date(`${iso(today)}T${RIVER_STARTS}:30Z`));
+  await expect.poll(async () => (await riverWeek()).status).toBe("Started");
   await alex.goto(`/socials/${river.id}/weeks/${river.firstDate}`);
   const putIn = alex.getByRole("button", { name: /^Put the score in, round 1, / });
   await putIn.click();
   const scoring = alex.getByRole("dialog", { name: /^Round 1 · / });
-  await scoring.getByRole("spinbutton").nth(0).fill("6");
-  await scoring.getByRole("spinbutton").nth(1).fill("4");
+  // Alex's side wins, whichever side of the net the draw put it.
+  const alexSide = scoring.getByRole("spinbutton", { name: people.alex.name });
+  await alexSide.fill("6");
+  for (const box of await scoring.getByRole("spinbutton").all()) if ((await box.inputValue()) === "") await box.fill("4");
   await shot(alex, "member-37-social-score", { ring: scoring.getByRole("button", { name: socialScoreWords.save }) });
   await scoring.getByRole("button", { name: socialScoreWords.save }).click();
   await expect(alex.getByRole("status").filter({ hasText: /^Got it! Round 1's score is in/ })).toBeVisible();
@@ -1065,7 +1085,7 @@ test("the guides' screenshots", async ({ browser }) => {
   // ---- Social manager: the river, its scores, and adding a game played otherwise.
   await niaPage.goto(`/manage/socials/${river.id}/weeks/${river.firstDate}`);
   await expect(niaPage.getByRole("heading", { name: /^Round 2/ })).toBeVisible();
-  await shot(niaPage, "social-20-river", { top: card(niaPage, socialDrawWords.title) });
+  await shot(niaPage, "social-20-river", { top: niaPage.getByRole("heading", { name: /^Round 1/ }) });
   await niaPage.getByRole("button", { name: addGameWords.title }).click();
   const addGame = niaPage.getByRole("dialog", { name: addGameWords.title });
   const oneSide = addGame.getByRole("group", { name: addGameWords.one });
@@ -1099,7 +1119,7 @@ test("the guides' screenshots", async ({ browser }) => {
       params: clubPath,
       body: {
         name: SQUAD,
-        weekday: clubNightDay as components["schemas"]["Weekday"],
+        weekday: clubNightDay,
         startTime: "10:00",
         endTime: "12:00",
         roundMinutes: 30,

@@ -8,10 +8,10 @@
 #
 # Versions that must move together:
 #   @playwright/test (npm) and the mcr.microsoft.com/playwright image tag in
-#   docker-compose.yml must be equal: the browsers ship in the image. Dependabot
-#   can't put an npm package and a compose image in one PR, so the image is
-#   ignored below. The npm PR's e2e job fails until the image's tag and digest
-#   are bumped on that same branch by hand.
+#   docker-compose.yml and docker-compose.guide.yml must be equal: the browsers
+#   ship in the image. Dependabot can't put an npm package and a compose image
+#   in one PR, so the image is ignored below. The npm PR's e2e job fails until
+#   the image's tag and digest are bumped on that same branch by hand.
 #
 #   The Postgres image in docker-compose.yml, infra/modules/backup/main.tf and
 #   scripts/restore-drill.sh must be one pin. Dependabot moves the first and can't see the rest, so its compose PR

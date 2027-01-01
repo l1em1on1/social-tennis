@@ -1,0 +1,36 @@
+# The how-to guides' pictures (docs/ui/README.md): the e2e stack, with the API on a clock the story sets. The clock is
+# moved from outside the API's process (web/e2e/guide/clock.c), so the app itself has no setting for the time, and
+# nothing that's deployed knows of this.
+services:
+  clock:
+    # The e2e runner's image, for its apt: Ubuntu 24.04, as the API's is, so the library fits it. docker-compose.yml's
+    # pin: scripts/check-pins.sh fails while the two differ.
+    image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+    profiles: ["e2e"]
+    volumes:
+      - ./web/e2e/guide/clock.c:/src/clock.c:ro
+      - clock:/clock
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/' /etc/apt/sources.list.d/* /etc/apt/sources.list
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends gcc libc6-dev
+        gcc -Wall -Werror -O2 -shared -fPIC -o /clock/clock.so /src/clock.c
+        head -c 8 /dev/zero > /clock/offset
+
+  api:
+    environment:
+      LD_PRELOAD: /clock/clock.so
+    volumes:
+      - clock:/clock:ro
+    depends_on:
+      clock:
+        condition: service_completed_successfully
+
+  e2e:
+    volumes:
+      - clock:/clock
+
+volumes:
+  clock:

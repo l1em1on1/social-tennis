@@ -12,13 +12,16 @@ For the people who use the app. [`index.html`](index.html) lists them in reading
 - **Pictures** (`guide/img/`) are the real app's, telling one story with made-up people. A step has one only where it helps you find something. Take them again when a screen changes. They need an empty database, so this drops the local `tennis` one:
 
   ```sh
-  docker compose --profile e2e build api web-e2e
-  docker compose --profile e2e rm -sf api web-e2e
+  export COMPOSE_FILE=docker-compose.yml:docker-compose.guide.yml COMPOSE_PROFILES=e2e
+  docker compose build api web-e2e
+  docker compose rm -sf api web-e2e
   docker compose up -d --wait postgres
   docker compose exec -T postgres psql -U tennis -d postgres -c 'DROP DATABASE IF EXISTS tennis'
-  docker compose --profile e2e up -d --wait api web-e2e
-  docker compose --profile e2e run --rm --no-deps -v "$PWD/docs/ui/guide/img:/guide" e2e \
+  docker compose up -d --wait api web-e2e
+  docker compose run --rm --no-deps -v "$PWD/docs/ui/guide/img:/guide" e2e \
     npx playwright test --config playwright.guide.config.ts
+  docker compose rm -sf api web-e2e
+  unset COMPOSE_FILE COMPOSE_PROFILES
   ```
 
-  The story is `web/e2e/guide/screens.guide.ts`. It isn't a test and CI doesn't run it. It follows today's date. Start it at about 19:00, London time, and by 21:00: River Night is played this evening, a few minutes after the story makes it, so its scores can go in, and the story waits for it to start. A run takes about a quarter of an hour. Update the date at the foot of the guides and any they mention, and drop pictures no guide uses.
+  The story is `web/e2e/guide/screens.guide.ts`. It isn't a test and CI doesn't run it. It sets the API's clock (`docker-compose.guide.yml`), so its dates are the same whenever it runs: start it at any time. A run takes a few minutes. Update the date at the foot of the guides and any they mention, and drop pictures no guide uses.

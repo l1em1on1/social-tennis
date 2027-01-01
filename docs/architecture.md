@@ -310,6 +310,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   └── *.md                    this map, and the tone of voice for words members read
 ├── docker-compose.yml          the stack, and its runners for tests, e2e and Storybook ("Runtime configurations")
 ├── docker-compose.dev.yml      the dev overlay
+├── docker-compose.guide.yml    the overlay that takes the how-to guides' pictures, on a clock of their own (`docs/ui/README.md`)
 ├── api/
 │   ├── src/SocialTennis.Api/
 │   │   ├── Program.cs          the wiring: services, middleware, and each feature's routes
@@ -594,7 +595,7 @@ What ties them together:
 
 ## Pins
 
-Each version is pinned in the file that uses it: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. A pin's reason is a comment beside it, except in `web/package.json`, whose reasons are listed below. Dependabot moves them monthly, one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or anything in `.sbx/`. Each of those pins says so beside it, and is bumped by hand. Two images are pinned in more than one file, and the copies must agree (`scripts/check-pins.sh`, which `infra.yml` runs, names the files): Postgres and the Azure CLI. When Dependabot moves the copy it can see, its PR fails until the others are moved on the same branch.
+Each version is pinned in the file that uses it: `web/package.json`, the `.csproj` files, the Dockerfiles, the compose files, `infra/versions.tf`, the sandbox kits (`.sbx/kits/`) and the scripts. A pin's reason is a comment beside it, except in `web/package.json`, whose reasons are listed below. Dependabot moves them monthly, one grouped PR per ecosystem (`.github/dependabot.yml`). It can't see an image named in a script or in Terraform, a CLI extension, or anything in `.sbx/`. Each of those pins says so beside it, and is bumped by hand. Three images are pinned in more than one file, and the copies must agree (`scripts/check-pins.sh`, which `infra.yml` runs, names the files): Postgres, the Azure CLI and Playwright. When Dependabot moves the Postgres or Azure CLI copy it can see, its PR fails until the others are moved on the same branch. It leaves both Playwright copies alone: they're bumped by hand with `@playwright/test` (below).
 
 **Bumping a digest-pinned image**. Each `FROM` in the Dockerfiles, and each compose `image:`, is `tag@sha256:digest`: the tag says what it is, the digest fixes the exact image. Compose's SDK and Node images are the Dockerfiles' own, so tests run on what builds the release. Dependabot's `docker` and `docker-compose` updates each open a PR that moves both; CI builds and tests it like any change. By hand: `docker buildx imagetools inspect <image>:<tag>` prints the current digest (the `Digest:` line); put it after the tag, then run the API and E2E suites. Keep the tag, never a digest alone, so a reader and Dependabot both know what is pinned.
 
@@ -602,7 +603,7 @@ Each version is pinned in the file that uses it: `web/package.json`, the `.cspro
 
 **`web/package.json`'s pins and overrides,** whose reasons JSON can't hold:
 
-- `@playwright/test` equals the Playwright image's tag in `docker-compose.yml`, where the browsers are (`.github/dependabot.yml` says how the two move).
+- `@playwright/test` equals the Playwright image's tag in `docker-compose.yml` and `docker-compose.guide.yml`, where the browsers are (`.github/dependabot.yml` says how the two move).
 - `@dnd-kit/react` and `@dnd-kit/dom` are exact: before 1.0, a minor version may change the API.
 - `esbuild` is exact: it bundles the mock API, and Storybook and Vite take the same copy.
 - The other exact pins (Next.js, React and `eslint-config-next`, Storybook and Vite, msw and openapi-msw, chromatic and `@chromatic-com/playwright`, `@axe-core/playwright`, knip, pg and `@types/pg`) were added exact, with no reason recorded. Dependabot moves them as it does the rest.
