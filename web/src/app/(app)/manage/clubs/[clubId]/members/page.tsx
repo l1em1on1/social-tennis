@@ -269,7 +269,11 @@ function FromPastResults({ clubId, players }: { clubId: string; players: Schemas
               <span className="font-medium">{player.name}</span>
               <span className="text-sm text-fg-muted">
                 {" · "}
-                {[clubRatingsWords.level(player.level), player.workedOutRating === null ? null : memberWords.rating(player.workedOutRating)]
+                {[
+                  clubRatingsWords.level(player.level),
+                  player.doublesRating === null ? null : memberWords.ratings.doubles(player.doublesRating),
+                  player.singlesRating === null ? null : memberWords.ratings.singles(player.singlesRating),
+                ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>

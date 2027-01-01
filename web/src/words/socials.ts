@@ -35,7 +35,7 @@ export const socialWords = {
   rating: "Your rating here",
   ratings: "Your ratings here",
   fromGames: (games: number) => `from ${gameCount(games)}`,
-  ratingHint: "From this social's scores alone, worked out afresh every night.",
+  ratingHint: "From this social's doubles scores alone, worked out afresh every night.",
   ratingSeen: {
     byMembers: "Everyone who sees its lists sees the number by the name.",
     byManagers: "Only those who run the social see it.",

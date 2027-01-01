@@ -16,6 +16,12 @@ public static class RatingReplay
     public const double PastResultWeight = LeagueGameWeight;
 
     /// <summary>
+    /// What a singles game counts toward the doubles Rating, and the other way round, of what it counts toward its own.
+    /// On a year of one club's results, ratings that left the other kind out forecast worse.
+    /// </summary>
+    public const double OtherKindWeight = 0.5;
+
+    /// <summary>
     /// Half is a new Social's, since its games are shorter. A Social keeps its weight after it stops keeping scores,
     /// and its scored games still count by it.
     /// </summary>
@@ -40,8 +46,13 @@ public static class RatingReplay
     public static IReadOnlyDictionary<Guid, int> GamesCounted(IEnumerable<RatingGame> games) =>
         CountedAppearances(games).CountBy(p => p.PlayerId).ToDictionary();
 
-    public static IReadOnlyDictionary<Guid, (int Count, DateOnly? Last)> ClubHistory(IEnumerable<RatingGame> games) =>
-        CountedAppearances(games.Where(g => g.Weight > 0))
+    /// <summary>The same games, weighed for that Rating.</summary>
+    public static IEnumerable<RatingGame> Toward(GameKind rating, IEnumerable<RatingGame> games) =>
+        games.Select(g => g.Kind == rating ? g : g with { Weight = g.Weight * OtherKindWeight });
+
+    /// <summary>Of that kind alone.</summary>
+    public static IReadOnlyDictionary<Guid, (int Count, DateOnly? Last)> ClubHistory(GameKind kind, IEnumerable<RatingGame> games) =>
+        CountedAppearances(games.Where(g => g.Kind == kind && g.Weight > 0))
             .GroupBy(p => p.PlayerId)
             .ToDictionary(g => g.Key, g => (g.Count(), (DateOnly?)g.Max(p => p.On)));
 
@@ -122,7 +133,11 @@ public static class RatingReplay
 /// (<see cref="Standings.GamesOf"/>).
 /// </summary>
 public sealed record RatingGame(
-    DateOnly On, IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, int Winner, int FirstGames, int SecondGames, bool Retired, double Weight);
+    DateOnly On, IReadOnlyList<Guid> First, IReadOnlyList<Guid> Second, int Winner, int FirstGames, int SecondGames, bool Retired, double Weight)
+{
+    /// <summary>By how many played, wherever it was.</summary>
+    public GameKind Kind => First.Count == 1 && Second.Count == 1 ? GameKind.Singles : GameKind.Doubles;
+}
 
 /// <summary>
 /// PlayerId may be a guest's, by the id their games know them by. Level is null when it was taken away. On is null for

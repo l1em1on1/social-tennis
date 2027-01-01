@@ -21,11 +21,21 @@ public class ClubMembership
     public int? Level { get; set; }
 
     /// <summary>Null until the first ratings calculation after they joined. It goes with the membership.</summary>
-    public int? WorkedOutRating { get; set; }
+    public int? DoublesRating { get; set; }
 
-    /// <summary>Stored with the rating. Null until the first replay that records the count.</summary>
-    public int? RatingResults { get; set; }
+    /// <summary>
+    /// The doubles games counted in it: not the singles ones, which count at half. Null until the first replay that
+    /// records the count.
+    /// </summary>
+    public int? DoublesResults { get; set; }
 
-    /// <summary>The latest date counted in the club rating. Null when no results counted.</summary>
-    public DateOnly? LastRatedOn { get; set; }
+    /// <summary>The latest of them. Null when none counted.</summary>
+    public DateOnly? DoublesLastRatedOn { get; set; }
+
+    /// <summary>As the doubles one is, the other way round.</summary>
+    public int? SinglesRating { get; set; }
+
+    public int? SinglesResults { get; set; }
+
+    public DateOnly? SinglesLastRatedOn { get; set; }
 }

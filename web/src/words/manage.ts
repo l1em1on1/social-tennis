@@ -34,9 +34,9 @@ export const manageWords = {
   resetHint:
     "You get a new link, and the one you've shared stops working. Anyone who still has the old one needs the new one to ask to join.",
   resultsHint:
-    "Social draws and the order we suggest when a league starts use the ratings we work out from results each night, starting at each member's level. A social can go by its own ratings instead, in its settings.",
+    "Social draws and the order we suggest when a league starts use the ratings we work out from results each night, starting at each member's level. A singles league goes by singles ratings, and everything else by doubles ones. A social can go by its own ratings instead, in its settings.",
   levelsHint:
-    "Social draws and the order we suggest when a league starts go by each member's level, unless a social goes by its own ratings. We also work out a rating from their results each night, shown on each member's sheet under Members. Switch once it looks right.",
+    "Social draws and the order we suggest when a league starts go by each member's level, unless a social goes by its own ratings. We also work out a doubles and a singles rating from their results each night, shown on each member's sheet under Members. Switch once they look right.",
   rolesOf: (email: string) => `Roles of ${email}`,
   linkLabel: (club: string) => `Link to ask to join ${club}`,
   approve: (name: string) => `Approve ${name}`,

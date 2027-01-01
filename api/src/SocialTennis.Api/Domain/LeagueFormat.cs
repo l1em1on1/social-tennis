@@ -24,6 +24,9 @@ public abstract class LeagueFormat
 
     public bool HasPartners => PlayersPerTeam == 2;
 
+    /// <summary>Of its games: Foursomes plays doubles with changing partners.</summary>
+    public abstract GameKind Kind { get; }
+
     /// <summary>
     /// Every Division is always this size, so nobody joins, leaves or moves between them during a Stage, or at its close
     /// without a replacement. Null where Divisions vary.
@@ -53,6 +56,8 @@ public abstract class LeagueFormat
     {
         public override int PlayersPerTeam => playersPerTeam;
 
+        public override GameKind Kind => playersPerTeam == 1 ? GameKind.Singles : GameKind.Doubles;
+
         public override int? FixedDivisionSize => null;
 
         public override bool CanBeKnockout => true;
@@ -79,6 +84,8 @@ public abstract class LeagueFormat
     private sealed class FoursomesFormat : LeagueFormat
     {
         public override int PlayersPerTeam => 1;
+
+        public override GameKind Kind => GameKind.Doubles;
 
         public override int? FixedDivisionSize => League.FoursomesDivisionSize;
 

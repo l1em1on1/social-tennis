@@ -44,7 +44,8 @@ public static class GetLeagueStart
                     .ToList(),
             })
             .ToListAsync(cancellationToken);
-        var ratings = await ClubRatings.ReadAsync(db, league.ClubId, teams.SelectMany(t => t.Players.Select(p => p.PlayerId)), cancellationToken);
+        var format = LeagueFormat.Of(league.Type);
+        var ratings = await ClubRatings.ReadAsync(db, league.ClubId, format.Kind, teams.SelectMany(t => t.Players.Select(p => p.PlayerId)), cancellationToken);
         var unpaired = await LeagueLadder.UnpairedAsync(db, leagueId, league.Type, cancellationToken);
         var pendingRequests = await db.LeagueJoinRequests.CountAsync(
             r => r.LeagueId == leagueId && r.Status == LeagueJoinRequestStatus.Pending, cancellationToken);
@@ -62,7 +63,6 @@ public static class GetLeagueStart
             .ToList();
 
         var (start, end) = StageDates.First(league.StartDate, league.EndDate, league.StageLength);
-        var format = LeagueFormat.Of(league.Type);
         var size = format.FixedDivisionSize ?? league.DivisionSize ?? League.DefaultDivisionSize;
         return TypedResults.Ok(new GetLeagueStartResponse(
             competitors,

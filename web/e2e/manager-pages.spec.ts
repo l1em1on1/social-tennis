@@ -172,12 +172,12 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   const players = family.getByRole("listitem");
   await expect(players).toHaveCount(2);
   await expect(players).toContainText([`Alex Morgan · ${clubRatingsWords.level(3)} · Female`, `Sam Morgan · ${memberWords.unset}`]);
-  // Behind the pencil, beside the Level a manager gives, the Rating worked out from results, to read.
+  // Behind the pencil, beside the Level a manager gives, the Ratings worked out from results, to read.
   await page.getByRole("button", { name: levelWords.open("Alex Morgan") }).click();
   const grading = page.getByRole("dialog", { name: levelWords.title("Alex Morgan") });
   await expect(grading.getByLabel(memberSearchWords.level, { exact: true })).toHaveValue("3");
-  await expect(grading.getByRole("term")).toHaveText(levelWords.rating);
-  await expect(grading.getByRole("definition").first()).toHaveText("1,542");
+  await expect(grading.getByRole("term")).toHaveText([levelWords.doubles, levelWords.singles]);
+  await expect(grading.getByRole("definition")).toHaveText(["1,542", "1,488"]);
   await grading.getByRole("button", { name: closeWord }).click();
   await expect(grading).toBeHidden();
   await expect(page.getByRole("list", { name: memberWords.addresses }).getByRole("listitem")).toHaveCount(2);

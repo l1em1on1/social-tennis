@@ -263,9 +263,9 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await page.getByRole("button", { name: adminWords.recalculate + adminWords.forClub(clubName) }).click();
   await expect(page.getByText(clubNotices.words.done.ratings)).toBeVisible();
   await managerPage.reload();
-  await expect(rae).toContainText(clubRatingsWords.start);
+  await expect(rae).toContainText(clubRatingsWords.results(0));
   await expect(rae).toContainText(clubRatingsWords.provisional);
-  await expect(nell.getByRole("cell").nth(1)).toHaveText("1");
+  await expect(nell.getByRole("cell").nth(1)).toContainText(clubRatingsWords.results(1));
   await expect(nell.locator("time")).toHaveAttribute("datetime", lastWeek.toISOString().slice(0, 10));
   await expectNoSeriousA11yViolations(managerPage);
 

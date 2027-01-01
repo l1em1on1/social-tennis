@@ -2236,8 +2236,18 @@ export interface components {
             /** Format: int32 */
             level: null | number;
             /** Format: int32 */
-            workedOutRating: null | number;
+            doublesRating: null | number;
+            /** Format: int32 */
+            singlesRating: null | number;
             roles: components["schemas"]["ClubRoleKind"][];
+        };
+        ClubRatingFromResults: {
+            /** Format: int32 */
+            rating: null | number;
+            /** Format: int32 */
+            results: null | number;
+            /** Format: date */
+            lastRatedOn: null | string;
         };
         /** @enum {unknown} */
         ClubRoleKind: "Manager" | "LeagueManager" | "SocialManager" | "CoachingManager";
@@ -3548,12 +3558,8 @@ export interface components {
             unclaimed: boolean;
             /** Format: int32 */
             level: null | number;
-            /** Format: int32 */
-            rating: null | number;
-            /** Format: int32 */
-            results: null | number;
-            /** Format: date */
-            lastRatedOn: null | string;
+            doubles: components["schemas"]["ClubRatingFromResults"];
+            singles: components["schemas"]["ClubRatingFromResults"];
         };
         RecordScoreRequest: {
             /** Format: date */
@@ -4025,7 +4031,9 @@ export interface components {
             /** Format: int32 */
             level: null | number;
             /** Format: int32 */
-            workedOutRating: null | number;
+            doublesRating: null | number;
+            /** Format: int32 */
+            singlesRating: null | number;
         };
         UpdateClubCourtRequest: {
             /** Format: int32 */

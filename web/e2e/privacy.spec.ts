@@ -22,8 +22,10 @@ test("the privacy notice opens from the login page without signing in", async ({
   await expect(contact.first()).toHaveAttribute("href", "mailto:privacy@example.com");
   await expect(page.getByText("If you email us about your data, it reaches us through Cloudflare.")).toBeVisible();
   await expect(page.getByText("If you open it at its www. address, Cloudflare sends you on to the usual one.")).toBeVisible();
-  // What we hold: a level the club's managers set, and a rating worked out from results, never typed; a guest's level.
-  await expect(page.getByText(/in each club a level, which your club's managers set, and a rating worked out from results/)).toBeVisible();
+  // What we hold: a level the club's managers set, and ratings worked out from results, never typed; a guest's level.
+  await expect(
+    page.getByText(/in each club a level, which your club's managers set, and a doubles and a singles rating worked out from results/),
+  ).toBeVisible();
   await expect(page.getByText(/for someone without an account, and the level they give them\.$/)).toBeVisible();
   await expect(page.getByText(/Until then, those go by each member's level\./)).toBeVisible();
   await expect(page.getByText(/Club managers and Admins can see the number of results used and the date of the latest one/)).toBeVisible();

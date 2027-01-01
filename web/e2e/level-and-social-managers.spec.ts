@@ -35,8 +35,8 @@ test("a Club's manager gives a member a level, which the member sees but can't c
   const sheet = manager.getByRole("dialog", { name: levelWords.title(name) });
   await expect(sheet.getByLabel(memberSearchWords.level)).toHaveValue("");
   await expect(sheet.getByRole("spinbutton")).toHaveCount(0);
-  // Beside it, the Rating worked out from results each night: none yet for someone just added.
-  await expect(sheet.getByRole("term")).toHaveText(levelWords.rating);
+  // Beside it, the Ratings worked out from results each night: none yet for someone just added.
+  await expect(sheet.getByRole("term")).toHaveText([levelWords.doubles, levelWords.singles]);
   await expect(sheet.getByRole("definition").first()).toHaveText(clubRatingsWords.pending);
   await expectNoSeriousA11yViolations(manager);
   await sheet.getByLabel(memberSearchWords.level).selectOption("4");

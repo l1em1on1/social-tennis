@@ -3,8 +3,8 @@ using SocialTennis.Api.Domain;
 namespace SocialTennis.Api.Features.Clubs.Contracts;
 
 /// <summary>
-/// SignedIn is false for a Player a Manager added for someone who hasn't arrived yet. WorkedOutRating is null until the
-/// first ratings calculation for that Player. Roles are the User's, the same for every Player they hold.
+/// SignedIn is false for a Player a Manager added for someone who hasn't arrived yet. The Ratings are null until
+/// the first ratings calculation for that Player. Roles are the User's, the same for every Player they hold.
 /// </summary>
 public record ClubMember(
     Guid PlayerId,
@@ -14,5 +14,6 @@ public record ClubMember(
     bool SignedIn,
     PlayerGender? Gender,
     int? Level,
-    int? WorkedOutRating,
+    int? DoublesRating,
+    int? SinglesRating,
     IReadOnlyList<ClubRoleKind> Roles);

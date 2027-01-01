@@ -17,7 +17,8 @@ export function LevelForm({
     playerId: string;
     name: string;
     level: number | null;
-    workedOutRating: number | null;
+    doublesRating: number | null;
+    singlesRating: number | null;
   };
   /** The view of the Members page it's on (`membersQuery`), to come back to. */
   view: string;
@@ -41,7 +42,13 @@ export function LevelForm({
           </Select>
         )}
       </Field>
-      <WorkedOutRating rating={member.workedOutRating} />
+      <div className="flex flex-col gap-1.5">
+        <dl className="flex flex-col gap-3">
+          <WorkedOutRating label={levelWords.doubles} rating={member.doublesRating} />
+          <WorkedOutRating label={levelWords.singles} rating={member.singlesRating} />
+        </dl>
+        <p className="text-sm text-fg-muted">{levelWords.guide}</p>
+      </div>
       <SubmitButton fullWidth pendingLabel={levelWords.saving}>
         {levelWords.save}
         <span className="sr-only"> {levelWords.title(member.name)}</span>
@@ -51,12 +58,11 @@ export function LevelForm({
 }
 
 /** None before the first nightly run. */
-function WorkedOutRating({ rating }: { rating: number | null }): ReactNode {
+function WorkedOutRating({ label, rating }: { label: string; rating: number | null }): ReactNode {
   return (
-    <dl className="flex flex-col gap-1.5">
-      <dt className="text-sm font-medium">{levelWords.rating}</dt>
+    <div className="flex flex-col gap-1.5">
+      <dt className="text-sm font-medium">{label}</dt>
       <dd className="tabular-nums">{rating === null ? clubRatingsWords.pending : rating.toLocaleString("en-GB")}</dd>
-      <dd className="text-sm text-fg-muted">{levelWords.guide}</dd>
-    </dl>
+    </div>
   );
 }

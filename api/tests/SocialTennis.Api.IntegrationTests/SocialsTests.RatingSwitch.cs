@@ -84,7 +84,7 @@ public partial class SocialsTests
         await factory.WorkedOutAsync(clubId, people['B'].PlayerId, 1_700, results: 30);
         await InDatabaseAsync(db => db.ClubMemberships
             .Where(m => m.ClubId == clubId && m.PlayerId == people['C'].PlayerId)
-            .ExecuteUpdateAsync(set => set.SetProperty(m => m.WorkedOutRating, (int?)null)));
+            .ExecuteUpdateAsync(set => set.SetProperty(m => m.DoublesRating, (int?)null)));
         await RatedInSocialAsync(clubId, socialId, (people['A'], 1_500, 9), (people['B'], 1_500, 12));
         (await AddGuestAsync(manager, socialId, Today, new { name = "Lou Guest" })).EnsureSuccessStatusCode();
 

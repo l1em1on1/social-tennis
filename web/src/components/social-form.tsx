@@ -220,7 +220,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       {social && (
         <>
           <AudienceFields start={start} editing={props.mode === "edit"} error={error} />
-          <ScoringFields start={start} editing={props.mode === "edit"} error={error} />
+          <ScoringFields start={start} singlesOnly={singles === "Only"} editing={props.mode === "edit"} error={error} />
         </>
       )}
 

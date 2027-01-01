@@ -37,6 +37,7 @@ public static class GetLeague
         var ratings = await ClubRatings.ReadAsync(
             db,
             league.ClubId,
+            LeagueFormat.Of(league.Type).Kind,
             [
                 .. league.Participants.Select(p => p.PlayerId),
                 .. league.JoinRequests.Select(r => r.PlayerId),

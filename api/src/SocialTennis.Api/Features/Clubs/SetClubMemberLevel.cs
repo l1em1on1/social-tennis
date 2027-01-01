@@ -7,9 +7,9 @@ using SocialTennis.Api.Features.Clubs.Contracts;
 namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
-/// Each Club sets its own. A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating
-/// starts at the Level they had when they first played. With no results counted yet the stored Rating moves to the new
-/// start at once, so a draw before the next replay sees it. With some, it's left alone.
+/// Each Club sets its own. A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Ratings
+/// start at the Level they had when they first played. With no results counted yet the stored Ratings move to the new
+/// start at once, so a draw before the next replay sees it. With some, they're left alone.
 /// </summary>
 public static class SetClubMemberLevel
 {
@@ -33,9 +33,9 @@ public static class SetClubMemberLevel
             return TypedResults.NoContent();
         }
 
-        if (membership.WorkedOutRating is not null && membership.RatingResults == 0)
+        if (membership.DoublesRating is not null && membership.DoublesResults == 0 && membership.SinglesResults is null or 0)
         {
-            membership.WorkedOutRating = RatingScale.StartOf(request.Level);
+            membership.DoublesRating = membership.SinglesRating = RatingScale.StartOf(request.Level);
         }
 
         membership.Level = request.Level;

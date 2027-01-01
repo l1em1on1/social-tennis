@@ -8,7 +8,7 @@ namespace SocialTennis.Api.Membership;
 internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
 {
     public static async Task<ClubRatings> ReadAsync(
-        TennisDbContext db, Guid clubId, IEnumerable<Guid> playerIds, CancellationToken cancellationToken)
+        TennisDbContext db, Guid clubId, GameKind kind, IEnumerable<Guid> playerIds, CancellationToken cancellationToken)
     {
         var ids = playerIds.Distinct().ToList();
         var club = await db.Clubs
@@ -18,11 +18,11 @@ internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
                 c.UsesWorkedOutRating,
                 Members = db.ClubMemberships
                     .Where(m => m.ClubId == clubId && ids.Contains(m.PlayerId))
-                    .Select(m => new { m.PlayerId, m.WorkedOutRating, m.Level })
+                    .Select(m => new { m.PlayerId, WorkedOut = kind == GameKind.Singles ? m.SinglesRating : m.DoublesRating, m.Level })
                     .ToList(),
             })
             .SingleAsync(cancellationToken);
-        return new(club.Members.ToDictionary(m => m.PlayerId, m => InUse(club.UsesWorkedOutRating, m.WorkedOutRating, m.Level)));
+        return new(club.Members.ToDictionary(m => m.PlayerId, m => InUse(club.UsesWorkedOutRating, m.WorkedOut, m.Level)));
     }
 
     /// <summary>

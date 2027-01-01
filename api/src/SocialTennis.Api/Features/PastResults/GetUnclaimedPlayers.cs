@@ -23,7 +23,7 @@ public static class GetUnclaimedPlayers
             .Where(m => m.ClubId == clubId && m.Status == ClubMembershipStatus.Unclaimed)
             .OrderBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)
-            .Select(m => new UnclaimedPlayer(m.PlayerId, m.Player.Name, m.Level, m.WorkedOutRating))
+            .Select(m => new UnclaimedPlayer(m.PlayerId, m.Player.Name, m.Level, m.DoublesRating, m.SinglesRating))
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(new GetUnclaimedPlayersResponse(players, new PageInfo(players.Count)));
     }

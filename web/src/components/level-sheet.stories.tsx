@@ -12,14 +12,16 @@ const ALEX = {
   playerId: "00000000-0000-4000-8000-0000000000c1",
   name: "Alex Morgan",
   level: 3,
-  workedOutRating: 1_542,
+  doublesRating: 1_542,
+  singlesRating: 1_488,
 };
 const SAM = {
   clubId: CLUB,
   playerId: "00000000-0000-4000-8000-0000000000c2",
   name: "Sam Lee",
   level: null,
-  workedOutRating: null,
+  doublesRating: null,
+  singlesRating: null,
 };
 
 const meta = {

@@ -425,6 +425,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
             membership.HasOne(m => m.Player).WithMany(p => p.Memberships).OnDelete(DeleteBehavior.Cascade);
             membership.HasOne(m => m.Club).WithMany().OnDelete(DeleteBehavior.Cascade);
             membership.ToTable(table => table.HasCheckConstraint("CK_ClubMemberships_Level", LevelCheck("Level")));
+            // The columns from when a Player had one Rating: the version before reads them during a release.
+            membership.Property(m => m.DoublesRating).HasColumnName("WorkedOutRating");
+            membership.Property(m => m.DoublesResults).HasColumnName("RatingResults");
+            membership.Property(m => m.DoublesLastRatedOn).HasColumnName("LastRatedOn");
         });
 
         // A Level's changes are the membership's, as the Level is: gone with it, so a Player who leaves and comes back

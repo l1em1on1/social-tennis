@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.PastResults.Contracts;
 using SocialTennis.Api.Features.Players.Contracts;
@@ -37,14 +38,14 @@ public partial class SocialsTests
         var unclaimed = await UnclaimedAsync(manager, clubId);
         Assert.Equal(
             [("Nell Oak", (int?)4, (int?)null), ("Pip Quill", null, null), ("Rex Sage", null, null)],
-            unclaimed.Select(p => (p.Name, p.Level, p.WorkedOutRating)));
+            unclaimed.Select(p => (p.Name, p.Level, p.SinglesRating)));
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        Assert.Equal(1_538, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_538, (await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId]);
         Assert.Equal(
             [("Nell Oak", (int?)1_862), ("Pip Quill", 1_662), ("Rex Sage", 1_338)],
-            (await UnclaimedAsync(manager, clubId)).Select(p => (p.Name, p.WorkedOutRating)));
+            (await UnclaimedAsync(manager, clubId)).Select(p => (p.Name, p.SinglesRating)));
 
         // Only its managers see them: not among the members, and not for a member.
         Assert.DoesNotContain((await WorkedOutAsync(manager, clubId)).Keys, unclaimed.Select(p => p.PlayerId).Contains);
@@ -93,7 +94,7 @@ public partial class SocialsTests
 
         // Their past results stay theirs.
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_532, (await WorkedOutAsync(manager, clubId))[nell]);
+        Assert.Equal(1_532, (await WorkedOutAsync(manager, clubId, GameKind.Singles))[nell]);
 
         // An address that already has a player of that name isn't given a second.
         var pip = await UnclaimedIdAsync(manager, clubId, "Pip Quill");
