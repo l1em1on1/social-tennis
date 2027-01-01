@@ -33,7 +33,7 @@ Source is bind-mounted: the API restarts on change (`dotnet watch`), the web app
 API_URL=http://mock-api:8080 docker compose -f docker-compose.yml -f docker-compose.dev.yml up --no-deps web mock-api
 ```
 
-The web app runs as always, with the mock API (`web/mock-api/`, ADR-0009) at its `API_URL`. No api or Postgres is needed. The mock serves a fixed club and changes nothing (#234): every screen can be looked at, and anything that saves fails. To click through what the app does, run the whole stack above. The sign-in link is in the mock's log (`docker compose logs mock-api`); sign in as one of the people in `web/mock-api/fixture.ts`, such as `alex.morgan@example.com` (a member with a child), `jo.bennett@example.com` (a League manager), `snapshot-manager@example.com` or `snapshot-admin@example.com`. After changing the mock, add `--build`. Every primitive is shown in Storybook.
+The web app runs as always, with the mock API (`web/mock-api/`, ADR-0009) at its `API_URL`. No api or Postgres is needed. The mock serves a fixed club and changes nothing: every screen can be looked at, and anything that saves fails. To click through what the app does, run the whole stack above. The sign-in link is in the mock's log (`docker compose logs mock-api`); sign in as one of the people in `web/mock-api/fixture.ts`, such as `alex.morgan@example.com` (a member with a child), `jo.bennett@example.com` (a League manager), `snapshot-manager@example.com` or `snapshot-admin@example.com`. After changing the mock, add `--build`. Every primitive is shown in Storybook.
 
 ## Tests
 
@@ -101,7 +101,7 @@ docker compose run --rm --no-deps api-tests dotnet format
 
 The API builds with warnings as errors (`api/Directory.Build.props`), so an analyzer warning fails `api-tests` too.
 
-CI also builds and scans both production images, and fails on a critical vulnerability that has a fix (#114):
+CI also builds and scans both production images, and fails on a critical vulnerability that has a fix:
 
 ```sh
 scripts/check.sh api-image web-image
@@ -170,7 +170,7 @@ NEON_API_KEY="$NEON_API_KEY" CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN" \
 
 The two API credentials live only in the `production-plan` and `production` environments' secrets, never in `infra/.env`, so a local plan takes them from your shell for that one command.
 
-The privacy notice's contact address is required (#51): the repository **variable** (not secret) `PRIVACY_CONTACT_EMAIL` (ADR-0024), and `TF_VAR_privacy_contact_email` in `infra/.env` for local plans. The wizard sets both, and the plan stops without it.
+The privacy notice's contact address is required: the repository **variable** (not secret) `PRIVACY_CONTACT_EMAIL` (ADR-0024), and `TF_VAR_privacy_contact_email` in `infra/.env` for local plans. The wizard sets both, and the plan stops without it.
 
 **Push notifications** need a signing key, in the `PUSH_SIGNING_KEY` secret of both deploy environments. Without it the app sends none, and everything else works. Make it once, then deploy; nothing prints it:
 
@@ -209,15 +209,15 @@ docker compose -f infra/compose.yml run --rm infra \
 
 `www` goes to the same place by a redirect rule, made once in Cloudflare after the deploy that adds its DNS record: Rules → Redirect Rules → the "Redirect from WWW to root" template, with the request URL changed to `http*://www.*` and the target URL to `https://${2}`. As it comes, the template leaves out `http://`.
 
-Locally nothing is ever sent: the API's `Email:Provider` defaults to `Log`, so the link is in `docker compose logs api`, under the address masked: `a***@example.com` for `admin@example.com`. The compose file sets `Email__AllowLogProvider: "true"` for that; anywhere else outside Development, the API refuses to start on `Log` without it (#107).
+Locally nothing is ever sent: the API's `Email:Provider` defaults to `Log`, so the link is in `docker compose logs api`, under the address masked: `a***@example.com` for `admin@example.com`. The compose file sets `Email__AllowLogProvider: "true"` for that; anywhere else outside Development, the API refuses to start on `Log` without it.
 
 ### Finding an error
 
-Outside Development the API logs one JSON object per line (#115). In the Azure portal, open the Log Analytics workspace `social-tennis-logs` → **Logs** → **Queries** → **Social tennis** → **API errors**: errors and crashes in the API and its scheduled jobs, newest first, with the request path and trace id when the error happened during a request. Logs are kept for 30 days.
+Outside Development the API logs one JSON object per line. In the Azure portal, open the Log Analytics workspace `social-tennis-logs` → **Logs** → **Queries** → **Social tennis** → **API errors**: errors and crashes in the API and its scheduled jobs, newest first, with the request path and trace id when the error happened during a request. Logs are kept for 30 days.
 
 ### Backups
 
-A job dumps the database every night at 02:30 UTC, and the deploy workflow runs it again before each deploy, which stops if the backup fails (#137). The dumps are kept for 14 days in their own storage account, outside Neon. Neon's own 6 hours of point-in-time history is unaffected. To deploy without the backup, tick **skip_backup** on "Run workflow".
+A job dumps the database every night at 02:30 UTC, and the deploy workflow runs it again before each deploy, which stops if the backup fails. The dumps are kept for 14 days in their own storage account, outside Neon. Neon's own 6 hours of point-in-time history is unaffected. To deploy without the backup, tick **skip_backup** on "Run workflow".
 
 **Once, after the first deploy that creates the job:** let it write its dumps. The deploy identity can't grant roles, so the owner runs:
 

@@ -1,8 +1,8 @@
 # Tone of voice
 
-The voice for every word a member reads, the owner's choice on 2026-11-29 (#285): page text, buttons, links, messages, emails, the privacy notice and the how-to guides (`docs/ui/`). #286 brings the existing text into line.
+The voice for every word a member reads, the owner's choice: page text, buttons, links, messages, emails, the privacy notice and the how-to guides (`docs/ui/`).
 
-To change words on a screen, look in `web/src/words/`, a file for each area. The areas still to move there (#710) have theirs beside the code that shows them. Notifications and emails keep theirs in the API, which sends them itself: `api/src/SocialTennis.Api/Words/`, a file for each area.
+To change words on a screen, look in `web/src/words/`, a file for each area. The privacy notice is its own page, `web/src/app/privacy/page.tsx`. Notifications and emails keep theirs in the API, which sends them itself: `api/src/SocialTennis.Api/Words/`, a file for each area.
 
 ## A club-mate
 
@@ -14,12 +14,12 @@ Write as a friendly **club-mate** sorting out the games: warm and relaxed, a lit
 - **Use the member's own words for what they do and see:** "your usual week", "changed", "pick", "games". The words the app works with inside ("default", "window", a day that "takes" a time) stay in the code.
 - **Buttons say what the member gets, in their own words:** "Save my days", "Save my week".
 - **Confirmations open warm:** "Got it!", "All set!", then what changed for them. One exclamation mark per message.
-- **Errors say plainly what didn't work:** "That didn't save", "That link didn't work". No "Hmm" or other filler: it adds nothing (owner, 2026-12-01, #299). Then say what happened in plain words, and what to do next: "One of your times is missing or ends before it starts. Fix it and try again." When something changed under them, the world moved, not the member: "Things moved while you were picking. Have a look and save again."
+- **Errors say plainly what didn't work:** "That didn't save", "That link didn't work". No "Hmm" or other filler: it adds nothing. Then say what happened in plain words, and what to do next: "One of your times is missing or ends before it starts. Fix it and try again." When something changed under them, the world moved, not the member: "Things moved while you were picking. Have a look and save again."
 - **Say what's true, and only that.** A message names a cause only when it's the only one ("It may be used already, too old, or cut short"), and promises nothing the app doesn't do ("a manager will take a look", not "will let you in").
 - **A link gets a line of its own** rather than trailing a sentence. Beside other text it breaks in two on a phone.
-- **What the member does on a screen is "tap":** "Tap Sign in", never "press" or "click" (owner, 2026-12-02, #321).
-- **Name a button or heading exactly as the app shows it,** whole: "Record the score (manager)", not a shortened "Record the score". The guides quote them in bold (owner, 2026-12-02, #321).
-- **Time limits are said as the member feels them,** not as configured: a sign-in link works "only for a few minutes", not "for 15 minutes" (owner, 2026-12-01, #299; 2026-12-02, #321).
+- **What the member does on a screen is "tap":** "Tap Sign in", never "press" or "click".
+- **Name a button or heading exactly as the app shows it,** whole: "Record the score (manager)", not a shortened "Record the score". The guides quote them in bold.
+- **Time limits are said as the member feels them,** not as configured: a sign-in link works "only for a few minutes", not "for 15 minutes".
 
 ## Examples
 
