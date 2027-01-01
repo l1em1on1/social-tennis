@@ -336,7 +336,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 ├── .github/                    the workflows ("CI", "Release flow"), the reviews' brief (review/), Dependabot, CODEOWNERS, CodeQL's model packs
 ├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
 ├── .agents/skills/             the skills, for any agent
-├── .claude/                    Claude Code's project settings, hooks, a link to each skill; worktrees/ (gitignored)
+├── .claude/                    Claude Code's project settings, hooks, agents, a link to each skill; worktrees/ (gitignored)
 ├── .rtk/                       RTK's filters for this repo
 └── .vscode/                    the extensions to edit with on the host
 ```

@@ -8,6 +8,8 @@
 - **One branch and one PR per ticket,** from `main`. A stack of PRs is for work the owner has said may stack.
 - **Aim for about 800 changed lines a PR,** not counting the generated API client and migrations. It's a strong recommendation, not a cap: a change that makes sense as one PR stays one, rather than being split to fit.
 - **Record every change** in a ticket. An ADR is rare, and the owner's call (`docs/agents/domain.md`).
+- **One session per ticket.** When a ticket's PR is ready, suggest that the owner starts the next one in a new session: a long conversation is most of the cost. So everything the next session needs is on the ticket or #128 before this one ends, decisions made in chat included.
+- **Small tickets can go to a cheaper model.** In #128, mark a ticket "Sonnet" when it names the files, the change and how to check it, and leaves no design open. The owner picks the model as the session starts, since changing it partway reads the whole conversation again. A ticket that turns out bigger goes back to Opus in a new session.
 - [Check the session](../../AGENTS.md#check-the-session) before the first code read.
 
 ## The PR
