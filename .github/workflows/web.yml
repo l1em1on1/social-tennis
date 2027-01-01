@@ -90,7 +90,6 @@ jobs:
           fetch-depth: 0
       - id: filter
         env:
-          BASE: ${{ github.event.before }}
           PATTERN: '^(web/|api/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$|scripts/(check|scan-image)\.sh$|\.trivyignore\.yaml$)'
           # What can change a picture: the stories, and the screens, which the mock API (web/mock-api/) feeds, never
           # the real one. A part of PATTERN, so the stories never run when the rest doesn't.
