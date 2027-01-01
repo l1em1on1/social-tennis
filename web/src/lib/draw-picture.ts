@@ -1,4 +1,5 @@
-import { type DrawPlace, courtLabel, nameInDraw, scoreText, type SocialDraw } from "@/lib/social";
+import { formatDayWithYear } from "@/lib/dates";
+import { type DrawPlace, courtLabel, nameInDraw, scoreText, type SocialDraw, type SocialWeekStatus } from "@/lib/social";
 import { hhmm } from "@/lib/times";
 
 export interface PicturedGame {
@@ -18,9 +19,19 @@ export interface PicturedDraw {
 
 const names = (side: readonly DrawPlace[]): string[] => side.map(nameInDraw);
 
-/** Null before there's a game to show. */
-export function pictureOf(title: string, when: string, draw: Pick<SocialDraw, "rounds"> | null): PicturedDraw | null {
-  const rounds = (draw?.rounds ?? [])
+interface DrawnWeek {
+  socialName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: SocialWeekStatus;
+  draw: Pick<SocialDraw, "rounds"> | null;
+}
+
+/** Null before there's a game to show, and on a week that's off, which keeps its draw though nobody plays it. */
+export function pictureOf(week: DrawnWeek): PicturedDraw | null {
+  if (week.status === "Cancelled") return null;
+  const rounds = (week.draw?.rounds ?? [])
     .filter((round) => round.games.length > 0)
     .map((round) => ({
       round: round.round,
@@ -36,5 +47,7 @@ export function pictureOf(title: string, when: string, draw: Pick<SocialDraw, "r
         };
       }),
     }));
-  return rounds.length > 0 ? { title, when, rounds } : null;
+  if (rounds.length === 0) return null;
+  const when = `${formatDayWithYear(week.date)} · ${hhmm(week.startTime)}–${hhmm(week.endTime)}`;
+  return { title: week.socialName, when, rounds };
 }

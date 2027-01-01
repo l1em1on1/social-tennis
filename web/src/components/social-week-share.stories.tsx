@@ -11,7 +11,14 @@ const meta = {
   args: {
     url: "https://tennis.example/socials/1/weeks/2026-11-26",
     date: "2026-11-26",
-    draw: pictureOf("Thursday Club Night", "Thursday 26 November 2026 · 19:00–21:00", CLUB_NIGHT_DRAW),
+    draw: pictureOf({
+      socialName: "Thursday Club Night",
+      date: "2026-11-26",
+      startTime: "19:00:00",
+      endTime: "21:00:00",
+      status: "Open",
+      draw: CLUB_NIGHT_DRAW,
+    }),
   },
 } satisfies Meta<typeof SocialWeekShare>;
 export default meta;

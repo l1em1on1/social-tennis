@@ -61,7 +61,6 @@ export default async function SocialWeekPage({
   }
 
   const { list, draw } = week;
-  const times = `${hhmm(week.startTime)}–${hhmm(week.endTime)}`;
   const ins = [...list.playing, ...list.waiting];
 
   return (
@@ -74,13 +73,13 @@ export default async function SocialWeekPage({
           key={week.date}
           url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)}
           date={week.date}
-          draw={week.status === "Cancelled" ? null : pictureOf(week.socialName, `${formatDayWithYear(week.date)} · ${times}`, draw)}
+          draw={pictureOf(week)}
         />
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
         <p className="wrap-anywhere text-fg-muted">
-          {week.socialName} · {times}
+          {week.socialName} · {hhmm(week.startTime)}–{hhmm(week.endTime)}
         </p>
       </div>
 

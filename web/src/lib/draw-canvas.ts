@@ -20,8 +20,9 @@ const COLOURS = {
  */
 const WIDTH = 1080;
 const MARGIN = 24;
-const COURT_WIDTH = 104;
-const MIDDLE_WIDTH = 92;
+const COURT_WIDTH = 96;
+/** Room for "20–24" and a gap each side. */
+const MIDDLE_WIDTH = 124;
 const SIDE_WIDTH = (WIDTH - 2 * MARGIN - COURT_WIDTH - MIDDLE_WIDTH) / 2;
 const LINE = 36;
 const ROW_PADDING = 10;
@@ -129,7 +130,9 @@ export async function drawPicture(draw: PicturedDraw, element: Element): Promise
   const fonts = fontsOf(element);
   // A canvas doesn't wait for a font the page hasn't used yet: it draws in the next one. Settled, not all loaded:
   // `next/font` adds a stand-in made from Arial, which an Android phone hasn't got.
-  await Promise.allSettled(Object.values(styles).map((style) => document.fonts.load(style(fonts))));
+  // And by the text, as a letter outside basic Latin comes in a file of its own.
+  const text = JSON.stringify(draw);
+  await Promise.allSettled(Object.values(styles).map((style) => document.fonts.load(style(fonts), text)));
 
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d");
