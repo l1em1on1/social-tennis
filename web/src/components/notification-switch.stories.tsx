@@ -52,7 +52,7 @@ export const OwnChangesTurnedOn: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("switch", { name: words.ownChanges.label }));
     await expect(await canvas.findByText(words.saved)).toBeVisible();
-    await expect(apiCall).toHaveBeenCalledWith("PUT", "/notifications/preference/own-changes", { body: { on: true } });
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/notifications/preference/own-changes", { params: {}, body: { on: true } });
   },
 };
 
