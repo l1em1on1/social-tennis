@@ -42,7 +42,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var levels = members.ToDictionary(m => m.PlayerId, m => m.Level);
         var past = await PastGamesAsync(clubId, members.Select(m => (m.PlayerId, m.Name)), cancellationToken);
         var socials = await SocialGamesAsync(clubId, cancellationToken);
-        var games = past
+        var games = past.Select(p => p.Game)
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
             .Concat(socials.Select(s => s.Game)).ToList();
         var given = await LevelsAsync(clubId, timeZone, cancellationToken);
@@ -70,7 +70,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                     .SetProperty(m => m.SinglesLastRatedOn, ofSingles.Last), cancellationToken);
         }
 
-        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), cancellationToken);
+        await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, [.. past, .. socials], given), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return rated;
     }
@@ -89,13 +89,14 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
     }
 
     /// <summary>
-    /// Its doubles games alone, each in full, for everyone with one that counts, guests and those who have left included.
+    /// Its doubles games alone, its Past results' included, each in full, for everyone with one that counts, guests and
+    /// those who have left included. A game with no Social counts only for the Club.
     /// </summary>
     private static List<SocialRating> SocialRatingsOf(
-        Guid clubId, IEnumerable<(Guid SocialId, RatingGame Game)> socials, IReadOnlyList<RatingLevel> given) =>
+        Guid clubId, IEnumerable<(Guid? SocialId, RatingGame Game)> games, IReadOnlyList<RatingLevel> given) =>
         [
-            .. socials.Where(s => s.Game.Kind == GameKind.Doubles)
-                .GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.SocialOwnWeight }).SelectMany(social =>
+            .. games.Where(s => s.SocialId != null && s.Game.Kind == GameKind.Doubles)
+                .GroupBy(s => s.SocialId!.Value, s => s.Game with { Weight = RatingReplay.SocialOwnWeight }).SelectMany(social =>
             {
                 var counted = RatingReplay.GamesCounted(social);
                 return RatingReplay.Replay(counted.Keys, social, given).Select(rating => new SocialRating
@@ -125,7 +126,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<List<RatingGame>> PastGamesAsync(
+    private async Task<List<(Guid? SocialId, RatingGame Game)>> PastGamesAsync(
         Guid clubId, IEnumerable<(Guid PlayerId, string Name)> players, CancellationToken cancellationToken)
     {
         var saved = db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SavedAt != null).Select(u => u.Id);
@@ -140,11 +141,11 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             where upload.ClubId == clubId && upload.SavedAt != null
             from row in upload.Results
             orderby row.PlayedOn, upload.SocialId != null, upload.SocialId, row.Sheet, row.Row
-            select row).AsNoTracking().ToListAsync(cancellationToken);
+            select new { Row = row, upload.SocialId }).AsNoTracking().ToListAsync(cancellationToken);
         var names = bound.GroupBy(b => b.UploadId).ToDictionary(g => g.Key,
             g => new PastResultNames(players, g.Select(b => (b.Name, b.PlayerId))));
         var fallback = new PastResultNames(players, []);
-        return [.. results.Select(row => RatingReplay.PastGame(row, names.GetValueOrDefault(row.UploadId, fallback)))];
+        return [.. results.Select(r => (r.SocialId, RatingReplay.PastGame(r.Row, names.GetValueOrDefault(r.Row.UploadId, fallback))))];
     }
 
     private async Task<List<RatingGame>> LeagueGamesAsync(Guid clubId, CancellationToken cancellationToken)
@@ -172,7 +173,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         ];
     }
 
-    private async Task<List<(Guid SocialId, RatingGame Game)>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
+    private async Task<List<(Guid? SocialId, RatingGame Game)>> SocialGamesAsync(Guid clubId, CancellationToken cancellationToken)
     {
         var weights = await db.Socials
             .Where(s => s.ClubId == clubId)
