@@ -101,12 +101,12 @@ public static class NameSubstitute
         {
             if (before != Guid.Empty)
             {
-                notifier.Raise(new SubstituteNotNeeded(gameId, before), NotificationAudience.HoldersOf([before], game.ClubId, userId));
+                notifier.Raise(new SubstituteNotNeeded(gameId, before), NotificationAudience.HoldersOf([before], game.ClubId, userId, asManager: playerId is null));
             }
 
             notifier.Raise(
                 new SubstituteNamed(gameId, request.SubstituteId, replacedPlayerId),
-                NotificationAudience.HoldersOf([request.SubstituteId], game.ClubId, userId));
+                NotificationAudience.HoldersOf([request.SubstituteId], game.ClubId, userId, asManager: playerId is null));
         }
 
         return TypedResults.NoContent();

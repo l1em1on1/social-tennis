@@ -16,6 +16,10 @@ export async function setNotifications(on: boolean): Promise<Written> {
   return await writeCall((api) => api.PUT("/notifications/preference", { body: { on } }), { refresh: "/profiles" });
 }
 
+export async function setOwnChanges(on: boolean): Promise<Written> {
+  return await writeCall((api) => api.PUT("/notifications/preference/own-changes", { body: { on } }), { refresh: "/profiles" });
+}
+
 export async function setNotificationGroup(group: NotificationGroup, on: boolean): Promise<Written> {
   return await writeCall((api) => api.PUT("/notifications/preference/groups/{group}", { params: { path: { group } }, body: { on } }), {
     refresh: "/profiles",

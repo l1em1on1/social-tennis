@@ -146,7 +146,7 @@ public sealed class CoachingTests : PeopleArrangements, IAsyncDisposable
         Assert.Equal(HttpStatusCode.Forbidden, (await kim.Client.GetAsync($"/clubs/{clubId}/members")).StatusCode);
         // None of the managers' news is about coaching.
         var switches = (await kim.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!;
-        Assert.Equal((null, false), (switches.Managing, switches.ManagingPushed));
+        Assert.Equal((null, false, false), (switches.Managing, switches.ManagingPushed, switches.OwnChanges));
 
         Assert.Equal(HttpStatusCode.NoContent, (await manager.DeleteAsync($"/clubs/{clubId}/coaching-managers/{kim.UserId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await kim.Client.GetAsync($"/clubs/{clubId}/coaching")).StatusCode);

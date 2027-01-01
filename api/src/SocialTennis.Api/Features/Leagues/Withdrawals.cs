@@ -51,7 +51,7 @@ internal static class Withdrawals
             .Where(t => t.Id == teamId)
             .Select(t => new { t.League.ClubId, PlayerIds = t.Members.Select(m => m.PlayerId).ToList() })
             .SingleAsync(cancellationToken);
-        return NotificationAudience.HoldersOf(team.PlayerIds, team.ClubId, answeredBy);
+        return NotificationAudience.HoldersOf(team.PlayerIds, team.ClubId, answeredBy, asManager: true);
     }
 
     public static ProblemHttpResult NotOnTheLadder() =>

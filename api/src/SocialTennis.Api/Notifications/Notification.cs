@@ -13,10 +13,12 @@ public abstract record Notification
 
 /// <summary>
 /// The Users holding these Players while they're in the Club, each told once, or those who run the Club, the Social or
-/// the League. Never RaisedBy, who knows already.
+/// the League. Not RaisedBy, who knows already, unless they acted as a manager and asked to hear it as a player would
+/// (<see cref="Domain.User.ToldOfOwnChanges"/>).
 /// </summary>
 public sealed record NotificationAudience(
-    IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false, Guid? SocialId = null, Guid? LeagueId = null, Guid? UserId = null)
+    IReadOnlyList<Guid> PlayerIds, Guid ClubId, Guid? RaisedBy, bool Managers = false, Guid? SocialId = null, Guid? LeagueId = null, Guid? UserId = null,
+    bool AsManager = false)
 {
     public bool IsEmpty => PlayerIds.Count == 0 && !Managers && SocialId is null && LeagueId is null && UserId is null;
 
@@ -27,8 +29,9 @@ public sealed record NotificationAudience(
     public static NotificationAudience LeagueRunnersOf(Guid leagueId, Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, LeagueId: leagueId);
 
     /// <summary>One User, who needn't be in the Club: they asked to be, and the answer was no.</summary>
-    public static NotificationAudience Asker(Guid userId, Guid clubId, Guid? raisedBy) => new([], clubId, raisedBy, UserId: userId);
+    public static NotificationAudience Asker(Guid userId, Guid clubId, Guid? raisedBy) =>
+        new([], clubId, raisedBy, UserId: userId, AsManager: true);
 
-    public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid clubId, Guid? raisedBy) =>
-        new([.. playerIds.Distinct()], clubId, raisedBy);
+    public static NotificationAudience HoldersOf(IEnumerable<Guid> playerIds, Guid clubId, Guid? raisedBy, bool asManager) =>
+        new([.. playerIds.Distinct()], clubId, raisedBy, AsManager: asManager);
 }

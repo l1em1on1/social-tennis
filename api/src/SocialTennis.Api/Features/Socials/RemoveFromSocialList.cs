@@ -52,7 +52,7 @@ public static class RemoveFromSocialList
         {
             notifier.Raise(
                 new SocialListTakenOff(socialId, date, playerId),
-                NotificationAudience.HoldersOf([playerId], schedule.Social.ClubId, user.UserId()));
+                NotificationAudience.HoldersOf([playerId], schedule.Social.ClubId, user.UserId(), asManager: true));
         }
 
         return TypedResults.NoContent();

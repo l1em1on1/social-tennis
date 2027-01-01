@@ -58,7 +58,7 @@ public static class RemoveSubstitute
         {
             notifier.Raise(
                 new SubstituteNotNeeded(gameId, removed.PlayerId),
-                NotificationAudience.HoldersOf([removed.PlayerId], outcome.Game!.ClubId, userId));
+                NotificationAudience.HoldersOf([removed.PlayerId], outcome.Game!.ClubId, userId, asManager: playerId is null));
         }
 
         return TypedResults.NoContent();

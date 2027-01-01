@@ -47,7 +47,7 @@ internal static class WeekOpening
     /// <summary>Raise it once the week is marked told, and that's committed.</summary>
     public static void Raise(Notifier notifier, Social social, WeekOpeningNews news, Guid? openedBy) =>
         notifier.Raise(
-            new SocialWeekOpened(social.Id, news.Date, news.Announces), NotificationAudience.HoldersOf(news.PlayerIds, social.ClubId, openedBy));
+            new SocialWeekOpened(social.Id, news.Date, news.Announces), NotificationAudience.HoldersOf(news.PlayerIds, social.ClubId, openedBy, asManager: true));
 
     private static bool Announce(Social social, DateTimeOffset now)
     {

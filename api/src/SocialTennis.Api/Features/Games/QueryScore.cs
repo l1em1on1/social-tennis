@@ -61,7 +61,7 @@ public static class QueryScore
         await game.CommitAsync(cancellationToken);
         notifier.Raise(
             new ScoreQueried(gameId, confirmation.Version, playerId),
-            NotificationAudience.HoldersOf(lineup.OnSide(3 - confirmation.AskedSide), game.ClubId, user.UserId()));
+            NotificationAudience.HoldersOf(lineup.OnSide(3 - confirmation.AskedSide), game.ClubId, user.UserId(), asManager: false));
         return TypedResults.NoContent();
     }
 }

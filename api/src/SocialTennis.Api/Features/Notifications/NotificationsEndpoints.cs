@@ -17,6 +17,10 @@ public static class NotificationsEndpoints
             .ValidatesBody<SetNotificationPreferenceRequest, SetNotificationPreferenceRequest.Validator>()
             .WithName(nameof(SetNotificationPreference));
 
+        group.MapPut("/preference/own-changes", SetOwnChangesPreference.HandleAsync)
+            .ValidatesBody<SetOwnChangesPreferenceRequest, SetOwnChangesPreferenceRequest.Validator>()
+            .WithName(nameof(SetOwnChangesPreference));
+
         // The groups Domain/NotificationGroups.cs has.
         group.MapPut("/preference/groups/{group:regex(^(Games|Socials|Leagues|Managing)$)}", SetNotificationGroup.HandleAsync)
             .ValidatesBody<SetNotificationGroupRequest, SetNotificationGroupRequest.Validator>()

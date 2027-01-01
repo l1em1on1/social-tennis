@@ -167,7 +167,7 @@ public static class GameScores
             .Select(c => new { c.AskedSide, c.AnswerBy })
             .SingleOrDefaultAsync(cancellationToken);
         var askedPlayers = asked is null ? [] : lineup.OnSide(asked.AskedSide).ToList();
-        NotificationAudience HoldersOf(IEnumerable<Guid> players) => NotificationAudience.HoldersOf(players, game.ClubId, byUserId);
+        NotificationAudience HoldersOf(IEnumerable<Guid> players) => NotificationAudience.HoldersOf(players, game.ClubId, byUserId, asManager: byPlayerId is null);
         notifier.Raise(
             new GameScored(game.Id, version, byPlayerId, changed),
             HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != byPlayerId && !askedPlayers.Contains(id))));

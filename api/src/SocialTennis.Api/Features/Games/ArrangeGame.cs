@@ -94,7 +94,7 @@ public static class ArrangeGame
         {
             notifier.Raise(
                 news,
-                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != playerId), game.ClubId, userId));
+                NotificationAudience.HoldersOf(lineup.Plays.Select(e => e.PlayerId).Where(id => id != playerId), game.ClubId, userId, asManager: false));
         }
 
         return TypedResults.NoContent();

@@ -57,5 +57,5 @@ public static class InviteToSocial
     }
 
     internal static void Tell(Notifier notifier, ClaimsPrincipal user, Guid socialId, Guid playerId, Guid clubId) =>
-        notifier.Raise(new SocialInvited(socialId, playerId), NotificationAudience.HoldersOf([playerId], clubId, user.UserId()));
+        notifier.Raise(new SocialInvited(socialId, playerId), NotificationAudience.HoldersOf([playerId], clubId, user.UserId(), asManager: true));
 }

@@ -11,8 +11,9 @@ public static class AccountModel
         {
             user.Property(u => u.Email).HasMaxLength(320);
             user.HasIndex(u => u.Email).IsUnique();
-            // In the database, since the API before this column adds rows without it during a release.
+            // In the database, since the API before these columns adds rows without them during a release.
             user.Property(u => u.NotificationGroupsOff).HasDefaultValue(NotificationGroups.None);
+            user.Property(u => u.ToldOfOwnChanges).HasDefaultValue(false);
         });
 
         modelBuilder.Entity<ExternalLogin>(login =>

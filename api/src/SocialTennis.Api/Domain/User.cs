@@ -33,6 +33,9 @@ public class User
     /// </summary>
     public NotificationGroups NotificationGroupsOff { get; set; }
 
+    /// <summary>Of what they change as a manager, when it's news for a Player of theirs. Never of what they do as one.</summary>
+    public bool ToldOfOwnChanges { get; set; }
+
     /// <summary>Empty in v1 (ADR-0004): the table exists so adding a provider later is additive.</summary>
     public List<ExternalLogin> ExternalLogins { get; set; } = [];
 }

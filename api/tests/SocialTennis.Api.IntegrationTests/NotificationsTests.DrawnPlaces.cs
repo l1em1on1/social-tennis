@@ -276,6 +276,29 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_manager_who_asked_to_hears_of_their_place_in_the_draw_they_make_and_a_member_has_no_such_switch()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var week = await DrawnWeekAsync(factory, guests: 3);
+        var ann = await ListedAsync(factory, week, "Ann");
+        Assert.Null((await SwitchesAsync(ann)).OwnChanges);
+        await factory.MakeManagerAsync(ann.Client, week.Weekly.Social.ClubId);
+        Assert.False((await SwitchesAsync(ann)).OwnChanges);
+        await HearOwnChangesAsync(ann, on: true);
+        Assert.True((await SwitchesAsync(ann)).OwnChanges);
+
+        await week.DrawAsync(by: ann.Client);
+        await channel.WaitForAsync(1);
+        // The gap she leaves is for whoever else runs it.
+        (await ReplyAsync(week.Weekly, ann, "Out")).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        var heard = channel.Deliveries.Where(d => UsersOf(d.Recipients).Contains(ann.UserId));
+        Assert.Equal(week.PlayingTitle, Assert.Single(heard).Message.Title);
+    }
+
+    [Fact]
     public async Task The_news_of_a_place_goes_once_anyone_it_names_has_lost_it()
     {
         await using var factory = new Factory();

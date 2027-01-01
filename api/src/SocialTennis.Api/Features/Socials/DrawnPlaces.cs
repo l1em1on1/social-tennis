@@ -84,7 +84,7 @@ internal sealed class DrawnPlaces
             foreach (var held in moved.Where(p => holders.ContainsKey(p.PlayerId)).GroupBy(p => (p.Date, UserId: holders[p.PlayerId])))
             {
                 List<Guid> theirs = [.. held.Select(p => p.PlayerId)];
-                notifier.Raise(news(held.Key.Date, theirs), NotificationAudience.HoldersOf(theirs, schedule.Social.ClubId, user.UserId()));
+                notifier.Raise(news(held.Key.Date, theirs), NotificationAudience.HoldersOf(theirs, schedule.Social.ClubId, user.UserId(), asManager: true));
             }
         }
     }

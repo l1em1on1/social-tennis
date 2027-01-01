@@ -55,7 +55,7 @@ internal static class CoachingCancellation
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
             new CoachingWeekCancelled(sessionId, date, BackOn: !cancelled),
-            NotificationAudience.HoldersOf(week.Replies.Where(r => r.Answer != SocialAnswer.Out).Select(r => r.PlayerId), clubId, user.UserId()));
+            NotificationAudience.HoldersOf(week.Replies.Where(r => r.Answer != SocialAnswer.Out).Select(r => r.PlayerId), clubId, user.UserId(), asManager: true));
         return TypedResults.NoContent();
     }
 }

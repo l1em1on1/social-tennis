@@ -656,7 +656,15 @@ export const handlers = [
     // `managesSocials` covers Club managers and Admins.
     const managingPushed = Boolean(roles && roles.managesSocials);
     return email
-      ? response(200).json({ on: true, games: true, socials: true, leagues: true, managing: runs ? true : null, managingPushed })
+      ? response(200).json({
+          on: true,
+          games: true,
+          socials: true,
+          leagues: true,
+          managing: runs ? true : null,
+          managingPushed,
+          ownChanges: runs ? false : null,
+        })
       : response(401).json({ title: "Unauthorized", status: 401 }, problemJson);
   }),
 

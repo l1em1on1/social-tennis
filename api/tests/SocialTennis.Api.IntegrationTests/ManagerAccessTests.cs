@@ -200,6 +200,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         // Notifications: the signed-in User's own, and their switch, with no User in the path to be anyone else's.
         ["GET /notifications/preference"] = SignedIn,
         ["PUT /notifications/preference"] = SignedIn,
+        ["PUT /notifications/preference/own-changes"] = SignedIn,
         ["PUT /notifications/preference/groups/{group}"] = SignedIn,
         ["GET /notifications"] = SignedIn,
         ["GET /notifications/unread-count"] = SignedIn,

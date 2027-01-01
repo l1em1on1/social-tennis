@@ -15,14 +15,17 @@ public static class GetNotificationPreference
     {
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
+        var roles = db.ClubRoles.Where(r => r.UserId == userId);
         // Nothing in the group goes to a Coaching manager.
-        var runs = db.ClubRoles.Where(r => r.UserId == userId && r.Kind != ClubRoleKind.CoachingManager);
+        var runs = roles.Where(r => r.Kind != ClubRoleKind.CoachingManager);
         var off = await db.Users
             .Where(u => u.Id == userId)
             .Select(u => new
             {
                 All = u.NotificationsOff,
                 Groups = u.NotificationGroupsOff,
+                u.ToldOfOwnChanges,
+                ActsAsManager = isAdmin || roles.Any(),
                 Manages = isAdmin || runs.Any(),
                 // A League's requests (LeagueRequestWaiting) aren't pushed; what the others hear of is (Notifications:Routes).
                 Pushed = isAdmin || runs.Any(r => r.Kind != ClubRoleKind.LeagueManager),
@@ -36,6 +39,7 @@ public static class GetNotificationPreference
                 !off.Groups.HasFlag(NotificationGroups.Socials),
                 !off.Groups.HasFlag(NotificationGroups.Leagues),
                 off.Manages ? !off.Groups.HasFlag(NotificationGroups.Managing) : null,
-                off.Pushed));
+                off.Pushed,
+                off.ActsAsManager ? off.ToldOfOwnChanges : null));
     }
 }

@@ -55,7 +55,7 @@ public static class CallForPlayers
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
-            new SocialPlayersWanted(socialId, date), NotificationAudience.HoldersOf(toTell, schedule.Social.ClubId, user.UserId()));
+            new SocialPlayersWanted(socialId, date), NotificationAudience.HoldersOf(toTell, schedule.Social.ClubId, user.UserId(), asManager: true));
         return TypedResults.NoContent();
     }
 

@@ -18,8 +18,8 @@ public static class UserAccounts
         // column left out here fails the insert.
         await db.Database.ExecuteSqlAsync(
             $"""
-            INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff", "NotificationGroupsOff")
-            VALUES ({id}, {normalizedEmail}, {now}, 0, false, 0)
+            INSERT INTO "Users" ("Id", "Email", "CreatedAt", "Roles", "NotificationsOff", "NotificationGroupsOff", "ToldOfOwnChanges")
+            VALUES ({id}, {normalizedEmail}, {now}, 0, false, 0, false)
             ON CONFLICT ("Email") DO NOTHING
             """,
             cancellationToken);

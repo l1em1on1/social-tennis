@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { Switch, SwitchStatus } from "@/components/ui/switch";
-import { setNotificationGroup, setNotifications } from "@/lib/actions/notifications";
+import { setNotificationGroup, setNotifications, setOwnChanges } from "@/lib/actions/notifications";
 import type { NotificationGroup } from "@/lib/notification-groups";
 import type { Written } from "@/lib/writes";
 import { notificationWords } from "@/words/notifications";
@@ -95,4 +95,9 @@ export function NotificationGroupSwitches({ on }: { on: Record<NotificationGroup
       })}
     </div>
   );
+}
+
+/** For those who run something: off unless they turn it on. */
+export function OwnChangesSwitch({ on }: { on: boolean }): ReactNode {
+  return <PreferenceSwitch {...switches.ownChanges} on={on} save={setOwnChanges} />;
 }

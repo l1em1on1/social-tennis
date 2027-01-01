@@ -661,10 +661,10 @@ public partial class NotificationsTests
         var game = await GameAsync(factory);
         var ann = await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
 
-        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(ann));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false, OwnChanges: null), await SwitchesAsync(ann));
         (await ann.Client.PutAsJsonAsync("/notifications/preference/groups/Leagues", new { on = false })).EnsureSuccessStatusCode();
         await MakeLeagueManagerAsync(game.Manager, game.ClubId, ann);
-        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: false, Managing: true, ManagingPushed: false), await SwitchesAsync(ann));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: false, Managing: true, ManagingPushed: false, OwnChanges: false), await SwitchesAsync(ann));
 
         await AskForLeagueAsync(ann, game.LeagueId);
         await ToldAsync(channel, "Ann is asking to join Summer Ladder");

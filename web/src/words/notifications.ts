@@ -54,6 +54,13 @@ export const notificationWords = {
     },
     groupsLabel: "Which notifications you get",
     groups,
+    ownChanges: {
+      label: "Your own changes",
+      hint: {
+        on: "When you change something as a manager or admin, you get the same news as its players, if you're one of them.",
+        off: "You won't hear about changes you make yourself. Turn this on to get what your players get.",
+      },
+    },
     saved: "Got it! Your preference is saved.",
     failed: "That didn't save. Try again.",
   },

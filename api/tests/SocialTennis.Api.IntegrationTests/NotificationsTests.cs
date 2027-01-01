@@ -308,7 +308,7 @@ public partial class NotificationsTests
         [
             .. Enumerable.Range(1, 3).Select(court => new QueuedNotification(
                 new GameDateAgreed(game.GameId, una.PlayerId, date, null, $"{court}"),
-                NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId))),
+                NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId, asManager: false))),
         ];
     }
 
@@ -614,6 +614,11 @@ public partial class NotificationsTests
             HttpStatusCode.NoContent,
             (await member.Client.PutAsJsonAsync($"/notifications/preference/groups/{group}", new { on })).StatusCode);
 
+    private static async Task HearOwnChangesAsync(Member member, bool on) =>
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await member.Client.PutAsJsonAsync("/notifications/preference/own-changes", new { on })).StatusCode);
+
     private static async Task<GetNotificationPreferenceResponse> SwitchesAsync(Member member) =>
         (await member.Client.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!;
 
@@ -655,18 +660,18 @@ public partial class NotificationsTests
         await using var factory = new Factory(true, new RecordingChannel());
         var game = await GameAsync(factory);
         var (ann, bob) = (game.Members[0], game.Members[1]);
-        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false, OwnChanges: null), await SwitchesAsync(bob));
 
         await SwitchGroupAsync(bob, "Socials", on: false);
         await SwitchGroupAsync(bob, "Socials", on: false);
         await SwitchGroupAsync(bob, "Games", on: true);
-        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
-        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(ann));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false, OwnChanges: null), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: true, Leagues: true, Managing: null, ManagingPushed: false, OwnChanges: null), await SwitchesAsync(ann));
 
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = false })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: false, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: false, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false, OwnChanges: null), await SwitchesAsync(bob));
         (await bob.Client.PutAsJsonAsync("/notifications/preference", new { on = true })).EnsureSuccessStatusCode();
-        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false), await SwitchesAsync(bob));
+        Assert.Equal(new(On: true, Games: true, Socials: false, Leagues: true, Managing: null, ManagingPushed: false, OwnChanges: null), await SwitchesAsync(bob));
 
         // A switch left out is refused, not read as off, and a group there isn't is no page.
         Assert.Equal(HttpStatusCode.BadRequest, (await bob.Client.PutAsJsonAsync("/notifications/preference/groups/Games", new { })).StatusCode);
@@ -728,6 +733,28 @@ public partial class NotificationsTests
             });
     }
 
+    [Fact]
+    public async Task Someone_who_asked_to_hears_of_what_they_change_as_a_manager_and_not_as_a_Player()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var game = await GameAsync(factory);
+        var vic = game.Members[1];
+        var viv = await MemberAsync(factory, game.Manager, game.ClubId, "Viv", holder: vic);
+        await factory.MakeManagerAsync(vic.Client, game.ClubId);
+        await HearOwnChangesAsync(vic, on: true);
+        var naming = new { substituteId = viv.PlayerId };
+
+        // As Vic, for himself: no news, named or not needed.
+        var asPlayer = $"/games/{game.GameId}/players/{vic.PlayerId}/substitutes/{vic.PlayerId}";
+        (await vic.Client.PutAsJsonAsync(asPlayer, naming)).EnsureSuccessStatusCode();
+        (await vic.Client.DeleteAsync(asPlayer)).EnsureSuccessStatusCode();
+        (await vic.Client.PutAsJsonAsync($"/games/{game.GameId}/substitutes/{vic.PlayerId}", naming)).EnsureSuccessStatusCode();
+        await factory.DisposeAsync();
+
+        Assert.Equal(Users(vic), UsersOf(Assert.Single(channel.Deliveries).Recipients));
+    }
+
     /// <summary>A kind no composer writes, which only a test can raise.</summary>
     private sealed record Unwritten : Notification
     {
@@ -744,7 +771,7 @@ public partial class NotificationsTests
         using var queue = QueueOf(factory);
         await queue.StartAsync(CancellationToken.None);
 
-        queue.Enqueue(new QueuedNotification(new Unwritten(), NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId)));
+        queue.Enqueue(new QueuedNotification(new Unwritten(), NotificationAudience.HoldersOf([vic.PlayerId], game.ClubId, una.UserId, asManager: false)));
         await queue.StopAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
 
         Assert.Empty(channel.Deliveries);

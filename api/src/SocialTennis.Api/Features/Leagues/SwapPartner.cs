@@ -121,7 +121,7 @@ public static class SwapPartner
         await transaction.CommitAsync(cancellationToken);
         foreach (var news in notNeeded)
         {
-            notifier.Raise(news, NotificationAudience.HoldersOf([news.SubstituteId], league.ClubId, user.UserId()));
+            notifier.Raise(news, NotificationAudience.HoldersOf([news.SubstituteId], league.ClubId, user.UserId(), asManager: true));
         }
 
         return TypedResults.NoContent();

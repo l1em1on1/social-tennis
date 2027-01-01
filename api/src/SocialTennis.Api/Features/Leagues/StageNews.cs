@@ -18,5 +18,5 @@ public sealed record StageNews(Guid LeagueId, Guid ClubId, Guid StageId, IReadOn
     }
 
     public void Raise(Notifier notifier, Guid? openedBy) =>
-        notifier.Raise(new LeagueStageOpened(LeagueId, StageId), NotificationAudience.HoldersOf(PlayerIds, ClubId, openedBy));
+        notifier.Raise(new LeagueStageOpened(LeagueId, StageId), NotificationAudience.HoldersOf(PlayerIds, ClubId, openedBy, asManager: true));
 }

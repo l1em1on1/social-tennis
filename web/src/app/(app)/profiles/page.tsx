@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { LogOutForm } from "@/components/log-out-form";
-import { NotificationGroupSwitches, NotificationSwitch } from "@/components/notification-switch";
+import { NotificationGroupSwitches, NotificationSwitch, OwnChangesSwitch } from "@/components/notification-switch";
 import { ProfilePlayers } from "@/components/profile-players";
 import { PushDeviceSwitch } from "@/components/push-device-switch";
 import { Card } from "@/components/ui/card";
@@ -58,6 +58,7 @@ function NotificationsCard({
             }}
           />
         )}
+        {preference.on && preference.ownChanges !== null && <OwnChangesSwitch on={preference.ownChanges} />}
         {preference.on && device.publicKey && (
           <PushDeviceSwitch on={device.on} publicKey={device.publicKey} userId={userId} groups={preference} />
         )}

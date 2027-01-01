@@ -25,7 +25,7 @@ internal static class ClubAnswers
     {
         foreach (var playerId in playerIds)
         {
-            notifier.Raise(new ClubJoinAnswered(clubId, playerId, LetIn: true), NotificationAudience.HoldersOf([playerId], clubId, letInBy));
+            notifier.Raise(new ClubJoinAnswered(clubId, playerId, LetIn: true), NotificationAudience.HoldersOf([playerId], clubId, letInBy, asManager: true));
         }
     }
 }

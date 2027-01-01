@@ -5,7 +5,7 @@ import { expect, waitFor } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { notificationWords } from "@/words/notifications";
 import { Card } from "./ui/card";
-import { NotificationGroupSwitches, NotificationSwitch } from "./notification-switch";
+import { NotificationGroupSwitches, NotificationSwitch, OwnChangesSwitch } from "./notification-switch";
 
 const { switches: words } = notificationWords;
 const GROUP = "PUT /notifications/preference/groups/{group}";
@@ -37,7 +37,24 @@ export const On: Story = { render: () => withGroups({ Games: true, Socials: true
 
 export const Off: Story = { args: { on: false } };
 
-export const ForManagers: Story = { render: () => withGroups({ Games: true, Socials: true, Managing: true }) };
+export const ForManagers: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4">
+      {withGroups({ Games: true, Socials: true, Managing: true })}
+      <OwnChangesSwitch on={false} />
+    </div>
+  ),
+};
+
+export const OwnChangesTurnedOn: Story = {
+  render: () => <OwnChangesSwitch on={false} />,
+  beforeEach: () => scriptApi({ "PUT /notifications/preference/own-changes": { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch", { name: words.ownChanges.label }));
+    await expect(await canvas.findByText(words.saved)).toBeVisible();
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/notifications/preference/own-changes", { body: { on: true } });
+  },
+};
 
 export const OneGroupOff: Story = {
   parameters: { chromatic: { disableSnapshot: false } },

@@ -73,7 +73,7 @@ public sealed class NotificationDispatcher(
     private async Task<IReadOnlyList<NotificationRecipient>> RecipientsAsync(
         NotificationAudience audience, Notification notification, CancellationToken cancellationToken)
     {
-        var (playerIds, clubId, raisedBy, managers, socialId, leagueId, userId) = audience;
+        var (playerIds, clubId, raisedBy, managers, socialId, leagueId, userId, asManager) = audience;
         var group = notification.Group;
         var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId && playerIds.Contains(m.PlayerId));
         var concerned = managers ? ClubManagers.Of(db, authOptions.Value.ConfiguredAdminEmails, clubId)
@@ -82,7 +82,7 @@ public sealed class NotificationDispatcher(
             : userId is { } asker ? db.Users.Where(u => u.Id == asker)
             : db.Users.Where(u => members.Any(m => m.Player.UserId == u.Id));
         var users = await concerned
-            .Where(u => u.Id != raisedBy && !u.NotificationsOff && (u.NotificationGroupsOff & group) == 0)
+            .Where(u => (u.Id != raisedBy || (asManager && u.ToldOfOwnChanges)) && !u.NotificationsOff && (u.NotificationGroupsOff & group) == 0)
             .Select(u => new { u.Id, u.Email })
             .ToListAsync(cancellationToken);
         return [.. users.OrderBy(u => u.Email, StringComparer.Ordinal).Select(u => new NotificationRecipient(u.Id, u.Email))];

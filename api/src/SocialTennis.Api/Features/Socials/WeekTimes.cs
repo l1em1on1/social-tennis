@@ -52,7 +52,7 @@ internal sealed class WeekTimes
         {
             notifier.Raise(
                 new SocialWeekMoved(socialId, week.Key, moved[week.Key].Start, moved[week.Key].End),
-                NotificationAudience.HoldersOf([.. week], schedule.Social.ClubId, user.UserId()));
+                NotificationAudience.HoldersOf([.. week], schedule.Social.ClubId, user.UserId(), asManager: true));
         }
     }
 
