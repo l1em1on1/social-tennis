@@ -3,7 +3,6 @@ import { describeCourtsFilled } from "@/words/social-courts";
 import { socialScoreWords } from "@/words/social-scores";
 import type { ReactNode } from "react";
 import { SocialAddGame } from "@/components/social-add-game";
-import { SocialBoard } from "@/components/social-board";
 import { SocialDraw } from "@/components/social-draw";
 import { SocialNight } from "@/components/social-night";
 import { SocialScores } from "@/components/social-scores";
@@ -16,8 +15,6 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Note } from "@/components/ui/note";
 import { makeSocialDraw, removeSocialDraw } from "@/lib/actions/social-draw";
 import type { components } from "@/lib/api/schema";
-import { cx } from "@/lib/cx";
-import { socialWeekStats } from "@/lib/social-week-stats";
 import { SOCIAL_FORMATS, describeFormat, drawPlaces, waitingForDraw, whoMovesIfRedrawn, whyOutOfDate } from "@/lib/social";
 
 type Week = Pick<
@@ -93,7 +90,6 @@ export function SocialDrawCard({
   const waiting = waitingForDraw(list, draw);
   const outOfDate = manage && draw.outOfDate && swappable;
   const moves = whoMovesIfRedrawn(draw);
-  const hasStats = socialWeekStats(draw).length > 0;
 
   return (
     <Card title={words.title} aside={outOfDate ? <Badge tone="warning">{words.stale}</Badge> : undefined}>
@@ -133,15 +129,9 @@ export function SocialDrawCard({
           // Members: their own night first, then everyone's court each round, then the pairings or scores.
           <>
             <SocialNight players={week.yourPlayers} scoring={scoring} />
-            {/* This week's stats, once there's a complete result to count, come last on a phone, and beside the board
-                from md. */}
-            <div className={cx("flex flex-col gap-4", hasStats && "md:grid md:grid-cols-2 md:items-start")}>
-              <SocialBoard date={date} draw={draw} yours={yours} />
-              <div className="md:col-span-2 md:row-start-2">
-                <SocialScores date={date} draw={draw} />
-              </div>
-              {hasStats && <SocialWeekStats draw={draw} yours={yours} />}
-            </div>
+            <SocialScores date={date} draw={draw} />
+            {/* Finish with this week's stats once there's a complete result to count. */}
+            <SocialWeekStats draw={draw} yours={yours} />
           </>
         )}
 

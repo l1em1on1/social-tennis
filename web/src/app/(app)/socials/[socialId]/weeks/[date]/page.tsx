@@ -60,8 +60,9 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
       <SocialScoreNotice query={query} draw={draw} />
 
       {/* The draw comes straight after the replies, so a phone answers "where am I next?" before the week's settings.
-          From md, it has a row to itself below the replies and the week. Without one, the list goes under the week, and
-          the last row takes up what the replies need beyond them. */}
+          From md, the week is beside the replies and the draw has a row to itself: the week is there twice, so what's
+          read is in the order seen at both. Without a draw, the list goes under the week, and the last row takes up
+          what the replies need beyond them. */}
       <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start">
         {replying && (
           <div className={cx("flex flex-col", !drawn && "md:row-span-2")}>
@@ -79,15 +80,14 @@ export default async function MemberWeekPage({ params, searchParams }: PageProps
             />
           </div>
         )}
+        {drawn && <SocialWeekCard week={week} className={cx("hidden md:block", !replying && "md:col-span-2")} />}
         {drawn && (
-          <div className="flex flex-col md:col-span-2 md:row-start-2">
+          <div className="flex flex-col md:col-span-2">
             <SocialDrawCard socialId={socialId} week={week} manage={false} ended={social.endedAt !== null} />
           </div>
         )}
-        <div className={cx("flex flex-col md:row-start-1", replying ? "md:col-start-2" : "md:col-span-2")}>
-          <SocialWeekCard week={week} />
-        </div>
-        <Card title={words.list(ins.length)} className={cx("@container", drawn || !replying ? "md:col-span-2" : "md:col-start-2")}>
+        <SocialWeekCard week={week} className={cx(drawn && "md:hidden", !replying && "md:col-span-2")} />
+        <Card title={words.list(ins.length)} className={cx("@container", (drawn || !replying) && "md:col-span-2")}>
           <SocialList
             date={week.date}
             courts={week.courts.length}

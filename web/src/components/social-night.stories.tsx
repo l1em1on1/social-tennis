@@ -41,7 +41,9 @@ const cards = (canvas: Canvas, name: string): string[] =>
     .getAllByRole("listitem")
     .map((card) =>
       // The card's own lines: not the words in its score's sheet.
-      [...card.querySelectorAll(":scope > p")].map((line) => (line.textContent ?? "").replace(/\s+/g, " ").trim()).join(" / "),
+      [...card.querySelectorAll(":scope > p, :scope > .mt-auto > p")]
+        .map((line) => (line.textContent ?? "").replace(/\s+/g, " ").trim())
+        .join(" / "),
     );
 
 const row = (canvas: Canvas, name: string): HTMLElement => canvas.getByRole("list", { name: `${name}'s night` });

@@ -53,20 +53,25 @@ function RoundCard({ player, round, scoring }: { player: YourPlayer; round: Play
         <span aria-hidden="true">{versusWord}</span>
         <span className="sr-only">{words.against}</span> {round.opponents.map(nameInDraw).join(" & ")}
       </p>
-      {round.score && <p className="font-mono text-lg font-black">{resultFor(round.score, round.side)}</p>}
-      {scoring && round.canScore && (
-        <div className="mt-2">
-          <SocialScoreSheet
-            socialId={scoring.socialId}
-            date={scoring.date}
-            manage={false}
-            round={round.round}
-            court={court}
-            game={{ id: round.gameId, side1: mine ? ours : round.opponents, side2: mine ? round.opponents : ours, score: round.score }}
-            river={inTheRiver(scoring.draw, round.court)}
-            triggerClassName="w-full"
-            whose={player.playerId}
-          />
+      {/* At the foot of the card, so the row's scores and buttons are in line. */}
+      {(round.score || (scoring && round.canScore)) && (
+        <div className="mt-auto flex flex-col gap-2">
+          {round.score && <p className="font-mono text-lg font-black">{resultFor(round.score, round.side)}</p>}
+          {scoring && round.canScore && (
+            <div className="mt-2">
+              <SocialScoreSheet
+                socialId={scoring.socialId}
+                date={scoring.date}
+                manage={false}
+                round={round.round}
+                court={court}
+                game={{ id: round.gameId, side1: mine ? ours : round.opponents, side2: mine ? round.opponents : ours, score: round.score }}
+                river={inTheRiver(scoring.draw, round.court)}
+                triggerClassName="w-full"
+                whose={player.playerId}
+              />
+            </div>
+          )}
         </div>
       )}
     </li>

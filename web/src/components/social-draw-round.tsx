@@ -44,7 +44,6 @@ const courtToggleClasses = (empty: boolean): string =>
  * have 7.5rem, room for a name and its Guest mark (a container query,
  * Tailwind's `@container`): then its sides take the outer columns of three.
  */
-const WHOLE_ROW = "col-span-3";
 const MATCH_SIDE = "col-span-3 @min-[16.5rem]:col-span-1";
 
 function Place({
@@ -124,32 +123,39 @@ function Court({ round, game, date, manager }: { round: number; game: Game } & D
   // By its number at the Club, "Court 6".
   const label = courtLabel(game);
   return (
-    <li className="@container grid grow basis-36 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] content-start gap-2 rounded-md border-l-4 border-ball bg-court p-2 text-court-fg [&_:focus-visible]:outline-ball">
-      <p className={cx(WHOLE_ROW, "text-xs font-bold break-words uppercase")}>
+    <li className="@container flex grow basis-36 flex-col gap-2 rounded-md border-l-4 border-ball bg-court p-2 text-court-fg [&_:focus-visible]:outline-ball">
+      <p className="text-xs font-bold break-words uppercase">
         {label}
         {game.singles && " · singles"}
       </p>
-      <Side round={round} court={label} places={game.side1} taps={taps} won={showWinner && score.side1 > score.side2} />
-      <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
-        <span aria-hidden="true">{versusWord}</span>
-        <span className="sr-only">{words.against}</span>
-      </p>
-      <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />
-      {score && <p className={cx(WHOLE_ROW, "text-center font-mono text-4xl leading-none font-black")}>{scoreText(score)}</p>}
-      {manager && game.canScore && (
-        // Apart from the names to tap: 16px above it, as buttons one above another are.
-        <div className={cx(WHOLE_ROW, "mt-2")}>
-          <SocialScoreSheet
-            socialId={manager.socialId}
-            date={date}
-            manage
-            round={round}
-            court={label}
-            game={game}
-            river={inTheRiver(manager.draw, game.court)}
-            short
-            triggerClassName="w-full px-2"
-          />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2">
+        <Side round={round} court={label} places={game.side1} taps={taps} won={showWinner && score.side1 > score.side2} />
+        <p className={cx(MATCH_SIDE, "self-center text-center text-xs leading-4 font-bold text-court-muted")}>
+          <span aria-hidden="true">{versusWord}</span>
+          <span className="sr-only">{words.against}</span>
+        </p>
+        <Side round={round} court={label} places={game.side2} taps={taps} won={showWinner && score.side2 > score.side1} />
+      </div>
+      {/* At the foot of the card, so a row of courts has its scores and its buttons in line. */}
+      {(score || (manager && game.canScore)) && (
+        <div className="mt-auto flex flex-col gap-2">
+          {score && <p className="text-center font-mono text-4xl leading-none font-black">{scoreText(score)}</p>}
+          {manager && game.canScore && (
+            // Apart from the names to tap: 16px above it, as buttons one above another are.
+            <div className="mt-2">
+              <SocialScoreSheet
+                socialId={manager.socialId}
+                date={date}
+                manage
+                round={round}
+                court={label}
+                game={game}
+                river={inTheRiver(manager.draw, game.court)}
+                short
+                triggerClassName="w-full px-2"
+              />
+            </div>
+          )}
         </div>
       )}
     </li>

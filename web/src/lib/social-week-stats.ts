@@ -19,7 +19,7 @@ export function withSocialTotals<T extends Scores>(row: T): T & { played: number
   };
 }
 
-/** Read each game's actual sides. A later replacement can hold the same place on the board. */
+/** Read each game's actual sides. A later replacement can hold the same place in the draw. */
 export function socialWeekStats(draw: SocialDraw): WeekStats[] {
   const rows = new Map<string, RecordOfPlay>();
 
