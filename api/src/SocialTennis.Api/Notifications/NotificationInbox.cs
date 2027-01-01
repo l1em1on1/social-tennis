@@ -106,12 +106,11 @@ internal static class NotificationInbox
     }
 
     /// <summary>
-    /// What no longer holds, for a while after it was sent. What a manager was told is theirs only while they run it, and
-    /// the rest is a member's only while they're in the Club. The answer to a League request is past only for the Player
-    /// who asked: nothing kept says who their partner was.
+    /// What was sent lately, whether or not it still holds (<see cref="Of"/>): what doesn't is shown as past. What a manager
+    /// was told is theirs only while they run it, and the rest is a member's only while they're in the Club. The answer to a
+    /// League request is past only for the Player who asked: nothing kept says who their partner was.
     /// </summary>
-    public static IQueryable<UserNotification> PastOf(
-        TennisDbContext db, ClaimsPrincipal user, TimeProvider clock, IReadOnlyCollection<Guid> stillHolding)
+    public static IQueryable<UserNotification> RecentOf(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {
         var userId = user.UserId();
         var isAdmin = user.IsInRole(SessionRoles.Admin);
@@ -120,7 +119,7 @@ internal static class NotificationInbox
         var leagues = LeagueRunners.Given(db).Where(m => m.UserId == userId);
         var socials = SocialRunners.Given(db).Where(m => m.UserId == userId);
         var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
-        return db.UserNotifications.Where(n => n.UserId == userId && n.SentAt >= since && !stillHolding.Contains(n.Id)
+        return db.UserNotifications.Where(n => n.UserId == userId && n.SentAt >= since
             && ((n.Game != null && members.Any(m => m.ClubId == n.Game.Stage.League.ClubId))
                 || (n.SocialId != null && n.ClubId == null
                     && db.Socials.Any(s => s.Id == n.SocialId && members.Any(m => m.ClubId == s.ClubId)))

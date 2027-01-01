@@ -13,9 +13,10 @@ public static class GetNotifications
     public static async Task<GetNotificationsResponse> HandleAsync(
         ClaimsPrincipal user, TennisDbContext db, TimeProvider clock, CancellationToken cancellationToken)
     {
+        // In this order, so news that arrives between the two is current, not past.
+        var recent = await ListAsync(NotificationInbox.RecentOf(db, user, clock), past: true, cancellationToken);
         var current = await ListAsync(NotificationInbox.Of(db, user, clock), past: false, cancellationToken);
-        var past = await ListAsync(NotificationInbox.PastOf(db, user, clock, [.. current.Select(n => n.Id)]), past: true, cancellationToken);
-        List<NotificationSummary> notifications = [.. current.Concat(past).OrderByDescending(n => n.SentAt).ThenBy(n => n.Id)];
+        List<NotificationSummary> notifications = [.. current.UnionBy(recent, n => n.Id).OrderByDescending(n => n.SentAt).ThenBy(n => n.Id)];
         return new GetNotificationsResponse(notifications, new PageInfo(notifications.Count));
     }
 
