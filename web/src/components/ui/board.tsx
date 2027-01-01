@@ -4,7 +4,7 @@ import { cx } from "@/lib/cx";
 /** A club's board by the courts, for scores: chalk on its green, in both themes. `title` is a section's heading. */
 export function Board({ title, children }: { title?: string; children: ReactNode }): ReactNode {
   return (
-    <div className="flex flex-col gap-3 rounded-md bg-board p-4 text-board-fg shadow-card [&_:focus-visible]:outline-ball">
+    <div className="flex flex-col gap-3 rounded-md bg-board p-3 text-board-fg shadow-card sm:p-4 [&_:focus-visible]:outline-ball">
       {title && <h3 className="text-sm font-bold tracking-[0.2em] text-ball uppercase">{title}</h3>}
       {children}
     </div>

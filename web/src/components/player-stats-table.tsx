@@ -43,7 +43,7 @@ export function PlayerStatsTable({
         <table aria-label={title} className="w-full border-collapse text-right text-sm tabular-nums">
           <thead className={cx("text-xs whitespace-nowrap", board ? muted : "bg-court text-court-fg")}>
             <tr>
-              <th scope="col" className="rounded-l-md px-2 py-2 text-left">
+              <th scope="col" className={cx("rounded-l-md py-2 pr-2 text-left", !board && "pl-2")}>
                 {words.player}
               </th>
               <th scope="col" aria-label={labels.played} className="px-1">
@@ -55,7 +55,7 @@ export function PlayerStatsTable({
               <th scope="col" aria-label={words.gamesLabel} className="px-1">
                 {words.games}
               </th>
-              <th scope="col" aria-label={words.difference} className="rounded-r-md pr-2 pl-1">
+              <th scope="col" aria-label={words.difference} className={cx("rounded-r-md pl-1", !board && "pr-2")}>
                 {words.differenceShort}
               </th>
             </tr>
@@ -67,7 +67,7 @@ export function PlayerStatsTable({
                   key={index}
                   className={cx(board ? own && "font-bold text-ball" : cx("border-b border-border", own && "bg-ball/20 font-bold"))}
                 >
-                  <th scope="row" className="px-2 py-2 text-left wrap-anywhere">
+                  <th scope="row" className={cx("py-2 pr-2 text-left wrap-anywhere", !board && "pl-2")}>
                     {name}
                     {own && <span className="sr-only">{words.yours}</span>}
                     {guest && (
@@ -80,7 +80,7 @@ export function PlayerStatsTable({
                   </th>
                   <td className="px-1">{played}</td>
                   <td className="px-1 font-mono whitespace-nowrap">
-                    <span className={cx(board && tileClasses(own), board && "h-8 px-1.5")}>
+                    <span className={cx(board && tileClasses(own), board && "h-8 px-1 sm:px-1.5")}>
                       {wins}–{!league && <>{draws}–</>}
                       {losses}
                     </span>
@@ -91,7 +91,7 @@ export function PlayerStatsTable({
                   <td className="px-1 font-mono whitespace-nowrap">
                     {gamesFor}–{gamesAgainst}
                   </td>
-                  <td className="pr-2 pl-1">{signed(difference)}</td>
+                  <td className={cx("pl-1", !board && "pr-2")}>{signed(difference)}</td>
                 </tr>
               );
             })}

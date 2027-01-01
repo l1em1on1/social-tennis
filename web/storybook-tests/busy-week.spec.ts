@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { pickWords } from "../src/words/controls";
 import { courtName } from "../src/words/courts";
 import { drawFillWords, socialDrawWords } from "../src/words/social-draw";
+import { weekStatsWords } from "../src/words/social-week-stats";
 
 /** A busy week's draw on a computer, which the stories' own plays never see: they run at a phone's width. */
 const open = (page: Page, story: string): Promise<unknown> =>
@@ -101,4 +102,24 @@ test("a manager's phone shows every round", async ({ page }) => {
   await open(page, "for-managers");
   for (const round of [1, 2, 3, 4, 5, 6]) await expect(courts(page, round)).toBeVisible();
   await expect(fold(page, 1)).toBeHidden();
+});
+
+test("a phone's stats never break a name inside a word", async ({ page }) => {
+  await open(page, "for-members");
+  const names = page.getByRole("table", { name: weekStatsWords.title }).getByRole("rowheader");
+  await expect(names).toHaveCount(24);
+  const broken = await names.evaluateAll((headers) =>
+    headers.flatMap((header) => {
+      const text = header.firstChild as Text;
+      return [...text.data.matchAll(/[^\s-]+/g)]
+        .filter((word) => {
+          const range = document.createRange();
+          range.setStart(text, word.index);
+          range.setEnd(text, word.index + word[0].length);
+          return range.getClientRects().length > 1;
+        })
+        .map(([word]) => word);
+    }),
+  );
+  expect(broken).toEqual([]);
 });
