@@ -34,6 +34,6 @@ same_pin() {
 }
 
 same_pin Postgres 'postgres:[^@" ]*@sha256:[0-9a-f]\{64\}' \
-  docker-compose.yml infra/modules/backup/main.tf scripts/restore-drill.sh scripts/release-fresh-database.sh
+  docker-compose.yml infra/modules/backup/main.tf scripts/restore-drill.sh
 same_pin "Azure CLI" 'azure-cli:[^@" ]*@sha256:[0-9a-f]\{64\}' \
   infra/Dockerfile infra/modules/backup/main.tf

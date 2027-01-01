@@ -331,7 +331,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   ├── e2e/                    the Playwright specs and support/; logic/ calls src/lib's pure functions; guide/ takes the how-to guides' pictures
 │   └── .storybook/, storybook-tests/   Storybook, and its accessibility and drag checks ("Testing seam")
 ├── infra/                      Terraform for the PoC hosting, and the toolbox image it runs in ("Deployment")
-├── scripts/                    the hosting and domain wizards, the fresh-database release, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines, waiting for a PR's review and answering it
+├── scripts/                    the hosting and domain wizards, the restore drill, e2e, the web's settings check, the image scan, CI's untested lines, waiting for a PR's review and answering it
 ├── .github/                    the workflows ("CI", "Release flow"), the reviews' brief (review/), Dependabot, CODEOWNERS, CodeQL's model packs
 ├── sandbox.sh, .sbx/           the agents' Docker Sandbox ("Docker Sandbox")
 ├── .agents/skills/             the skills, for any agent
@@ -462,13 +462,12 @@ A release is a `terraform apply` with different images, so a change to the infra
 
 - **Rollback** is the same run with an earlier published SHA, unless a migration has run since: the API only migrates up, so the version before can't be trusted on the newer schema. Going back past a migration means restoring the dump that release's deploy took as well, which loses what members have saved since (`docs/runbooks/restore-database.md`).
 - **Migrations run when the new API starts,** not in the workflow. In single revision mode Azure keeps the version before serving until the new one is ready, so for a moment the old API runs on the new schema.
-- **The release on an empty database,** after a reset of the migrations, is walked through by `scripts/release-fresh-database.sh`, which says why each step comes where it does.
 
 ## Database and migrations
 
 **The API migrates the database as it starts** (`Program.cs`), so `docker compose up`, a test host and a deploy need no separate step, and a scheduled job migrates nothing. Hosts that start at once take turns under an advisory lock, on the database `Database:MigrationLockDatabase` names: `postgres` by default, and the app's own in production, where the role may not reach `postgres` (ADR-0019). The API runs one replica, and before it scales out, migrations become a scripted step (ADR-0019). What a migration means for a release and a rollback: "Release flow", above.
 
-**One `InitialCreate`, then one per model change.** While the app has no users, the owner resets the migrations to one, made from the model, when they pile up, and the release empties production's database (`scripts/release-fresh-database.sh`). So the schema holds the model's defaults and no others, and SQL that inserts rows names every `NOT NULL` column (`UserAccounts.EnsureAsync`, the e2e suite's `admin.spec.ts`). The commands, to add a migration and to reset a database migrated before a reset: README, "Add a database migration" and "Reset the database".
+**One `InitialCreate`, then one per model change.** Migrations are never merged into one again: production holds members' data. `InitialCreate` was made from the model, so the schema holds the model's defaults and no others, and SQL that inserts rows names every `NOT NULL` column (`UserAccounts.EnsureAsync`, the e2e suite's `admin.spec.ts`). The commands, to add a migration and to reset a local database: README, "Add a database migration" and "Reset the database".
 
 ## Testing seam
 
