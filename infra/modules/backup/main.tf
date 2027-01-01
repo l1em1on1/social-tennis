@@ -64,7 +64,7 @@ locals {
   # with the script that restores this job's dumps, and
   # scripts/check-pins.sh fails CI while the three differ. The Azure CLI takes
   # infra/Dockerfile's, which the same script checks.
-  postgres_image  = "postgres:18-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58"
+  postgres_image  = "postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5"
   azure_cli_image = "mcr.microsoft.com/azure-cli:2.94.1@sha256:32a819682322c5479caff119b47bf5d74ee2c745f779220b719046560c37903a"
   container_name  = "backups"
 }
