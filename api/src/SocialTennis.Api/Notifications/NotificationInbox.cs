@@ -107,8 +107,9 @@ internal static class NotificationInbox
 
     /// <summary>
     /// What was sent lately, whether or not it still holds (<see cref="Of"/>): what doesn't is shown as past. What a manager
-    /// was told is theirs only while they run it, and the rest is a member's only while they're in the Club. The answer to a
-    /// League request is past only for the Player who asked: nothing kept says who their partner was.
+    /// was told is theirs only while they run it, and the rest is a member's only while they're in the Club, but for a
+    /// Club's no, which goes to someone who isn't. The answer to a League request is past only for the Player who asked:
+    /// nothing kept says who their partner was.
     /// </summary>
     public static IQueryable<UserNotification> RecentOf(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {
