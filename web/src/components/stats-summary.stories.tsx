@@ -45,7 +45,11 @@ export const Sorted: Story = {
     await expect(heading(words.player)).toHaveAttribute("aria-sort", "ascending");
     await expect(heading(words.record)).not.toHaveAttribute("aria-sort");
     await expect(canvas.getByText(words.order.player.first)).toBeVisible();
-    await tap(words.player);
+    // The arrow is where a thumb goes to turn it round: no other heading's tap area may cover it.
+    const arrow = heading(words.player).querySelector("svg")!;
+    const { x, y, width, height } = arrow.getBoundingClientRect();
+    await expect(heading(words.player)).toContainElement(document.elementFromPoint(x + width / 2, y + height / 2) as HTMLElement | null);
+    await userEvent.click(arrow);
     await expect(names()).toEqual([elizabeth, cat, alex]);
 
     for (const [column, label] of [

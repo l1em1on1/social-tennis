@@ -478,7 +478,8 @@ export const PlayedWithScores: Story = {
       "Won 6–4",
     ]);
     await expect(within(canvas.getByRole("region", { name: socialWeekWords.scores })).getAllByRole("listitem")).toHaveLength(6);
-    await expect(canvas.queryAllByRole("button")).toEqual([]);
+    // The stats table's headings sort it. Nothing else here is for a member to tap.
+    await expect(canvas.queryAllByRole("button")).toEqual(within(canvas.getByRole("table")).getAllByRole("button"));
   },
 };
 

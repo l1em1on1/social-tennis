@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icons";
 import { formatDate } from "@/lib/dates";
 import { cx } from "@/lib/cx";
 import { signed } from "@/lib/signed";
+import { compareDrawNames } from "@/lib/social";
 import { socialStatsWords as stats, weekStatsWords as words, type StatsSort } from "@/words/social-week-stats";
 import { leagueStatsWords } from "@/words/league-stats";
 
@@ -22,11 +23,9 @@ type StatsRow = {
   gamesAgainst: number;
 };
 
-const byName = new Intl.Collator("en-GB").compare;
-
 /** Each column's first order. Equal rows keep the order they came in: most wins first, then games difference. */
 const comparisons: Record<StatsSort, (a: StatsRow, b: StatsRow) => number> = {
-  player: (a, b) => byName(a.name ?? "", b.name ?? ""),
+  player: compareDrawNames,
   played: (a, b) => b.played - a.played,
   record: (a, b) => b.wins - a.wins,
   games: (a, b) => b.gamesFor - a.gamesFor,
@@ -151,7 +150,7 @@ function SortHeading({
       >
         {children}
         {label && <span className="sr-only"> {label}</span>}
-        {order && <Icon name={ascending ? "up" : "down"} className="absolute right-1 bottom-0 size-3" />}
+        {order && <Icon name={ascending ? "up" : "down"} className={cx("absolute bottom-0", left ? "left-4" : "right-1")} />}
       </button>
     </th>
   );
