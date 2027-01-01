@@ -1259,6 +1259,8 @@ test("its manager drags a name up the list by the name, by mouse and by finger, 
   for (let step = 1; step <= 10; step++) {
     await touchAt("touchMove", x, swiped.y + swiped.height / 2 + step * 15);
   }
+  // Still before it lifts, or the page glides on and the next touch lands on another name.
+  await page.waitForTimeout(100);
   await touchAt("touchEnd", x, swiped.y + swiped.height / 2 + 150);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(scrolled);
   await expect(listed(page)).toHaveText(sorted);
