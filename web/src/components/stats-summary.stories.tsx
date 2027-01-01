@@ -24,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Club: Story = {
-  parameters: { chromatic: { disableSnapshot: false, modes: { light: { disable: true }, wide: allModes.wide } } },
+  parameters: { chromatic: { disableSnapshot: false, modes: { wide: allModes.wide } } },
 };
 
 export const League: Story = { args: { league: true } };
