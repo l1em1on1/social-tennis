@@ -315,7 +315,7 @@ Each folder says what it is in its own files: a README where it has one, otherwi
 │   │   ├── Program.cs          the wiring: services, middleware, and each feature's routes
 │   │   ├── Features/           a folder per feature: a handler per endpoint, its routing table, Contracts/ (ADR-0010)
 │   │   ├── Domain/             the entities, and the pure rules (the ladder, Standings, Scores, a Social's places and draw, the Rating's replay)
-│   │   ├── Data/               TennisDbContext, and every advisory lock
+│   │   ├── Data/               TennisDbContext, how each area's tables are set up (Model/), and every advisory lock
 │   │   ├── Jobs/               the scheduled jobs, each a command in the API image ("Deployment")
 │   │   ├── Migrations/         one InitialCreate, then one per model change
 │   │   └── …                   what crosses features, a folder each: Access/, Authentication/, Notifications/, Email/, Words/ (what emails and notifications say), OpenApi/, …
