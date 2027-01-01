@@ -8,7 +8,7 @@ import { Field, Input } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { addSocialGame } from "@/lib/actions/socials";
+import { addSocialGame } from "@/lib/actions/social-scores";
 import { courtLabel, type SocialCourt, type SocialDraw } from "@/lib/social";
 
 /**

@@ -3,7 +3,7 @@ import { useEffect, useOptimistic, useRef, useState, useTransition } from "react
 import { useRouter } from "next/navigation";
 import { type Change, changed, type Entry, type Shown } from "@/components/social-draw-change";
 import { type TapPick, usePick } from "@/components/ui/pick-bar";
-import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions/socials";
+import { giveSocialDrawPlace, swapInSocialDraw } from "@/lib/actions/social-draw";
 import type { DrawPlace } from "@/lib/social";
 import { drawFillWords, drawTapWords } from "@/words/social-draw";
 

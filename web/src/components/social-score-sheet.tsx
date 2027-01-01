@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { scoreSocialGame } from "@/lib/actions/socials";
+import { scoreSocialGame } from "@/lib/actions/social-scores";
 import type { DrawPlace, GameScore } from "@/lib/social";
 
 /**

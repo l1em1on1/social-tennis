@@ -2,7 +2,7 @@ import { tieWords as words } from "@/words/tie-mark";
 import type { ReactNode } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { components } from "@/lib/api/schema";
-import { markTie } from "@/lib/actions/leagues";
+import { markTie } from "@/lib/actions/league-stages";
 import { andList } from "@/lib/list";
 
 type PlayersTie = components["schemas"]["LadderPlayersTie"];

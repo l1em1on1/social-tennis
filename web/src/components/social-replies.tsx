@@ -6,7 +6,7 @@ import { AnswerButtons } from "@/components/answer-buttons";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/field";
-import { replyToSocialWeek } from "@/lib/actions/socials";
+import { replyToSocialWeek } from "@/lib/actions/social-weeks";
 import type { components } from "@/lib/api/schema";
 import {
   SOCIAL_ANSWERS,

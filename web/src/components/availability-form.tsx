@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import { AvailabilityCalendar, weekdayIndex } from "@/components/availability-calendar";
 import { AvailabilityDayRow, type DayEdit } from "@/components/availability-day";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { saveAvailability } from "@/lib/actions/leagues";
+import { saveAvailability } from "@/lib/actions/availability";
 import { firstPickableDay } from "@/lib/league";
 import type { components } from "@/lib/api/schema";
 import { WEEKDAYS, describeWindow } from "@/lib/times";

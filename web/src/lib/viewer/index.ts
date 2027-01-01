@@ -49,3 +49,9 @@ export const getViewer = cache(async (): Promise<Viewer> => {
     actingPlayer,
   };
 });
+
+/** Whether the Player is one of the User's own. The API checks too. */
+export async function holdsPlayer(playerId: string): Promise<boolean> {
+  const { players } = await getViewer();
+  return players.some(({ id }) => id === playerId);
+}

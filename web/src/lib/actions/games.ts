@@ -2,7 +2,7 @@
 
 import { isDay } from "@/lib/dates";
 import { isId } from "@/lib/ids";
-import { getViewer } from "@/lib/viewer";
+import { holdsPlayer } from "@/lib/viewer";
 import { hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm } from "@/lib/writes";
 import { arrangementNotices, scoreNotices, subNotices } from "@/words/game";
@@ -137,8 +137,7 @@ export async function arrangeGame(formData: FormData): Promise<void> {
   const court = formData.get("court");
   if (!ours) return;
   const { gameId, playerId } = ours;
-  const viewer = await getViewer();
-  if (!viewer.players.some((player) => player.id === playerId)) return;
+  if (!(await holdsPlayer(playerId))) return;
   const arrangement = arrangementNotices.at(`/games/${gameId}`);
   const invalid = arrangement.on(400, "invalid");
   // Only an empty field clears the Date: anything else that isn't a day is refused, not taken as "none".
@@ -167,8 +166,7 @@ async function subActor(formData: FormData): Promise<string | null | undefined> 
   const playerId = formData.get("playerId");
   if (playerId === null || playerId === "") return null;
   if (!isId(playerId)) return undefined;
-  const viewer = await getViewer();
-  return viewer.players.some((player) => player.id === playerId) ? playerId : undefined;
+  return (await holdsPlayer(playerId)) ? playerId : undefined;
 }
 
 export async function nameSubstitute(formData: FormData): Promise<void> {

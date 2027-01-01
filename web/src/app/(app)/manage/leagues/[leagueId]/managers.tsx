@@ -2,7 +2,7 @@ import { leagueManagerWords } from "@/words/league-management";
 import { grantRole } from "@/words/club-roles";
 import type { ReactNode } from "react";
 import { GiveToManager, ManagersCard, NobodyToGiveTo } from "@/components/managers-card";
-import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/leagues";
+import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/league-managers";
 import type { components } from "@/lib/api/schema";
 import type { League } from "./roster";
 

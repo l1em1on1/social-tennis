@@ -6,7 +6,7 @@ import { isSortable } from "@dnd-kit/react/sortable";
 import { toggleId } from "@/components/social-list-row";
 import { type DragSort, moved, useDragSort } from "@/components/ui/drag-sort";
 import { type TapPick, usePick } from "@/components/ui/pick-bar";
-import { reorderSocialList } from "@/lib/actions/socials";
+import { reorderSocialList } from "@/lib/actions/social-list";
 import type { components } from "@/lib/api/schema";
 import { describeMove, listPlannerWords } from "@/words/social-list-planner";
 

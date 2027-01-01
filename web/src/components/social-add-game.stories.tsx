@@ -5,7 +5,7 @@ import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, mocked, within } from "storybook/test";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
-import { addSocialGame } from "@/lib/actions/socials";
+import { addSocialGame } from "@/lib/actions/social-scores";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
 import { SocialAddGame } from "./social-add-game";
 import { socialGameNotices } from "@/words/social-score-notices";

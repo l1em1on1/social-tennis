@@ -13,7 +13,7 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { moveTeam } from "@/lib/actions/leagues";
+import { moveTeam } from "@/lib/actions/league-teams";
 import { sideNames } from "@/lib/league";
 import type { Notice, Query } from "@/lib/writes/core";
 import { moveNotices } from "@/words/league-notices";

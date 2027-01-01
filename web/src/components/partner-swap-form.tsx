@@ -4,7 +4,7 @@ import { partnerWords } from "@/words/league-partners";
 import { useState, type ReactNode } from "react";
 import { NewPartner, type When, WhenTheyLeave, WhoLeaves } from "@/components/partner-swap-sections";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { changePartner } from "@/lib/actions/leagues";
+import { changePartner } from "@/lib/actions/league-withdrawals";
 
 export interface SwapPlayer {
   playerId: string;

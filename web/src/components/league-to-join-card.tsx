@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { askToJoinLeague } from "@/lib/actions/leagues";
+import { askToJoinLeague } from "@/lib/actions/league-entry";
 import type { components } from "@/lib/api/schema";
 import { formatDayOf } from "@/lib/dates";
 import { typeLabel } from "@/words/league-setup";

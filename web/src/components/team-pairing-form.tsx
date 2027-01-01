@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { pairTeam } from "@/lib/actions/leagues";
+import { pairTeam } from "@/lib/actions/league-teams";
 
 interface UnpairedPlayer {
   playerId: string;

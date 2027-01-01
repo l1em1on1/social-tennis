@@ -22,18 +22,11 @@ import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchForm } from "@/components/ui/switch-form";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
-import {
-  approveLeagueJoinRequest,
-  askToJoinLeague,
-  assignLeagueManager,
-  moveTeam,
-  removeLeagueParticipant,
-  renameLeague,
-  setConfirmScores,
-  setSubstitutesAllowed,
-  unassignLeagueManager,
-  withdrawTeam,
-} from "@/lib/actions/leagues";
+import { approveLeagueJoinRequest, askToJoinLeague, removeLeagueParticipant } from "@/lib/actions/league-entry";
+import { assignLeagueManager, unassignLeagueManager } from "@/lib/actions/league-managers";
+import { moveTeam } from "@/lib/actions/league-teams";
+import { withdrawTeam } from "@/lib/actions/league-withdrawals";
+import { renameLeague, setConfirmScores, setSubstitutesAllowed } from "@/lib/actions/leagues";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { pageNotices, type Query } from "@/lib/writes/core";
 import { conflictWords } from "@/words/writes";

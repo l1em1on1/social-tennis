@@ -13,7 +13,7 @@ import { PickBar } from "@/components/ui/pick-bar";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { type StartCompetitor, type StartingLadder, toggleId, useStartingLadder } from "@/components/use-starting-ladder";
 import { Section } from "@/components/ui/section";
-import { startLeague } from "@/lib/actions/leagues";
+import { startLeague } from "@/lib/actions/league-stages";
 import { cx } from "@/lib/cx";
 import { formatDates } from "@/lib/dates";
 import { gamesIn } from "@/lib/league";

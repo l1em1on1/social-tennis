@@ -7,7 +7,7 @@ import { expect, mocked, within } from "storybook/test";
 import { listNotices } from "@/words/social-week-notices";
 import { WeekNotice } from "@/app/(app)/manage/socials/[socialId]/weeks/[date]/notices";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
-import { addPlayerToSocialList } from "@/lib/actions/socials";
+import { addPlayerToSocialList } from "@/lib/actions/social-list";
 import { apiCall, scriptApi, type ApiScript } from "@/lib/api/__mocks__/scripted";
 import { SocialListAdd } from "./social-list-add";
 

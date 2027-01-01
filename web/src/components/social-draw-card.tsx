@@ -14,7 +14,7 @@ import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Note } from "@/components/ui/note";
-import { makeSocialDraw, removeSocialDraw } from "@/lib/actions/socials";
+import { makeSocialDraw, removeSocialDraw } from "@/lib/actions/social-draw";
 import type { components } from "@/lib/api/schema";
 import { SOCIAL_FORMATS, describeFormat, drawPlaces, waitingForDraw, whoMovesIfRedrawn, whyOutOfDate } from "@/lib/social";
 

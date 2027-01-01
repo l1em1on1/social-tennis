@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Select } from "@/components/ui/select";
-import type { CloseStageState } from "@/lib/actions/leagues";
+import type { CloseStageState } from "@/lib/actions/league-stages";
 import { cx } from "@/lib/cx";
 import { formatDate } from "@/lib/dates";
 
