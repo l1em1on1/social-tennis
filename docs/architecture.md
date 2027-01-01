@@ -491,7 +491,7 @@ flowchart LR
 - **The contract.** `OpenApiContractTests` asserts on the generated OpenAPI document, the wire surface itself, for rules no type can express (ADR-0010, ADR-0017).
 - **Notifications** are off on the test hosts, and on in `NotificationsTests`, each test on a host of its own (ADR-0040).
 - **Round trips.** `ScoreTests.DatabaseCommands` caps the commands the busiest reads send, and the rows a Social's reads take once it has run for years: only a page of its past weeks, a change to its settings, and its ending read weeks from long ago (`WeekRows`).
-- **Migrations** have no tests while they can be reset. Once there's data to keep, one that changes data gets a test on a database of its own, taken to the migration before it and back up. Never on the shared test database: that is only ever at the latest, and with test classes running in parallel there, SQL that updates every matching row changes other tests' data mid-run.
+- **A migration that changes data** gets a test on a database of its own, taken to the migration before it and back up. Never on the shared test database: that is only ever at the latest, and with test classes running in parallel there, SQL that updates every matching row changes other tests' data mid-run.
 
 ### The web: Playwright E2E (ADR-0009)
 
