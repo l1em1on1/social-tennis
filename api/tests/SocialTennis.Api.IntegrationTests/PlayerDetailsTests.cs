@@ -195,14 +195,11 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
     }
 
     [Fact]
-    public async Task Saving_a_Level_fits_the_Rating_from_results_at_once_only_in_its_own_direction()
+    public async Task Saving_a_Level_moves_a_Rating_with_no_results_to_its_start_and_leaves_one_from_results_alone()
     {
         using var manager = await factory.CreateManagerClientAsync();
         var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
-        // A Level 2 whose wins have taken them to 2,250, past Level 3's start.
-        (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 2 })).EnsureSuccessStatusCode();
-        await factory.WorkedOutAsync(clubId, playerId, 2_250);
 
         async Task<int?> SavedAsync(int? level)
         {
@@ -210,15 +207,15 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
             return (await MemberAsync(manager, clubId, playerId)).WorkedOutRating;
         }
 
-        // Raised to 3: above its start of 1,800 already, so left alone, not brought down.
-        Assert.Equal(2_250, await SavedAsync(3));
-        // Lowered to 1: at or above Level 2's start, so down to Level 1's, 1,000.
-        Assert.Equal(1_000, await SavedAsync(1));
-        // Raised to 4: below its start, so up to it, 2,200.
-        Assert.Equal(2_200, await SavedAsync(4));
-        // Taken away, then given again from none, which counts as a raise: neither moves it.
-        Assert.Equal(2_200, await SavedAsync(null));
-        Assert.Equal(2_200, await SavedAsync(2));
+        await factory.WorkedOutAsync(clubId, playerId, 1_500, results: 0);
+        Assert.Equal(1_700, await SavedAsync(4));
+        Assert.Equal(1_100, await SavedAsync(1));
+        // None counts as Level 3.
+        Assert.Equal(1_500, await SavedAsync(null));
+
+        await factory.WorkedOutAsync(clubId, playerId, 1_380, results: 1);
+        Assert.Equal(1_380, await SavedAsync(5));
+        Assert.Equal(1_380, await SavedAsync(null));
     }
 
     [Fact]
@@ -235,33 +232,31 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
     }
 
     [Fact]
-    public async Task Two_Level_saves_at_once_take_turns_and_the_second_fits_from_the_firsts_Level()
+    public async Task A_Level_saved_while_a_run_counts_their_first_result_leaves_the_Rating_it_gave()
     {
         using var manager = await factory.CreateManagerClientAsync();
         var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
         (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 2 })).EnsureSuccessStatusCode();
-        await factory.WorkedOutAsync(clubId, playerId, 2_250);
+        await factory.WorkedOutAsync(clubId, playerId, 1_300);
 
-        // The first save, as another request would make it, holds the row: it lowers them to Level 1, at 1,000.
+        // The run holds the row, as it stores their first result.
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        await using (var first = await db.Database.BeginTransactionAsync())
+        await using (var run = await db.Database.BeginTransactionAsync())
         {
             await db.Database.ExecuteSqlAsync(
-                $"""UPDATE "ClubMemberships" SET "Level" = 1, "WorkedOutRating" = 1000 WHERE "ClubId" = {clubId} AND "PlayerId" = {playerId}""");
+                $"""UPDATE "ClubMemberships" SET "WorkedOutRating" = 1380, "RatingResults" = 1 WHERE "ClubId" = {clubId} AND "PlayerId" = {playerId}""");
             var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
-            // The second raises them to 3, and waits for the row.
-            var second = manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 3 });
+            var save = manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 3 });
             await factory.WaitingOnAsync(holder);
-            await first.CommitAsync();
-            (await second).EnsureSuccessStatusCode();
+            await run.CommitAsync();
+            (await save).EnsureSuccessStatusCode();
         }
 
-        // Raised from the first's Level 1 and 1,000: up to Level 3's start. Fitted from the Level 2 and 2,250 it would
-        // have read without waiting, it would have stayed at 2,250.
+        // With no results, as it would have read without waiting, it would be 1,500.
         var member = await MemberAsync(manager, clubId, playerId);
-        Assert.Equal((3, 1_800), (member.Level, member.WorkedOutRating));
+        Assert.Equal((3, 1_380), (member.Level, member.WorkedOutRating));
     }
 
     [Fact]

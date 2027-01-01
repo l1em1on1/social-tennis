@@ -9,7 +9,7 @@ const player = {
   name: PLAYERS.alex.name,
   unclaimed: false,
   level: 4,
-  rating: 2214,
+  rating: 1714,
   results: 10,
   lastRatedOn: "2026-06-01",
 };
@@ -26,14 +26,14 @@ export const Provisional: Story = {
   args: {
     players: [
       player,
-      { ...player, playerId: "nine", name: "Bartholomew Featherstonehaugh", unclaimed: true, rating: 2190, results: 9 },
-      { ...player, playerId: "none", name: PLAYERS.sam.name, level: 3, rating: 1800, results: 0, lastRatedOn: null },
+      { ...player, playerId: "nine", name: "Bartholomew Featherstonehaugh", unclaimed: true, rating: 1690, results: 9 },
+      { ...player, playerId: "none", name: PLAYERS.sam.name, level: 3, rating: 1500, results: 0, lastRatedOn: null },
     ],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("cell", { name: "2,214" })).toBeVisible();
-    await expect(canvas.getByRole("cell", { name: `2,190 ${words.provisional}` })).toBeVisible();
-    await expect(canvas.getByRole("cell", { name: `1,800 ${words.provisional}` })).toBeVisible();
+    await expect(canvas.getByRole("cell", { name: "1,714" })).toBeVisible();
+    await expect(canvas.getByRole("cell", { name: `1,690 ${words.provisional}` })).toBeVisible();
+    await expect(canvas.getByRole("cell", { name: `1,500 ${words.provisional}` })).toBeVisible();
     const table = canvas.getByRole("table", { name: words.title });
     await expect(table.scrollWidth).toBeLessThanOrEqual(table.parentElement!.clientWidth);
   },

@@ -144,7 +144,7 @@ public partial class SocialsTests
         Assert.DoesNotContain(history.Players, p => p.Name == "Private Name");
         Assert.Equal(2, Assert.Single(history.Players, p => p.Yours).GamesAgainst);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.True((await WorkedOutAsync(manager, clubId))[pat.PlayerId] > 1000);
+        Assert.True((await WorkedOutAsync(manager, clubId))[pat.PlayerId] > 1_500);
 
         var duplicate = await Preview(first, "club  ONLY", 1);
         Assert.Equal(HttpStatusCode.Conflict, (await Save(first, duplicate)).StatusCode);
@@ -201,7 +201,7 @@ public partial class SocialsTests
         Assert.False(Assert.Single(recent.Players).Yours);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         var ratings = await WorkedOutAsync(manager, clubId);
-        Assert.True(ratings[sam.PlayerId] > 1000);
-        Assert.True(ratings[other.PlayerId] < 1000);
+        Assert.True(ratings[sam.PlayerId] > 1_500);
+        Assert.True(ratings[other.PlayerId] < 1_500);
     }
 }

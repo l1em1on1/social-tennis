@@ -213,37 +213,36 @@ public partial class SocialsTests
     public async Task The_nightly_run_counts_saved_past_results_by_name_and_anyone_unmatched_from_no_Levels_start()
     {
         var (clubId, manager) = await ClubAsync();
-        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 3);
-        // Today, after Mo's Level, Mo, at 1,800, loses 4–6 to someone the Club doesn't know, at 1,000:
-        // 16 × 1.2 × (0 − 0.990) = −19.
+        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 4);
+        // Today, after Mo's Level, Mo, at 1,700, loses to someone the Club doesn't know, at 1,500.
         var lost = SinglesOnly([InWords(Today), "  mO   SLOE ", "Stranger Danger", 4, 6]);
 
         var id = await PreviewAsync(clubId, lost);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_800, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_700, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
 
         // Saved, it counts, Mo's name matched with its spaces and capitals.
         (await SaveAsync(clubId, id)).EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_781, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_468, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
 
         (await (await factory.AdminClientAsync()).DeleteAsync($"/clubs/{clubId}/past-results/{id}")).EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_800, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_700, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
     }
 
     [Fact]
     public async Task A_members_first_Level_counts_from_their_first_past_game_though_given_after_it()
     {
         var (clubId, manager) = await ClubAsync();
-        // Mo's Level is given today, after the past result: Mo still plays it at 1,800, so losing 4–6 to someone the Club
-        // doesn't know moves Mo 16 × 1.2 × (0 − 0.990) = −19, and isn't fitted away by the Level after.
-        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 3);
+        // Mo's Level is given today, after the past result: Mo still plays it at 1,700. From no Level, and
+        // moved by 200 after, losing it would leave Mo at 1,538.
+        var mo = await MemberAsync(manager, clubId, "Mo Sloe", level: 4);
         await SavedAsync(clubId, SinglesOnly([InWords(Today.AddDays(-10)), "Mo Sloe", "Stranger Danger", 4, 6]));
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        Assert.Equal(1_781, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_468, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
     }
 
     [Fact]
@@ -253,8 +252,8 @@ public partial class SocialsTests
         var sam = await MemberAsync(manager, clubId, "Sam Lee");
         var otherSam = await MemberAsync(manager, clubId, "sam lee");
         var dee = await MemberAsync(manager, clubId, "Dee Damson", level: 2);
-        // Today, after Dee's Level: Sam Lee, at 1,000, beats someone new at 1,000 6–0: 16 × 2 × (1 − ½) = 16. Dee, at
-        // 1,400, draws 5–5 with someone at 1,000: 16 × (½ − 0.909) = −6.5.
+        // Today, after Dee's Level: Sam Lee, at 1,500, beats someone new at 1,500. Dee, at 1,300, draws 5–5 with
+        // someone at 1,500.
         var id = await PreviewAsync(clubId, SinglesOnly(
             [InWords(Today), "Sam  Lee", "Stranger Danger", 6, 0],
             [InWords(Today), "Dee Damson", "Someone Else", 5, 5]));
@@ -277,7 +276,7 @@ public partial class SocialsTests
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
         var ratings = await WorkedOutAsync(manager, clubId);
-        Assert.Equal((1_016, 1_000, 1_393), (ratings[sam.PlayerId], ratings[otherSam.PlayerId], ratings[dee.PlayerId]));
+        Assert.Equal((1_662, 1_500, 1_362), (ratings[sam.PlayerId], ratings[otherSam.PlayerId], ratings[dee.PlayerId]));
         var saved = (await PastResultsAsync(clubId)).Saved!;
         Assert.Equal((4, 4), (saved.Names, saved.Matched));
         Assert.Empty(saved.SharedNames);
@@ -306,7 +305,7 @@ public partial class SocialsTests
     }
 
     [Fact]
-    public async Task Past_results_are_replayed_before_the_Clubs_own_Games_on_the_same_date()
+    public async Task Past_results_and_the_Clubs_own_Games_on_one_date_are_weighed_together()
     {
         var (clubId, manager) = await ClubAsync();
         var pat = await MemberAsync(manager, clubId, "Pat Ash");
@@ -320,8 +319,8 @@ public partial class SocialsTests
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        // The past result first: Pat goes to 1,016, so beating Quin moves Quin 16 × 1.2 × (1 − 0.523) = 9.2, not 9.6.
+        // Pat has two wins from 1,500. Quin lost to that 1,500, not to a Pat the past result had already moved.
         var ratings = await WorkedOutAsync(manager, clubId);
-        Assert.Equal((1_025, 991), (ratings[pat.PlayerId], ratings[quin.PlayerId]));
+        Assert.Equal((1_747, 1_338), (ratings[pat.PlayerId], ratings[quin.PlayerId]));
     }
 }

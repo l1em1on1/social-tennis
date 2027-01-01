@@ -15,7 +15,7 @@ export const listAddWords = {
   guestHint: "Someone without an account. We keep their name with this week for 24 months.",
   submitGuest: "Add the guest",
   level: "Their level (optional)",
-  levelHint: "For even games: 1 to 5, and 5 is the strongest. Not sure? They count as level 1.",
+  levelHint: "For even games: 1 to 5, and 5 is the strongest. Not sure? They count as level 3.",
   notSure: "Not sure",
 };
 

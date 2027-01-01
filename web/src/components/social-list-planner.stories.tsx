@@ -127,22 +127,22 @@ export const OpenWeek: Story = {
 export const WithRatingsHere: Story = {
   args: {
     ins: [
-      player(1, "Jo Bennett", 4, "Male", { rating: 2210, here: [2185, 14], singles: true }),
-      player(2, "Nia Brooks", 3, "Female", { rating: 1800, here: [1812, 1] }),
-      player(3, "Alex Morgan", 3, "Female", { rating: 1800 }),
+      player(1, "Jo Bennett", 4, "Male", { rating: 1710, here: [1685, 14], singles: true }),
+      player(2, "Nia Brooks", 3, "Female", { rating: 1500, here: [1512, 1] }),
+      player(3, "Alex Morgan", 3, "Female", { rating: 1500 }),
       PAT,
     ],
     maybes: [],
   },
   play: async ({ canvas }) => {
     await expect(rows(canvas)).toEqual([
-      "1 Jo Bennett · L4 · M · R2210 · here 2185 (14 games) · singles",
-      "2 Nia Brooks · L3 · F · R1800 · here 1812 (1 game)",
-      "3 Alex Morgan · L3 · F · R1800",
+      "1 Jo Bennett · L4 · M · R1710 · here 1685 (14 games) · singles",
+      "2 Nia Brooks · L3 · F · R1500 · here 1512 (1 game)",
+      "3 Alex Morgan · L3 · F · R1500",
       "4 Pat Visitor · Guest · R3",
     ]);
     await expect(
-      canvas.getByText("Level 4, Male, Rating 2210, Rating in this social 2185 from 14 games, happy to play singles"),
+      canvas.getByText("Level 4, Male, Rating 1710, Rating in this social 1685 from 14 games, happy to play singles"),
     ).toHaveClass("sr-only");
   },
 };

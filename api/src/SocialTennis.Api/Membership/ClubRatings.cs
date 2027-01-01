@@ -27,13 +27,13 @@ internal sealed class ClubRatings(IReadOnlyDictionary<Guid, int> byPlayer)
 
     /// <summary>
     /// A Player's Rating in the Club: one with no membership, who has left it or was never in it, has no Level there,
-    /// so counts as <see cref="RatingFormula.Start"/>, switch on or off.
+    /// so counts as <see cref="RatingScale.Middle"/>, switch on or off.
     /// </summary>
-    public int Of(Guid playerId) => byPlayer.GetValueOrDefault(playerId, RatingFormula.Main.StartOf(null));
+    public int Of(Guid playerId) => byPlayer.GetValueOrDefault(playerId, RatingScale.StartOf(null));
 
     public double AverageOf(IEnumerable<Guid> playerIds) => playerIds.Select(id => (double)Of(id)).DefaultIfEmpty().Average();
 
     /// <summary>On, but not worked out yet, it's their Level's start, as the replay starts them.</summary>
     public static int InUse(bool usesWorkedOut, int? workedOut, int? level) =>
-        usesWorkedOut && workedOut is { } worked ? worked : RatingFormula.Main.StartOf(level);
+        usesWorkedOut && workedOut is { } worked ? worked : RatingScale.StartOf(level);
 }

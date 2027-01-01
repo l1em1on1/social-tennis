@@ -278,7 +278,7 @@ test("a Club's manager makes someone a Social manager, who creates a Social, cha
     /Ann Early/,
     /Ben Middle/,
     /Cat Late/,
-    new RegExp(`${guest}.*Guest · R2200`),
+    new RegExp(`${guest}.*Guest · R1700`),
     new RegExp(`${runner}.*waiting`),
   ]);
   await expect(waitingOn(page)).toHaveText([new RegExp(runner)]);

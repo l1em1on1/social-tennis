@@ -12,7 +12,7 @@ const ALEX = {
   playerId: "00000000-0000-4000-8000-0000000000c1",
   name: "Alex Morgan",
   level: 3,
-  workedOutRating: 1_842,
+  workedOutRating: 1_542,
 };
 const SAM = {
   clubId: CLUB,
@@ -48,7 +48,7 @@ export const OneSheetForEveryone: Story = {
     await userEvent.click(canvas.getByRole("button", { name: levelWords.open("Alex Morgan") }));
     const alex = page.getByRole("dialog", { name: levelWords.title("Alex Morgan") });
     await expect(within(alex).getByLabelText(memberSearchWords.level)).toHaveValue("3");
-    await expect(within(alex).getAllByRole("definition")[0]).toHaveTextContent(/^1,842$/);
+    await expect(within(alex).getAllByRole("definition")[0]).toHaveTextContent(/^1,542$/);
     await userEvent.click(within(alex).getByRole("button", { name: closeWord }));
 
     await userEvent.click(canvas.getByRole("button", { name: levelWords.open("Sam Lee") }));

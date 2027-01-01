@@ -100,25 +100,25 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
   gender: null,
   level: null,
   // Worked out last night; none for someone who joined since.
-  workedOutRating: 1_000,
+  workedOutRating: 1_500,
   ...rest,
 });
 
 /**
  * The Rating a Player counts at where they have this Level, as the API counts it for a Club going by Level, as every
- * fixture Club does (`ClubRatings.InUse`): 1,000 for Level 1 or none, and 400 more each Level up.
+ * fixture Club does (`ClubRatings.InUse`): 1,500 for Level 3 or none, and 200 more each Level up.
  */
-const levelStart = (level: number | null): number => 1_000 + 400 * ((level ?? 1) - 1);
+const levelStart = (level: number | null): number => 1_500 + 200 * ((level ?? 3) - 3);
 
-const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_842 });
+const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_542 });
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");
-const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4, workedOutRating: 2_236 });
-const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2, workedOutRating: 1_400 });
+const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4, workedOutRating: 1_736 });
+const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2, workedOutRating: 1_300 });
 const priya = member(5, "Priya Shah", "priya.shah@example.com");
 const tom = member(6, "Tom Okafor", "tom.okafor@example.com", { workedOutRating: null });
 // Asking to join Spring Doubles together.
-const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3, workedOutRating: 1_795 });
-const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2, workedOutRating: 1_463 });
+const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3, workedOutRating: 1_495 });
+const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2, workedOutRating: 1_363 });
 
 /**
  * The Club's members, and Olly, who is in none. Each Club gives its own Level,
@@ -788,8 +788,8 @@ export const fixtureCloses: Record<string, Schemas["GetStageCloseResponse"]> = {
 export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse"]> = {
   [winterSingles.id]: {
     competitors: [
-      { teamId: id("f", 1), players: [{ playerId: alex.playerId, name: alex.name }], rating: 1_000, joinedAt: "2026-11-02T20:10:00Z" },
-      { teamId: id("f", 2), players: [{ playerId: jo.playerId, name: jo.name }], rating: 1_000, joinedAt: "2026-11-05T19:20:00Z" },
+      { teamId: id("f", 1), players: [{ playerId: alex.playerId, name: alex.name }], rating: 1_500, joinedAt: "2026-11-02T20:10:00Z" },
+      { teamId: id("f", 2), players: [{ playerId: jo.playerId, name: jo.name }], rating: 1_500, joinedAt: "2026-11-05T19:20:00Z" },
     ],
     divisionSize: 4,
     divisions: [2],
@@ -806,7 +806,7 @@ export const fixtureLeagueStarts: Record<string, Schemas["GetLeagueStartResponse
           { playerId: jo.playerId, name: jo.name },
           { playerId: nia.playerId, name: nia.name },
         ],
-        rating: 1_000,
+        rating: 1_500,
         joinedAt: "2026-11-10T19:00:00Z",
       },
     ],
@@ -1017,8 +1017,8 @@ export const FIXTURE_SOCIAL_MANAGER = nia.email!;
  */
 export const fixtureUnclaimedPlayers: Record<string, Schemas["UnclaimedPlayer"][]> = {
   [RIVERSIDE.id]: [
-    { playerId: id("4", 1), name: "Ruth Lane", level: 2, workedOutRating: 1_388 },
-    { playerId: id("4", 2), name: "Sam Morgan", level: null, workedOutRating: 1_012 },
+    { playerId: id("4", 1), name: "Ruth Lane", level: 2, workedOutRating: 1_288 },
+    { playerId: id("4", 2), name: "Sam Morgan", level: null, workedOutRating: 1_512 },
   ],
   [HILLSIDE.id]: [],
 };
@@ -1289,10 +1289,10 @@ const entry = (
 
 /** The Social that keeps scores: from last week's rounds. */
 export const fixtureFridayRatings: Record<string, { rating: number; games: number }> = {
-  [alex.playerId]: { rating: 1809, games: 6 },
-  [nia.playerId]: { rating: 1794, games: 6 },
-  [ella.playerId]: { rating: 1412, games: 6 },
-  [sam.playerId]: { rating: 991, games: 6 },
+  [alex.playerId]: { rating: 1509, games: 6 },
+  [nia.playerId]: { rating: 1494, games: 6 },
+  [ella.playerId]: { rating: 1312, games: 6 },
+  [sam.playerId]: { rating: 1491, games: 6 },
 };
 
 const friday = (n: number, who: FixtureMember, genderUnset = false): Schemas["SocialListEntry"] =>

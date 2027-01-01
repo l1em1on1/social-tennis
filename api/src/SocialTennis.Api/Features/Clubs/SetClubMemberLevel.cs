@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// Each Club sets its own. A change is recorded with its time (<see cref="LevelChange"/>), since the worked-out Rating
-/// applies each Level from when it was given. It also fits the stored Ratings at once, as the next replay will
-/// (<see cref="RatingFormula.Fit"/>), so a draw before then sees it.
+/// starts at the Level they had when they first played. With no results counted yet the stored Rating moves to the new
+/// start at once, so a draw before the next replay sees it. With some, it's left alone.
 /// </summary>
 public static class SetClubMemberLevel
 {
@@ -33,33 +33,15 @@ public static class SetClubMemberLevel
             return TypedResults.NoContent();
         }
 
-        if (membership.WorkedOutRating is { } worked)
+        if (membership.WorkedOutRating is not null && membership.RatingResults == 0)
         {
-            membership.WorkedOutRating = RatingReplay.Stored(RatingFormula.Main.Fit(worked, membership.Level, request.Level));
+            membership.WorkedOutRating = RatingScale.StartOf(request.Level);
         }
 
-        await FitSocialRatingsAsync(db, membership, request.Level, cancellationToken);
         membership.Level = request.Level;
         db.LevelChanges.Add(new LevelChange { PlayerId = playerId, ClubId = clubId, Level = request.Level, ChangedAt = clock.GetUtcNow() });
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.NoContent();
-    }
-
-    /// <summary>
-    /// Each an update of its own, so one deleted meanwhile with its Social is simply not there. The membership's lock
-    /// keeps the replay from replacing those ratings until the save commits.
-    /// </summary>
-    private static async Task FitSocialRatingsAsync(
-        TennisDbContext db, ClubMembership membership, int? level, CancellationToken cancellationToken)
-    {
-        var ratings = db.SocialRatings.Where(r => r.ClubId == membership.ClubId && r.PlayerId == membership.PlayerId);
-        foreach (var own in await ratings.Select(r => new { r.SocialId, r.Rating }).ToListAsync(cancellationToken))
-        {
-            var fitted = RatingReplay.Stored(RatingFormula.Social.Fit(own.Rating, membership.Level, level));
-            await ratings
-                .Where(r => r.SocialId == own.SocialId)
-                .ExecuteUpdateAsync(set => set.SetProperty(r => r.Rating, fitted), cancellationToken);
-        }
     }
 }
