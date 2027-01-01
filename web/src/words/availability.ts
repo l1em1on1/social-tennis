@@ -29,6 +29,12 @@ export const availabilityWords = {
   fromFor: (day: string) => `${day}, from`,
   toFor: (day: string) => `${day}, to`,
   pick: "pick your times",
+  backwards: "ends before it starts",
+  problem: {
+    "no-start": "Add a start time.",
+    "no-end": "Add an end time.",
+    order: "The end needs to be after the start.",
+  },
   usual: "usual",
   changed: "changed",
   done: "Done",

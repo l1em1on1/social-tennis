@@ -31,3 +31,43 @@ export const WeekdayEvenings: Story = {
     await expect(monday).toBeVisible();
   },
 };
+
+export const TimesMissing: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getAllByRole("radio", { name: usualWeekWords.window })[5]);
+    const from = canvas.getByLabelText<HTMLInputElement>(availabilityWords.fromFor("Saturday"));
+    const to = canvas.getByLabelText<HTMLInputElement>(availabilityWords.toFor("Saturday"));
+    await userEvent.click(canvas.getByRole("button", { name: usualWeekWords.submit }));
+    await expect(from).toHaveFocus();
+    await expect(from).toHaveAccessibleDescription(availabilityWords.problem["no-start"]);
+    await userEvent.type(from, "10:00");
+    await expect(from).toBeValid();
+    await expect(to).toHaveAccessibleDescription(availabilityWords.problem["no-end"]);
+    await userEvent.type(to, "09:00");
+    await expect(to).toHaveAccessibleDescription(availabilityWords.problem.order);
+  },
+};
+
+/** React resets a form once its action finishes, a refused save's too. */
+export const KeepsWhatWasTyped: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const to = canvas.getByLabelText(availabilityWords.toFor("Monday"));
+    await userEvent.clear(to);
+    await userEvent.type(to, "20:30");
+    await userEvent.click(canvas.getAllByRole("radio", { name: usualWeekWords.anyTime })[1]);
+    canvasElement.querySelector("form")?.reset();
+    await expect(to).toHaveValue("20:30");
+    await expect(canvas.getAllByRole("radio", { name: usualWeekWords.anyTime })[1]).toBeChecked();
+  },
+};
+
+export const ToldBeforeTheSave: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const to = canvas.getByLabelText(availabilityWords.toFor("Monday"));
+    await userEvent.clear(to);
+    await userEvent.type(to, "17:00");
+    await expect(canvas.queryByText(availabilityWords.problem.order)).toBeNull();
+    await userEvent.click(canvas.getByRole("group", { name: "Tuesday" }));
+    await expect(to).toHaveAccessibleDescription(availabilityWords.problem.order);
+  },
+};

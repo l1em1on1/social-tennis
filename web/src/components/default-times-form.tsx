@@ -1,5 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
-import { TimesChoice } from "@/components/times-choice";
+import { keepEntries, TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveDefaultTimes } from "@/lib/actions/players";
 import type { components } from "@/lib/api/schema";
@@ -30,7 +32,7 @@ export function DefaultTimesForm({
 }): ReactNode {
   const byDay = new Map(defaults.map((day) => [day.weekday, day]));
   return (
-    <form action={saveDefaultTimes} className="flex flex-col gap-4">
+    <form action={saveDefaultTimes} onReset={keepEntries} className="flex flex-col gap-4">
       <input type="hidden" name="playerId" value={playerId} />
       {leagueId && <input type="hidden" name="leagueId" value={leagueId} />}
       <ul className="flex flex-col divide-y divide-border">

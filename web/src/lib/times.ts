@@ -19,12 +19,20 @@ export const describeWindow = (from?: string | null, to?: string | null): string
 
 export const isTime = (value: unknown): value is string => typeof value === "string" && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
 
+export type WindowProblem = "no-start" | "no-end" | "order";
+
+/** The API says so too (`TimeRules.WindowProblem`). */
+export function windowProblem(from: unknown, to: unknown): WindowProblem | null {
+  if (!isTime(from)) return "no-start";
+  if (!isTime(to)) return "no-end";
+  return hhmm(from) < hhmm(to) ? null : "order";
+}
+
 /** "invalid" unless both times are there, in order. */
 export function windowOf(formData: FormData, name: string): { from: string; to: string } | "invalid" {
   const from = formData.get(`${name}-from`);
   const to = formData.get(`${name}-to`);
-  // Both ends, the second after the first: the API says so too, but a refusal here keeps the rest of the form's work.
-  return isTime(from) && isTime(to) && hhmm(from) < hhmm(to) ? { from: hhmm(from), to: hhmm(to) } : "invalid";
+  return isTime(from) && isTime(to) && !windowProblem(from, to) ? { from: hhmm(from), to: hhmm(to) } : "invalid";
 }
 
 /**

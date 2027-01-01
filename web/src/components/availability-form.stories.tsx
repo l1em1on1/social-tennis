@@ -107,6 +107,32 @@ export const SummaryMatchesTheChoice: Story = {
   },
 };
 
+/** The day is folded away when it's saved: it opens at the box to fix. */
+export const EndsBeforeItStarts: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const day = "Thursday 26 November";
+    const from = canvas.getByLabelText<HTMLInputElement>(availabilityWords.fromFor(day));
+    const to = canvas.getByLabelText<HTMLInputElement>(availabilityWords.toFor(day));
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.editDay(day) }));
+    await userEvent.clear(from);
+    await userEvent.type(from, "14:00");
+    // Still on its way to the other box, which may be about to change too.
+    await userEvent.click(to);
+    await expect(canvas.queryByText(availabilityWords.problem.order)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.doneDay(day) }));
+    await expect(canvas.getByText("Thu 26 Nov").closest("p")).toHaveTextContent(`Thu 26 Nov · ${availabilityWords.backwards} changed`);
+    await userEvent.click(canvas.getByRole("button", { name: availabilityWords.save }));
+    await expect(to).toBeVisible();
+    await expect(to).toHaveFocus();
+    await expect(to).toHaveAccessibleDescription(availabilityWords.problem.order);
+    await expect(from).toHaveValue("14:00");
+    await userEvent.clear(to);
+    await userEvent.type(to, "16:00");
+    await expect(to).toBeValid();
+    await expect(canvas.queryByText(availabilityWords.problem.order)).toBeNull();
+  },
+};
+
 export const NoDaysLeft: Story = {
   args: { today: "2026-12-02", lastDay: "2026-11-30", days: [] },
   play: async ({ canvas }) => {

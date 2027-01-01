@@ -5,6 +5,7 @@ import { usualWeekWords } from "@/words/profiles";
 import { useState, type ReactNode } from "react";
 import { AvailabilityCalendar, weekdayIndex } from "@/components/availability-calendar";
 import { AvailabilityDayRow, type DayEdit } from "@/components/availability-day";
+import { keepEntries } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveAvailability } from "@/lib/actions/availability";
 import { firstPickableDay } from "@/lib/league";
@@ -73,7 +74,7 @@ export function AvailabilityForm({
   }
 
   return (
-    <form action={saveAvailability} className="flex flex-col gap-6">
+    <form action={saveAvailability} onReset={keepEntries} className="flex flex-col gap-6">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="playerId" value={playerId} />
       {/* Only the days that can be picked: from today, or the Stage's first day, to its last. */}
@@ -96,6 +97,7 @@ export function AvailabilityForm({
                 usual={usualOn(date)}
                 expanded={open === date}
                 onExpand={() => setOpen(open === date ? null : date)}
+                onUnfold={() => setOpen(date)}
                 onEdit={(edit) => setEdits((current) => new Map(current).set(date, edit))}
               />
             ))}
