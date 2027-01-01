@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pickWords } from "../src/words/controls";
 import { courtName } from "../src/words/courts";
 import { drawFillWords, socialDrawWords } from "../src/words/social-draw";
 
@@ -53,6 +54,20 @@ test("a round stays open when its last score comes in", async ({ page }) => {
   await page.getByRole("button", { name: "Another score comes in" }).click();
   await expect(fold(page, 4)).toHaveAttribute("aria-expanded", "true");
   await expect(courts(page, 4)).toBeVisible();
+});
+
+test("hiding a round lets go of a name picked in it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "for-managers");
+  await fold(page, 1).click();
+  const name = courts(page, 1).getByRole("button", { name: /^Alex Morgan, round 1/ });
+  await name.click();
+  await expect(name).toHaveAttribute("aria-pressed", "true");
+  await fold(page, 1).press("Enter");
+  await expect(page.getByRole("button", { name: pickWords.cancel })).toHaveCount(0);
+  await expect(fold(page, 1)).toBeFocused();
+  await fold(page, 1).press("Enter");
+  await expect(name).toHaveAttribute("aria-pressed", "false");
 });
 
 test("a round's score buttons are in line, whatever the names above them take", async ({ page }) => {

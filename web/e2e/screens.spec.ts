@@ -1063,6 +1063,11 @@ test.describe("on a desktop screen", () => {
     const draw = card(socialDrawWords.title);
     const list = card(/^The list/);
     await expect(draw).toBeVisible();
+    // On the page twice, for the order at each size, and seen once: above the draw here.
+    const week = card(socialWeekWords.title).filter({ visible: true });
+    await expect(week).toHaveCount(1);
+    expect((await week.boundingBox())!.y).toBeLessThan((await draw.boundingBox())!.y);
+    await expect(page.getByRole("list", { name: "Playing", exact: true })).toHaveCSS("column-count", "3");
     for (const width of [1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       const [above, below] = [(await draw.boundingBox())!, (await list.boundingBox())!];

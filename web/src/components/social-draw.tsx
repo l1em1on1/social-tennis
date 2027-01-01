@@ -49,19 +49,17 @@ function FoldingRound({
   round,
   manager,
   date,
-}: { last: boolean } & Pick<ComponentProps<typeof SocialDrawRound>, "round" | "date"> & {
+  onHide,
+}: { last: boolean; onHide: () => void } & Pick<ComponentProps<typeof SocialDrawRound>, "round" | "date"> & {
     manager: NonNullable<ComponentProps<typeof SocialDrawRound>["manager"]>;
   }): ReactNode {
   const finished = !last && roundFinished(manager.draw, round);
   const [folded, setFolded] = useState(finished);
-  return (
-    <SocialDrawRound
-      round={round}
-      fold={finished ? { folded, toggle: () => setFolded(!folded) } : undefined}
-      date={date}
-      manager={manager}
-    />
-  );
+  const toggle = (): void => {
+    if (!folded) onHide();
+    setFolded(!folded);
+  };
+  return <SocialDrawRound round={round} fold={finished ? { folded, toggle } : undefined} date={date} manager={manager} />;
 }
 
 /**
@@ -108,6 +106,7 @@ export function SocialDraw({
             last={index === shown.rounds.length - 1}
             date={date}
             manager={{ socialId, draw, taps: swappable ? taps.places : null }}
+            onHide={() => taps.hideRound(round.round)}
           />
         ))}
         {swappable && shown.waiting.length > 0 && <NotInTheDraw date={date} waiting={shown.waiting} taps={taps.waiting} />}
