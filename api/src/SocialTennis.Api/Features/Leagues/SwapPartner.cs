@@ -74,20 +74,10 @@ public static class SwapPartner
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["newPlayerId"] = ["This Player is in the Team already."] });
         }
 
-        if (!await LeagueEntry.IsClubMemberAsync(db, league.ClubId, request.NewPlayerId, cancellationToken))
-        {
-            return LeagueEntry.NotAClubMember();
-        }
-
         var joining = await db.LeagueParticipants.SingleOrDefaultAsync(p => p.LeagueId == leagueId && p.PlayerId == request.NewPlayerId, cancellationToken);
-        if (joining?.TeamId is not null)
+        if (await CannotJoinAsync(db, league, request.NewPlayerId, joining, cancellationToken) is { } refusal)
         {
-            return PartnerSwaps.InATeam();
-        }
-
-        if (await LeagueEntry.IsInWaitingRequestAsync(db, leagueId, request.NewPlayerId, cancellationToken))
-        {
-            return PartnerSwaps.InARequest();
+            return refusal;
         }
 
         // The Team's request to leave is the Player leaving's: swapping out their partner would settle it undecided.
@@ -125,13 +115,7 @@ public static class SwapPartner
             joining.TeamId = teamId;
         }
 
-        foreach (var settled in open)
-        {
-            settled.Status = WithdrawalStatus.PartnerSwapped;
-            settled.DecidedAt = now;
-            settled.DecidedByUserId = user.UserId();
-        }
-
+        Settle(open, now, user.UserId());
         team.PartnerSwappedAt = now;
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -141,6 +125,32 @@ public static class SwapPartner
         }
 
         return TypedResults.NoContent();
+    }
+
+    private static async Task<ProblemHttpResult?> CannotJoinAsync(
+        TennisDbContext db, League league, Guid newPlayerId, LeagueParticipant? joining, CancellationToken cancellationToken)
+    {
+        if (!await LeagueEntry.IsClubMemberAsync(db, league.ClubId, newPlayerId, cancellationToken))
+        {
+            return LeagueEntry.NotAClubMember();
+        }
+
+        if (joining?.TeamId is not null)
+        {
+            return PartnerSwaps.InATeam();
+        }
+
+        return await LeagueEntry.IsInWaitingRequestAsync(db, league.Id, newPlayerId, cancellationToken) ? PartnerSwaps.InARequest() : null;
+    }
+
+    private static void Settle(List<WithdrawalRequest> open, DateTimeOffset now, Guid userId)
+    {
+        foreach (var request in open)
+        {
+            request.Status = WithdrawalStatus.PartnerSwapped;
+            request.DecidedAt = now;
+            request.DecidedByUserId = userId;
+        }
     }
 
     /// <summary>

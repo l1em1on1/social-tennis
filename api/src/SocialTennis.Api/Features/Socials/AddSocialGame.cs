@@ -51,27 +51,7 @@ public static class AddSocialGame
             return Refusals.Conflict(RefusalCode.NotTheRiver, "The draw isn't up and down the river.");
         }
 
-        var errors = new Dictionary<string, string[]>();
-        var river = SocialDrawing.RiverCourts(draw);
-        var courts = draw.DoublesCourts + draw.SinglesCourts;
-        if (request.Round > draw.Rounds)
-        {
-            errors["round"] = [$"This draw has {draw.Rounds} rounds."];
-        }
-
-        if (request.Court > courts)
-        {
-            errors["court"] = [$"This draw has {courts} {(courts == 1 ? "court" : "courts")}."];
-        }
-        else if (request.Side1.Count != (draw.DoublesCourts > 0 && request.Court <= river ? 2 : 1))
-        {
-            errors["side1"] = [draw.DoublesCourts > 0 && request.Court <= river ? "Pick two a side on a doubles court." : "Pick one a side on a singles court."];
-        }
-        else if (request.Court <= river && request.Side1Games == request.Side2Games)
-        {
-            errors["side2Games"] = [SocialDrawing.LevelInTheRiver];
-        }
-
+        var errors = Problems(request, draw);
         if (errors.Count > 0)
         {
             return TypedResults.ValidationProblem(errors);
@@ -126,5 +106,31 @@ public static class AddSocialGame
         await SocialDrawing.AdvanceRiverAsync(db, draw, request.Round, winnerChanged: true, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return TypedResults.Created((string?)null, new AddSocialGameResponse(game.Id));
+    }
+
+    private static Dictionary<string, string[]> Problems(AddSocialGameRequest request, SocialDraw draw)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (request.Round > draw.Rounds)
+        {
+            errors["round"] = [$"This draw has {draw.Rounds} rounds."];
+        }
+
+        var courts = draw.DoublesCourts + draw.SinglesCourts;
+        var doubles = request.Court <= draw.DoublesCourts;
+        if (request.Court > courts)
+        {
+            errors["court"] = [$"This draw has {courts} {(courts == 1 ? "court" : "courts")}."];
+        }
+        else if (request.Side1.Count != (doubles ? 2 : 1))
+        {
+            errors["side1"] = [doubles ? "Pick two a side on a doubles court." : "Pick one a side on a singles court."];
+        }
+        else if (request.Court <= SocialDrawing.RiverCourts(draw) && request.Side1Games == request.Side2Games)
+        {
+            errors["side2Games"] = [SocialDrawing.LevelInTheRiver];
+        }
+
+        return errors;
     }
 }
