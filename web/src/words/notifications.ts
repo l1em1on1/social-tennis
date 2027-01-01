@@ -58,7 +58,7 @@ export const notificationWords = {
       label: "Your own changes",
       hint: {
         on: "When you change something as a manager or admin, you get the same news as its players, if you're one of them.",
-        off: "You won't hear about changes you make yourself. Turn this on to get what your players get.",
+        off: "You won't hear about changes you make yourself. Turn this on to get the news when you're one of the players.",
       },
     },
     saved: "Got it! Your preference is saved.",
