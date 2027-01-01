@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { BallMark } from "@/components/shell/ball-mark";
 import { FooterLinks } from "@/components/shell/footer-links";
 import { BottomNav, type NavKey } from "@/components/shell/bottom-nav";
-import { NotificationBell } from "@/components/shell/notification-bell";
+import { LiveNotificationBell } from "@/components/shell/live-notification-bell";
 import { PageNotice } from "@/components/shell/page-notice";
 import { PlayerSwitcher } from "@/components/shell/player-switcher";
 import { PushDeviceKeeper } from "@/components/shell/push-device-keeper";
@@ -41,7 +41,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
           </span>
           <BottomNav keys={nav} />
           <div className="flex min-w-0 items-center gap-1">
-            <NotificationBell unread={unread} />
+            <LiveNotificationBell asRendered={{ unread }} />
             <PlayerSwitcher viewer={viewer} />
           </div>
         </div>

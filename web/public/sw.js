@@ -14,10 +14,10 @@ self.addEventListener("push", (event) => {
         renotify: true,
         data: { path: path ?? "/" },
       }),
-      // What's open was read before this news, its bell included: push-device-keeper.tsx reads it again.
+      // What's open was read before this news: live-notification-bell.tsx counts again.
       self.clients
         .matchAll({ type: "window", includeUncontrolled: true })
-        .then((windows) => windows.forEach((one) => one.postMessage("refresh"))),
+        .then((windows) => windows.forEach((one) => one.postMessage("news"))),
     ]),
   );
 });

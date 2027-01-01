@@ -1,5 +1,5 @@
 import { homeWords } from "@/words/home";
-import type { BrowserContext, Page, TestInfo, Locator } from "@playwright/test";
+import type { BrowserContext, Page, Request, TestInfo, Locator } from "@playwright/test";
 import { addFirstPlayer, logIn, personaEmail } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
 import { inTheDatabase } from "./support/database";
@@ -274,7 +274,11 @@ test.describe("a browser that allows notifications", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("a push shows its one line, and it and a tap each bring an open page up to date", async ({ page, context, baseURL }, testInfo) => {
+  test("a push shows its one line and has the bell count again, and a tap brings an open page up to date", async ({
+    page,
+    context,
+    baseURL,
+  }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
     await turnOn(page);
 
@@ -300,16 +304,23 @@ test.describe("a browser that allows notifications", () => {
         };
       });
     });
-    const readAgain = (): Promise<unknown> =>
-      page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));
-    const broughtUpToDate = readAgain();
+    // A prefetch is marked as one, and refreshes nothing.
+    const refreshes = (request: Request): boolean =>
+      request.headers()["rsc"] === "1" && !request.headers()["next-router-prefetch"] && request.url().includes("/profiles");
+    const refreshedByThePush: Request[] = [];
+    const note = (request: Request): void => void (refreshes(request) && refreshedByThePush.push(request));
+    page.on("request", note);
+    const counted = page.waitForResponse("**/notifications/unread");
     await devtools.send("ServiceWorker.deliverPushMessage", {
       origin: baseURL!,
       registrationId: await registration,
       data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles", tag: "the-game" }),
     });
     await worker!.evaluate(() => (globalThis as unknown as { hasShown: Promise<void> }).hasShown);
-    await broughtUpToDate;
+    expect(await (await counted).json()).toEqual({ unread: expect.any(Number) });
+    // Any form open on the page stays as it was.
+    expect(refreshedByThePush).toEqual([]);
+    page.off("request", note);
 
     const shown = (): Promise<{ title: string; tag: string; data: unknown }[]> =>
       page.evaluate(async () => {
@@ -320,7 +331,7 @@ test.describe("a browser that allows notifications", () => {
     expect(await shown()).toEqual([{ title: "A game date has been agreed", tag: "the-game", data: { path: "/profiles" } }]);
 
     // A tap, as the browser tells the worker of one. No test can give it the right to focus or open a window.
-    const refreshed = readAgain();
+    const refreshed = page.waitForRequest(refreshes);
     await worker!.evaluate(async () => {
       const scope = globalThis as unknown as { registration: ServiceWorkerRegistration } & EventTarget;
       const [notification] = await scope.registration.getNotifications();
