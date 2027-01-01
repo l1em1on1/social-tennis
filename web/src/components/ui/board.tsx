@@ -13,7 +13,4 @@ export function Board({ title, children }: { title?: string; children: ReactNode
 
 /** A number hung on the board. Lit is the ball's yellow: whoever won, or the reader's own. */
 export const tileClasses = (lit: boolean): string =>
-  cx(
-    "inline-flex items-center justify-center rounded-sm font-bold whitespace-nowrap",
-    lit ? "bg-ball text-ball-fg" : "bg-court text-court-fg",
-  );
+  cx("inline-flex items-center justify-center rounded-sm whitespace-nowrap", lit ? "bg-ball text-ball-fg" : "bg-court text-court-fg");

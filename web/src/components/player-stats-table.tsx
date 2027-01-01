@@ -80,7 +80,7 @@ export function PlayerStatsTable({
                   </th>
                   <td className="px-1">{played}</td>
                   <td className="px-1 font-mono whitespace-nowrap">
-                    <span className={cx(board && tileClasses(own), board && "h-8 px-1 sm:px-1.5")}>
+                    <span className={cx(board && tileClasses(own), board && "h-8 px-1 font-bold sm:px-1.5")}>
                       {wins}–{!league && <>{draws}–</>}
                       {losses}
                     </span>
