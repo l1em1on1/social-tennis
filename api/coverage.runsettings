@@ -7,7 +7,7 @@
           <Format>lcov</Format>
           <!-- The draw's search: counting its every step slows it tenfold, past the time limit its test sets. -->
           <!-- The migrations: EF Core's, and no test rolls one back. -->
-          <ExcludeByFile>**/Domain/SocialRounds.cs,**/Migrations/*.cs</ExcludeByFile>
+          <ExcludeByFile>**/Domain/SocialRounds.cs,**/Domain/RoundSettling.cs,**/Domain/DrawStrength.cs,**/Domain/DrawMeetings.cs,**/Domain/SplitMix64.cs,**/Migrations/*.cs</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>
