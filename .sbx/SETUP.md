@@ -1,8 +1,8 @@
 # Docker Sandboxes: first-time setup
 
 The steps to take once on a host, in order, before `./sandbox.sh` first runs.
-`README.md` beside this file explains each part in depth: this is the
-checklist, and it names the section to read.
+`README.md` beside this file is for day-to-day use: this is the checklist,
+and it names the section to read.
 
 ## 1. sbx and Docker
 

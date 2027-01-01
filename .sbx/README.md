@@ -108,7 +108,7 @@ For Claude Code. For Android with Codex, see [Codex](#codex).
 - **Sign in once:** run `/login` in an attached session, with the subscription account. An API key or a `claude setup-token` token can't use Remote Control. Until then the server retries every 30 seconds.
 - **Watch it:** `sbx exec -it social-tennis tmux attach -t remote-control` (detach with Ctrl-b d). If it isn't on your phone's list, look here: it may be waiting for an answer.
 - **After `sbx stop` or a daemon restart,** run the script again.
-- **Turn it off:** `--no-remote-control` for a run. `sbx settings set claude.remoteControl false` turns it off for every running sandbox.
+- **Turn it off:** `sbx settings set claude.remoteControl false`, for every running sandbox. The next run turns it on again unless you pass `--no-remote-control`, and so does the boot service unless it was installed with that flag. The flag alone doesn't stop a server that's already running: that takes `sbx stop`.
 
 **Whoever is signed in to that claude.ai account can run anything the sandbox can:** Claude Code runs with `--dangerously-skip-permissions`, so the limits are the sandbox's own, the allowed hosts and the `l1em1on1-claude` token.
 
