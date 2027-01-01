@@ -17,6 +17,3 @@ export function socialAndWeek(formData: FormData): SocialWeek | null {
 export const weekPage = ({ socialId, date }: SocialWeek): string => `${socialPage(socialId)}/weeks/${date}`;
 
 export const memberWeekPage = ({ socialId, date }: SocialWeek): string => `/socials/${socialId}/weeks/${date}`;
-
-export const isPlace = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;

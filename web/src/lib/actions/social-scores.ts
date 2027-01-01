@@ -1,9 +1,10 @@
 "use server";
 
 import { wholeOrBlank } from "@/lib/form-numbers";
+import { isPlace } from "@/lib/social";
 import { ids, refuse, write } from "@/lib/writes";
 import { socialGameNotices, socialScoreNotices } from "@/words/social-score-notices";
-import { type SocialWeek, socialAndWeek, weekPage, memberWeekPage, isPlace } from "@/lib/social-pages";
+import { type SocialWeek, socialAndWeek, weekPage, memberWeekPage } from "@/lib/social-pages";
 
 function gamesOf(value: FormDataEntryValue | null): number | null {
   return typeof value === "string" && /^\d{1,2}$/.test(value.trim()) ? Number(value.trim()) : null;

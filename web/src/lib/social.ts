@@ -364,3 +364,7 @@ export function describePlace(place: SocialPlace, status: SocialWeekStatus): { l
  * still change it under way.
  */
 export const isOver = (status: SocialWeekStatus): boolean => status === "Started" || status === "Ended";
+
+/** A place or a round of a draw, as an action is sent one. */
+export const isPlace = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10_000;

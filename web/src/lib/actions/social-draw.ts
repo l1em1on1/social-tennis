@@ -1,10 +1,10 @@
 "use server";
 
 import { isId } from "@/lib/ids";
-import { isWeekDate } from "@/lib/social";
+import { isPlace, isWeekDate } from "@/lib/social";
 import { write, writeCall, type Triage, type Written } from "@/lib/writes";
 import { drawChangeNotices, drawNotices, drawRemovalNotices } from "@/words/social-week-notices";
-import { type SocialWeek, socialAndWeek, weekPage, isPlace } from "@/lib/social-pages";
+import { type SocialWeek, socialAndWeek, weekPage } from "@/lib/social-pages";
 
 /**
  * Made again, it starts over from the list: names swapped in the draw go back.
