@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { scoreSocialGame } from "@/lib/actions/social-scores";
-import type { DrawPlace, GameScore } from "@/lib/social";
+import { drawPlaceKey, type DrawPlace, type GameScore } from "@/lib/social";
 
 /**
  * A partner to a line (a name broken across two lines reads as unfinished),
@@ -62,6 +62,7 @@ export function SocialScoreSheet({
 }): ReactNode {
   const label = (game.score ? words.change : words.add)[short ? "short" : "full"];
   const box = (side: 1 | 2): string => `score-${whose ? `${whose}-` : ""}${game.id}-${side}`;
+  const about = [game.id, game.score?.version, ...[...game.side1, ...game.side2].map(drawPlaceKey)].join(" ");
   return (
     <Sheet
       title={words.title({ round, court })}
@@ -70,8 +71,9 @@ export function SocialScoreSheet({
       triggerVariant="secondary"
       triggerClassName={triggerClassName}
     >
-      {/* Keyed by the version, so a refresh while it's open shows a score someone else put in, not what was typed over it. */}
-      <form key={game.score?.version ?? "new"} action={scoreSocialGame} className="flex flex-col gap-4">
+      {/* A refresh while it's open can bring another game to this court, other players, or a score someone else put in:
+          the boxes start again, so what was typed isn't saved as theirs. */}
+      <form key={about} action={scoreSocialGame} className="flex flex-col gap-4">
         <input type="hidden" name="socialId" value={socialId} />
         <input type="hidden" name="date" value={date} />
         <input type="hidden" name="gameId" value={game.id} />
