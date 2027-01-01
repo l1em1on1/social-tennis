@@ -63,7 +63,8 @@ test("a Social's manager invites a member to an invitation-only Social, who find
 
   const bell = ivy.page.getByRole("banner").getByRole("link", { name: notificationWords.title });
   await expect(async () => {
-    await ivy.page.reload();
+    // The app is still open, and brought back to the front.
+    await ivy.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(bell).toHaveAccessibleName(notificationWords.unread("1"), { timeout: 1_000 });
   }).toPass();
   await bell.click();
