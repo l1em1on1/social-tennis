@@ -1,4 +1,5 @@
 export const navigationWords = {
+  skip: "Skip to content",
   main: "Main",
   home: "Home",
   leagues: "Leagues",
