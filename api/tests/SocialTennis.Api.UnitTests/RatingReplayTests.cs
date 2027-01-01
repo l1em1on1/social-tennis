@@ -200,12 +200,24 @@ public class RatingReplayTests
     [Fact]
     public void Club_history_skips_retirements_and_games_with_no_club_weight()
     {
-        var history = RatingReplay.ClubHistory([
+        var history = RatingReplay.ClubHistory(GameKind.Singles, [
             Beat(A, B), Beat(A, C, day: 2), Beat(B, A, day: 3, retired: true), Beat(D, A, day: 4, weight: 0)]);
 
         Assert.Equal(2, history[A].Count);
         Assert.Equal(July.AddDays(1), history[A].Last);
         Assert.Equal(July, history[B].Last);
         Assert.DoesNotContain(D, history.Keys);
+    }
+
+    [Fact]
+    public void Each_kind_of_game_counts_in_full_toward_its_own_Rating_and_at_half_toward_the_other()
+    {
+        var singles = Beat(A, B, weight: 0.5);
+        var doubles = Doubles(2, [A, B], [C, D], 1);
+
+        Assert.Equal([0.5, 0.5], RatingReplay.Toward(GameKind.Singles, [singles, doubles]).Select(g => g.Weight));
+        Assert.Equal([0.25, 1], RatingReplay.Toward(GameKind.Doubles, [singles, doubles]).Select(g => g.Weight));
+        Assert.Equal(1, RatingReplay.ClubHistory(GameKind.Singles, [singles, doubles])[A].Count);
+        Assert.Equal(July.AddDays(1), RatingReplay.ClubHistory(GameKind.Doubles, [singles, doubles])[A].Last);
     }
 }

@@ -5,6 +5,5 @@ public record RatedClubPlayer(
     string Name,
     bool Unclaimed,
     int? Level,
-    int? Rating,
-    int? Results,
-    DateOnly? LastRatedOn);
+    ClubRatingFromResults Doubles,
+    ClubRatingFromResults Singles);

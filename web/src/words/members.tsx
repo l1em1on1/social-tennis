@@ -50,7 +50,7 @@ export const memberWords = {
   unset: "No level or gender yet",
   unclaimed: "From past results, not given to anyone yet",
   pastPlayers: "Players from past results",
-  rating: (rating: number) => `Rating ${rating}`,
+  ratings: { doubles: (rating: number) => `Doubles ${rating}`, singles: (rating: number) => `Singles ${rating}` },
   email: (name: string) => `${name}'s email`,
   give: "Give to them",
   giving: "Giving…",
@@ -69,9 +69,10 @@ export const levelWords = {
   notSet: "Not set",
   save: "Save",
   saving: "Saving…",
-  rating: "Rating from results",
+  doubles: "Doubles rating from results",
+  singles: "Singles rating from results",
   guide:
-    "We work it out each night from their games, starting at their level. Draws use it once the club switches to it, unless a social goes by its own.",
+    "We work them out each night from their games, starting at their level. Draws use them once the club switches to ratings, unless a social goes by its own.",
 };
 
 export const saveLevelLabel = (name: string): string => `${levelWords.save} ${levelWords.title(name)}`;

@@ -22,8 +22,8 @@ public static class GetClubRatings
 
         var players = await ClubMembers.Rated(db)
             .Where(m => m.ClubId == clubId)
-            .OrderBy(m => m.WorkedOutRating == null)
-            .ThenByDescending(m => m.WorkedOutRating)
+            .OrderBy(m => m.DoublesRating == null)
+            .ThenByDescending(m => m.DoublesRating)
             .ThenBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)
             .Select(m => new RatedClubPlayer(
@@ -31,9 +31,8 @@ public static class GetClubRatings
                 m.Player.Name,
                 m.Status == ClubMembershipStatus.Unclaimed,
                 m.Level,
-                m.WorkedOutRating,
-                m.RatingResults,
-                m.LastRatedOn))
+                new ClubRatingFromResults(m.DoublesRating, m.DoublesResults, m.DoublesLastRatedOn),
+                new ClubRatingFromResults(m.SinglesRating, m.SinglesResults, m.SinglesLastRatedOn)))
             .ToListAsync(cancellationToken);
         return TypedResults.Ok(new GetClubRatingsResponse(name, players, new PageInfo(players.Count)));
     }

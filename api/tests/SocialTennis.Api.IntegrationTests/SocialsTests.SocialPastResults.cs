@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.PastResults.Contracts;
 using SocialTennis.Api.Features.Socials.Contracts;
@@ -32,7 +33,7 @@ public partial class SocialsTests
         async Task<int> Rating()
         {
             Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-            return Assert.IsType<int>((await WorkedOutAsync(manager, clubId))[pat.PlayerId]);
+            return Assert.IsType<int>((await WorkedOutAsync(manager, clubId, GameKind.Singles))[pat.PlayerId]);
         }
 
         await SavedAsync(clubId, SinglesOnly(win, win, loss, loss));
@@ -144,7 +145,7 @@ public partial class SocialsTests
         Assert.DoesNotContain(history.Players, p => p.Name == "Private Name");
         Assert.Equal(2, Assert.Single(history.Players, p => p.Yours).GamesAgainst);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.True((await WorkedOutAsync(manager, clubId))[pat.PlayerId] > 1_500);
+        Assert.True((await WorkedOutAsync(manager, clubId, GameKind.Singles))[pat.PlayerId] > 1_500);
 
         var duplicate = await Preview(first, "club  ONLY", 1);
         Assert.Equal(HttpStatusCode.Conflict, (await Save(first, duplicate)).StatusCode);
@@ -200,7 +201,7 @@ public partial class SocialsTests
         var recent = (await sam.Client.GetFromJsonAsync<StatsResponse>(path + "?recent=true"))!;
         Assert.False(Assert.Single(recent.Players).Yours);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        var ratings = await WorkedOutAsync(manager, clubId);
+        var ratings = await WorkedOutAsync(manager, clubId, GameKind.Singles);
         Assert.True(ratings[sam.PlayerId] > 1_500);
         Assert.True(ratings[other.PlayerId] < 1_500);
     }

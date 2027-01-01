@@ -47,7 +47,7 @@ export const socialFormWords = {
   pastGames: "A change reaches its past games too.",
   ownRatings: "Draw by this social's own ratings",
   ownRatingsHint:
-    "We work them out each night from its scores alone. Anyone with fewer than 10 games here goes by the club's rating or their level.",
+    "We work them out each night from its doubles scores alone. Anyone with fewer than 10 doubles games here goes by the club's doubles rating or their level.",
   showRatings: "Show members this social's ratings",
   showRatingsHint:
     "Everyone who can see its lists sees each player's rating here. It gives a rough idea of their level. Left off, only those who run the social see it.",

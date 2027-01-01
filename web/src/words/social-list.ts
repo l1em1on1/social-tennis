@@ -13,7 +13,7 @@ export const socialListWords = {
   guest: "Guest",
   guestNamed: (name: string) => `${name} (guest)`,
   rating: "rating ",
-  guide: "The number by a name is their rating in this social, from its scores alone.",
+  guide: "The number by a name is their rating in this social, from its doubles scores alone.",
   drawn: ({ filled, empty }: { filled: string; empty: number }) =>
     `in the draw, on ${filled}${empty > 0 ? `, ${empty === 1 ? "a place" : `${empty} places`} empty` : ""}`,
   courts: ({ filled, total }: { filled: string; total: string }) => `${filled}, of ${total}`,

@@ -121,22 +121,34 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid>("ClubId")
                         .HasColumnType("uuid");
 
-                    b.Property<DateOnly?>("LastRatedOn")
-                        .HasColumnType("date");
+                    b.Property<DateOnly?>("DoublesLastRatedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("LastRatedOn");
+
+                    b.Property<int?>("DoublesRating")
+                        .HasColumnType("integer")
+                        .HasColumnName("WorkedOutRating");
+
+                    b.Property<int?>("DoublesResults")
+                        .HasColumnType("integer")
+                        .HasColumnName("RatingResults");
 
                     b.Property<int?>("Level")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("RatingResults")
                         .HasColumnType("integer");
 
                     b.Property<DateTimeOffset>("RequestedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Status")
+                    b.Property<DateOnly?>("SinglesLastRatedOn")
+                        .HasColumnType("date");
+
+                    b.Property<int?>("SinglesRating")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("WorkedOutRating")
+                    b.Property<int?>("SinglesResults")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.HasKey("PlayerId", "ClubId");

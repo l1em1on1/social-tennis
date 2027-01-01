@@ -3,9 +3,9 @@ import type { components } from "@/lib/api/schema";
 import { formatDate } from "@/lib/dates";
 import { clubRatingsWords as words, isProvisional } from "@/words/club-ratings";
 
-type RatedPlayer = components["schemas"]["RatedClubPlayer"];
+type Schemas = components["schemas"];
 
-export function ClubRatingsTable({ players }: { players: RatedPlayer[] }): ReactNode {
+export function ClubRatingsTable({ players }: { players: Schemas["RatedClubPlayer"][] }): ReactNode {
   return (
     <div className="overflow-x-auto rounded-md bg-surface shadow-card">
       <table aria-label={words.title} className="w-full text-right text-sm tabular-nums">
@@ -14,20 +14,17 @@ export function ClubRatingsTable({ players }: { players: RatedPlayer[] }): React
             <th scope="col" className="px-2 py-3 text-left">
               {words.name}
             </th>
-            <th scope="col" className="px-1">
-              {words.rating}
-            </th>
-            <th scope="col" className="px-1">
-              {words.results}
+            <th scope="col" className="px-2">
+              {words.doubles}
             </th>
             <th scope="col" className="px-2">
-              {words.latest}
+              {words.singles}
             </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {players.map((player) => (
-            <tr key={player.playerId}>
+            <tr key={player.playerId} className="align-top">
               <th scope="row" className="px-2 py-3 text-left wrap-anywhere">
                 {player.name}
                 <span className="block text-xs font-normal text-fg-muted">
@@ -35,28 +32,31 @@ export function ClubRatingsTable({ players }: { players: RatedPlayer[] }): React
                   {player.unclaimed && <> · {words.unclaimed}</>}
                 </span>
               </th>
-              <td className="px-1 text-base font-bold">
-                {player.rating?.toLocaleString("en-GB") ?? "—"}
-                {player.rating !== null && isProvisional(player.results) && (
-                  <span className="block text-xs font-normal text-fg-muted">{words.provisional}</span>
-                )}
-              </td>
-              <td className="px-1">{player.results ?? "—"}</td>
-              <td className="max-w-24 px-2 text-xs">
-                {player.lastRatedOn ? (
-                  <time dateTime={player.lastRatedOn}>{formatDate(player.lastRatedOn)}</time>
-                ) : player.rating === null ? (
-                  words.pending
-                ) : player.results === 0 ? (
-                  words.start
-                ) : (
-                  words.unknown
-                )}
-              </td>
+              <RatingCell {...player.doubles} />
+              <RatingCell {...player.singles} />
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+  );
+}
+
+function RatingCell({ rating, results, lastRatedOn }: Schemas["ClubRatingFromResults"]): ReactNode {
+  if (rating === null) return <td className="px-2 py-3 text-xs text-fg-muted">{words.pending}</td>;
+  return (
+    <td className="px-2 py-3 text-xs text-fg-muted">
+      <span className="block text-base font-bold text-fg">{rating.toLocaleString("en-GB")}</span>
+      {isProvisional(results) && <span className="block">{words.provisional}</span>}
+      <span className="block">{results === null ? words.unknown : words.results(results)}</span>
+      {lastRatedOn && (
+        <span className="block">
+          {words.latest}
+          <time className="whitespace-nowrap" dateTime={lastRatedOn}>
+            {formatDate(lastRatedOn)}
+          </time>
+        </span>
+      )}
+    </td>
   );
 }

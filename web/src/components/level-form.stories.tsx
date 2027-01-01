@@ -20,7 +20,8 @@ const meta = {
       playerId: "00000000-0000-4000-8000-0000000000b1",
       name: "Alex Morgan",
       level: 3,
-      workedOutRating: 1_542,
+      doublesRating: 1_542,
+      singlesRating: 1_488,
     },
     view: "level=3",
   },
@@ -34,8 +35,8 @@ export const Given: Story = {
     await expect(level).toHaveValue("3");
     await expect(canvas.getByText(levelWords.hint)).toBeVisible();
     await expect(canvas.queryByRole("spinbutton")).toBeNull();
-    await expect(canvas.getByRole("term")).toHaveTextContent(levelWords.rating);
-    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(/^1,542$/);
+    await expect(canvas.getAllByRole("term").map((term) => term.textContent)).toEqual([levelWords.doubles, levelWords.singles]);
+    await expect(canvas.getAllByRole("definition").map((rating) => rating.textContent)).toEqual(["1,542", "1,488"]);
     await expect(canvas.getByText(levelWords.guide)).toBeVisible();
     await userEvent.selectOptions(level, "5");
     await expect(canvas.getByRole("button", { name: saveLevelLabel("Alex Morgan") })).toBeEnabled();
@@ -49,12 +50,13 @@ export const NotGivenYet: Story = {
       playerId: "00000000-0000-4000-8000-0000000000b2",
       name: "Sam Lee",
       level: null,
-      workedOutRating: null,
+      doublesRating: null,
+      singlesRating: null,
     },
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText(memberSearchWords.level)).toHaveValue("");
-    await expect(canvas.getAllByRole("definition")[0]).toHaveTextContent(clubRatingsWords.pending);
+    for (const rating of canvas.getAllByRole("definition")) await expect(rating).toHaveTextContent(clubRatingsWords.pending);
   },
 };
 

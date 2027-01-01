@@ -46,27 +46,28 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
             .Concat(socials.Select(s => s.Game)).ToList();
         var given = await LevelsAsync(clubId, timeZone, cancellationToken);
-        var ratings = RatingReplay.Replay(levels.Keys, games, given);
-
-        // Keep these figures with the rating from this same replay. A Social with no Club weight
-        // can change its own rating, but contributes nothing to this one.
-        var history = RatingReplay.ClubHistory(games);
+        // A Social with no Club weight can change its own rating, but contributes nothing to these.
+        var doubles = Worked(GameKind.Doubles, levels.Keys, games, given);
+        var singles = Worked(GameKind.Singles, levels.Keys, games, given);
 
         // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
         // after the save commits, preserving the start the save gave (PostgreSQL docs, "Read Committed"). With
         // results the save gives none, so this replay's Rating stands.
         var rated = 0;
-        foreach (var (playerId, rating) in ratings)
+        foreach (var (playerId, level) in levels)
         {
-            var worked = RatingReplay.Stored(rating);
-            var level = levels[playerId];
-            var results = history.GetValueOrDefault(playerId);
+            var ofDoubles = doubles[playerId];
+            var ofSingles = singles[playerId];
+            var played = ofDoubles.Results + ofSingles.Results > 0;
             rated += await db.ClubMemberships
-                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && (m.Level == level || results.Count > 0))
+                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && (m.Level == level || played))
                 .ExecuteUpdateAsync(set => set
-                    .SetProperty(m => m.WorkedOutRating, worked)
-                    .SetProperty(m => m.RatingResults, results.Count)
-                    .SetProperty(m => m.LastRatedOn, results.Last), cancellationToken);
+                    .SetProperty(m => m.DoublesRating, ofDoubles.Rating)
+                    .SetProperty(m => m.DoublesResults, ofDoubles.Results)
+                    .SetProperty(m => m.DoublesLastRatedOn, ofDoubles.Last)
+                    .SetProperty(m => m.SinglesRating, ofSingles.Rating)
+                    .SetProperty(m => m.SinglesResults, ofSingles.Results)
+                    .SetProperty(m => m.SinglesLastRatedOn, ofSingles.Last), cancellationToken);
         }
 
         await StoreSocialRatingsAsync(clubId, SocialRatingsOf(clubId, socials, given), cancellationToken);
@@ -74,13 +75,27 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         return rated;
     }
 
+    private static Dictionary<Guid, (int Rating, int Results, DateOnly? Last)> Worked(
+        GameKind kind, IEnumerable<Guid> players, IReadOnlyList<RatingGame> games, IReadOnlyList<RatingLevel> given)
+    {
+        var history = RatingReplay.ClubHistory(kind, games);
+        return RatingReplay.Replay(players, RatingReplay.Toward(kind, games), given).ToDictionary(
+            rating => rating.Key,
+            rating =>
+            {
+                var (count, last) = history.GetValueOrDefault(rating.Key);
+                return (RatingReplay.Stored(rating.Value), count, last);
+            });
+    }
+
     /// <summary>
-    /// Its games alone, each in full, for everyone with one that counts, guests and those who have left included.
+    /// Its doubles games alone, each in full, for everyone with one that counts, guests and those who have left included.
     /// </summary>
     private static List<SocialRating> SocialRatingsOf(
         Guid clubId, IEnumerable<(Guid SocialId, RatingGame Game)> socials, IReadOnlyList<RatingLevel> given) =>
         [
-            .. socials.GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.SocialOwnWeight }).SelectMany(social =>
+            .. socials.Where(s => s.Game.Kind == GameKind.Doubles)
+                .GroupBy(s => s.SocialId, s => s.Game with { Weight = RatingReplay.SocialOwnWeight }).SelectMany(social =>
             {
                 var counted = RatingReplay.GamesCounted(social);
                 return RatingReplay.Replay(counted.Keys, social, given).Select(rating => new SocialRating

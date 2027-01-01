@@ -113,8 +113,8 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         var (_, cal) = await ParticipantAsync(manager, clubId, leagueId, "Cal", level: 2);
         var (deeClient, dee) = await ParticipantAsync(manager, clubId, leagueId, "Dee", level: 5);
         (await deeClient.DeleteAsync($"/players/{dee}/clubs/{clubId}")).EnsureSuccessStatusCode();
-        await factory.WorkedOutAsync(clubId, best, 1_100);
-        await factory.WorkedOutAsync(clubId, alex, 2_000);
+        await factory.WorkedOutAsync(clubId, best, 2_500, singles: 1_100);
+        await factory.WorkedOutAsync(clubId, alex, 1_250, singles: 2_000);
 
         async Task<List<(Guid PlayerId, double Rating)>> LadderAsync() =>
             [.. (await ProposalAsync(manager, leagueId)).Competitors.Select(c => (Assert.Single(c.Players).PlayerId, c.Rating))];
@@ -128,6 +128,15 @@ public class LeagueStartTests(AuthTestFactory factory) : LeagueArrangements, ICl
         Assert.Equal(workedOut, await LadderAsync());
         // The League's page shows the same, a Team's Rating included.
         Assert.Equal(1_300, (await LeagueAsync(manager, leagueId)).Teams.Single(t => t.PlayerIds.Contains(cal)).Rating);
+        // That was singles. A doubles League goes by the doubles Ratings.
+        var doublesId = await CreateLeagueAsync(manager, clubId, "DoublesMix");
+        foreach (var player in new[] { best, alex })
+        {
+            (await manager.PutAsync($"/leagues/{doublesId}/participants/{player}", null)).EnsureSuccessStatusCode();
+        }
+
+        var doubles = (await LeagueAsync(manager, doublesId)).Participants.ToDictionary(p => p.PlayerId, p => p.Rating);
+        Assert.Equal((2_500, 1_250), (doubles[best], doubles[alex]));
     }
 
     [Fact]

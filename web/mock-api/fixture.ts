@@ -100,7 +100,8 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
   gender: null,
   level: null,
   // Worked out last night; none for someone who joined since.
-  workedOutRating: 1_500,
+  doublesRating: 1_500,
+  singlesRating: 1_500,
   ...rest,
 });
 
@@ -110,15 +111,20 @@ const member = (n: number, name: string, email: string, rest: Partial<FixtureMem
  */
 const levelStart = (level: number | null): number => 1_500 + 200 * ((level ?? 3) - 3);
 
-const alex = member(1, "Alex Morgan", "alex.morgan@example.com", { gender: "Female", level: 3, workedOutRating: 1_542 });
+const alex = member(1, "Alex Morgan", "alex.morgan@example.com", {
+  gender: "Female",
+  level: 3,
+  doublesRating: 1_542,
+  singlesRating: 1_488,
+});
 const sam = member(2, "Sam Morgan", "alex.morgan@example.com");
-const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4, workedOutRating: 1_736 });
-const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2, workedOutRating: 1_300 });
+const jo = member(3, "Jo Bennett", "jo.bennett@example.com", { gender: "Male", level: 4, doublesRating: 1_736, singlesRating: 1_690 });
+const chris = member(4, "Chris Lee", "chris.lee@example.com", { signedIn: false, level: 2, doublesRating: 1_300, singlesRating: 1_300 });
 const priya = member(5, "Priya Shah", "priya.shah@example.com");
-const tom = member(6, "Tom Okafor", "tom.okafor@example.com", { workedOutRating: null });
+const tom = member(6, "Tom Okafor", "tom.okafor@example.com", { doublesRating: null, singlesRating: null });
 // Asking to join Spring Doubles together.
-const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3, workedOutRating: 1_495 });
-const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2, workedOutRating: 1_363 });
+const nia = member(7, "Nia Brooks", "nia.brooks@example.com", { gender: "Female", level: 3, doublesRating: 1_495, singlesRating: 1_495 });
+const ella = member(8, "Ella Grant", "ella.grant@example.com", { gender: "Female", level: 2, doublesRating: 1_363, singlesRating: 1_363 });
 
 /**
  * The Club's members, and Olly, who is in none. Each Club gives its own Level,
@@ -1017,8 +1023,8 @@ export const FIXTURE_SOCIAL_MANAGER = nia.email!;
  */
 export const fixtureUnclaimedPlayers: Record<string, Schemas["UnclaimedPlayer"][]> = {
   [RIVERSIDE.id]: [
-    { playerId: id("4", 1), name: "Ruth Lane", level: 2, workedOutRating: 1_288 },
-    { playerId: id("4", 2), name: "Sam Morgan", level: null, workedOutRating: 1_512 },
+    { playerId: id("4", 1), name: "Ruth Lane", level: 2, doublesRating: 1_288, singlesRating: 1_312 },
+    { playerId: id("4", 2), name: "Sam Morgan", level: null, doublesRating: 1_512, singlesRating: 1_506 },
   ],
   [HILLSIDE.id]: [],
 };

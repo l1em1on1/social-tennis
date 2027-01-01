@@ -48,8 +48,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             an Admin, and whether you&apos;ve turned off the updates we send you.
           </li>
           <li>
-            For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a rating worked
-            out from results; and in each social that keeps scores, a rating from its games: see Ratings, below.
+            For each of your players: name and gender, and in each club a level, which your club&apos;s managers set, and a doubles and a
+            singles rating worked out from results; and in each social that keeps scores, a rating from its doubles games: see Ratings,
+            below.
           </li>
           <li>
             Which clubs and leagues each player is in or has asked to join or leave, the answers, and their games and scores: the days they
@@ -111,16 +112,17 @@ export default async function PrivacyPage(): Promise<ReactNode> {
 
       <Section title="Ratings">
         <p>
-          Each club works out a rating for each of its members from their results. Once the club switches it on, it balances a social&apos;s
-          draw and suggests the order a league starts in. Until then, those go by each member&apos;s level.
+          Each club works out two ratings for each of its members from their results: one for doubles and one for singles. Once the club
+          switches them on, the doubles one balances a social&apos;s draw, and the matching one suggests the order a league starts in. Until
+          then, those go by each member&apos;s level.
         </p>
         <p>
-          It starts at the level your club&apos;s managers give you. Then your results move it: scored league games, games at socials that
-          keep scores, and past results the club gives us. A win moves it up and a loss moves it down. How big the win was doesn&apos;t
-          matter. A surprise moves it further, like beating stronger players, and it moves more while you&apos;ve few results or
-          haven&apos;t played for a while. A social&apos;s games count for half, unless its managers pick full or none. We work it out
-          afresh every night. Club managers and Admins can see the number of results used and the date of the latest one. Social managers
-          can see the number too, for players on their lists.
+          Both start at the level your club&apos;s managers give you. Then your results move them: scored league games, games at socials
+          that keep scores, and past results the club gives us. Each counts doubles or singles in full, and the other for half. A win moves
+          a rating up and a loss moves it down. How big the win was doesn&apos;t matter. A surprise moves it further, like beating stronger
+          players, and it moves more while you&apos;ve few results or haven&apos;t played for a while. A social&apos;s games count for half,
+          unless its managers pick full or none. We work them out afresh every night. Club managers and Admins can see the number of results
+          used and the date of the latest one, for each. Social managers can see the number too, for players on their lists.
         </p>
         <p>
           Club managers and Admins can see all club ratings. League managers can see ratings for players in their league or asking to join.
@@ -129,10 +131,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         </p>
         <p>
           A social that keeps scores also has a rating of its own for each of its players, worked out the same way from that social&apos;s
-          games alone, and how many games it&apos;s from. Its managers can have it balance that social&apos;s draw instead. Those who run
-          the social see it, and members don&apos;t, unless its managers choose to show it. Then everyone who can see the social&apos;s
-          lists sees it by the player&apos;s name. It starts from the player&apos;s level, so others can roughly tell that level from it, a
-          child&apos;s player included. It goes when the player leaves the club.
+          doubles games alone, and how many games it&apos;s from. Its managers can have it balance that social&apos;s draw instead. Those
+          who run the social see it, and members don&apos;t, unless its managers choose to show it. Then everyone who can see the
+          social&apos;s lists sees it by the player&apos;s name. It starts from the player&apos;s level, so others can roughly tell that
+          level from it, a child&apos;s player included. It goes when the player leaves the club.
         </p>
       </Section>
 

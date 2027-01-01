@@ -141,7 +141,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         await ApproveAsync(manager, clubId, playerId);
 
         var back = await MemberAsync(manager, clubId, playerId);
-        Assert.Equal((null, null), (back.Level, back.WorkedOutRating));
+        Assert.Equal((null, null), (back.Level, back.DoublesRating));
     }
 
     [Theory]
@@ -201,21 +201,26 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         var (client, playerId, clubId) = await MemberOfAClubAsync(manager);
         using var _ = client;
 
-        async Task<int?> SavedAsync(int? level)
+        async Task<(int? Doubles, int? Singles)> SavedAsync(int? level)
         {
             (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level })).EnsureSuccessStatusCode();
-            return (await MemberAsync(manager, clubId, playerId)).WorkedOutRating;
+            var member = await MemberAsync(manager, clubId, playerId);
+            return (member.DoublesRating, member.SinglesRating);
         }
 
         await factory.WorkedOutAsync(clubId, playerId, 1_500, results: 0);
-        Assert.Equal(1_700, await SavedAsync(4));
-        Assert.Equal(1_100, await SavedAsync(1));
+        Assert.Equal((1_700, 1_700), await SavedAsync(4));
+        Assert.Equal((1_100, 1_100), await SavedAsync(1));
         // None counts as Level 3.
-        Assert.Equal(1_500, await SavedAsync(null));
+        Assert.Equal((1_500, 1_500), await SavedAsync(null));
 
-        await factory.WorkedOutAsync(clubId, playerId, 1_380, results: 1);
-        Assert.Equal(1_380, await SavedAsync(5));
-        Assert.Equal(1_380, await SavedAsync(null));
+        // Results of either kind move both.
+        foreach (var (doubles, singles) in new[] { (1, 0), (0, 1) })
+        {
+            await factory.WorkedOutAsync(clubId, playerId, 1_380, doubles, 1_440, singles);
+            Assert.Equal((1_380, 1_440), await SavedAsync(5));
+            Assert.Equal((1_380, 1_440), await SavedAsync(null));
+        }
     }
 
     [Fact]
@@ -228,7 +233,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         (await manager.PutAsJsonAsync(LevelPath(clubId, playerId), new { level = 4 })).EnsureSuccessStatusCode();
 
         var member = await MemberAsync(manager, clubId, playerId);
-        Assert.Equal((4, null), (member.Level, member.WorkedOutRating));
+        Assert.Equal((4, null), (member.Level, member.DoublesRating));
     }
 
     [Fact]
@@ -256,7 +261,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
 
         // With no results, as it would have read without waiting, it would be 1,500.
         var member = await MemberAsync(manager, clubId, playerId);
-        Assert.Equal((3, 1_380), (member.Level, member.WorkedOutRating));
+        Assert.Equal((3, 1_380), (member.Level, member.DoublesRating));
     }
 
     [Fact]
@@ -275,7 +280,7 @@ public class PlayerDetailsTests(AuthTestFactory factory) : ClubArrangements, ICl
         var added = (await first.Content.ReadFromJsonAsync<AddClubPlayerResponse>())!;
         Assert.Equal("Alex Junior", added.Name);
         var before = await MemberAsync(manager, clubId, added.PlayerId);
-        Assert.Equal((email, false, (int?)null), (before.Email, before.SignedIn, before.WorkedOutRating));
+        Assert.Equal((email, false, (int?)null), (before.Email, before.SignedIn, before.DoublesRating));
 
         // Nobody has signed in with that address until now.
         using var parent = await factory.CreateSignedInClientAsync(email);

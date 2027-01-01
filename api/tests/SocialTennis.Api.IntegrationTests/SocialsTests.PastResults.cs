@@ -219,16 +219,16 @@ public partial class SocialsTests
 
         var id = await PreviewAsync(clubId, lost);
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_700, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_700, (await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId]);
 
         // Saved, it counts, Mo's name matched with its spaces and capitals.
         (await SaveAsync(clubId, id)).EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_468, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_468, (await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId]);
 
         (await (await factory.AdminClientAsync()).DeleteAsync($"/clubs/{clubId}/past-results/{id}")).EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
-        Assert.Equal(1_700, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_700, (await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId]);
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public partial class SocialsTests
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        Assert.Equal(1_468, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        Assert.Equal(1_468, (await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId]);
     }
 
     [Fact]
@@ -275,7 +275,7 @@ public partial class SocialsTests
 
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
-        var ratings = await WorkedOutAsync(manager, clubId);
+        var ratings = await WorkedOutAsync(manager, clubId, GameKind.Singles);
         Assert.Equal((1_662, 1_500, 1_362), (ratings[sam.PlayerId], ratings[otherSam.PlayerId], ratings[dee.PlayerId]));
         var saved = (await PastResultsAsync(clubId)).Saved!;
         Assert.Equal((4, 4), (saved.Names, saved.Matched));
@@ -320,7 +320,7 @@ public partial class SocialsTests
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
 
         // Pat has two wins from 1,500. Quin lost to that 1,500, not to a Pat the past result had already moved.
-        var ratings = await WorkedOutAsync(manager, clubId);
+        var ratings = await WorkedOutAsync(manager, clubId, GameKind.Singles);
         Assert.Equal((1_747, 1_338), (ratings[pat.PlayerId], ratings[quin.PlayerId]));
     }
 }
