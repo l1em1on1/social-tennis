@@ -12,6 +12,7 @@ import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
 import { leagueStartWords } from "@/words/league-start";
 import { clubEventWords } from "@/words/club-events";
+import { memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
 import { leagueWords } from "@/words/leagues";
@@ -53,9 +54,9 @@ import { memberSearchWords } from "@/words/member-search";
 import { scoreFormWords, scorePageWords } from "@/words/score-entry";
 import { gameStatusWords, resultWords, scoreHistoryWords } from "@/words/game";
 
-async function expectPhoneWidth(page: Page, where: string): Promise<void> {
+async function expectNoSidewaysScroll(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
+  expect(overflow, `sideways scroll on ${where} at ${page.viewportSize()?.width}px`).toBeLessThanOrEqual(0);
 }
 
 /**
@@ -97,7 +98,7 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: courtWords.edit(6) })).toBeVisible();
   await expect(page.getByRole("button", { name: courtWords.addTo(RIVERSIDE.name) })).toBeVisible();
   await expectButtonsApart(page, "Manage");
-  await expectPhoneWidth(page, "Manage");
+  await expectNoSidewaysScroll(page, "Manage");
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -113,7 +114,7 @@ test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {
   const autumn = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Autumn Singles" }) });
   await expect(autumn.getByText(leagueWords.ended, { exact: true })).toBeVisible();
   await expect(autumn.getByText(clubEventWords.started)).toHaveCount(0);
-  await expectPhoneWidth(page, clubEventWords.endedLeagues);
+  await expectNoSidewaysScroll(page, clubEventWords.endedLeagues);
   await expectNoSeriousA11yViolations(page);
 
   await page.getByRole("link", { name: clubEventWords.back }).click();
@@ -182,8 +183,51 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   await expect(grading).toBeHidden();
   await expect(page.getByRole("list", { name: memberWords.addresses }).getByRole("listitem")).toHaveCount(2);
   await expectButtonsApart(page, "a Club's members");
-  await expectPhoneWidth(page, "a Club's members");
+  await expectNoSidewaysScroll(page, "a Club's members");
   await expectNoSeriousA11yViolations(page);
+});
+
+test.describe("on a laptop", () => {
+  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false });
+
+  test("four members show at once, and Tab goes along each one's row", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, FIXTURE_MANAGER);
+    await page.goto("/manage");
+    await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
+    await expect(page.getByRole("heading", { name: memberWords.title, level: 1 })).toBeVisible();
+
+    for (const name of ["Alex Morgan", "Sam Morgan", "Chris Lee", "Ella Grant"]) {
+      await expect(page.getByRole("button", { name: memberActionWords.removePlayer(name) })).toBeInViewport({ ratio: 1 });
+    }
+
+    const along = [
+      page.getByRole("button", { name: memberActionWords.roleFor("chris.lee@example.com") }),
+      page.getByRole("link", { name: guestWords.open("Chris Lee") }),
+      page.getByRole("button", { name: levelWords.open("Chris Lee") }),
+      page.getByRole("button", { name: memberActionWords.removePlayer("Chris Lee") }),
+    ];
+    await along[0].focus();
+    let right = 0;
+    for (const control of along) {
+      await expect(control).toBeFocused();
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      right = box.x + box.width;
+      await page.keyboard.press("Tab");
+    }
+
+    await along[0].click();
+    const roles = page.getByRole("dialog", { name: memberActionWords.roleFor("Chris Lee") });
+    await expect(roles).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(along[0]).toBeFocused();
+
+    for (const width of [1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expectNoSidewaysScroll(page, "a Club's members");
+    }
+    await expectNoSeriousA11yViolations(page);
+  });
 });
 
 test.describe("more than one Club", () => {
@@ -219,7 +263,7 @@ test("Manage, as a Social manager, from fixed data", async ({ page }, testInfo) 
   await expect(page.getByRole("heading", { name: navigationWords.leagues })).toHaveCount(0);
   await expect(page.getByRole("link", { name: manageWords.members })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^Courts/ })).toHaveCount(0);
-  await expectPhoneWidth(page, "Manage, as a Social manager");
+  await expectNoSidewaysScroll(page, "Manage, as a Social manager");
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -260,7 +304,7 @@ test("a Social's page, from fixed data", async ({ page }, testInfo) => {
   await expect(page.getByRole("list", { name: socialManagerWords.list("Thursday Club Night") })).toContainText("Jo Bennett");
   await expect(page.getByLabel(socialManagerWords.give)).toContainText("Nia Brooks (nia.brooks@example.com)");
   await expectButtonsApart(page, "a Social's page");
-  await expectPhoneWidth(page, "a Social's page");
+  await expectNoSidewaysScroll(page, "a Social's page");
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -321,7 +365,7 @@ test("an open week's list, from fixed data", PICTURED, async ({ page }, testInfo
   await expectButtonsApart(page, "an open week's page");
   // Names have the row's space beside its buttons: no word is broken.
   await expectWordsWhole(listed(page).locator("span.block"));
-  await expectPhoneWidth(page, "an open week's page");
+  await expectNoSidewaysScroll(page, "an open week's page");
   await expectNoSeriousA11yViolations(page);
 
   // "Change ⋯" shows the week's settings and what can change, under its line.
@@ -393,7 +437,7 @@ test("a week under way, as its Social manager, from fixed data", async ({ page }
   await expect(page.getByRole("button", { name: addGameWords.title, exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: socialDrawWords.remake })).toHaveCount(0);
   await expectButtonsApart(page, "a week under way, with its draw");
-  await expectPhoneWidth(page, "a week under way, with its draw");
+  await expectNoSidewaysScroll(page, "a week under way, with its draw");
   await expectNoSeriousA11yViolations(page);
 
   // On the night, its managers still sort the list and take anyone off.
@@ -421,7 +465,7 @@ test("a week whose draw has a place empty, from fixed data", async ({ page }, te
   await expect(page.getByText("· in the draw, on 2 doubles courts, a place empty")).toBeVisible();
   await expect(listed(page).filter({ hasText: "waiting" })).toHaveCount(0);
   await expectButtonsApart(page, "a week whose draw has a place empty");
-  await expectPhoneWidth(page, "a week whose draw has a place empty");
+  await expectNoSidewaysScroll(page, "a week whose draw has a place empty");
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -443,7 +487,7 @@ test("a week whose draw is out of date, from fixed data", async ({ page }, testI
   await expect(page.getByText("6 playing")).toBeVisible();
   await expect(page.getByText("· in the draw, on 1 doubles court and a singles court")).toBeVisible();
   await expectButtonsApart(page, "a week whose draw is out of date");
-  await expectPhoneWidth(page, "a week whose draw is out of date");
+  await expectNoSidewaysScroll(page, "a week whose draw is out of date");
   await expectNoSeriousA11yViolations(page);
 });
 
@@ -462,7 +506,7 @@ test("changing a week, with a court closed that day, from fixed data", async ({ 
   await expect(courts.getByText(courtWords.picker.closedPicked)).toBeVisible();
   await expect(courts.getByRole("button", { name: courtWords.up(6) })).toBeEnabled();
   await expectButtonsApart(page, "changing a week, with a court closed that day");
-  await expectPhoneWidth(page, "changing a week, with a court closed that day");
+  await expectNoSidewaysScroll(page, "changing a week, with a court closed that day");
   await expectNoSeriousA11yViolations(page);
 });
 
