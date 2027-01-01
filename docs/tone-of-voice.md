@@ -23,7 +23,7 @@ Write as a friendly **club-mate** sorting out the games: warm and relaxed, a lit
 
 ## Examples
 
-These are from #285. Each "before" is the plain or robotic version it replaced.
+Each "before" is the plain or robotic version it replaced.
 
 | Before | After |
 | --- | --- |
@@ -35,7 +35,7 @@ These are from #285. Each "before" is the plain or robotic version it replaced.
 | Save default times | Save my week |
 | default · own time | usual · changed |
 
-These are the owner's picks from #299 (2026-12-01), signing in and joining:
+These are the owner's picks for signing in and joining:
 
 | Before | After |
 | --- | --- |
@@ -45,4 +45,4 @@ These are the owner's picks from #299 (2026-12-01), signing in and joining:
 
 ## Where the voice leaves room
 
-Offer the owner two or three versions to choose from, as #285 did, and add each choice that sets a rule to this page.
+Offer the owner two or three versions to choose from, and add each choice that sets a rule to this page.

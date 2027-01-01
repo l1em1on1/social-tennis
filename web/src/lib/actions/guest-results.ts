@@ -1,7 +1,7 @@
 "use server";
 
-import { guestNotices, historyHref } from "@/lib/guest-results";
-import { membersHref } from "@/lib/club";
+import { guestNotices } from "@/words/guest-results";
+import { guestResultsHref, membersHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { ids, refuse, write } from "@/lib/writes";
 
@@ -12,7 +12,7 @@ export async function setGuestCredit(data: FormData): Promise<void> {
   const link = mode === "link";
   // A player can leave during confirmation. Their history may disappear on a refused link or the last undo.
   const members = guestNotices.at(membersHref(path.clubId));
-  const back = link ? guestNotices.at(historyHref(path.clubId, path.playerId)) : members;
+  const back = link ? guestNotices.at(guestResultsHref(path.clubId, path.playerId)) : members;
   const invalid = back.on(400, "list-changed");
   if (!link && mode !== "undo") refuse(invalid);
   const results = data.getAll("result").map((value) => {

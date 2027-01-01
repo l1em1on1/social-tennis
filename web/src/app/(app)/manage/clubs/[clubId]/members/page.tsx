@@ -7,8 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LevelButton, LevelSheet } from "@/components/level-sheet";
 import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
-import { guestWords } from "@/words/guest-results";
-import { guestNotices, historyHref } from "@/lib/guest-results";
+import { guestNotices, guestWords } from "@/words/guest-results";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
@@ -21,7 +20,17 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { claimUnclaimedPlayer, withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
-import { GENDERS, LEVELS, PRE_APPROVED, clubHref, membersHref, membersQuery, membersView, type MembersView } from "@/lib/club";
+import {
+  guestResultsHref,
+  GENDERS,
+  LEVELS,
+  PRE_APPROVED,
+  clubHref,
+  membersHref,
+  membersQuery,
+  membersView,
+  type MembersView,
+} from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { managedClubs } from "@/lib/managed-clubs";
 import { pagesBeside } from "@/lib/paging";
@@ -103,7 +112,7 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
               key={playerId}
               prefetch={false}
               className="flex min-h-11 items-center wrap-anywhere text-accent underline"
-              href={historyHref(clubId, playerId) + "?linked=1"}
+              href={guestResultsHref(clubId, playerId) + "?linked=1"}
             >
               {guestWords.open(name)}
             </Link>
@@ -242,7 +251,7 @@ function Login({ clubId, email, held }: { clubId: string; email: string; held: M
               <Link
                 prefetch={false}
                 className="flex min-h-11 w-fit items-center text-sm text-accent underline"
-                href={historyHref(clubId, member.playerId)}
+                href={guestResultsHref(clubId, member.playerId)}
                 aria-label={guestWords.open(member.name)}
               >
                 {guestWords.title}
