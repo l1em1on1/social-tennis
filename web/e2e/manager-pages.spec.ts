@@ -7,6 +7,7 @@ import { listAddWords, listPlannerWords, listRowWords } from "@/words/social-lis
 import { addGameWords, socialScoreWords } from "@/words/social-scores";
 import { socialListWords } from "@/words/social-list";
 import { adminWords } from "@/words/admin";
+import { addAccountWords } from "@/words/add-account";
 import { courtName, courtWords } from "@/words/courts";
 import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
@@ -100,6 +101,32 @@ test("a Club's page, from fixed data", PICTURED, async ({ page }, testInfo) => {
   await expectButtonsApart(page, "Manage");
   await expectNoSidewaysScroll(page, "Manage");
   await expectNoSeriousA11yViolations(page);
+});
+
+test.describe("on a computer", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("Manage's right column has no gap, and links to its sections land on them", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, FIXTURE_MANAGER);
+    await page.goto("/manage");
+
+    const column = [manageWords.managers, manageWords.addSomeone, courtWords.title, manageWords.link, manageWords.ratings].map((title) =>
+      page.getByRole("region", { name: title }),
+    );
+    for (const width of [1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      const boxes = await Promise.all(column.map(async (section) => (await section.boundingBox())!));
+      for (const [index, box] of boxes.slice(1).entries()) {
+        const above = boxes[index];
+        expect(box.x).toBe(above.x);
+        expect(box.y - (above.y + above.height), `above section ${index + 2} at ${width}px`).toBeLessThanOrEqual(24);
+      }
+    }
+
+    await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
+    await page.getByRole("link", { name: addAccountWords.shortcut }).click();
+    await expect(page.getByRole("heading", { name: manageWords.addSomeone })).toBeInViewport();
+  });
 });
 
 test("a Club's ended Leagues, from fixed data", async ({ page }, testInfo) => {

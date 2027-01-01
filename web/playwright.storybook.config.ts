@@ -2,9 +2,10 @@ import { defineConfig } from "@playwright/test";
 
 /**
  * Storybook's checks (storybook-tests/): the accessibility of every story of
- * the built Storybook, in light and dark (ADR-0009), and drags on the Social
- * list's story, at the phone width its snapshots use. Runs in the `storybook`
- * compose service, after `npm run build-storybook`:
+ * the built Storybook, in light and dark (ADR-0009), drags on the Social
+ * list's story, and layouts. At a phone's width, unless a test sets a
+ * computer's. Runs in the `storybook` compose service, after
+ * `npm run build-storybook`:
  *
  *   docker compose --profile storybook run --rm --no-deps storybook npm run test-storybook
  *
