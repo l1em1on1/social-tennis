@@ -9,11 +9,10 @@ import { SearchForm } from "@/components/ui/search-form";
 import { DoneState, ErrorState } from "@/components/ui/states";
 import { TextLink } from "@/components/ui/text-link";
 import { apiWithSession } from "@/lib/api/server";
-import { membersHref } from "@/lib/club";
-import { guestNotices, historyHref } from "@/lib/guest-results";
+import { guestResultsHref, membersHref } from "@/lib/club";
 import { isId } from "@/lib/ids";
 import { pageStart, pagesBeside } from "@/lib/paging";
-import { guestWords as words } from "@/words/guest-results";
+import { guestNotices, guestWords as words } from "@/words/guest-results";
 
 export const metadata = { title: words.title };
 
@@ -31,7 +30,7 @@ export default async function GuestHistoryPage({
   });
   if (response.status === 403 || response.status === 404) notFound();
   if (!data && response.status !== 400) throw new Error(`Guest results failed with ${response.status}`);
-  const path = historyHref(clubId, playerId);
+  const path = guestResultsHref(clubId, playerId);
   const notice = guestNotices.read(query);
   const { previous, next } = pagesBeside({ start: offset, total: data?.page.total ?? 0, size: data?.page.limit ?? 50 });
   const at = (start?: number): string | undefined =>

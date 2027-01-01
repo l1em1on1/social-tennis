@@ -1,3 +1,5 @@
+import { notices } from "@/lib/writes/core";
+
 export const guestWords = {
   former: "Linked games for former members",
   formerHint: "This player has left the club. You can still undo a link if it was a mistake.",
@@ -25,3 +27,8 @@ export const guestWords = {
   removed: "Links removed. The original guest results are back in the stats.",
   refused: { title: "No links changed", description: "Check the games again. Someone can only play once in each round." },
 };
+
+export const guestNotices = notices("guest-credit", {
+  done: { linked: guestWords.saved, removed: guestWords.removed },
+  refused: { "list-changed": guestWords.refused },
+});

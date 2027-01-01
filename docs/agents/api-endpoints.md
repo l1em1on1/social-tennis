@@ -26,7 +26,7 @@ api/src/SocialTennis.Api/
 
 1. **`Features/<Feature>/<EndpointName>.cs`**: a static class named like the file, with one member, `HandleAsync`. No verb, path, filter or `WithName` here.
 2. **Contracts**: one record per file in the feature's `Contracts/` folder (always a folder, even for one record), named like the file.
-3. **`HandleAsync`** holds the logic and takes its dependencies as parameters (`TennisDbContext`, options, `TimeProvider`, `CancellationToken`). Extract a service only when a second caller appears. `CancellationToken` is the last parameter of every method that takes one, and is required. The exception is a handler with optional query parameters (`offset`, `limit`, …): C# allows no required parameter after an optional one, so its token keeps `= default` (owner, 2026-12-16, #568).
+3. **`HandleAsync`** holds the logic and takes its dependencies as parameters (`TennisDbContext`, options, `TimeProvider`, `CancellationToken`). Extract a service only when a second caller appears. `CancellationToken` is the last parameter of every method that takes one, and is required. The exception is a handler with optional query parameters (`offset`, `limit`, …): C# allows no required parameter after an optional one, so its token keeps `= default`.
 4. **The route**, in `<Feature>Endpoints.cs`, as a method group, with its validator and its name. `Features/Auth/AuthEndpoints.cs` has the shape:
 
    ```csharp
@@ -92,7 +92,7 @@ public record MagicLinkRequest(string Email, string? Join = null)
 - **No constructor parameters** (the `new()` constraint): anything needing the database, configuration or the user is a rule for `HandleAsync`.
 - **Validators only check.** Normalising (trimming, lower-casing) happens in `HandleAsync`; trimming to decide acceptability is fine.
 - A validator checks what the request alone answers: length, format, required, ranges.
-- **The API accepts numbers only as JSON numbers,** never as text (`NumberHandling` in `Program.cs`), so the contract types each integer `number`. A body that doesn't bind, such as a number sent as text, gets a 400 problem on every route, `.ValidatesBody` or not, naming the field when it's a value of the wrong type (`Validation/BindingFailures.cs`). That 400 is written here once, not declared on each route's OpenAPI entry (owner, 2026-12-16).
+- **The API accepts numbers only as JSON numbers,** never as text (`NumberHandling` in `Program.cs`), so the contract types each integer `number`. A body that doesn't bind, such as a number sent as text, gets a 400 problem on every route, `.ValidatesBody` or not, naming the field when it's a value of the wrong type (`Validation/BindingFailures.cs`). That 400 is written here once, not declared on each route's OpenAPI entry.
 
 ## Naming
 

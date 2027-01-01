@@ -55,3 +55,5 @@ export function membersHref(clubId: string, view: Partial<MembersView> = {}): st
   const query = membersQuery(view);
   return `${clubHref(clubId)}/members${query && `?${query}`}`;
 }
+
+export const guestResultsHref = (clubId: string, playerId: string): string => `${membersHref(clubId)}/${playerId}/guest-results`;

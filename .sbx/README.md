@@ -290,7 +290,7 @@ This section covers Claude Code. For Android with Codex, see [Codex](#codex).
 
 [Remote Control](https://code.claude.com/docs/en/remote-control) drives the
 sandbox's Claude Code from claude.ai/code or the Claude mobile app, **also
-after you log out of the host** (#179). `../sandbox.sh` sets it up on every
+after you log out of the host**. `../sandbox.sh` sets it up on every
 run, in four parts:
 
 - **`sbx settings set claude.remoteControl true`**, on the host. sbx keeps
@@ -479,7 +479,7 @@ files but flags every package type (`WebApplicationFactory`, `Fact`, `Assert`)
 as missing. The `nuget` kit allows `api.nuget.org`, which serves both the
 service index and the package downloads.
 
-**Restores for the language servers are automatic (#121).** A `SessionStart`
+**Restores for the language servers are automatic.** A `SessionStart`
 hook (`.claude/hooks/lsp-restore.sh`, registered in `.claude/settings.json`)
 keeps them current:
 
