@@ -45,6 +45,21 @@ export const Icons: Story = {
   ),
 };
 
+/** Each icon draws at the size asked for, smaller or larger than the one it has on its own. */
+export const Sizes: Story = {
+  render: () => (
+    <div className="flex items-center gap-4">
+      <Icon name="grip" className="size-4" />
+      <Icon name="grip" />
+      <Icon name="grip" className="size-6" />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const widths = [...canvasElement.querySelectorAll("svg")].map((icon) => icon.getBoundingClientRect().width);
+    await expect(widths).toEqual([16, 20, 24]);
+  },
+};
+
 export const Tones: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   render: () => (
