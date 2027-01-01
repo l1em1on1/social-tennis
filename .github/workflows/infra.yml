@@ -66,7 +66,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: Shared image pins (Postgres, Azure CLI) are the same everywhere
+      - name: Shared image pins are the same everywhere
         run: scripts/check.sh pins
       - name: The scripts' own tests (stubbed Docker calls)
         run: scripts/check.sh script-tests
