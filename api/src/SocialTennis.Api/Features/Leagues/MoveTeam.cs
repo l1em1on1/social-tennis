@@ -14,6 +14,8 @@ namespace SocialTennis.Api.Features.Leagues;
 /// </summary>
 public static class MoveTeam
 {
+    private sealed record Place(Guid TeamId, int Division, bool Withdrawn);
+
     public static async Task<Results<NoContent, NotFound, ValidationProblem, ProblemHttpResult>> HandleAsync(
         Guid leagueId,
         MoveTeamRequest request,
@@ -57,7 +59,7 @@ public static class MoveTeam
         var places = await db.LadderPlaces
             .Where(p => p.StageId == stage.Id)
             .OrderBy(p => p.Position)
-            .Select(p => new { p.TeamId, p.Division, Withdrawn = p.Team.WithdrawnAt != null })
+            .Select(p => new Place(p.TeamId, p.Division, p.Team.WithdrawnAt != null))
             .ToListAsync(cancellationToken);
         if (places.SingleOrDefault(p => p.TeamId == request.TeamId) is not { } place)
         {
@@ -92,38 +94,47 @@ public static class MoveTeam
             .Where(g => g.StageId == stage.Id && g.Score == null && g.Sides.Any(s => s.TeamId == request.TeamId))
             .ExecuteDeleteAsync(cancellationToken);
 
-        // A Division is a run of consecutive places, and a place's key is its position, so every place is renumbered. A
-        // withdrawn Team gets no new Game: nobody could play it, and it would hold up the close.
-        var opponents = places.Where(p => p.Division == request.ToDivision && !p.Withdrawn).Select(p => p.TeamId).ToList();
+        await PlaceAtTheBottomAsync(db, leagueId, stage.Id, places, request, cancellationToken);
+        AddGames(db, leagueId, stage.Id, places, request);
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return TypedResults.NoContent();
+    }
+
+    /// <summary>
+    /// A Division is a run of consecutive places, and a place's key is its position, so every place is renumbered.
+    /// </summary>
+    private static async Task PlaceAtTheBottomAsync(
+        TennisDbContext db, Guid leagueId, Guid stageId, List<Place> places, MoveTeamRequest request, CancellationToken cancellationToken)
+    {
         var order = places
             .Where(p => p.TeamId != request.TeamId)
             .Select(p => (p.TeamId, p.Division))
             .ToList();
         order.Insert(order.FindLastIndex(p => p.Division == request.ToDivision) + 1, (request.TeamId, request.ToDivision));
-        await db.LadderPlaces.Where(p => p.StageId == stage.Id).ExecuteDeleteAsync(cancellationToken);
-        for (var index = 0; index < order.Count; index++)
+        await db.LadderPlaces.Where(p => p.StageId == stageId).ExecuteDeleteAsync(cancellationToken);
+        db.LadderPlaces.AddRange(order.Select((place, index) => new LadderPlace
         {
-            db.LadderPlaces.Add(new LadderPlace
-            {
-                StageId = stage.Id,
-                LeagueId = leagueId,
-                Position = index + 1,
-                Division = order[index].Division,
-                TeamId = order[index].TeamId,
-            });
-        }
+            StageId = stageId,
+            LeagueId = leagueId,
+            Position = index + 1,
+            Division = place.Division,
+            TeamId = place.TeamId,
+        }));
+    }
 
-        // It plays each of them once; they're higher, so each is Side 1.
-        foreach (var opponent in opponents)
+    /// <summary>
+    /// It plays each of them once; they're higher, so each is Side 1. Not a withdrawn Team: nobody could play the Game,
+    /// and it would hold up the close.
+    /// </summary>
+    private static void AddGames(TennisDbContext db, Guid leagueId, Guid stageId, List<Place> places, MoveTeamRequest request)
+    {
+        foreach (var opponent in places.Where(p => p.Division == request.ToDivision && !p.Withdrawn))
         {
-            var game = new Game { Id = Guid.NewGuid(), LeagueId = leagueId, StageId = stage.Id, Division = request.ToDivision };
-            game.Sides.Add(new GameSide { LeagueId = leagueId, Side = 1, TeamId = opponent });
+            var game = new Game { Id = Guid.NewGuid(), LeagueId = leagueId, StageId = stageId, Division = request.ToDivision };
+            game.Sides.Add(new GameSide { LeagueId = leagueId, Side = 1, TeamId = opponent.TeamId });
             game.Sides.Add(new GameSide { LeagueId = leagueId, Side = 2, TeamId = request.TeamId });
             db.Games.Add(game);
         }
-
-        await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return TypedResults.NoContent();
     }
 }
