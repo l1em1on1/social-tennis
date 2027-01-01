@@ -1,541 +1,183 @@
 # Docker Sandboxes setup
 
-Runs Claude Code or Codex CLI inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/)
-(`sbx`), so an agent gets the project toolchain without anything landing on the
-host (ADR-0005). It is for agents: people edit on the host and run the stack
-with `docker compose` (see the main README).
+Runs Claude Code or Codex CLI inside a [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) (`sbx`), so an agent gets the project's toolchain without anything landing on the host (ADR-0005). It's for agents: people edit on the host and run the stack with `docker compose` (the main README).
 
-The launcher runs Claude Code with sbx's Claude agent or [Codex](#codex)
-with the shell agent and the standalone installer. Both get the same
-development tools through v3 mixin kits.
+**Setting up a host for the first time?** Start with [SETUP.md](SETUP.md): the network policy, the secrets and the clones, in order.
 
-**Setting up a host for the first time?** Start with [SETUP.md](SETUP.md): the
-network policy, the secrets and the clones, in order.
-
-For any agent:
-
-- `kits/toolchain/`: the .NET 10 SDK (with ICU), Node 24, `csharp-ls` and
-  `typescript-language-server`, linked into `/usr/local/bin`, for an agent's
-  LSP plugins, plus an install hook that adds Debian's Chromium and
-  `python3-venv`. Chromium is the browser the Playwright MCP server drives
-  (headless, set by the kit's `PLAYWRIGHT_MCP_*` args, which both agents' setups
-  use). `python3-venv` lets Claude Code's `security-guidance` build the venv
-  for its Agent SDK. It allows egress to npm and PyPI, which that server and
-  `security-guidance` fetch from.
-- `kits/context7/`: the Context7 MCP server's API key, through the sandbox
-  proxy, and egress to it.
-- `kits/github/`: `gh` (issues, PRs) and `git push` to github.com over HTTPS as
-  `l1em1on1-claude`, with the token held by the sandbox proxy.
-- `kits/nuget/`: egress to `api.nuget.org`, so `dotnet restore` works and
-  `csharp-ls` can resolve packages. See [NuGet restore](#nuget-restore).
-- `kits/rtk/`: the RTK binary.
-
-Each agent's own, which `sandbox.sh` adds for that agent only:
-
-- `kits/claude-setup/`: the Claude Code plugins in `.claude/settings.json`,
-  Context7's included, from a list kept by hand in the hook (add a line there
-  with each new plugin), and RTK's Claude Code hook, registered at creation. RTK
-  leaves `git commit` and `git push` as typed, so `security-guidance` reviews
-  them. `security-guidance` reviews each turn's diff, and each commit or push,
-  on the subscription's usage; `ENABLE_STOP_REVIEW=0` or
-  `ENABLE_COMMIT_REVIEW=0` in the environment turns either off.
-- `kits/codex-setup/`: Codex's Context7 and Playwright MCP servers
-  (`config.toml`, installed as `/etc/codex/config.toml`), RTK's Codex hook, and
-  egress to chatgpt.com and auth.openai.com for a ChatGPT-plan sign-in.
-- `kits/codex-standalone/`: supplies Codex to `codex-setup` on the shell
-  agent. Its `project-codex` command uses the installed package in the
-  mounted workspace and leaves the host API key out of the process.
-
-Each kit is a directory with a descriptor, `<kit>.yaml`. The toolchain and rtk
-kits also have `<kit>.dockerfile` for their image content. The Codex kits
-copy `config.toml` (codex-setup) and `project-codex` (codex-standalone) into
-the image. The format is Docker's
-[sandbox kit spec](https://github.com/docker/sandbox-kit-spec), v3. Its
-capabilities include `network-policy@1` (egress), `credential@1` (a
-proxy-held secret), `lifecycle@1` (install hooks) and `agent-context@1`/`@2`
-(instructions for the agent).
-
-**Checking a kit after editing it.** Build it with the kit frontend. It decodes
-the descriptor strictly, so an unknown field is an error, and it needs only
-Docker:
-
-```bash
-docker buildx build -f .sbx/kits/<kit>/<kit>.yaml -t sbx-kit-<kit>:dev .sbx/kits/<kit>
-```
-
-On the host, `sbx kit inspect ./.sbx/kits/<kit>` also checks the kit against
-what that sbx supports. A kit with a build (toolchain, rtk, codex-setup, codex-standalone) needs
-the Buildx builder `../sandbox.sh` creates, since Docker's default one can't
-export what sbx builds ("OCI exporter is not supported for the docker driver"):
-
-```bash
-BUILDX_BUILDER=sbx-kit-builder sbx kit inspect ./.sbx/kits/codex-setup
-```
-
-It exists once `../sandbox.sh` has created a sandbox; before that, make it
-with `docker buildx create --name sbx-kit-builder --driver docker-container`.
-
-**Hooks run after the agent kit's.** Install hooks run in dependency order,
-a provider's before its requirers'. So each setup kit, which changes its
-agent's configuration, requires that agent (`claude` or `codex`), and `rtk`
-for the binary its `rtk init` runs. The kits for any agent require none.
-
-**Nothing relies on a kit's `ENV`**. The tools are linked into `/usr/local/bin`, which is
-already on the agent kits' `PATH`. .NET finds its runtime through
-`/etc/dotnet/install_location`. The github kit's commit identity uses args
-with `env:`, the spec's way to set the container's environment.
+How each step works, and why, is in the file that does it: `../sandbox.sh` (`--help` lists its options) and each kit's `kits/<kit>/<kit>.yaml`. This page is what you run, and what to watch for.
 
 ## Running
 
-**Two clones.** The sandbox mounts one checkout, the agent's, and can write
-all of it, `.git/` included. Keep a second clone for yourself, which the
-sandbox never mounts. Do your own git work there (pull, review, try a branch),
-and run `sandbox.sh` from it, naming the agent's checkout with `--workspace`:
-
 ```bash
-git clone https://github.com/l1em1on1/social-tennis.git <your clone>   # once
 cd <your clone> && git switch main && git pull
-./sandbox.sh --workspace <the agent's checkout>
+./sandbox.sh --workspace <the agent's checkout>                  # Claude Code
+./sandbox.sh --agent codex --workspace <the agent's checkout>    # Codex
 ```
 
-The script then reads the kits and runs git in your clone, and the sandbox
-mounts the agent's checkout. Run without `--workspace`, it uses the checkout
-it's in, as before, and warns. Look at the agent's work on GitHub, or fetch its
-branches into your clone; run nothing from its checkout. A sandbox keeps the
-workspace it was created with, so an existing one needs no change: run it from
-your clone with `--workspace` from now on, and install the boot service from
-there. The examples below say `../sandbox.sh`, from `.sbx/`; add
-`--workspace` when you run them from your clone. Install the boot service
-after the sandbox exists: it only starts one.
+The script creates the sandbox if there is none, starts it detached, so it runs on after you log out, and attaches. `--no-attach` leaves out the last step. If creating fails, `--debug` prints each kit's install output; in a sandbox that was created, the logs are at `/var/log/sbx-kits/<kit>/install-<n>.log`.
 
-`../sandbox.sh` does all of this. It checks that sbx is new enough
-(`SBX_MIN_VERSION`). If creating fails, `../sandbox.sh --debug` passes sbx's
-`-D`, which prints each kit install hook's output and the startup log. In a sandbox that
-was created, the install logs are at `/var/log/sbx-kits/<kit>/install-<n>.log`
-(`sbx exec <name> cat ...`). By hand:
+**Two clones.** The sandbox mounts the agent's checkout and can write all of it, `.git/` included. So keep a second clone for yourself, which no sandbox mounts, do your own git work there, and run `sandbox.sh` from it. Look at the agent's work on GitHub, or fetch its branches into your clone. Run nothing from the agent's checkout.
 
-Store the secrets: the commands are in [SETUP.md](SETUP.md), "Secrets", and
-what each holds is in [GitHub access](#github-access) and
-[Context7 API key](#context7-api-key). They are global,
-for every sandbox.
+**Replacing a sandbox.** Kits attach at creation only, so a changed kit needs a new sandbox: `sbx rm <name>`, then the script again. The repo is a bind mount and stays; what's only in the sandbox goes. That's the owner's decision. Before removing one:
 
-Then create the sandbox with the kits. The first time, sbx builds the
-toolchain and rtk kits' images, which takes a few minutes. It builds a kit
-directory on demand, cached by its source, with the host's Docker Buildx
-([kit spec README](https://github.com/docker/sandbox-kit-spec#readme),
-"The local loop"). That needs a builder that exports OCI images, which
-Buildx's default `docker` driver can't do with Docker's classic image store:
-`OCI exporter is not supported for the docker driver`. So `../sandbox.sh`
-creates a `docker-container` builder, `sbx-kit-builder`, once, and selects it
-with `BUILDX_BUILDER` for `sbx create`. By hand:
+- Save the agent's memory notes, in `~/.claude`.
+- Look through `git worktree list` for work that isn't committed and pushed.
+- The sign-in and pairing go too (`~/.codex` for Codex). If you use it from your phone, keep the old sandbox until a new one, with its own `--name` and checkout, is paired and answers.
 
-```bash
-docker buildx create --name sbx-kit-builder --driver docker-container --bootstrap
-BUILDX_BUILDER=sbx-kit-builder sbx create ...     # as below
-```
+The script creates from `origin/main`'s kits only, unless given `--any-kits`.
 
-The builder is a BuildKit container on the host's Docker, and it keeps the
-build cache. `docker buildx rm sbx-kit-builder` removes both. Setting
-`SBX_KIT_BUILDER=sandbox` instead builds in a builder sandbox, with no host
-Docker needed; the script leaves either variable alone when it is already
-set.
+**Updating.** Each part updates on its own:
 
-```bash
-sbx create --name social-tennis \
-  --kit ./.sbx/kits/toolchain --kit ./.sbx/kits/context7 --kit ./.sbx/kits/github \
-  --kit ./.sbx/kits/nuget --kit ./.sbx/kits/rtk --kit ./.sbx/kits/claude-setup \
-  claude <the agent's checkout>
-sbx settings set claude.remoteControl true       # see Remote Control below
-sbx run --name social-tennis -- --remote-control
-```
-
-For Codex, follow [Codex](#codex) below.
-
-Kits are attached at creation only. To replace them, follow
-[Checking installed kits](#checking-installed-kits).
-
-The workspace is a bind mount, so replacing a sandbox doesn't touch the repo.
-`sbx rm` does delete the sandbox's `~/.claude`, and the agent's memory notes
-with it.
-
-`../sandbox.sh` creates a sandbox only from `origin/main`'s kits, unless given
-`--any-kits`: one created from an old branch would lack what `main`'s settings
-rely on. It compares the kits that sandbox's agent uses (the shared kits
-and its agent-specific kits), so a change to the other agent's setup kit doesn't count.
-Both agents record their kit fingerprints in `~/.claude/sandbox-kits` on creation.
-The Claude session hook checks the cached `origin/main` and installed plugins.
-
-**Updating.** Three things have a version, and each updates on its own:
-
-- **sbx,** on the host, the way it was installed.
-- **Claude Code:** `../sandbox.sh` runs `claude update` inside the sandbox on
-  every start, before attaching. A failed update (e.g. offline) prints a
-  warning and attaches anyway. Sessions already open keep the old version.
-- **Codex** starts at the version its standalone kit pins. Update it by hand,
-  the CLI and then the Remote Control daemon, which has its own copy. The
-  second command restarts a running daemon, so let its tasks finish first:
+- **sbx:** on the host, the way it was installed.
+- **Claude Code:** the script updates it on every start. Sessions already open keep the old version.
+- **Codex:** by hand, the CLI and then its Remote Control daemon. The second command restarts a running daemon, so let its tasks finish first:
 
   ```bash
   sbx exec -it social-tennis-codex project-codex update
   sbx exec -it social-tennis-codex project-codex app-server daemon update
   ```
 
-A changed kit needs a new sandbox: see
-[Checking installed kits](#checking-installed-kits).
+## Kits
 
-Each kit's `agent-context` text reaches the agent through its global
-instructions file in the sandbox: `~/.claude/CLAUDE.md` for Claude Code,
-`~/.codex/AGENTS.md` for Codex. sbx writes it into a section it manages there
-and keeps the rest of the file. That file is outside the workspace, so the
-repo's own tracked `CLAUDE.md` and `AGENTS.md` are never modified. The agent
-reads both.
+| Kit | For | Adds |
+|---|---|---|
+| `toolchain` | any agent | .NET SDK, Node, the C# and TypeScript language servers, Chromium |
+| `context7` | any agent | the Context7 key, through the proxy |
+| `github` | any agent | `gh` and `git push` as `l1em1on1-claude`, the token held by the proxy |
+| `nuget` | any agent | nuget.org, for `dotnet restore` |
+| `rtk` | any agent | the RTK binary |
+| `claude-setup` | Claude Code | the plugins in `.claude/settings.json`, and RTK's hook |
+| `codex-setup` | Codex | its MCP servers and permission settings (`config.toml`), RTK's hook, and ChatGPT's hosts |
+| `codex-standalone` | Codex | the CLI, as `project-codex` |
+
+A new Claude Code plugin also needs a line in `claude-setup`'s hook: its list is kept by hand.
+
+The `security-guidance` plugin reviews each turn's diff, and each commit and push, on the subscription's usage. `ENABLE_STOP_REVIEW=0` or `ENABLE_COMMIT_REVIEW=0` in the environment turns either off.
+
+Two rules for a kit:
+
+- **A setup kit requires its agent** (`claude` or `codex`) and `rtk`, since it changes that agent's configuration and install hooks run in dependency order. Kits for any agent require none.
+- **Nothing relies on a kit's `ENV`.** Tools are linked into `/usr/local/bin`, which is on every agent kit's `PATH`.
+
+**Checking a kit after editing it.** Building it reads the descriptor strictly, so an unknown field is an error:
+
+```bash
+docker buildx build -f .sbx/kits/<kit>/<kit>.yaml -t sbx-kit-<kit>:dev .sbx/kits/<kit>
+BUILDX_BUILDER=sbx-kit-builder sbx kit inspect ./.sbx/kits/<kit>    # on the host: also what this sbx supports
+```
+
+`sandbox.sh` makes that builder when it first creates a sandbox. Before then: `docker buildx create --name sbx-kit-builder --driver docker-container`. Docker's default one fails with "OCI exporter is not supported for the docker driver".
 
 ## Codex
 
-The launcher installs standalone Codex on sbx's shell agent. The built-in
-Codex kit could not complete Android pairing in [#588](https://github.com/l1em1on1/social-tennis/issues/588).
-Kits are fixed at creation. If an older sandbox occupies the default name,
-add `--name` with the name of an existing paired project shell or a fresh
-sandbox. Use the same name when installing or updating the boot service.
+Codex runs on sbx's shell agent, since the built-in Codex kit couldn't pair with Android. An existing plain shell sandbox can't be turned into one: create a new one, with `--name` if the default name is taken, and use that name for the boot service too.
 
-Interactive launches with `./sandbox.sh --agent codex` use `--yolo` on both
-first launch and reattach. Codex skips approval prompts and its own sandbox.
-The Docker sandbox still applies. Only use a workspace you trust.
-
-By default, anyone who can control Codex through a paired device, including
-Android, can run commands without approval in every workspace in the sandbox.
-Those commands have access to everything the Docker sandbox permits, including
-its GitHub permissions and allowed network destinations. Protect paired devices
-and your ChatGPT account. User settings, clients and managed policies can
-override these defaults.
-
-Existing sandboxes keep their installed kit. To adopt the defaults there,
-copy the two top-level permission settings from `kits/codex-setup/config.toml`
-to the top of `~/.codex/config.toml` inside the sandbox, replacing any existing
-values for those keys. Start a new session.
+**It runs with no approval prompts** (`--yolo`) and without its own sandbox, so the Docker sandbox is the only limit. Anyone who controls Codex through a paired device can run anything that sandbox permits, its GitHub access included. Protect paired devices and your ChatGPT account, and use only a workspace you trust.
 
 ### Sign in and pair Android
 
-From your own clone on the Linux host, adjust the example path to the
-agent's checkout. Keep your existing sandbox. Use a separate checkout
-if you plan to work in both at once.
+1. Run the script with `--no-attach` from a terminal, and complete the device login in your browser.
+2. Run the pairing command it prints, and enter the code in the Android app, signed in to the same account. Keep both codes private.
+3. Check that a new task runs in the mounted checkout before turning on [start at boot](#at-boot).
 
-```bash
-./sandbox.sh --agent codex --workspace "$HOME/AI/social-tennis-codex" --no-attach
-```
+If the login expires, run the script interactively again.
 
-The first run needs a terminal. Complete the device login in your browser.
-The launcher verifies the saved login, starts the daemon and checks that
-its local socket responds before printing the command for a short-lived
-pairing code. The relay may still be connecting. Run the printed command on the host
-and enter the code in the Android
-app while signed in to the same account. Keep both codes private. Check that
-a new task runs in the mounted checkout before enabling unattended startup.
-
-Repeat the launcher command without `--no-attach` for the CLI, or replace it
-with `--install-service` for startup at boot (Linux with systemd). The service reuses
-the login. If it expires, run the launcher interactively again. The shell
-sandbox needs the standalone kit at creation. An existing plain shell
-sandbox cannot acquire it on restart.
-
-**Credentials.** Native device sign-in stores ChatGPT credentials under
-`~/.codex` inside the sandbox. Processes running as the agent can read them.
-GitHub and Context7 still use the host proxy. To stop remote access and
-sign out, disable any boot service first, then run these on the host
-(substitute your name if you used `--name`).
+**Credentials.** The ChatGPT login is stored under `~/.codex` in the sandbox, where anything the agent runs can read it. GitHub's and Context7's stay on the host. To stop remote access and sign out, turn off any [boot service](#at-boot) first, then:
 
 ```bash
 sbx exec social-tennis-codex project-codex remote-control stop
 sbx exec social-tennis-codex project-codex logout
 ```
 
-**What the codex-setup kit adds.** Its `config.toml` becomes
-`/etc/codex/config.toml`, Codex's system config layer, merged under
-`~/.codex/config.toml`. It configures these servers.
+**On the first session,** trust RTK's hook with `/hooks`: Codex runs it only then.
 
-- Context7, as a streamable HTTP server whose `bearer_token_env_var` is the
-  context7 kit's `CONTEXT7_API_KEY` sentinel. Codex sends `Bearer <sentinel>`
-  and the proxy sets `Bearer <real key>`, as for Claude Code's plugin.
-- Playwright, as `npx @playwright/mcp@latest`, with the toolchain kit's
-  `PLAYWRIGHT_MCP_*` settings and the proxy variables passed through by name
-  (Codex gives a stdio server only a few variables of its own).
+**What Codex goes without:**
 
-In Codex, look for the Context7 library lookup and docs query in the session’s MCP tools, including deferred tools. A successful query confirms the connection. For missing tools or failed calls, follow [Check the session](../AGENTS.md#check-the-session).
+- **LSP.** It finds symbols with `git grep`.
+- **`security-guidance`.** It reads its own diff before committing, and the PR's review still runs.
+- **`.claude/settings.json`'s hooks.** It runs the worktree hooks and the [kit check](#checking-installed-kits) itself.
 
-It also runs `rtk init -g --codex`, which registers RTK as a `PreToolUse` hook
-in `~/.codex/hooks.json`. **Codex runs that hook only once it is trusted**: on
-the first session it says hooks need review; trust RTK's with `/hooks`. Codex
-keeps the answer in the sandbox.
-
-**What Codex goes without**, and what it does instead (the kit's
-`agent-context` tells it the same):
-
-- **The LSP plugins.** Codex has no LSP tool, so it finds symbols with
-  `git grep`.
-- **`security-guidance`'s review of commits and pushes**, a Claude Code
-  plugin. Codex reads its own diff before committing; the PR's review still
-  runs.
-- **`.claude/settings.json`'s hooks.** No `SessionStart` restore (there are
-  no language servers to feed). Run the [kit check](#checking-installed-kits)
-  manually in Codex. No worktree hooks either, so Codex makes and removes its
-  worktrees by running `.claude/hooks/worktree-create.sh` and
-  `worktree-remove.sh` itself.
-
-Each launch starts the app-server daemon unless you pass
-`--no-remote-control`. That flag leaves an already running daemon alone.
+If Context7's tools are missing or fail, follow [Check the session](../AGENTS.md#check-the-session).
 
 ## Remote Control
 
-This section covers Claude Code. For Android with Codex, see [Codex](#codex).
+For Claude Code. For Android with Codex, see [Codex](#codex).
 
-[Remote Control](https://code.claude.com/docs/en/remote-control) drives the
-sandbox's Claude Code from claude.ai/code or the Claude mobile app, **also
-after you log out of the host**. `../sandbox.sh` sets it up on every
-run, in four parts:
+[Remote Control](https://code.claude.com/docs/en/remote-control) drives the sandbox's Claude Code from claude.ai/code or the Claude app, also after you log out of the host. `sandbox.sh` sets it up on every run: it turns on sbx's `claude.remoteControl` setting, which covers every sandbox on the machine, and starts a server in the sandbox that opens sessions on demand.
 
-- **`sbx settings set claude.remoteControl true`**, on the host. sbx keeps
-  Remote Control's environment and session credentials on the host, and its
-  proxy supplies them to a sandbox only while this setting is on
-  ([sbx docs](https://docs.docker.com/ai/sandboxes/agents/claude-code/#remote-control)).
-  With it off, `/remote-control` inside the sandbox registers a session that
-  never connects. The setting is host-wide — it covers every sandbox on the
-  machine — and takes effect on running sandboxes within seconds.
-- **`sbx run -d --name social-tennis`**, which starts the sandbox detached. So closing the
-  terminal, or logging out, doesn't stop it. `sbx run --name social-tennis`
-  still attaches to it.
-- **A Remote Control server**: `claude remote-control`, Claude Code's server
-  mode, which has no local session. claude.ai/code and the app list it as
-  `social-tennis` and start sessions in the repo on demand (`--spawn
-  same-dir`, `--permission-mode bypassPermissions`). It runs in a tmux session
-  in the sandbox, `remote-control`, started through `sbx exec`. The server's loop restarts it every
-  30 seconds if it exits. To watch it:
-  `sbx exec -it social-tennis tmux attach -t remote-control` (detach with
-  Ctrl-b d).
-- **`sbx run ... -- --remote-control`** (unless `--no-attach`), so the session
-  you attach to starts already connected too. It appears in the session list
-  under the sandbox's hostname.
+- **Sign in once:** run `/login` in an attached session, with the subscription account. An API key or a `claude setup-token` token can't use Remote Control. Until then the server retries every 30 seconds.
+- **Watch it:** `sbx exec -it social-tennis tmux attach -t remote-control` (detach with Ctrl-b d). If it isn't on your phone's list, look here: it may be waiting for an answer.
+- **After `sbx stop` or a daemon restart,** run the script again.
+- **Turn it off:** `sbx settings set claude.remoteControl false`, for every running sandbox. The next run turns it on again unless you pass `--no-remote-control`, and so does the boot service unless it was installed with that flag. The flag alone doesn't stop a server that's already running: that takes `sbx stop`.
 
-The server lives as long as the sandbox runs. After `sbx stop` or a daemon
-restart, run `../sandbox.sh` again, with `--no-attach` to start everything and
-exit.
+**Whoever is signed in to that claude.ai account can run anything the sandbox can:** Claude Code runs with `--dangerously-skip-permissions`, so the limits are the sandbox's own, the allowed hosts and the `l1em1on1-claude` token.
 
-**At boot, with no login** (#180, Linux with systemd):
-`../sandbox.sh --install-service` writes a systemd user unit,
-`~/.config/systemd/user/sbx-social-tennis.service`, and enables it. The unit
-is a oneshot that runs a copy of `sandbox.sh` with `--no-attach --no-create`
-at boot, adding `--no-remote-control` and `--debug` when you pass them with
-`--install-service`. sbx starts its daemon on demand, and
-`RemainAfterExit=yes` leaves the daemon running in the unit's cgroup after the
-script exits. The option also runs `loginctl enable-linger`, so your user's
-systemd starts at boot without a login and keeps running after logout. The
-secrets are asked for in your terminal first, because the service has no one
-to ask. The unit retries every 30 seconds if the script fails.
+### At boot
 
-**The unit runs a copy, installed outside the checkout.** The sandbox can
-write the checkout, so `--install-service` copies `sandbox.sh` to
-`~/.local/share/sbx-social-tennis/` and the unit runs that. With
-`--no-create` it only starts the existing sandbox: if there is none, it fails
-and says to create it by hand, since creating is the one step that reads a
-checkout. The copy is the script as it was when you installed it, so install
-from your clone ("Two clones"), on `main` after a pull. The unit keeps the
-`--workspace` you install with. A run by hand warns while the copy differs,
-and prints the command that updates it with the same workspace and options.
-
-**Stopping the unit stops this sandbox only.** The unit sets
-`KillMode=process`. Stopping it runs
-`sbx stop <name>`, and the daemon and every other sandbox keep running. So
-does a failed start before its retry. A start that times out kills only the
-script, and an `sbx` command it was running finishes beside the retry. Because the daemon is left
-in the unit's cgroup, the journal says "remains running after unit stopped" on
-a stop and "Found left-over process" on the next start. Both are expected.
+On Linux with systemd, once the sandbox exists. For Codex, add `--agent codex` to the first command and use `sbx-social-tennis-codex` in the others:
 
 ```bash
-./sandbox.sh --workspace <the agent's checkout> --install-service   # from your clone
+./sandbox.sh --workspace <the agent's checkout> --install-service   # from your clone, on an up-to-date main
 journalctl --user -u sbx-social-tennis           # what it did at boot
 systemctl --user disable --now sbx-social-tennis # undo (stops this sandbox only),
 rm -r ~/.local/share/sbx-social-tennis           # then remove the copy
 ```
 
-After a pull that changes `sandbox.sh`, run `--install-service` again to
-update the copy and rewrite the unit. That takes effect at once and doesn't
-restart the sandbox.
+The service runs a copy of the script kept outside the agent's checkout, which the sandbox can write, and only ever starts an existing sandbox. After a pull that changes `sandbox.sh`, run `--install-service` again. A run by hand warns when the copy is out of date.
 
-**It needs a claude.ai sign-in inside the sandbox**: run `/login` once, in an
-attached session, and choose the subscription account. Until then the server
-prints "You must be logged in to use Remote Control" and retries. An API key
-stored with `sbx secret set anthropic` runs Claude Code but cannot use Remote
-Control, and neither can a `claude setup-token` token.
-
-**The server's first start asks "Enable Remote Control? (y/n)", and the loop
-answers `y` itself.** Until that question is answered, the server isn't on
-your phone's list. Then the only entry is the session you attached to, which
-goes away when you exit it. For the first 2 minutes of each start, the loop types `y` and then Enter, but
-only when the pane's last line is exactly that question. Claude Code stores
-the answer in the sandbox's `~/.claude.json`, so it is asked again only after
-`sbx rm`. If a Claude Code update changes the wording, nothing is typed and
-the server waits as before: answer it in the tmux session above.
-
-`../sandbox.sh --no-remote-control` starts no server, attaches without
-Remote Control and leaves the sbx setting as it is. A server already running
-keeps running until the sandbox stops. To turn it off for running sandboxes too:
-
-```bash
-sbx settings set claude.remoteControl false
-```
-
-The sandbox runs Claude Code with `--dangerously-skip-permissions`, so whoever
-is signed in to that claude.ai account can run anything the sandbox can —
-which is the sandbox's own limits: the allow-listed egress and the
-`l1em1on1-claude` GitHub token.
+"Remains running after unit stopped" and "Found left-over process" in the journal are expected: sbx's daemon stays up for the other sandboxes.
 
 ## Context7 API key
 
-`sbx` keeps its own copy of the key; the Docker MCP Toolkit's can't be reused.
+The script asks for the key (from the [Context7 dashboard](https://context7.com/dashboard)) the first time. Give it the raw `ctx7sk-...` key. To replace it: `./sandbox.sh --set-secret context7`. An exported `CONTEXT7_API_KEY` on the host does nothing, and the Docker MCP Toolkit's copy can't be reused.
 
-The kit's `credential@1` entry takes its value from sbx's secret store,
-matched by `service:`. Here that is `context7`. It cannot read host environment variables or
-files, so an exported `CONTEXT7_API_KEY` on the host does nothing
-([credential@1](https://github.com/docker/sandbox-kit-spec/blob/main/docs/spec/capabilities/com.docker.sandbox/credential@1.md)).
-
-`../sandbox.sh` asks for the key (from the [Context7 dashboard](https://context7.com/dashboard))
-with a hidden prompt the first time and stores it with `sbx secret set
-context7`, piped on stdin. Later runs reuse the stored secret without asking.
-To rotate it, `../sandbox.sh --set-secret context7` asks for the new key,
-replaces the stored one, and exits. Store the raw `ctx7sk-...` key — the kit's `format: Bearer
-%s` adds the prefix.
-
-### How the key reaches Context7
-
-The key stays on the host. `kits/context7/context7.yaml` declares it `proxyManaged`,
-so inside the sandbox `CONTEXT7_API_KEY` holds a sentinel, not the key. Claude
-Code's Context7 plugin sends `Authorization: ${CONTEXT7_API_KEY}` to
-`https://mcp.context7.com/mcp`, Codex sends `Bearer ${CONTEXT7_API_KEY}`, and
-the sandbox proxy sets that header to `Bearer <real key>` on the way out. A shell inside the sandbox cannot read the
-key, and neither can anything the agent runs.
-
-The kit's `network-policy@1` allows `mcp.context7.com` at runtime, because
-sandbox egress denies by default. Without it, tool calls would fail at the
-proxy rather than at Context7. The claude-setup kit allows `github.com` while
-install hooks run, because the plugins' marketplace is a git repository.
+The key stays on the host: in the sandbox `CONTEXT7_API_KEY` holds a stand-in, and the proxy puts the real one on requests to Context7.
 
 ## GitHub access
 
-The `github` kit lets the agent read and update issues with `gh`, and push
-branches with `git`. Its `credential@1` entry uses sbx's built-in `github`
-service secret, which the proxy sets as `Authorization: Bearer <token>` on
-requests to `github.com` and `api.github.com`
-([credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/)).
-The token never enters the container. Bearer on `github.com` too, for `git`.
+The agent works as its own account, **`l1em1on1-claude`**, a collaborator with write access to this repo and nothing else. As with Context7, the script asks for its token once, and the token never enters the sandbox. To replace it: `./sandbox.sh --set-secret github`.
 
-The agent works as its own GitHub account, **`l1em1on1-claude`**, a
-collaborator with write access to this repo and nothing else. Its token is
-entered by hand exactly like the Context7 key: `../sandbox.sh` asks for it
-(hidden) when none is stored, and pipes it to `sbx secret set github` on
-stdin. A stored token is never asked for again; to replace it, run
-`../sandbox.sh --set-secret github`.
+Create the token signed in as `l1em1on1-claude`, at [github.com/settings/tokens](https://github.com/settings/tokens):
 
-Create the token signed in as `l1em1on1-claude`, at
-[github.com/settings/tokens](https://github.com/settings/tokens):
+- **Classic,** with the scopes `repo`, `workflow` (to push changes under `.github/workflows/`) and `read:org` (`gh pr edit` fails without it). A fine-grained token can't reach a repo the account only collaborates on.
+- **With an expiry.** When it lapses, `gh` and `git push` fail with 401.
 
-- **Classic**, with the scopes `repo`, `workflow` and `read:org`
-  (`workflow` is needed to push changes under `.github/workflows/`, and
-  `gh pr edit` fails without `read:org`). A fine-grained token can't reach
-  this repo, which the account only collaborates on.
-- **Expiration:** set one. When it lapses, `gh` and `git push` start failing
-  with 401; run `../sandbox.sh --set-secret github` and paste a new token.
+**Never store your own token,** for example `sbx secret set github -t "$(gh auth token)"`, which a generic sandbox hint suggests for a failed push. Every PR the agent opens would be yours, and GitHub won't let you approve your own.
 
-**Never store your own token** (for example `sbx secret set github -t
-"$(gh auth token)"`, which a generic sandbox hint suggests for a failed
-push): `gh auth token` prints *your* login, so every PR the agent opens is
-then yours, and GitHub won't let you approve your own PR. Check with `gh api user --jq .login` inside the
-sandbox: it must print `l1em1on1-claude`. The proxy supplies credentials on the request, so `gh auth status` alone can be misleading. Check repository write access with `gh api repos/l1em1on1/social-tennis --jq .permissions.push`. A true result does not guarantee permission to change settings or push to a protected branch.
+To check, inside the sandbox (`gh auth status` can mislead, as the proxy supplies the credentials):
 
-Pair the account with a ruleset on `main` that
-requires a PR with a code owner's approval (Repository admin in the bypass list), so the
-agent can open PRs but only you merge them.
+```bash
+gh api user --jq .login                                          # must print l1em1on1-claude
+gh api repos/l1em1on1/social-tennis --jq .permissions.push       # true: can push, though not to a protected branch
+```
 
-Commits are authored and committed as `l1em1on1-claude`
-(`356328941+l1em1on1-claude@users.noreply.github.com`) through the kit's
-`GIT_AUTHOR_*` / `GIT_COMMITTER_*` environment variables, set by four args
-with `env:`.
+Pair the account with a ruleset on `main` that requires a PR with a code owner's approval, with Repository admin in the bypass list, so the agent can open PRs but only you merge them.
 
-Two gaps the kit closes:
-
-- **`gh` refuses to run without a token in its environment**, even though the
-  proxy rewrites the `Authorization` header anyway. The credential names
-  `GH_TOKEN`, so sbx sets it to a sentinel, which is enough.
-- **SSH to GitHub is blocked** — the policy denies `github.com:22` — and this
-  repo's `origin` is `git@github.com:...`. The kit's install step adds
-  `url.https://github.com/.insteadOf git@github.com:` to the agent's *global*
-  git config, so pushes go over HTTPS. The repo's own `.git/config` is shared
-  with the host through the bind mount and stays on SSH.
+SSH to GitHub is blocked, so the kit has git use HTTPS for `git@github.com:` addresses, in the agent's global config. The repo's own config stays on SSH.
 
 ## NuGet restore
 
-`csharp-ls` resolves NuGet packages and sibling projects from each project's
-`obj/project.assets.json`. Without egress to nuget.org, `dotnet restore` fails
-with `NU1301 ... 403 (Forbidden)` and the C# language server can still parse
-files but flags every package type (`WebApplicationFactory`, `Fact`, `Assert`)
-as missing. The `nuget` kit allows `api.nuget.org`, which serves both the
-service index and the package downloads.
+The C# language server reads each project's restored packages, so without a restore it reports every package type (`Fact`, `Assert`, `WebApplicationFactory`) as missing. `.claude/hooks/lsp-restore.sh` restores what's out of date, .NET and npm, as a Claude Code session starts, and the worktree hook does the same in a new worktree. Its log is `/tmp/social-tennis-lsp-restore.log`. When a project's packages change it updates `packages.lock.json` too: commit that with them.
 
-**Restores for the language servers are automatic.** A `SessionStart`
-hook (`.claude/hooks/lsp-restore.sh`, registered in `.claude/settings.json`)
-keeps them current:
+If types are still missing, the server loaded before the first restore finished: run `/reload-plugins`, or start a new session.
 
-- `dotnet` (synchronous, seconds once the package cache is warm): runs
-  `dotnet restore api/SocialTennis.slnx` when a project's
-  `obj/project.assets.json` is missing, older than its project file or
-  `api/Directory.Build.props`, or written for another checkout path, or when
-  a package listed in `obj/project.nuget.cache` is gone from
-  `~/.nuget/packages`. That is the case after `sbx rm` and a new sandbox:
-  `obj/` is on the bind mount and survives, the package cache doesn't. After a
-  project's packages change, it updates `packages.lock.json` too: commit that
-  with them.
-- `npm` (async, about two minutes on the bind mount): runs
-  `npm ci --ignore-scripts --no-bin-links` in `web/` when `node_modules` is
-  missing or older than `package-lock.json` (`--no-bin-links`).
-
-Both are no-ops where `dotnet`/`npm` isn't installed, and log to
-`/tmp/social-tennis-lsp-restore.log`. A worktree made through
-`.claude/hooks/worktree-create.sh` gets the same two restores: dotnet's before
-the hook returns, npm's in the background.
-
-**Container builds don't touch it**. Compose's .NET services set `SOCIAL_TENNIS_CONTAINER_BUILD=true`, which
-`api/Directory.Build.props` turns into `obj/container/` and `bin/container/`,
-so a test run in Docker no longer overwrites the language server's restore.
-
-If C# lookups still report every package type missing (`Fact`, `Assert`,
-`WebApplicationFactory`), csharp-ls loaded the solution before a first-ever
-restore finished: run `/reload-plugins`, or start a new session.
+Builds in compose don't touch it: they write to `obj/container/` and `bin/container/` (`api/Directory.Build.props`).
 
 ## Checking installed kits
 
-Inside either sandbox run `bash .sbx/check-kits.sh` from the repo root.
-It checks the recorded kit trees against the fetched main and uses
-`git ls-remote` to confirm freshness. It leaves the checkout and sandbox
-alone. Exit 0 means the recorded kits match, 1 means they differ, 2 means
-unknown (including older Codex sandboxes, `--any-kits` or missing tools),
-and 3 means fetch with `git fetch origin main` and retry. The offline
-`--cached` mode skips the remote check. A match covers only recorded kits.
+Inside either sandbox, from the repo root:
 
-On the host, only the owner decides whether to recreate. Check
-`git worktree list`, save changes in each worktree and push any sandbox-only
-branches first. Preserve notes outside the sandbox. Record the original
-name, agent and host workspace path. Create from an up-to-date main
-without `--any-kits` so the replacement gets a record.
+```bash
+bash .sbx/check-kits.sh
+```
 
-- Claude with no pairing to preserve. After owner-approved removal, use
-  the hook's quoted launcher command to reuse the original name and workspace.
-- A paired sandbox (including Android Remote Control). Keep the original
-  intact while testing a separately named replacement with its own checkout.
-  Sign in and pair the replacement afresh, verify remote access and only then
-  retire the old one. Never copy credentials into the checkout.
+It compares the kits the sandbox was created with to `main`'s, and changes nothing. Exit 0 means they match, 1 that they differ, 2 that it can't tell (an older Codex sandbox, `--any-kits`, a missing tool), and 3 to run `git fetch origin main` and try again. `--cached` skips the remote check.
+
+Before replacing a sandbox that differs, do what "Replacing a sandbox" says under [Running](#running).
 
 ## Launcher checks
 
-From the repo root, exercise the standalone launcher with simulated host
-commands. This checks the launcher without creating a sandbox or signing in.
+After changing `sandbox.sh` or `check-kits.sh`, from the repo root. They use pretend host commands, so they create no sandbox and need no sign-in:
 
 ```bash
 docker compose run --rm -T --no-deps -v "$PWD:/project:ro" -w /project api-tests bash -c 'bash .sbx/test-codex.sh && bash .sbx/test-kits.sh'
