@@ -47,51 +47,11 @@ public static class SocialRounds
 
     private sealed class Drawing
     {
-        /// <summary>How far apart, in steps of strength added up, two sides may be and still be even.</summary>
-        private const int EvenMargin = 2;
-
-        /// <summary>
-        /// A round's cost, compared in this order: how far its games are past even, then its repeats, then how far
-        /// apart its sides are. A round has at most 30 courts and a week at most 287 rounds, so no part reaches the next.
-        /// </summary>
-        private const long PastEven = 1_000_000_000_000;
-
-        private const long Repeated = 1_000_000;
-
-        /// <summary>Enough for the largest week to settle; each pass only ever lowers the cost.</summary>
-        private const int MaxPasses = 50;
-
-        /// <summary>
-        /// How often a round is shaken up and settled again: a few hundred times for a court or three, once for 30,
-        /// since settling costs about the cube of the names.
-        /// </summary>
-        private const int ShakeWork = 3_000_000;
-
-        private const int MinShakes = 1;
-
-        private const int MaxShakes = 300;
-
-        /// <summary>The shakes' fixed seed, the round added: the same list always gives the same draw, whatever the week.</summary>
-        private const ulong ShakeSeed = 0x5EED;
-
         private readonly IReadOnlyList<DrawEntrant> entrants;
         private readonly DrawShape shape;
-        private readonly int count;
-
-        private readonly int[] order;
-
-        private readonly int[] position;
-
-        /// <summary>0 the strongest: names of the same Rating and Level share one.</summary>
-        private readonly int[] step;
-
-        /// <summary>The first and last <see cref="position"/> of the names as strong as each one.</summary>
-        private readonly int[] equalFrom;
-
-        private readonly int[] equalTo;
-
-        private readonly int[,] partners;
-        private readonly int[,] opponents;
+        private readonly DrawStrength strength;
+        private readonly DrawMeetings meetings;
+        private readonly RoundSettling settling;
         private readonly int[] singlesTurns;
 
         public Drawing(IReadOnlyList<DrawEntrant> entrants, DrawShape shape)
@@ -106,40 +66,15 @@ public static class SocialRounds
 
             this.entrants = entrants;
             this.shape = shape;
-            count = entrants.Count;
-            order = [.. Enumerable.Range(0, count)
-                .OrderByDescending(i => entrants[i].Rating)
-                .ThenByDescending(i => entrants[i].Level ?? 0)
-                .ThenBy(i => i)];
-            position = new int[count];
-            step = new int[count];
-            equalFrom = new int[count];
-            equalTo = new int[count];
-            for (var (from, rank) = (0, 0); from < count; rank++)
-            {
-                var to = from;
-                while (to + 1 < count && Strength(order[to + 1]) == Strength(order[from]))
-                {
-                    to++;
-                }
-
-                for (var p = from; p <= to; p++)
-                {
-                    position[order[p]] = p;
-                    step[order[p]] = rank;
-                    equalFrom[order[p]] = from;
-                    equalTo[order[p]] = to;
-                }
-
-                from = to + 1;
-            }
-
-            partners = new int[count, count];
-            opponents = new int[count, count];
-            singlesTurns = new int[count];
+            strength = new DrawStrength(entrants);
+            meetings = new DrawMeetings(entrants.Count);
+            settling = new RoundSettling(strength, meetings, CourtSize, shape.Format == SocialFormat.NeighbouringCourts);
+            singlesTurns = new int[entrants.Count];
         }
 
         private bool AllSingles => shape.DoublesCourts == 0;
+
+        private bool SinglesBesideDoubles => !AllSingles && shape.SinglesCourts == 1;
 
         private int CourtSize => AllSingles ? 2 : 4;
 
@@ -153,20 +88,10 @@ public static class SocialRounds
             var rounds = new List<DrawnRound>();
             for (var round = 1; round <= shape.Rounds; round++)
             {
-                var singles = !AllSingles && shape.SinglesCourts == 1 ? SinglesTurn() : [];
-                var seats = ByLevel([.. order.Where(i => !singles.Contains(i))]);
+                var singles = SinglesBesideDoubles ? SinglesTurn() : [];
+                var seats = ByLevel([.. strength.StrongestFirst.Where(i => !singles.Contains(i))]);
                 // Round 1 is by level, and always even: four in a row are at most a step apart each.
-                if (round > 1)
-                {
-                    Improve(seats, shape.Format == SocialFormat.NeighbouringCourts, round);
-                }
-
-                var games = Games(seats, byStrength: true);
-                if (singles.Length == 2)
-                {
-                    games.Add(new DrawnGame(games.Count + 1, [Place(singles[0])], [Place(singles[1])]));
-                }
-
+                var games = WithSingles(GamesByStrength(round == 1 ? seats : settling.Settled(seats, round)), singles);
                 Record(games);
                 rounds.Add(new DrawnRound(round, games));
             }
@@ -180,126 +105,102 @@ public static class SocialRounds
         /// </summary>
         private List<DrawnGame> River()
         {
-            var aside = !AllSingles && shape.SinglesCourts == 1 ? SinglesTurn() : [];
-            var river = Enumerable.Range(0, count).Where(i => !aside.Contains(i)).ToList();
-            List<DrawnGame> games;
-            if (shape.RiverStart == RiverStart.AtRandom)
+            var aside = SinglesBesideDoubles ? SinglesTurn() : [];
+            if (shape.RiverStart != RiverStart.AtRandom)
             {
-                Shuffle(river, shape.Seed);
-                var seats = new List<int>();
-                foreach (var court in river.Chunk(CourtSize))
-                {
-                    seats.AddRange(EvenSides([.. court.OrderBy(i => position[i])]));
-                }
-
-                games = Games([.. seats], byStrength: false);
-            }
-            else
-            {
-                games = Games(ByLevel([.. river.OrderBy(i => position[i])]), byStrength: true);
+                return WithSingles(GamesByStrength(ByLevel([.. strength.StrongestFirst.Where(i => !aside.Contains(i))])), aside);
             }
 
-            if (aside.Length == 2)
-            {
-                games.Add(new DrawnGame(games.Count + 1, [Place(aside[0])], [Place(aside[1])]));
-            }
-
-            return games;
+            var river = Enumerable.Range(0, entrants.Count).Where(i => !aside.Contains(i)).ToList();
+            Shuffle(river, shape.Seed);
+            return WithSingles(Games(river.Chunk(CourtSize).Select(court => EvenSides([.. court.OrderBy(strength.Position)]))), aside);
         }
 
         public List<DrawnGame> RiverNext(IReadOnlyList<IReadOnlyList<PlayedGame>> played)
         {
-            var asideCourt = !AllSingles && shape.SinglesCourts == 1;
+            var last = played.Count > 0 ? played[^1] : throw new ArgumentException("No round has been played.", nameof(played));
             foreach (var round in played)
             {
-                Record(round.Select(g => new DrawnGame(g.Court, g.Side1, g.Side2)));
-                if (asideCourt)
-                {
-                    foreach (var place in round.Where(g => g.Side1.Count == 1).SelectMany(g => g.Side1.Concat(g.Side2)))
-                    {
-                        singlesTurns[place - 1]++;
-                    }
-                }
+                RecordPlayed(round);
             }
 
-            var last = played.Count > 0 ? played[^1] : throw new ArgumentException("No round has been played.", nameof(played));
+            var arrivals = Arrivals(last);
+            var singles = SinglesBesideDoubles ? NextSingles(last, arrivals) : [];
+            return WithSingles(Games(arrivals.Select(court => AllSingles ? [court.Upper[0], court.Lower[0]] : PairsSplit(court.Upper, court.Lower))), singles);
+        }
+
+        private void RecordPlayed(IReadOnlyList<PlayedGame> round)
+        {
+            Record(round.Select(g => new DrawnGame(g.Court, g.Side1, g.Side2)));
+            if (SinglesBesideDoubles)
+            {
+                foreach (var name in OnSingles(round))
+                {
+                    singlesTurns[name]++;
+                }
+            }
+        }
+
+        private static int[] OnSingles(IReadOnlyList<PlayedGame> round) =>
+            [.. round.Where(g => g.Side1.Count == 1).SelectMany(g => g.Side1.Concat(g.Side2)).Select(Index)];
+
+        /// <summary>
+        /// Who comes to each court of the river: the side from above, or court 1's winners, and the side from below, or
+        /// the bottom court's losers.
+        /// </summary>
+        private List<(int[] Upper, int[] Lower)> Arrivals(IReadOnlyList<PlayedGame> last)
+        {
             var river = last.Where(g => AllSingles || g.Side1.Count == 2).OrderBy(g => g.Court).ToList();
             var courts = AllSingles ? shape.SinglesCourts : shape.DoublesCourts;
             if (river.Count != courts || river.Any(g => g.Winner is not (1 or 2)))
             {
-                throw new ArgumentException("Every court of the river needs a winner.", nameof(played));
+                throw new ArgumentException("Every court of the river needs a winner.", nameof(last));
             }
 
-            int[] Side(PlayedGame game, bool won) => [.. ((game.Winner == 1) == won ? game.Side1 : game.Side2).Select(p => p - 1)];
+            static int[] Side(PlayedGame game, bool won) => [.. ((game.Winner == 1) == won ? game.Side1 : game.Side2).Select(Index)];
             var winners = river.Select(g => Side(g, won: true)).ToList();
             var losers = river.Select(g => Side(g, won: false)).ToList();
+            return [.. Enumerable.Range(0, courts).Select(court => (
+                court == 0 ? winners[0] : losers[court - 1],
+                court == courts - 1 ? losers[court] : winners[court + 1]))];
+        }
 
-            // The one from above, or court 1's winners, and the one from below, or the bottom court's losers.
-            var arrivals = new List<(int[] Upper, int[] Lower)>();
-            for (var c = 0; c < courts; c++)
+        /// <summary>Those coming off it take the river places of those going on, the stronger the higher court.</summary>
+        private int[] NextSingles(IReadOnlyList<PlayedGame> last, List<(int[] Upper, int[] Lower)> arrivals)
+        {
+            var on = OnSingles(last);
+            if (on.Length != 2)
             {
-                var upper = c == 0 ? winners[0] : losers[c - 1];
-                var lower = courts == 1 ? losers[0] : c == 0 ? winners[1] : c == courts - 1 ? losers[c] : winners[c + 1];
-                arrivals.Add((upper, lower));
+                throw new ArgumentException("The singles court beside the river needs its two.", nameof(last));
             }
 
-            int[] singles = [];
-            if (asideCourt)
+            var singles = entrants.Count(e => e.HappyToPlaySingles) >= 2 ? SinglesTurn() : on;
+            var coming = new Queue<int>(on.Where(i => !singles.Contains(i)).OrderBy(strength.Position));
+            foreach (var side in arrivals.SelectMany(a => new[] { a.Upper, a.Lower }))
             {
-                var on = last.Where(g => g.Side1.Count == 1).SelectMany(g => g.Side1.Concat(g.Side2)).Select(p => p - 1).ToArray();
-                if (on.Length != 2)
+                for (var s = 0; s < side.Length; s++)
                 {
-                    throw new ArgumentException("The singles court beside the river needs its two.", nameof(played));
-                }
-
-                singles = order.Count(i => entrants[i].HappyToPlaySingles) >= 2 ? SinglesTurn() : on;
-                // Those coming off it take the river places of those going on, the stronger the higher court.
-                var coming = new Queue<int>(on.Where(i => !singles.Contains(i)).OrderBy(i => position[i]));
-                foreach (var side in arrivals.SelectMany(a => new[] { a.Upper, a.Lower }))
-                {
-                    for (var s = 0; s < side.Length; s++)
+                    if (singles.Contains(side[s]))
                     {
-                        if (singles.Contains(side[s]))
-                        {
-                            side[s] = coming.Dequeue();
-                        }
+                        side[s] = coming.Dequeue();
                     }
                 }
             }
 
-            var games = new List<DrawnGame>();
-            for (var c = 0; c < courts; c++)
-            {
-                var (upper, lower) = arrivals[c];
-                if (AllSingles)
-                {
-                    games.Add(Game(c + 1, [upper[0], lower[0]]));
-                    continue;
-                }
-
-                // Pairs split: each side one from each pair, the way that repeats the fewest partners, then by the
-                // draw's own rule, then the first way.
-                int[] one = [upper[0], lower[0], upper[1], lower[1]];
-                int[] other = [upper[0], lower[1], upper[1], lower[0]];
-                (int, long) Key(int[] seats) => (partners[seats[0], seats[1]] + partners[seats[2], seats[3]], Cost(seats, 0));
-                games.Add(Game(c + 1, Key(other).CompareTo(Key(one)) < 0 ? other : one));
-            }
-
-            if (singles.Length == 2)
-            {
-                games.Add(Game(courts + 1, singles));
-            }
-
-            return games;
+            return singles;
         }
 
-        private DrawnGame Game(int court, int[] seats)
+        /// <summary>
+        /// Each side one from each pair, the way that repeats the fewest partners, then by the draw's own rule, then the
+        /// first way.
+        /// </summary>
+        private int[] PairsSplit(int[] upper, int[] lower)
         {
-            var sides = seats.Chunk(seats.Length / 2)
-                .Select(side => side.OrderBy(i => position[i]).ToArray())
-                .OrderBy(side => position[side[0]])
-                .ToArray();
-            return new DrawnGame(court, [.. sides[0].Select(Place)], [.. sides[1].Select(Place)]);
+            int[] one = [upper[0], lower[0], upper[1], lower[1]];
+            int[] other = [upper[0], lower[1], upper[1], lower[0]];
+            (int, long) Key(int[] seats) =>
+                (meetings.Partnered(seats[0], seats[1]) + meetings.Partnered(seats[2], seats[3]), settling.Cost(seats, 0));
+            return Key(other).CompareTo(Key(one)) < 0 ? other : one;
         }
 
         /// <summary>A court's first two seats are a side, its last two the other.</summary>
@@ -309,186 +210,12 @@ public static class SocialRounds
         private static int[] EvenSides(int[] court) => court.Length == 4 ? [court[0], court[3], court[1], court[2]] : court;
 
         /// <summary>
-        /// Settles the round, then, so as not to stop at the first arrangement no single swap improves, shakes it up
-        /// with three swaps drawn from a fixed seed, settles it again, and keeps the best it has seen.
-        /// </summary>
-        private void Improve(int[] seats, bool neighbouring, int round)
-        {
-            var size = CourtSize;
-            var costs = Costs(seats);
-            Settle(seats, costs, neighbouring);
-            if (seats.Length <= 2)
-            {
-                return;
-            }
-
-            var best = (int[])seats.Clone();
-            var bestCost = costs.Sum();
-            var current = (int[])seats.Clone();
-            var currentCost = bestCost;
-            var random = new SplitMix64(ShakeSeed + (ulong)round);
-            var shakes = Math.Clamp(ShakeWork / (seats.Length * seats.Length * seats.Length), MinShakes, MaxShakes);
-            for (var shake = 0; shake < shakes; shake++)
-            {
-                var trial = (int[])current.Clone();
-                for (var moved = 0; moved < 3;)
-                {
-                    var (i, j) = (random.Below(trial.Length), random.Below(trial.Length));
-                    if (i / size == j / size && (size == 2 || (i % size) / 2 == (j % size) / 2))
-                    {
-                        continue;
-                    }
-
-                    (trial[i], trial[j]) = (trial[j], trial[i]);
-                    if (neighbouring && (!Near(trial, i / size) || !Near(trial, j / size)))
-                    {
-                        (trial[i], trial[j]) = (trial[j], trial[i]);
-                    }
-
-                    moved++;
-                }
-
-                var trialCosts = Costs(trial);
-                Settle(trial, trialCosts, neighbouring);
-                var cost = trialCosts.Sum();
-                if (cost <= currentCost)
-                {
-                    (current, currentCost) = (trial, cost);
-                }
-
-                if (cost < bestCost)
-                {
-                    (best, bestCost) = ((int[])trial.Clone(), cost);
-                }
-            }
-
-            Array.Copy(best, seats, seats.Length);
-        }
-
-        private long[] Costs(int[] seats) => [.. Enumerable.Range(0, seats.Length / CourtSize).Select(c => Cost(seats, c))];
-
-        /// <summary>
-        /// Swaps names two at a time, any two seats, keeping each swap that lowers the cost, until none does.
-        /// </summary>
-        private void Settle(int[] seats, long[] costs, bool neighbouring)
-        {
-            var size = CourtSize;
-            for (var pass = 0; pass < MaxPasses; pass++)
-            {
-                var better = false;
-                for (var i = 0; i < seats.Length; i++)
-                {
-                    for (var j = i + 1; j < seats.Length; j++)
-                    {
-                        var (ci, cj) = (i / size, j / size);
-                        // A swap on one side, or on a court of two, changes nothing.
-                        if (ci == cj && (size == 2 || (i % size) / 2 == (j % size) / 2))
-                        {
-                            continue;
-                        }
-
-                        (seats[i], seats[j]) = (seats[j], seats[i]);
-                        if (neighbouring && (!Near(seats, ci) || !Near(seats, cj)))
-                        {
-                            (seats[i], seats[j]) = (seats[j], seats[i]);
-                            continue;
-                        }
-
-                        var before = costs[ci] + (ci == cj ? 0 : costs[cj]);
-                        var (afterI, afterJ) = (Cost(seats, ci), ci == cj ? 0 : Cost(seats, cj));
-                        if (afterI + afterJ < before)
-                        {
-                            costs[ci] = afterI;
-                            if (ci != cj)
-                            {
-                                costs[cj] = afterJ;
-                            }
-
-                            better = true;
-                        }
-                        else
-                        {
-                            (seats[i], seats[j]) = (seats[j], seats[i]);
-                        }
-                    }
-                }
-
-                if (!better)
-                {
-                    return;
-                }
-            }
-        }
-
-        /// <summary>
-        /// Their places in the strength order no more than five apart (three on a court of two). Names as strong as
-        /// each other may be in any of their places, one each, so the strongest take the last of theirs and the weakest
-        /// the first.
-        /// </summary>
-        private bool Near(int[] seats, int court)
-        {
-            var size = CourtSize;
-            var (strongest, weakest) = (int.MaxValue, int.MinValue);
-            for (var s = court * size; s < (court + 1) * size; s++)
-            {
-                strongest = Math.Min(strongest, equalFrom[seats[s]]);
-                weakest = Math.Max(weakest, equalFrom[seats[s]]);
-            }
-
-            if (strongest == weakest)
-            {
-                return true;
-            }
-
-            var (strong, weak, strongLast) = (0, 0, 0);
-            for (var s = court * size; s < (court + 1) * size; s++)
-            {
-                var from = equalFrom[seats[s]];
-                if (from == strongest)
-                {
-                    strong++;
-                    strongLast = equalTo[seats[s]];
-                }
-                else if (from == weakest)
-                {
-                    weak++;
-                }
-            }
-
-            return (weakest + weak - 1) - (strongLast - strong + 1) <= size + 1;
-        }
-
-        /// <summary>
-        /// Past even, then repeats (a partner twice an opponent), then how far apart its sides are.
-        /// </summary>
-        private long Cost(int[] seats, int court)
-        {
-            int apart;
-            int repeats;
-            if (CourtSize == 2)
-            {
-                var (a, b) = (seats[court * 2], seats[(court * 2) + 1]);
-                apart = Math.Abs(step[a] - step[b]);
-                repeats = opponents[a, b];
-            }
-            else
-            {
-                var s = court * 4;
-                var (a, b, c, d) = (seats[s], seats[s + 1], seats[s + 2], seats[s + 3]);
-                apart = Math.Abs(step[a] + step[b] - step[c] - step[d]);
-                repeats = (2 * (partners[a, b] + partners[c, d])) + opponents[a, c] + opponents[a, d] + opponents[b, c] + opponents[b, d];
-            }
-
-            return (Math.Max(0, apart - EvenMargin) * PastEven) + (repeats * Repeated) + apart;
-        }
-
-        /// <summary>
         /// The fewest turns first, then two who haven't played each other, then the closest in strength, then the
         /// strongest.
         /// </summary>
         private int[] SinglesTurn()
         {
-            var ticked = order.Where(i => entrants[i].HappyToPlaySingles).ToList();
+            var ticked = strength.StrongestFirst.Where(i => entrants[i].HappyToPlaySingles).ToList();
             if (ticked.Count < 2)
             {
                 throw new ArgumentException("A singles court needs two who ticked it.");
@@ -504,10 +231,10 @@ public static class SocialRounds
                     var key = (
                         Math.Max(singlesTurns[a], singlesTurns[b]),
                         singlesTurns[a] + singlesTurns[b],
-                        opponents[a, b],
-                        Math.Abs(step[a] - step[b]),
-                        position[a],
-                        position[b]);
+                        meetings.Opposed(a, b),
+                        Math.Abs(strength.Step(a) - strength.Step(b)),
+                        strength.Position(a),
+                        strength.Position(b));
                     if (best is null || key.CompareTo(bestKey) < 0)
                     {
                         (best, bestKey) = ((a, b), key);
@@ -521,56 +248,37 @@ public static class SocialRounds
             return [first, second];
         }
 
-        /// <summary>
-        /// Each side strongest first, the side with the strongest first. By strength, court 1 has the strongest names,
-        /// added up.
-        /// </summary>
-        private List<DrawnGame> Games(int[] seats, bool byStrength)
-        {
-            var size = CourtSize;
-            var courts = seats.Chunk(size)
-                .Select(court =>
-                {
-                    var sides = court.Chunk(size / 2).Select(side => side.OrderBy(i => position[i]).ToArray()).OrderBy(side => position[side[0]]).ToArray();
-                    return (Sides: sides, Strength: court.Sum(i => step[i]), Best: court.Min(i => position[i]));
-                })
-                .ToList();
-            if (byStrength)
-            {
-                courts = [.. courts.OrderBy(c => c.Strength).ThenBy(c => c.Best)];
-            }
+        /// <summary>Court 1 has the strongest names, added up.</summary>
+        private List<DrawnGame> GamesByStrength(int[] seats) =>
+            Games(seats.Chunk(CourtSize).OrderBy(court => court.Sum(strength.Step)).ThenBy(court => court.Min(strength.Position)));
 
-            return [.. courts.Select((c, n) => new DrawnGame(n + 1, [.. c.Sides[0].Select(Place)], [.. c.Sides[1].Select(Place)]))];
+        private List<DrawnGame> Games(IEnumerable<int[]> courts) => [.. courts.Select((seats, index) => Game(index + 1, seats))];
+
+        /// <summary>The singles court comes after the others. Nobody, where there isn't one.</summary>
+        private List<DrawnGame> WithSingles(List<DrawnGame> games, int[] singles) =>
+            singles.Length == 0 ? games : [.. games, Game(games.Count + 1, singles)];
+
+        /// <summary>Each side strongest first, the side with the strongest first.</summary>
+        private DrawnGame Game(int court, int[] seats)
+        {
+            var sides = seats.Chunk(seats.Length / 2)
+                .Select(side => side.OrderBy(strength.Position).ToArray())
+                .OrderBy(side => strength.Position(side[0]))
+                .ToArray();
+            return new DrawnGame(court, [.. sides[0].Select(Place)], [.. sides[1].Select(Place)]);
         }
 
         private void Record(IEnumerable<DrawnGame> games)
         {
             foreach (var game in games)
             {
-                var (one, two) = (game.Side1.Select(p => p - 1).ToArray(), game.Side2.Select(p => p - 1).ToArray());
-                foreach (var side in new[] { one, two })
-                {
-                    if (side.Length == 2)
-                    {
-                        partners[side[0], side[1]]++;
-                        partners[side[1], side[0]]++;
-                    }
-                }
-
-                foreach (var a in one)
-                {
-                    foreach (var b in two)
-                    {
-                        opponents[a, b]++;
-                        opponents[b, a]++;
-                    }
-                }
+                meetings.Record([.. game.Side1.Select(Index)], [.. game.Side2.Select(Index)]);
             }
         }
 
         private static int Place(int index) => index + 1;
 
-        private (int Rating, int Level) Strength(int index) => (entrants[index].Rating, entrants[index].Level ?? 0);
+        private static int Index(int place) => place - 1;
 
         private static void Shuffle(List<int> names, int seed)
         {
@@ -580,24 +288,6 @@ public static class SocialRounds
                 var j = random.Below(i + 1);
                 (names[i], names[j]) = (names[j], names[i]);
             }
-        }
-    }
-
-    /// <summary>
-    /// SplitMix64, written out here rather than <see cref="Random"/>, so a seed gives the same numbers on every runtime.
-    /// </summary>
-    private sealed class SplitMix64(ulong seed)
-    {
-        private ulong state = seed;
-
-        public int Below(int bound)
-        {
-            state += 0x9E3779B97F4A7C15;
-            var z = state;
-            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9;
-            z = (z ^ (z >> 27)) * 0x94D049BB133111EB;
-            z ^= z >> 31;
-            return (int)(z % (ulong)bound);
         }
     }
 }
