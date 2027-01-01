@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
 import type { ReactElement, ReactNode } from "react";
-import { expect, mocked, waitFor } from "storybook/test";
+import { expect, fn, mocked, waitFor, within } from "storybook/test";
 import { GameNotice } from "@/app/(app)/games/[gameId]/game-notice";
 import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 import { availabilityNotices, availabilityWords } from "@/words/availability";
@@ -665,3 +665,32 @@ export const WeekEndsBeforeItStarts = backwards(
   { "default-Tuesday": "Window", "default-Tuesday-from": "18:00", "default-Tuesday-to": "17:00" },
   `/profiles/${ANN}/default-times?league=${LEAGUE}&notice=week.invalid`,
 );
+
+/**
+ * React resets a form once its action finishes, whatever became of the save. Storybook mounts a story again on a
+ * redirect, so here the action finishes without one: the Player isn't this login's any more.
+ */
+const keepsTyped = ({ form, press }: Pick<RoundTrip, "form" | "press">, day: string, unfold?: string): Story => ({
+  render: () => onPage(form),
+  beforeEach: () => scriptApi({ ...ANN_SIGNED_IN, "GET /players": { status: 200, body: { players: [] } } }),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const reset = fn();
+    canvasElement.querySelector("form")?.addEventListener("reset", reset);
+    if (unfold) await userEvent.click(canvas.getByRole("button", { name: unfold }));
+    const to = canvas.getByLabelText(availabilityWords.toFor(day));
+    await userEvent.clear(to);
+    await userEvent.type(to, "20:30");
+    await userEvent.click(canvas.getByRole("button", { name: press }));
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+    await expect(to).toHaveValue("20:30");
+    await expect(within(canvas.getByRole("group", { name: day })).getByRole("radio", { name: usualWeekWords.window })).toBeChecked();
+  },
+});
+
+export const DaysKeptUnsaved = keepsTyped(
+  availability({ status: 204 }),
+  "Tuesday 24 November",
+  availabilityWords.editDay("Tuesday 24 November"),
+);
+
+export const WeekKeptUnsaved = keepsTyped(week({ status: 204 }), "Tuesday");

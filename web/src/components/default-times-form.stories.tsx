@@ -48,19 +48,6 @@ export const TimesMissing: Story = {
   },
 };
 
-/** React resets a form once its action finishes, a refused save's too. */
-export const KeepsWhatWasTyped: Story = {
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const to = canvas.getByLabelText(availabilityWords.toFor("Monday"));
-    await userEvent.clear(to);
-    await userEvent.type(to, "20:30");
-    await userEvent.click(canvas.getAllByRole("radio", { name: usualWeekWords.anyTime })[1]);
-    canvasElement.querySelector("form")?.reset();
-    await expect(to).toHaveValue("20:30");
-    await expect(canvas.getAllByRole("radio", { name: usualWeekWords.anyTime })[1]).toBeChecked();
-  },
-};
-
 export const ToldBeforeTheSave: Story = {
   play: async ({ canvas, userEvent }) => {
     const to = canvas.getByLabelText(availabilityWords.toFor("Monday"));
