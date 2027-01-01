@@ -1,3 +1,5 @@
+export type StatsSort = "player" | "played" | "record" | "games" | "difference";
+
 export const weekStatsWords = {
   title: "This week's stats",
   player: "Player",
@@ -12,7 +14,13 @@ export const weekStatsWords = {
   yours: " (yours)",
   guest: "Guest",
   guide: "Played · Won–drawn–lost · Games for and against",
-  order: "Most wins first, then games difference.",
+  order: {
+    player: { first: "Names from A to Z.", reversed: "Names from Z to A." },
+    played: { first: "Most played first.", reversed: "Fewest played first." },
+    record: { first: "Most wins first, then games difference.", reversed: "Fewest wins first." },
+    games: { first: "Most games won first.", reversed: "Fewest games won first." },
+    difference: { first: "Best games difference first.", reversed: "Worst games difference first." },
+  } satisfies Record<StatsSort, { first: string; reversed: string }>,
   mostGames: "Most games won",
 };
 
