@@ -2,8 +2,7 @@ import { uploadWords } from "@/words/past-upload";
 import { adminWords } from "@/words/admin";
 import type { ReactNode } from "react";
 import { ClubNameForm } from "@/components/club-name-form";
-import { ButtonLink } from "@/components/ui/button";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { IconPageLink, SubmitIconButton } from "@/components/ui/icon-button";
 import { recalculateRatings } from "@/lib/actions/admin";
 import { Card } from "@/components/ui/card";
 import { Sheet } from "@/components/ui/sheet";
@@ -19,31 +18,17 @@ export function ClubsCard({ clubs }: { clubs: { id: string; name: string }[] }):
         <ul className="-my-2 divide-y divide-border">
           {clubs.map((club) => (
             // Keyed by the name too: a rename remounts the row, so its sheet starts closed with the new name.
-            <li key={`${club.id}:${club.name}`} className="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:gap-3 lg:py-2">
+            <li key={`${club.id}:${club.name}`} className="flex items-center gap-2 py-1.5">
               <span className="min-w-0 flex-1 font-medium break-words">{club.name}</span>
-              <div className="flex flex-wrap gap-2">
-                <ButtonLink href={pastResultsHref(club.id)} variant="secondary">
-                  {uploadWords.title}
-                  <span className="sr-only">{adminWords.of(club.name)}</span>
-                </ButtonLink>
-                <Sheet
-                  title={adminWords.renameClub(club.name)}
-                  trigger={
-                    <>
-                      {adminWords.rename}
-                      <span className="sr-only"> {club.name}</span>
-                    </>
-                  }
-                >
-                  <ClubNameForm id={`club-name-${club.id}`} submitLabel={adminWords.save} club={club} />
-                </Sheet>
+              <div className="-mr-2 flex shrink-0">
                 <form id={`ratings-${club.id}`} className="scroll-mt-24" action={recalculateRatings}>
                   <input type="hidden" name="clubId" value={club.id} />
-                  <SubmitButton variant="secondary" pendingLabel={adminWords.recalculating}>
-                    {adminWords.recalculate}
-                    <span className="sr-only">{adminWords.forClub(club.name)}</span>
-                  </SubmitButton>
+                  <SubmitIconButton icon="refresh" label={`${adminWords.recalculate}${adminWords.forClub(club.name)}`} />
                 </form>
+                <IconPageLink icon="table" label={`${uploadWords.title}${adminWords.of(club.name)}`} href={pastResultsHref(club.id)} />
+                <Sheet title={adminWords.renameClub(club.name)} triggerIcon="pencil" trigger={adminWords.renameClub(club.name)}>
+                  <ClubNameForm id={`club-name-${club.id}`} submitLabel={adminWords.save} club={club} />
+                </Sheet>
               </div>
             </li>
           ))}
