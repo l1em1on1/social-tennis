@@ -47,12 +47,11 @@ export function PlayerStatsTable({
   const [{ by, reversed }, setSort] = useState<{ by: StatsSort; reversed: boolean }>({ by: "record", reversed: false });
   const compare = comparisons[by];
   const sorted = [...rows].sort((a, b) => (reversed ? compare(b, a) : compare(a, b)));
-  const heading = (column: StatsSort) =>
-    ({
-      order: column === by ? (reversed ? "reversed" : "first") : undefined,
-      ascendingFirst: column === "player",
-      onSort: () => setSort({ by: column, reversed: column === by && !reversed }),
-    }) as const;
+  const heading = (column: StatsSort): Pick<SortHeadingProps, "order" | "ascendingFirst" | "onSort"> => ({
+    order: column === by ? (reversed ? "reversed" : "first") : undefined,
+    ascendingFirst: column === "player",
+    onSort: () => setSort({ by: column, reversed: column === by && !reversed }),
+  });
 
   return (
     <>
@@ -116,6 +115,17 @@ export function PlayerStatsTable({
   );
 }
 
+type SortHeadingProps = {
+  order?: "first" | "reversed";
+  ascendingFirst: boolean;
+  onSort: () => void;
+  label?: string;
+  className?: string;
+  buttonClassName?: string;
+  left?: boolean;
+  children: ReactNode;
+};
+
 function SortHeading({
   order,
   ascendingFirst,
@@ -125,16 +135,7 @@ function SortHeading({
   buttonClassName = "px-1",
   left = false,
   children,
-}: {
-  order?: "first" | "reversed";
-  ascendingFirst: boolean;
-  onSort: () => void;
-  label?: string;
-  className?: string;
-  buttonClassName?: string;
-  left?: boolean;
-  children: ReactNode;
-}): ReactNode {
+}: SortHeadingProps): ReactNode {
   const ascending = (order === "first") === ascendingFirst;
   return (
     <th scope="col" aria-label={label} aria-sort={order && (ascending ? "ascending" : "descending")} className={cx("p-0", className)}>
