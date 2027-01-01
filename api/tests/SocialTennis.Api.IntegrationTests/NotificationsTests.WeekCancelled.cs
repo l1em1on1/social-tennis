@@ -164,9 +164,11 @@ public partial class NotificationsTests
         (await ReplyAsync(weekly, ann, "Out")).EnsureSuccessStatusCode();
         Assert.Empty((await InboxAsync(ann.Client, _ => true)).Notifications);
         Assert.Equal(0, await UnreadAsync(ann));
+        Assert.Equal(weekly.BackTitle, Assert.Single(await PastAsync(ann.Client)).Title);
 
         (await manager.DeleteAsync($"/clubs/{weekly.Social.ClubId}/members/{bob.PlayerId}")).EnsureSuccessStatusCode();
         Assert.Empty((await InboxAsync(bob.Client, _ => true)).Notifications);
+        Assert.Empty(await PastAsync(bob.Client));
     }
 
     [Fact]

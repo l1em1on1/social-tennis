@@ -102,5 +102,9 @@ public partial class NotificationsTests
 
         await aces.SaysAsync(ann, "Out");
         Assert.Equal(drills.OffTitle, Assert.Single((await InboxAsync(ann.Client, _ => true)).Notifications).Title);
+        Assert.Equal(aces.BackTitle, Assert.Single(await PastAsync(ann.Client)).Title);
+
+        (await aces.Manager.DeleteAsync($"/clubs/{aces.ClubId}/members/{ann.PlayerId}")).EnsureSuccessStatusCode();
+        Assert.Empty(await PastAsync(ann.Client));
     }
 }

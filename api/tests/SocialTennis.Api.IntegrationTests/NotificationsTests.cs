@@ -330,9 +330,9 @@ public partial class NotificationsTests
     private static string ClearedTitle(int month, int day, string? time = null) => $"Your game's not on {When(month, day, time)} any more";
 
     /// <summary>
-    /// Waited for: they're kept after the request that raised them has answered, and a stopped host can't be asked.
+    /// What still holds: what's past is <see cref="PastAsync"/>'s. Waited for: they're kept after the request that raised
+    /// them has answered, and a stopped host can't be asked.
     /// </summary>
-    /// <summary>What still holds: what's past is <see cref="PastAsync"/>'s.</summary>
     private static async Task<GetNotificationsResponse> InboxAsync(HttpClient client, Func<GetNotificationsResponse, bool> until)
     {
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -351,6 +351,8 @@ public partial class NotificationsTests
 
     private static async Task<List<NotificationSummary>> PastAsync(HttpClient client) =>
         [.. (await client.GetFromJsonAsync<GetNotificationsResponse>("/notifications"))!.Notifications.Where(n => n.Past)];
+
+    private static async Task<bool> IsPastAsync(HttpClient client, string title) => (await PastAsync(client)).Any(n => n.Title == title);
 
     private static Guid[] UsersOf(IEnumerable<NotificationRecipient> recipients) => [.. recipients.Select(r => r.UserId).Order()];
 

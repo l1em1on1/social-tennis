@@ -116,6 +116,7 @@ public partial class NotificationsTests
 
         await week.GiveAsync(await week.PlaceOfAsync(null), "Bob");
         Assert.False(Short(await InboxAsync(manager, _ => true), week));
+        Assert.True(await IsPastAsync(manager, ShortTitle(week)));
     }
 
     [Fact]
@@ -134,6 +135,7 @@ public partial class NotificationsTests
 
         (await week.Manager.DeleteAsync($"/socials/{week.Weekly.Social.SocialId}/managers/{sam.UserId}")).EnsureSuccessStatusCode();
         Assert.False(Short(await InboxAsync(sam.Client, _ => true), week));
+        Assert.False(await IsPastAsync(sam.Client, ShortTitle(week)));
     }
 
     [Fact]

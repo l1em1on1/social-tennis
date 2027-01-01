@@ -21,8 +21,9 @@ internal static class NotificationInbox
     /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Coaching.CoachingCancellation"/>,
     /// <see cref="Features.Socials.WeekTimes"/>,
     /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="Features.Socials.SocialList.AnswerAsync"/>,
-    /// <see cref="ClubMembers.RemoveAsync"/>, <see cref="LeagueEntry.ForgetEntryAsync"/> and
-    /// <see cref="Withdrawals.TakeBackNewsOfRequestsAsync"/>.
+    /// <see cref="LeagueEntry.ForgetEntryAsync"/> and <see cref="Withdrawals.TakeBackNewsOfRequestsAsync"/>.
+    /// <see cref="ClubMembers.RemoveAsync"/> deletes an old no from the Club instead: past news would still show it to
+    /// someone let in since, and then removed.
     /// </summary>
     public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {
@@ -106,7 +107,8 @@ internal static class NotificationInbox
 
     /// <summary>
     /// What no longer holds, for a while after it was sent. What a manager was told is theirs only while they run it, and
-    /// the rest is a member's only while they're in the Club.
+    /// the rest is a member's only while they're in the Club. The answer to a League request is past only for the Player
+    /// who asked: nothing kept says who their partner was.
     /// </summary>
     public static IQueryable<UserNotification> PastOf(
         TennisDbContext db, ClaimsPrincipal user, TimeProvider clock, IReadOnlyCollection<Guid> stillHolding)

@@ -125,11 +125,34 @@ public partial class NotificationsTests
         await SeesAsync(game.Manager, Asking);
         await AnswerAsync(game.Manager, game.LeagueId, ann, "rejection");
         Assert.Equal(0, await CountAsync(game.Manager, Asking));
+        Assert.True(await IsPastAsync(game.Manager, Asking));
         Assert.Equal($"/leagues/{game.LeagueId}", (await SeesAsync(ann.Client, No)).Link!.Path);
 
         // Added after all, so the no doesn't hold.
         (await game.Manager.PutAsync($"/leagues/{game.LeagueId}/participants/{ann.PlayerId}", null)).EnsureSuccessStatusCode();
         Assert.Equal(0, await CountAsync(ann.Client, No));
+        Assert.True(await IsPastAsync(ann.Client, No));
+    }
+
+    [Fact]
+    public async Task Someone_who_stops_running_a_League_sees_no_past_request_to_join_it()
+    {
+        await using var factory = new Factory { Leagues = true };
+        var game = await GameAsync(factory);
+        var ann = await MemberAsync(factory, game.Manager, game.ClubId, "Ann");
+        var sam = await MemberAsync(factory, game.Manager, game.ClubId, "Sam");
+        var role = $"/leagues/{game.LeagueId}/managers/{sam.UserId}";
+        const string Asking = "Ann is asking to join Summer Ladder";
+        await MakeLeagueManagerAsync(game.Manager, game.ClubId, sam);
+        (await game.Manager.PutAsync(role, null)).EnsureSuccessStatusCode();
+
+        await AskForLeagueAsync(ann, game.LeagueId);
+        await SeesAsync(sam.Client, Asking);
+        await AnswerAsync(game.Manager, game.LeagueId, ann, "rejection");
+        Assert.True(await IsPastAsync(sam.Client, Asking));
+
+        (await game.Manager.DeleteAsync(role)).EnsureSuccessStatusCode();
+        Assert.False(await IsPastAsync(sam.Client, Asking));
     }
 
     [Fact]
@@ -409,6 +432,7 @@ public partial class NotificationsTests
         await CloseAsync(game, 1);
         await SeesAsync(vic.Client, Next);
         Assert.Equal(0, await CountAsync(una.Client, Started));
+        Assert.True(await IsPastAsync(una.Client, Started));
 
         await WithdrawAsync(factory, game, vic);
         Assert.Equal(0, await CountAsync(vic.Client, Next));
@@ -450,6 +474,7 @@ public partial class NotificationsTests
 
         (await game.Manager.DeleteAsync($"/leagues/{game.LeagueId}/participants/{bob.PlayerId}")).EnsureSuccessStatusCode();
         Assert.Equal((0, 0), (await CountAsync(ann.Client, LetIn), await CountAsync(bob.Client, LetIn)));
+        Assert.Equal((true, false), (await IsPastAsync(ann.Client, LetIn), await IsPastAsync(bob.Client, LetIn)));
     }
 
     [Fact]
@@ -566,6 +591,7 @@ public partial class NotificationsTests
         factory.Clock.Now = factory.Clock.Now.AddMinutes(1);
         (await factory.AskToJoinAsync(bob, club.Id, bobId)).EnsureSuccessStatusCode();
         Assert.Equal((0, 1), (await CountAsync(bob, no), await CountAsync(bob, hers)));
+        Assert.True(await IsPastAsync(bob, no));
     }
 
     private static async Task<Guid> UnclaimedPlayerAsync(Factory factory, Guid clubId)
