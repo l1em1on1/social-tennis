@@ -11,6 +11,9 @@ export type SocialListEntry = components["schemas"]["SocialListEntry"];
 /** The list's cut, or the draw's. */
 type Places = { playing: number; doublesCourts: number; singlesCourts: number };
 
+/** In columns where its card has the width (a container query on `@container`). */
+const COLUMNS = "divide-y divide-border gap-x-8 @3xl:columns-3";
+
 /**
  * Once the draw's made, the draw says who plays: those with a place in it are
  * the top of the list (the API's follow step), so the line between playing and
@@ -48,7 +51,7 @@ export function SocialList({
   const waiting = ins.slice(places.playing);
 
   const row = (entry: SocialListEntry, place: number | null): ReactNode => (
-    <li key={entry.id} className="flex items-baseline justify-between gap-3 py-1.5">
+    <li key={entry.id} className="flex break-inside-avoid items-baseline justify-between gap-3 py-1.5">
       <p className="min-w-0 font-medium break-words">
         {place !== null && <span className="text-fg-muted">{place}.</span>} {entry.name} {entry.guest && <Badge>{words.guest}</Badge>}
       </p>
@@ -69,7 +72,7 @@ export function SocialList({
           {ins.length === 0 ? (
             <p className="text-sm text-fg-muted">{words.nobody}</p>
           ) : (
-            <ol aria-label={words.joined} className="divide-y divide-border">
+            <ol aria-label={words.joined} className={COLUMNS}>
               {ins.map((entry, offset) => row(entry, offset + 1))}
             </ol>
           )}
@@ -91,7 +94,7 @@ export function SocialList({
                 {ins.length === 0 ? (over ? words.nobody : words.yet) : drawn ? words.left : notEnoughIn({ singles, over })}
               </p>
             ) : (
-              <ol aria-label={words.playing} className="divide-y divide-border">
+              <ol aria-label={words.playing} className={COLUMNS}>
                 {playing.map((entry, offset) => row(entry, offset + 1))}
               </ol>
             )}
