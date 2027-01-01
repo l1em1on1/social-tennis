@@ -2,7 +2,7 @@
 # digest makes the build reproducible and un-spoofable. Dependabot's docker
 # updates move both together; the bump procedure is in docs/architecture.md
 # ("Pins").
-FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 WORKDIR /src
 # The packages first, from the files that name them, so a change to the code
 # alone reuses the restored layer (as web/Dockerfile does with `npm ci`).
@@ -17,7 +17,7 @@ RUN dotnet publish src/SocialTennis.Api -c Release -o /app --no-restore
 # Ubuntu chiseled: no shell, no package manager, and a non-root user (`app`,
 # UID 1654) by default. The -extra variant adds ICU and tzdata, so strings
 # compare and time zones resolve as on a full image (ADR-0016's Club zones).
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:ec3eec864c197dc642d95cb0c5439cf4c8b8b2d12a1de3d93438580f3dace63e
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble-chiseled-extra@sha256:d423e62cc92855b5bfcd0ddde7d03d11731d5e689ec82f7e93a1756302a400a8
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
