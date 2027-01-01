@@ -52,7 +52,7 @@ Write each answer where its question lives, through `gh` as `docs/agents/issue-t
 - **A ticket:** a "Decided (owner, <date>)" section in its body, the question gone from its open list. Its label moves as `/triage` moves it (`.agents/skills/triage/SKILL.md`, "Apply the outcome"): to the role the owner picked, when that was the question; an answered `needs-info` back to `needs-triage`; into `ready-for-agent` with its agent brief, or once the owner has said whether to write one.
 - **A chase:** the reporter's open questions in a comment that @-mentions them, as `/triage`'s needs-info notes are. The issue keeps `needs-info`.
 - **A PR's "Choices to check":** a comment listing each choice and its answer.
-- **#120:** its item updated, or removed once it's settled. It keeps no list of what's done.
+- **#120:** its item updated. Once it's settled, write the decision on the ticket or PR it's about, then remove the item: #120 keeps no list of what's done.
 - **A memory:** the note updated, or deleted once settled.
 - **This session:** act on it.
 
