@@ -920,6 +920,7 @@ test.describe("a Club's manager", () => {
     expect(link.y + link.height / 2).toBeCloseTo(button.y + button.height / 2, 0);
     expect(button.y + button.height).toBeLessThanOrEqual(heading.y);
     await share.click();
+    await page.getByRole("button", { name: weekShareWords.link }).click();
     await expect(page.locator("html")).toHaveAttribute("data-copied", new URL(path, page.url()).href);
     await expect(page.getByRole("button", { name: weekShareWords.copied })).toBeVisible();
     await expectPhoneWidth(page, "sharing a week");
@@ -943,6 +944,7 @@ test.describe("a Club's manager", () => {
     });
     await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_SOCIAL_ID}/weeks/${FIXTURE_OPEN_WEEK}`);
     await page.getByRole("button", { name: weekShareWords.title }).click();
+    await page.getByRole("button", { name: weekShareWords.link }).click();
     await expect(page.locator("html")).toHaveAttribute("data-dismissed", "true");
     expect(await page.locator("html").getAttribute("data-copied")).toBeNull();
   });
@@ -958,12 +960,43 @@ test.describe("a Club's manager", () => {
     const path = `/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`;
     await as(page, testInfo, FIXTURE_MANAGER, "/manage" + path + "?notice=draw.session-started");
     await page.getByRole("button", { name: weekShareWords.title }).click();
+    await page.getByRole("button", { name: weekShareWords.link }).click();
     const url = new URL(path, page.url()).href;
     await expect(page.locator("html")).toHaveAttribute("data-shared", JSON.stringify({ url }));
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(url);
     await expect(page.getByRole("heading", { name: socialDrawWords.title, exact: true })).toBeVisible();
     await expect(page.getByText(weekShareWords.title, { exact: true })).toHaveCount(0);
+  });
+
+  test("Share week sends the draw as a picture", async ({ page }, testInfo) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", {
+        value: async ({ files, ...rest }: ShareData) => {
+          const { width, height } = await createImageBitmap(files![0]);
+          document.documentElement.dataset.shared = JSON.stringify({ name: files![0].name, width, drawn: height > 300, rest });
+        },
+      });
+    });
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    await page.getByRole("button", { name: weekShareWords.title }).click();
+    await expectNoSeriousA11yViolations(page);
+    await page.getByRole("button", { name: weekShareWords.picture }).click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-shared",
+      JSON.stringify({ name: `draw-${FIXTURE_STARTED_WEEK}.png`, width: 1080, drawn: true, rest: {} }),
+    );
+  });
+
+  test("Share week saves the picture where files can't be shared", async ({ page }, testInfo) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: () => false }));
+    await as(page, testInfo, FIXTURE_MANAGER, `/manage/socials/${FIXTURE_FRIDAY_SOCIAL_ID}/weeks/${FIXTURE_STARTED_WEEK}`);
+    await page.getByRole("button", { name: weekShareWords.title }).click();
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: weekShareWords.picture }).click();
+    expect((await download).suggestedFilename()).toBe(`draw-${FIXTURE_STARTED_WEEK}.png`);
+    await expect(page.getByText(weekShareWords.saved)).toBeVisible();
   });
 
   test("a held-up League's page", async ({ page }, testInfo) => {

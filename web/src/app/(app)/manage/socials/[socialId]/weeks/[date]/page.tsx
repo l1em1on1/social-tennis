@@ -16,6 +16,7 @@ import { SocialWeekSummary } from "@/components/social-week-summary";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { apiWithSession } from "@/lib/api/server";
+import { pictureOf } from "@/lib/draw-picture";
 import { isId } from "@/lib/ids";
 import { drawPlaces, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
@@ -68,7 +69,12 @@ export default async function SocialWeekPage({
         <div className="flex min-w-0 py-2">
           <BackLink href={`/manage/socials/${socialId}`}>{socialManagementWords.backTo(week.socialName)}</BackLink>
         </div>
-        <SocialWeekShare key={week.date} url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)} />
+        <SocialWeekShare
+          key={week.date}
+          url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)}
+          date={week.date}
+          draw={pictureOf(week)}
+        />
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{formatDayWithYear(week.date)}</PageTitle>

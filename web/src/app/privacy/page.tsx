@@ -199,6 +199,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             each coach&apos;s name, contact email and the few words about them.
           </li>
           <li>
+            Whoever a social&apos;s manager sends a picture of a week&apos;s draw to, say in the club&apos;s group chat: the names in it,
+            guests included, who plays with and against whom, and any scores. They don&apos;t need to be in the club or sign in to see it.
+          </li>
+          <li>
             The other players in a game: the days and times that suit everyone in it, which shows them where your free times overlap with
             theirs. Your usual week and your whole list of free days are seen by you alone.
           </li>
@@ -209,10 +213,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
         </ul>
         <p>
-          Outside the club, nobody: we don&apos;t sell or share it. The app runs on Microsoft Azure, which also sends the emails, with its
-          database at Neon. If you open it at its www. address, Cloudflare sends you on to the usual one. Notifications on a phone or
-          browser are carried by its maker&apos;s service: Apple, Google, Mozilla or Microsoft. They&apos;re encrypted, so the service
-          can&apos;t read them, and they say what happened without naming anyone.
+          Outside the club, nobody, apart from a picture of a draw a manager sends: we don&apos;t sell or share it. The app runs on
+          Microsoft Azure, which also sends the emails, with its database at Neon. If you open it at its www. address, Cloudflare sends you
+          on to the usual one. Notifications on a phone or browser are carried by its maker&apos;s service: Apple, Google, Mozilla or
+          Microsoft. They&apos;re encrypted, so the service can&apos;t read them, and they say what happened without naming anyone.
           {email && " If you email us about your data, it reaches us through Cloudflare."}
         </p>
       </Section>
