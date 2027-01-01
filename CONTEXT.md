@@ -138,7 +138,7 @@ A `Divisional` League's Competitors in order for one Stage, the strongest at the
 _Avoid_: Standings (a Division's results within a Stage)
 
 **Division**:
-One rung of a `Divisional` League's Ladder: a set of Competitors who each play everyone else in it once in a Stage. Division 1 is the highest. Of Teams it holds about the League's Division size, and the Manager may make any a Team bigger or smaller at the start, so uneven numbers need no Bye. In `Foursomes` it's always exactly 4 Players, so the Manager decides at the start who's left out. Who's in it changes in two separate ways: Relegation at every Stage's close (routine), and a Manager's move during a Stage (exceptional, after a Withdrawal say). A move never touches a result already played. A `Knockout` League has none (see Bracket).
+One rung of a `Divisional` League's Ladder: a set of Competitors who play each other within a Stage. Division 1 is the highest. Of Teams it holds about the League's Division size, each playing every other once, and the Manager may make any a Team bigger or smaller at the start, so uneven numbers need no Bye. In `Foursomes` it's always exactly 4 Players, who play three Games, each partnering every other once, so the Manager decides at the start who's left out. Who's in it changes in two separate ways: Relegation at every Stage's close (routine), and a Manager's move during a Stage (exceptional, after a Withdrawal say). A move never touches a result already played. A `Knockout` League has none (see Bracket).
 The rules: `Domain/LeagueFormat.cs` (sizes) and `Features/Leagues/MoveTeam.cs` (a Manager's move).
 _Avoid_: Group (used in early feature notes, but the club's own vocabulary is Division)
 

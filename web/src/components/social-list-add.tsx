@@ -12,8 +12,7 @@ import { SOCIAL_LIMITS } from "@/lib/social";
 /**
  * A member goes In whatever the Social's limits. A guest has no account: the
  * draw counts them at their Level's start. On an invitation-only Social, a
- * member not invited is invited too, and told (CONTEXT.md, Social), so the form
- * says so.
+ * member not invited is invited too, and told, so the form says so.
  */
 export function SocialListAdd({
   socialId,
