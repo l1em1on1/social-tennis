@@ -35,13 +35,14 @@ const paths = {
 
 export type IconName = keyof typeof paths;
 
+/** `:where` weighs nothing, so a size in `className` wins whichever comes first in Tailwind's stylesheet. */
 export function Icon({ name, className }: { name: IconName; className?: string }): ReactNode {
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 24 24"
       className={cx(
-        "size-5 shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round]",
+        "shrink-0 fill-none stroke-current stroke-2 [stroke-linecap:round] [stroke-linejoin:round] [:where(&)]:size-5",
         // Three dots: drawn as round caps, so a heavier stroke.
         name === "more" && "stroke-[3]",
         className,
