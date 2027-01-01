@@ -1,6 +1,6 @@
 namespace SocialTennis.Api.Validation;
 
-/// <summary>The database checks a window's ends too (WindowCheck in TennisDbContext): change one with the other.</summary>
+/// <summary>The database checks a window's ends too (Checks.Window in Data/Model): change one with the other.</summary>
 public static class TimeRules
 {
     /// <summary>
