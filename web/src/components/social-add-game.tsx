@@ -104,9 +104,9 @@ export function SocialAddGame({
             )}
           </Field>
         </div>
-        {/* Keyed by the round and by doubles or singles, so another round's names, or a court of the other kind, start
-            the boxes afresh. */}
-        <fieldset key={`one-${round}-${String(pairs)}`} className="flex flex-col gap-3">
+        {/* Keyed by the round, by doubles or singles, and by who holds the places, so another round's names, a court of
+            the other kind, or a place that changed hands while it's open start the boxes afresh. */}
+        <fieldset key={`one-${round}-${String(pairs)}-${version}`} className="flex flex-col gap-3">
           <legend className="mb-2 font-semibold">{words.one}</legend>
           {pick(1, 1, pairs ? words.first : words.player, manage || !own ? "" : String(own.place))}
           {pairs && pick(1, 2, words.partner)}
@@ -114,7 +114,7 @@ export function SocialAddGame({
             {(control) => <Input {...control} name="side1Games" type="number" inputMode="numeric" min={0} max={99} required />}
           </Field>
         </fieldset>
-        <fieldset key={`other-${round}-${String(pairs)}`} className="flex flex-col gap-3">
+        <fieldset key={`other-${round}-${String(pairs)}-${version}`} className="flex flex-col gap-3">
           <legend className="mb-2 font-semibold">{words.other}</legend>
           {pick(2, 1, pairs ? words.first : words.player)}
           {pairs && pick(2, 2, words.partner)}

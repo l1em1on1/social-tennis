@@ -70,7 +70,8 @@ export function SocialScoreSheet({
       triggerVariant="secondary"
       triggerClassName={triggerClassName}
     >
-      <form action={scoreSocialGame} className="flex flex-col gap-4">
+      {/* Keyed by the version, so a refresh while it's open shows a score someone else put in, not what was typed over it. */}
+      <form key={game.score?.version ?? "new"} action={scoreSocialGame} className="flex flex-col gap-4">
         <input type="hidden" name="socialId" value={socialId} />
         <input type="hidden" name="date" value={date} />
         <input type="hidden" name="gameId" value={game.id} />

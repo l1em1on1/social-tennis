@@ -1,9 +1,9 @@
 import { addGameWords } from "@/words/social-scores";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
-import { expect, mocked, within } from "storybook/test";
+import { expect, mocked, waitFor, within } from "storybook/test";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { addSocialGame } from "@/lib/actions/social-scores";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
@@ -200,5 +200,35 @@ export const GamesLeftOut: Story = {
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
     await expect(socialGameNotices.read(queryOf(landed))?.words).toEqual(socialGameNotices.words.refused.games);
+  },
+};
+
+const PlacesChange = (args: Parameters<typeof SocialAddGame>[0]): ReactNode => {
+  const [refreshed, setRefreshed] = useState(false);
+  const draw = refreshed ? { ...args.draw, placesVersion: args.draw.placesVersion + 1 } : args.draw;
+  return (
+    <>
+      <SocialAddGame {...args} draw={draw} />
+      <button type="button" onClick={() => setRefreshed(true)}>
+        Refresh
+      </button>
+    </>
+  );
+};
+
+/** The page refreshes under an open sheet once who holds the places has changed: the picks start again. */
+export const RefreshedWhileOpen: Story = {
+  render: (args) => <PlacesChange {...args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const refresh = canvas.getByRole("button", { name: "Refresh" });
+    await userEvent.click(canvas.getByRole("button", { name: addGameWords.triggerMember }));
+    const sheet = sheetOf(canvasElement);
+    const other = (): Body => within(sheet.getByRole("group", { name: addGameWords.other }));
+    await userEvent.selectOptions(other().getByLabelText(addGameWords.first), "Nia Brooks");
+    await userEvent.type(other().getByLabelText(addGameWords.games), "4");
+
+    refresh.click();
+    await waitFor(() => expect(other().getByLabelText(addGameWords.first)).toHaveValue(""));
+    await expect(other().getByLabelText(addGameWords.games)).toHaveValue(null);
   },
 };

@@ -1,10 +1,10 @@
 import { socialScoreWords } from "@/words/social-scores";
 import { courtName } from "@/words/courts";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
-import { expect, mocked, within } from "storybook/test";
+import { expect, mocked, waitFor, within } from "storybook/test";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { scoreSocialGame } from "@/lib/actions/social-scores";
 import { apiCall, scriptApi, type Reply } from "@/lib/api/__mocks__/scripted";
@@ -217,5 +217,34 @@ export const GamesLeftOut: Story = {
     await expect(redirect).toHaveBeenCalledWith(landed);
     await expect(apiCall).not.toHaveBeenCalled();
     await expect(socialScoreNotices.read(queryOf(landed))?.words).toEqual(socialScoreNotices.words.refused.games);
+  },
+};
+
+const TheirsFirst = (args: Parameters<typeof SocialScoreSheet>[0]): ReactNode => {
+  const [refreshed, setRefreshed] = useState(false);
+  const game = refreshed ? { ...args.game, score: { side1: 4, side2: 6, version: 1 } } : args.game;
+  return (
+    <>
+      <SocialScoreSheet {...args} game={game} />
+      <button type="button" onClick={() => setRefreshed(true)}>
+        Refresh
+      </button>
+    </>
+  );
+};
+
+/** The page refreshes under an open sheet, with a score someone else put in: it's theirs in the boxes, to change knowingly. */
+export const RefreshedWhileOpen: Story = {
+  render: (args) => <TheirsFirst {...args} />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const refresh = canvas.getByRole("button", { name: "Refresh" });
+    await userEvent.click(canvas.getByRole("button", { name: /^Put the score in, round 1/ }));
+    const sheet = within(within(canvasElement.ownerDocument.body).getByRole("dialog"));
+    const games = (): (number | null)[] => sheet.getAllByRole<HTMLInputElement>("spinbutton").map((box) => box.valueAsNumber);
+    for (const [index, box] of sheet.getAllByRole("spinbutton").entries()) await userEvent.type(box, ["6", "4"][index]);
+    await expect(games()).toEqual([6, 4]);
+
+    refresh.click();
+    await waitFor(() => expect(games()).toEqual([4, 6]));
   },
 };
