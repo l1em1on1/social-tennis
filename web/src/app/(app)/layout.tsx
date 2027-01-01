@@ -7,9 +7,9 @@ import { NotificationBell } from "@/components/shell/notification-bell";
 import { PageNotice } from "@/components/shell/page-notice";
 import { PlayerSwitcher } from "@/components/shell/player-switcher";
 import { PushDeviceKeeper } from "@/components/shell/push-device-keeper";
+import { SkipLink } from "@/components/shell/skip-link";
 import { unreadNotifications } from "@/lib/notifications";
 import { getViewer } from "@/lib/viewer";
-import { navigationWords } from "@/words/navigation";
 
 // Every signed-in page is rendered per request: the session check and the
 // acting Player are request-time facts, never a build-time snapshot.
@@ -30,13 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }): 
 
   return (
     <div className="flex min-h-dvh flex-col">
-      {/* Above the screen until a keyboard reaches it, so it takes no room. */}
-      <a
-        href={`#${CONTENT}`}
-        className="fixed top-2 left-2 z-20 flex min-h-11 -translate-y-20 items-center rounded-md bg-surface px-4 font-bold text-fg focus:translate-y-0 focus-visible:outline-ball"
-      >
-        {navigationWords.skip}
-      </a>
+      <SkipLink to={CONTENT} />
       <PushDeviceKeeper userId={viewer.userId} />
       {/* On the court's blue, ruled with a white line near its edge. */}
       <header className="sticky top-0 z-10 bg-court pb-2 text-court-fg shadow-[inset_0_-4px_0_var(--st-court),inset_0_-7px_0_#fff]">

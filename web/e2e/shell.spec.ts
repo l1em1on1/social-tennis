@@ -69,7 +69,7 @@ test.describe("on a desktop screen", () => {
   });
 });
 
-test("the first Tab is a link past the header, which works again on the next page", async ({ page }, testInfo) => {
+test("the first Tab is a link past the header, which works again on the next page and leaves Back alone", async ({ page }, testInfo) => {
   await logIn(page, testInfo, personaEmail(testInfo, "manager-admin"));
   const skip = page.getByRole("link", { name: navigationWords.skip });
   const main = page.getByRole("main");
@@ -94,6 +94,9 @@ test("the first Tab is a link past the header, which works again on the next pag
   await skip.focus();
   await page.keyboard.press("Enter");
   await expect(main).toBeFocused();
+
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: homeWords.title, level: 1 })).toBeVisible();
 });
 
 test.describe("at the narrow end of lg, where the labels show", () => {
