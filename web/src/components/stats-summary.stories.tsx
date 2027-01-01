@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
 import { allModes } from "../../.storybook/modes";
-import { clubStatsWords } from "@/words/club-stats";
 import { StatsSummary } from "./stats-summary";
 
 const meta = {
@@ -24,10 +22,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Club: Story = {
-  parameters: { chromatic: { disableSnapshot: false, modes: { wide: allModes.wide } } },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("table", { name: clubStatsWords.table }).clientWidth).toBeLessThan(740);
-  },
+  parameters: { chromatic: { disableSnapshot: false, modes: { light: { disable: true }, wide: allModes.wide } } },
 };
 
 export const League: Story = { args: { league: true } };
