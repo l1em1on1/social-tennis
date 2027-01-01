@@ -20,10 +20,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Played: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
   play: async ({ canvas }) => {
     const table = within(canvas.getByRole("table", { name: words.title }));
     const own = table.getByRole("row", { name: /Alex Morgan/ });
-    await expect(own).toHaveClass("bg-ball/20");
+    await expect(own).toHaveClass("text-ball");
     await expect(
       within(own)
         .getAllByRole("cell")

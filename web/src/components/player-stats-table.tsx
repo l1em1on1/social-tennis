@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formatDate } from "@/lib/dates";
+import { tileClasses } from "@/components/ui/board";
 import { cx } from "@/lib/cx";
 import { signed } from "@/lib/signed";
 import { socialStatsWords as stats, weekStatsWords as words } from "@/words/social-week-stats";
@@ -24,19 +25,23 @@ export function PlayerStatsTable({
   rows,
   showWinRate = false,
   league = false,
+  board = false,
 }: {
   title: string;
   rows: StatsRow[];
   showWinRate?: boolean;
   league?: boolean;
+  /** On a `Board`, in its colours. */
+  board?: boolean;
 }): ReactNode {
+  const muted = board ? "text-board-fg/70" : "text-fg-muted";
   const labels = league ? leagueStatsWords : words;
   return (
     <>
-      <p className="text-sm text-fg-muted">{words.order}</p>
+      <p className={cx("text-sm", muted)}>{words.order}</p>
       <div className="overflow-x-auto">
         <table aria-label={title} className="w-full border-collapse text-right text-sm tabular-nums">
-          <thead className="bg-court text-xs whitespace-nowrap text-court-fg">
+          <thead className={cx("text-xs whitespace-nowrap", board ? muted : "bg-court text-court-fg")}>
             <tr>
               <th scope="col" className="rounded-l-md px-2 py-2 text-left">
                 {words.player}
@@ -58,7 +63,10 @@ export function PlayerStatsTable({
           <tbody>
             {rows.map(({ name, guest, own, weeks, wins, draws, losses, gamesFor, gamesAgainst, played, difference }, index) => {
               return (
-                <tr key={index} className={cx("border-b border-border", own && "bg-ball/20 font-bold")}>
+                <tr
+                  key={index}
+                  className={cx(board ? own && "font-bold text-ball" : cx("border-b border-border", own && "bg-ball/20 font-bold"))}
+                >
                   <th scope="row" className="px-2 py-2 text-left wrap-anywhere">
                     {name}
                     {own && <span className="sr-only">{words.yours}</span>}
@@ -68,14 +76,16 @@ export function PlayerStatsTable({
                         {typeof guest === "string" && <> · {formatDate(guest)}</>}
                       </span>
                     )}
-                    {weeks !== undefined && !guest && <span className="block text-xs font-normal text-fg-muted">{stats.weeks(weeks)}</span>}
+                    {weeks !== undefined && !guest && <span className={cx("block text-xs font-normal", muted)}>{stats.weeks(weeks)}</span>}
                   </th>
                   <td className="px-1">{played}</td>
                   <td className="px-1 font-mono whitespace-nowrap">
-                    {wins}–{!league && <>{draws}–</>}
-                    {losses}
+                    <span className={cx(board && tileClasses(own), board && "h-8 px-1.5")}>
+                      {wins}–{!league && <>{draws}–</>}
+                      {losses}
+                    </span>
                     {(showWinRate || weeks !== undefined) && (
-                      <span className="block font-sans text-xs font-normal text-fg-muted">{stats.winRate(wins, played)}</span>
+                      <span className={cx("block font-sans text-xs font-normal", muted)}>{stats.winRate(wins, played)}</span>
                     )}
                   </td>
                   <td className="px-1 font-mono whitespace-nowrap">
@@ -88,7 +98,7 @@ export function PlayerStatsTable({
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-fg-muted">{labels.guide}</p>
+      <p className={cx("text-xs", muted)}>{labels.guide}</p>
     </>
   );
 }
