@@ -134,10 +134,12 @@ export function AudienceFields({
 
 export function ScoringFields({
   start,
+  singlesOnly,
   editing,
   error,
 }: {
   start: { keepScores: boolean; ratingWeight: SocialRatingWeight; drawsUseSocialRating: boolean; showRatingsToMembers: boolean };
+  singlesOnly: boolean;
   editing: boolean;
   error: FieldError;
 }): ReactNode {
@@ -145,6 +147,9 @@ export function ScoringFields({
   const [ratingWeight, setRatingWeight] = useState<SocialRatingWeight>(start.ratingWeight);
   const [drawsUseSocialRating, setDrawsUseSocialRating] = useState(start.drawsUseSocialRating);
   const [showRatingsToMembers, setShowRatingsToMembers] = useState(start.showRatingsToMembers);
+  // A social's own ratings come from its doubles games alone.
+  const hasOwnRatings = keepScores && !singlesOnly;
+  // What's hidden keeps its value, for when it's offered again.
   return (
     <>
       <Checkbox
@@ -156,18 +161,22 @@ export function ScoringFields({
       />
       {error("keepScores") && <p className="text-sm font-medium text-danger">{error("keepScores")}</p>}
       {keepScores ? (
+        <ChoiceGroup
+          name="ratingWeight"
+          legend={words.ratingWeight}
+          value={ratingWeight}
+          onChange={setRatingWeight}
+          choices={SOCIAL_RATING_WEIGHTS.map(({ value, label }) => ({ value, label }))}
+          hint={[SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule, editing && words.pastGames]
+            .filter(Boolean)
+            .join(" ")}
+          error={error("ratingWeight")}
+        />
+      ) : (
+        <input type="hidden" name="ratingWeight" value={ratingWeight} />
+      )}
+      {hasOwnRatings ? (
         <>
-          <ChoiceGroup
-            name="ratingWeight"
-            legend={words.ratingWeight}
-            value={ratingWeight}
-            onChange={setRatingWeight}
-            choices={SOCIAL_RATING_WEIGHTS.map(({ value, label }) => ({ value, label }))}
-            hint={[SOCIAL_RATING_WEIGHTS.find((option) => option.value === ratingWeight)?.rule, editing && words.pastGames]
-              .filter(Boolean)
-              .join(" ")}
-            error={error("ratingWeight")}
-          />
           <Checkbox
             name="drawsUseSocialRating"
             checked={drawsUseSocialRating}
@@ -184,9 +193,7 @@ export function ScoringFields({
           />
         </>
       ) : (
-        // Hidden without scores, and kept as they were for when they're kept again.
         <>
-          <input type="hidden" name="ratingWeight" value={ratingWeight} />
           {drawsUseSocialRating && <input type="hidden" name="drawsUseSocialRating" value="on" />}
           {showRatingsToMembers && <input type="hidden" name="showRatingsToMembers" value="on" />}
         </>
