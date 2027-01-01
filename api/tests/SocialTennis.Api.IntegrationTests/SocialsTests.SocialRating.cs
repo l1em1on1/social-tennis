@@ -71,6 +71,43 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_Socials_past_doubles_count_toward_its_own_ratings_with_its_scored_games_and_no_other_Socials()
+    {
+        var (clubId, manager, social, people) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var other = (await CreatedAsync(manager, clubId, Settings("Second Social"))).Id;
+        await RepliedAsync(people['A'], other, Today, "In");
+        var game = await DrawnWithLouAsync(manager, social);
+        var admin = await factory.AdminClientAsync();
+        var date = InWords(Today.AddDays(-7));
+        // The Club's own file is no Social's, and a singles game counts only toward the Club's Ratings.
+        await SavedAsync(clubId, new TestWorkbook().Sheet("Doubles results", DoublesHeaders, Doubles(date, "B", "C", "A", "Nell Oak", 6, 3)));
+        var upload = await SocialPreviewAsync(clubId, social, new TestWorkbook()
+            .Sheet("Doubles results", DoublesHeaders, Doubles(date, "A", "C", "B", "Nell Oak", 6, 2))
+            .Sheet("Singles results", SinglesHeaders, [date, "B", "C", 6, 1]));
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal("A -, B -, C -, Lou -", await SocialRatingsAsync(manager, social));
+
+        var path = $"/clubs/{clubId}/past-results/{upload}?socialId={social}";
+        (await admin.PutAsJsonAsync(path, NoChoices)).EnsureSuccessStatusCode();
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal("A 1620, B 1380, C 1620, Lou -", await SocialRatingsAsync(manager, social));
+        Assert.Equal("A -", await SocialRatingsAsync(manager, other));
+
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, social, Today, game, 6, 2);
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+            Assert.Equal([2, 2, 2], await db.SocialRatings.Where(r => r.SocialId == social).Select(r => r.Games).ToListAsync());
+        }
+
+        (await admin.DeleteAsync(path)).EnsureSuccessStatusCode();
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.Equal("A 1620, B 1380, C 1380, Lou -", await SocialRatingsAsync(manager, social));
+    }
+
+    [Fact]
     public async Task Members_see_the_ratings_there_only_once_its_managers_show_them_and_never_how_many_games_the_others_are_from()
     {
         var shown = With(Settings(), ("keepScores", true), ("showRatingsToMembers", true));
