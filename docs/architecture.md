@@ -547,7 +547,7 @@ flowchart LR
         T5["lint<br/>check.sh web-lint: npm run lint (eslint)<br/>+ npm run dead-code (knip)<br/>+ npm run format:check (prettier)"]
         T3["build<br/>check.sh web-image: build<br/>+ assert no mock code in the image<br/>+ scripts/scan-image.sh (Trivy)<br/>then size of the browser files"]
         T4["e2e<br/>check.sh web-types: tsc over the specs, then the<br/>built image refuses to start without its settings<br/>(scripts/check-web-settings.sh), then<br/>docker compose --profile e2e run --rm e2e<br/>keeps the screens' archives (artifact)<br/>report uploaded on failure"]
-        T7["storybook, when web/ changed<br/>build-storybook + tsc + axe on every story + the drags, in the storybook service<br/>keeps the build (artifact)"]
+        T7["storybook, when web/ changed<br/>build-storybook + tsc + axe on every story + the drags and layouts, in the storybook service<br/>keeps the build (artifact)"]
         T9["chromatic, after e2e and storybook pass, not on Dependabot PRs<br/>on a PR: waits for approval (chromatic-review)<br/>chromatic --ci --playwright; chromatic --ci --storybook-build-dir --only-changed"]
         T10["chromatic-skip, when changed paths finds nothing that can change a picture<br/>chromatic --ci --skip, for both projects"]
         T11["ui-tests-dependabot, on a Dependabot PR, after storybook passes or is skipped<br/>reports both UI Tests checks as not run"]

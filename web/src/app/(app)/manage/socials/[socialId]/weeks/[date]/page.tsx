@@ -16,6 +16,7 @@ import { SocialWeekSummary } from "@/components/social-week-summary";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import { apiWithSession } from "@/lib/api/server";
+import { pictureOf } from "@/lib/draw-picture";
 import { isId } from "@/lib/ids";
 import { drawPlaces, isOver, isWeekDate } from "@/lib/social";
 import { hhmm } from "@/lib/times";
@@ -60,6 +61,7 @@ export default async function SocialWeekPage({
   }
 
   const { list, draw } = week;
+  const times = `${hhmm(week.startTime)}–${hhmm(week.endTime)}`;
   const ins = [...list.playing, ...list.waiting];
 
   return (
@@ -68,12 +70,17 @@ export default async function SocialWeekPage({
         <div className="flex min-w-0 py-2">
           <BackLink href={`/manage/socials/${socialId}`}>{socialManagementWords.backTo(week.socialName)}</BackLink>
         </div>
-        <SocialWeekShare key={week.date} url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)} />
+        <SocialWeekShare
+          key={week.date}
+          url={publicUrl(`/socials/${socialId}/weeks/${week.date}`)}
+          date={week.date}
+          draw={week.status === "Cancelled" ? null : pictureOf(week.socialName, `${formatDayWithYear(week.date)} · ${times}`, draw)}
+        />
       </div>
       <div className="flex min-w-0 flex-col gap-1">
         <PageTitle>{formatDayWithYear(week.date)}</PageTitle>
         <p className="wrap-anywhere text-fg-muted">
-          {week.socialName} · {hhmm(week.startTime)}–{hhmm(week.endTime)}
+          {week.socialName} · {times}
         </p>
       </div>
 
