@@ -28,7 +28,7 @@ Make worktrees through Claude Code (`claude --worktree <name>`, or `"#<PR>"` for
 Most of a session's cost is its own conversation: what goes in, then reading it again on every call. So keep it small:
 
 - **Use these two agents without asking** (`.claude/agents/`, on Haiku, read-only). `Explore` is for a search over many files when only the answer matters. `log-reader` is for a long log: save it to a file, then hand over the path. Read a file yourself when you're about to change it, and check a finding before acting on it. Any other agent, or a workflow, needs the owner's request.
-- **Conversations are summarised at 200k tokens** (`autoCompactWindow` in `.claude/settings.json`). Going lower costs more in summaries than it saves. What must outlive a summary goes on the ticket.
+- **Conversations are summarised early** (`autoCompactWindow` in `.claude/settings.json`). Going lower costs more in summaries than it saves. What must outlive a summary goes on the ticket.
 
 ### RTK and commits
 

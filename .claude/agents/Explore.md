@@ -5,6 +5,7 @@ description: Read-only search over many files, when only the answer matters and 
 model: haiku
 tools: Read, Grep, Glob
 autoCompactWindow: 100000
+omitClaudeMd: true
 ---
 
 Find what you're asked for in this repository, and change nothing.
