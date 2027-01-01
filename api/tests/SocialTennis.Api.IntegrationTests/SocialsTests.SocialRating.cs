@@ -170,28 +170,6 @@ public partial class SocialsTests
         Assert.Equal("A 1675, B 1325, C 1725, Lou -", await SocialRatingsAsync(manager, socialId));
     }
 
-    [Fact]
-    public async Task A_run_keeps_the_start_a_Level_saved_meanwhile_gave()
-    {
-        var (clubId, manager) = await ClubAsync();
-        var dan = await MemberAsync(manager, clubId, "Dan");
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        // The run reads Dan with no Level, then waits for a save of one, held open as another request would.
-        await using (var save = await db.Database.BeginTransactionAsync())
-        {
-            await db.Database.ExecuteSqlAsync(
-                $"""UPDATE "ClubMemberships" SET "Level" = 5, "WorkedOutRating" = 1900 WHERE "ClubId" = {clubId} AND "PlayerId" = {dan.PlayerId}""");
-            var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
-            var run = WorkOutRatingsAsync();
-            await factory.WaitingOnAsync(holder);
-            await save.CommitAsync();
-            Assert.Equal(JobRunner.Succeeded, await run);
-        }
-
-        Assert.Equal(1_900, (await WorkedOutAsync(manager, clubId))[dan.PlayerId]);
-    }
-
     /// <summary>As a nightly run would have.</summary>
     private async Task RatedInSocialAsync(Guid clubId, Guid socialId, params (Person Person, int Rating, int Games)[] ratings)
     {

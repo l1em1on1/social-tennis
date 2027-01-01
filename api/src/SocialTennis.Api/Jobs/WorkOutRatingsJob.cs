@@ -53,7 +53,8 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var history = RatingReplay.ClubHistory(games);
 
         // A Level save can run during a replay. If the update waits for that row, PostgreSQL rechecks the Level
-        // after the save commits, preserving the start the save gave (PostgreSQL docs, "Read Committed").
+        // after the save commits, preserving the start the save gave (PostgreSQL docs, "Read Committed"). With
+        // results the save gives none, so this replay's Rating stands.
         var rated = 0;
         foreach (var (playerId, rating) in ratings)
         {
@@ -61,7 +62,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
             var level = levels[playerId];
             var results = history.GetValueOrDefault(playerId);
             rated += await db.ClubMemberships
-                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && m.Level == level)
+                .Where(m => m.ClubId == clubId && m.PlayerId == playerId && (m.Level == level || results.Count > 0))
                 .ExecuteUpdateAsync(set => set
                     .SetProperty(m => m.WorkedOutRating, worked)
                     .SetProperty(m => m.RatingResults, results.Count)

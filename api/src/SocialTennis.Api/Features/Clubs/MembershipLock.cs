@@ -6,7 +6,7 @@ namespace SocialTennis.Api.Features.Clubs;
 
 /// <summary>
 /// A Player's membership of a Club, read under its row's lock, for a change that depends on what it was: a Level saved
-/// fits the Rating from the Level before, so two saves at once take turns, and the second fits from the first's Level.
+/// moves the Rating only while no results count towards it, so it waits for a run that may be counting the first.
 /// A row lock, not an advisory one, so it holds against any writer of the row, the ratings replay included
 /// (<c>WorkOutRatingsJob</c>).
 /// </summary>

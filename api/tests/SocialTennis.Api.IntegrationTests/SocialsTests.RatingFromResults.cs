@@ -205,29 +205,49 @@ public partial class SocialsTests
         });
     }
 
-    [Fact]
-    public async Task A_Level_saved_while_the_nightly_run_works_keeps_the_Rating_that_save_fitted()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(2)]
+    public async Task A_run_keeps_the_start_a_Level_saved_meanwhile_gave(int? before)
     {
         var (clubId, manager) = await ClubAsync();
-        var mo = await MemberAsync(manager, clubId, "Mo", level: 2);
+        var mo = await MemberAsync(manager, clubId, "Mo", level: before);
 
-        // A save, as another request would make it, holds the row: it lowers Mo to Level 1, fitted to 1,100.
+        await RunDuringASaveAsync(
+            $"""UPDATE "ClubMemberships" SET "Level" = 1, "WorkedOutRating" = 1100 WHERE "ClubId" = {clubId} AND "PlayerId" = {mo.PlayerId}""");
+
+        Assert.Equal(1_100, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+    }
+
+    [Fact]
+    public async Task A_run_rates_a_Player_with_results_whose_Level_is_saved_meanwhile()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var pat = await MemberAsync(manager, clubId, "Pat");
+        var quin = await MemberAsync(manager, clubId, "Quin");
+        var gameId = await LeagueGameAsync(manager, clubId, pat, quin);
+        (await pat.Client.PostAsJsonAsync(
+            $"/games/{gameId}/players/{pat.PlayerId}/score", new { playedOn = Iso(Today.AddDays(-6)), sets = Sets((6, 4), (6, 4)) }))
+            .EnsureSuccessStatusCode();
+
+        await RunDuringASaveAsync(
+            $"""UPDATE "ClubMemberships" SET "Level" = 5 WHERE "ClubId" = {clubId} AND "PlayerId" = {pat.PlayerId}""");
+
+        Assert.Equal(1_662, (await WorkedOutAsync(manager, clubId))[pat.PlayerId]);
+    }
+
+    /// <summary>The run reads the members, then waits for the save, held open as another request would.</summary>
+    private async Task RunDuringASaveAsync(FormattableString update)
+    {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
-        await using (var save = await db.Database.BeginTransactionAsync())
-        {
-            await db.Database.ExecuteSqlAsync(
-                $"""UPDATE "ClubMemberships" SET "Level" = 1, "WorkedOutRating" = 1100 WHERE "ClubId" = {clubId} AND "PlayerId" = {mo.PlayerId}""");
-            var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
-            // The run reads Level 2, replays Mo to its start, 1,300, and waits for the row to write it.
-            var run = WorkOutRatingsAsync();
-            await factory.WaitingOnAsync(holder);
-            await save.CommitAsync();
-            Assert.Equal(JobRunner.Succeeded, await run);
-        }
-
-        // The save's, not the run's 1,300 from Level 2: the next run replays the new Level.
-        Assert.Equal(1_100, (await WorkedOutAsync(manager, clubId))[mo.PlayerId]);
+        await using var save = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync(update);
+        var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+        var run = WorkOutRatingsAsync();
+        await factory.WaitingOnAsync(holder);
+        await save.CommitAsync();
+        Assert.Equal(JobRunner.Succeeded, await run);
     }
 
     [Fact]
