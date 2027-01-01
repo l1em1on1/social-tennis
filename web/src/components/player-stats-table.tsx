@@ -71,7 +71,7 @@ export function PlayerStatsTable({
                     {weeks !== undefined && !guest && <span className="block text-xs font-normal text-fg-muted">{stats.weeks(weeks)}</span>}
                   </th>
                   <td className="px-1">{played}</td>
-                  <td className="px-1 font-mono whitespace-nowrap">
+                  <td className="px-1 font-mono whitespace-nowrap md:py-2">
                     {wins}–{!league && <>{draws}–</>}
                     {losses}
                     {(showWinRate || weeks !== undefined) && (

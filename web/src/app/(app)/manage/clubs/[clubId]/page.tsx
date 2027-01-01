@@ -115,11 +115,7 @@ async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> 
         <div className="flex flex-col gap-5">
           <ClubManagers club={club} roles={people.roles} />
           <AddSomeone clubId={club.id} />
-        </div>
-      </div>
-      <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-x-8">
-        <ClubCourts club={{ ...club, courts: courtList.courts }} />
-        <div className="flex flex-col gap-5">
+          <ClubCourts club={{ ...club, courts: courtList.courts }} />
           <JoinLink club={club} code={joinLink.code ?? null} />
           <ClubRatingSwitch clubId={club.id} usesWorkedOutRating={people.usesWorkedOutRating} />
         </div>

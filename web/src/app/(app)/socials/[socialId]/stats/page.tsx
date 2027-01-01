@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PlayerStatsTable } from "@/components/player-stats-table";
+import { SocialStats } from "@/components/social-stats";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
 import { StatsPeriod } from "@/components/stats-period";
 import { apiWithSession } from "@/lib/api/server";
-import { withSocialTotals } from "@/lib/social-week-stats";
 import { isId } from "@/lib/ids";
 import { socialStatsWords as words } from "@/words/social-week-stats";
 
@@ -30,20 +29,7 @@ export default async function SocialStatsPage({ params, searchParams }: PageProp
       <BackLink href={social}>{words.back(data.name)}</BackLink>
       <PageTitle>{words.title}</PageTitle>
       <StatsPeriod path={path} recent={recent} />
-      {data.results === 0 ? (
-        <p>{recent ? words.emptyRecent : words.empty}</p>
-      ) : (
-        <div className="flex min-w-0 flex-col gap-2">
-          <p className="text-xl font-bold">
-            {words.weeks(data.weeks)} · {words.results(data.results)}
-          </p>
-          <PlayerStatsTable
-            title={words.title}
-            rows={data.players.map((row) => withSocialTotals({ ...row, own: row.yours, guest: row.guestDate }))}
-          />
-          <p className="text-xs text-fg-muted">{words.guide}</p>
-        </div>
-      )}
+      {data.results === 0 ? <p>{recent ? words.emptyRecent : words.empty}</p> : <SocialStats data={data} />}
     </>
   );
 }
