@@ -5,6 +5,7 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Games;
 
@@ -79,7 +80,7 @@ public static class Substitutions
         TennisDbContext db, IReadOnlyCollection<Guid> gameIds, IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken) =>
         db.UserNotifications
             .Where(n => n.GameId != null && gameIds.Contains(n.GameId.Value) && n.PlayerId != null && playerIds.Contains(n.PlayerId.Value))
-            .ExecuteDeleteAsync(cancellationToken);
+            .TakeBackAsync(cancellationToken);
 
     public static ProblemHttpResult NotOnSide() =>
         Refusals.Forbidden(RefusalCode.NotOnSide, "The Player isn't on that side, or the caller doesn't manage the League.");

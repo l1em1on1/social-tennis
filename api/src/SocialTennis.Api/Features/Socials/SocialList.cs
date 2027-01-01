@@ -5,6 +5,7 @@ using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Socials.Contracts;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -157,7 +158,7 @@ internal static class SocialList
             // On the list again, so the news that they were taken off it is over, whatever they answer later.
             await db.UserNotifications
                 .Where(n => n.SocialId == socialId && n.WeekDate == date && n.TakenOffPlayerId == playerId)
-                .ExecuteDeleteAsync(cancellationToken);
+                .TakeBackAsync(cancellationToken);
         }
         else if (reply.Answer == answer)
         {

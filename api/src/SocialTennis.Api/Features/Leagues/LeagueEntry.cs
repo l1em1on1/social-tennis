@@ -3,6 +3,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Leagues;
 
@@ -89,7 +90,7 @@ internal static class LeagueEntry
             .ExecuteDeleteAsync(cancellationToken);
         await db.UserNotifications
             .Where(n => n.LeagueId == leagueId && n.PlayerId == playerId)
-            .ExecuteDeleteAsync(cancellationToken);
+            .TakeBackAsync(cancellationToken);
     }
 
     public static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult NotAClubMember() =>

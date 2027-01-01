@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Socials;
 
@@ -17,7 +18,7 @@ internal static class WeekNews
         await db.UserNotifications
             .Where(n => n.SocialId == socialId && n.WeekDate != null && dates.Contains(n.WeekDate.Value) && n.TakenOffPlayerId == null && n.ClubId == null
                 && !(stillOpen && n.Opening))
-            .ExecuteDeleteAsync(cancellationToken);
+            .TakeBackAsync(cancellationToken);
         return (await db.SocialReplies
             .Where(r => r.SocialId == socialId && dates.Contains(r.Date) && r.Answer != SocialAnswer.Out && r.PlayerId != null)
             .Select(r => new { r.Date, PlayerId = r.PlayerId!.Value })

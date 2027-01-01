@@ -35,13 +35,13 @@ internal static class Withdrawals
     /// Call it before a cancelled request is deleted. Only the current pair's: news of a Player swapped out may be of a
     /// new request to join.
     /// </summary>
-    public static async Task DeleteNewsOfRequestsAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken)
+    public static async Task TakeBackNewsOfRequestsAsync(TennisDbContext db, Guid teamId, CancellationToken cancellationToken)
     {
         var requests = RequestsOfCurrentPair(db);
         await db.UserNotifications
             .Where(n => n.PlayerId != null && requests.Any(r => r.TeamId == teamId
                 && r.LeagueId == n.LeagueId && r.PlayerId == n.PlayerId && r.RequestedAt <= n.SentAt))
-            .ExecuteDeleteAsync(cancellationToken);
+            .TakeBackAsync(cancellationToken);
     }
 
     public static async Task<NotificationAudience> TeamsHoldersAsync(

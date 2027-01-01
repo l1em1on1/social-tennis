@@ -12,8 +12,9 @@ public static class NotificationModel
             // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
             // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId }).IsUnique().AreNullsDistinct(false);
-            // The version before it came writes none, and still runs for a moment on this schema.
+            // The versions before these came write none, and still run for a moment on this schema.
             notification.Property(n => n.Opening).HasDefaultValue(false);
+            notification.Property(n => n.TakenBack).HasDefaultValue(false);
             notification.HasOne(n => n.User).WithMany().OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Game).WithMany().HasForeignKey(n => n.GameId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Invitation).WithMany().HasForeignKey(n => new { n.SocialId, n.PlayerId }).OnDelete(DeleteBehavior.Cascade);

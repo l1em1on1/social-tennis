@@ -49,7 +49,7 @@ public sealed class SocialGapComposer(TennisDbContext db, TimeProvider clock) : 
     private async Task<int> CourtsWantedAsync(SocialGap gap, int courts, SocialWeek week, CancellationToken cancellationToken)
     {
         var kept = await db.UserNotifications
-            .Where(n => n.SocialId == gap.SocialId && n.WeekDate == gap.Date)
+            .Where(n => n.SocialId == gap.SocialId && n.WeekDate == gap.Date && !n.TakenBack)
             .MaxAsync(n => n.CourtsToFill, cancellationToken);
         return Math.Min(Math.Max(courts, kept ?? 0), week.Courts.Count);
     }

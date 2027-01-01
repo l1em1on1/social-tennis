@@ -28,7 +28,7 @@ public static class CancelWithdrawal
             .Where(r => r.LeagueId == leagueId && r.Status == WithdrawalStatus.Pending && asPlayer.Any(p => p.TeamId == r.TeamId));
         if (await waiting.Select(r => (Guid?)r.TeamId).SingleOrDefaultAsync(cancellationToken) is { } teamId)
         {
-            await Withdrawals.DeleteNewsOfRequestsAsync(db, teamId, cancellationToken);
+            await Withdrawals.TakeBackNewsOfRequestsAsync(db, teamId, cancellationToken);
             await waiting.ExecuteDeleteAsync(cancellationToken);
         }
 

@@ -70,7 +70,7 @@ internal sealed class WeekTimes
         {
             await db.UserNotifications
                 .Where(n => n.SocialId == socialId && n.CourtsToFill != null && n.WeekDate != null && changed.Contains(n.WeekDate.Value))
-                .ExecuteDeleteAsync(cancellationToken);
+                .TakeBackAsync(cancellationToken);
         }
     }
 

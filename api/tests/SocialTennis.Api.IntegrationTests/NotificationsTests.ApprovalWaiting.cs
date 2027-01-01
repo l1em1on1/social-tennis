@@ -121,6 +121,10 @@ public partial class NotificationsTests
         {
             Assert.Equal(0, await CountAsync(club.Admin, club.Title(name)));
         }
+
+        // Ann, let in, is there to look back on. Nothing is kept of someone who isn't in the Club.
+        var past = Assert.Single(await PastAsync(club.Manager));
+        Assert.Equal((club.Title("Ann"), true, null), (past.Title, past.Read, past.Link));
     }
 
     [Fact]
@@ -136,6 +140,7 @@ public partial class NotificationsTests
         (await club.Admin.DeleteAsync($"/clubs/{club.Id}/managers/{await UserIdAsync(club.Manager)}")).EnsureSuccessStatusCode();
 
         Assert.Empty((await InboxAsync(club.Manager, _ => true)).Notifications);
+        Assert.Empty(await PastAsync(club.Manager));
         Assert.Null((await club.Manager.GetFromJsonAsync<GetNotificationPreferenceResponse>("/notifications/preference"))!.Managing);
     }
 

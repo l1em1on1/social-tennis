@@ -64,7 +64,7 @@ public static class DecideWithdrawal
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        await Withdrawals.DeleteNewsOfRequestsAsync(db, request.TeamId, cancellationToken);
+        await Withdrawals.TakeBackNewsOfRequestsAsync(db, request.TeamId, cancellationToken);
         var teamsHolders = await Withdrawals.TeamsHoldersAsync(db, request.TeamId, user.UserId(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(new WithdrawalAnswered(request.Id), teamsHolders);

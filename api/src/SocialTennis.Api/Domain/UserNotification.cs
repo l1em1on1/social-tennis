@@ -9,6 +9,9 @@ public class UserNotification
     /// <summary>How long one is kept, read or not (ADR-0024).</summary>
     public const int DaysKept = 30;
 
+    /// <summary>How long after it was sent one that no longer holds is still shown, as past.</summary>
+    public const int DaysShownPast = 7;
+
     public Guid Id { get; set; }
 
     public Guid UserId { get; set; }
@@ -88,6 +91,11 @@ public class UserNotification
     public string? LinkPath { get; set; }
 
     public DateTimeOffset SentAt { get; set; }
+
+    /// <summary>
+    /// A change made it untrue, and nothing else would show that it is. Later news of the same thing clears it.
+    /// </summary>
+    public bool TakenBack { get; set; }
 
     /// <summary>Null while it's unread.</summary>
     public DateTimeOffset? ReadAt { get; set; }

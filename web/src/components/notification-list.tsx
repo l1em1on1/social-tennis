@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { TextLink } from "@/components/ui/text-link";
 import { markNotificationsRead } from "@/lib/actions/notifications";
 import type { components } from "@/lib/api/schema";
+import { cx } from "@/lib/cx";
 import { CLUBS_TIME_ZONE, formatInstant } from "@/lib/dates";
 import { notificationWords } from "@/words/notifications";
 
@@ -30,11 +31,11 @@ export function NotificationList({ notifications }: { notifications: Notificatio
 
   return (
     <ul className="-my-3 divide-y divide-border">
-      {notifications.map(({ id, title, lines, link, sentAt }) => (
-        <li key={id} className="flex flex-col gap-1 py-3">
+      {notifications.map(({ id, title, lines, link, sentAt, past }) => (
+        <li key={id} className={cx("flex flex-col gap-1 py-3", past && "text-fg-muted")}>
           <div className="flex items-start justify-between gap-3">
             <p className="min-w-0 font-semibold break-words">{title}</p>
-            {seenNew.has(id) && <Badge tone="accent">{notificationWords.new}</Badge>}
+            {past ? <Badge>{notificationWords.past}</Badge> : seenNew.has(id) && <Badge tone="accent">{notificationWords.new}</Badge>}
           </div>
           {lines.map((line, index) => (
             <p key={index} className="text-sm break-words">

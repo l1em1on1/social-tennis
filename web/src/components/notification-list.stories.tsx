@@ -20,6 +20,7 @@ const invited = {
   link: { text: "See the social", path: "/socials/00000000-0000-4000-8000-000000d00002" },
   sentAt: "2026-11-20T09:15:00.123456+00:00",
   read: false,
+  past: false,
 };
 const dated = {
   id: "00000000-0000-4000-8000-000000d00003",
@@ -28,6 +29,7 @@ const dated = {
   link: { text: "See the game", path: "/games/00000000-0000-4000-8000-000000d00004" },
   sentAt: "2026-11-18T20:40:00+00:00",
   read: true,
+  past: false,
 };
 
 const meta = {
@@ -86,5 +88,13 @@ export const AllRead: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.queryByText(notificationWords.new)).not.toBeInTheDocument();
     await expect(apiCall).not.toHaveBeenCalled();
+  },
+};
+
+export const OnePast: Story = {
+  args: { notifications: [invited, { ...dated, link: null, past: true }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText(notificationWords.past)).toHaveLength(1);
+    await expect(canvas.getAllByRole("link")).toHaveLength(1);
   },
 };

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
@@ -14,14 +15,14 @@ internal static class NotificationInbox
     /// <summary>
     /// Decided as they're read, so what changes a Game or ends a Social needn't know of Notifications. A new
     /// <see cref="NotificationSubject"/> needs its rule here to be seen.
-    /// News this can't tell is out of date is deleted by what changes it: <see cref="ArrangeGame"/>,
+    /// News this can't tell is out of date is taken back (<see cref="TakeBackAsync"/>) by what changes it: <see cref="ArrangeGame"/>,
     /// <see cref="GameScores.ChangeAsync"/>, <see cref="ScoreConfirmations.TakeBackNewsAsync"/>,
     /// <see cref="ScoreConfirmations.TakeBackNewsOfStageAsync"/>, <see cref="Substitutions.TakeBackNewsAsync"/>,
     /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Coaching.CoachingCancellation"/>,
     /// <see cref="Features.Socials.WeekTimes"/>,
     /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="Features.Socials.SocialList.AnswerAsync"/>,
     /// <see cref="ClubMembers.RemoveAsync"/>, <see cref="LeagueEntry.ForgetEntryAsync"/> and
-    /// <see cref="Withdrawals.DeleteNewsOfRequestsAsync"/>.
+    /// <see cref="Withdrawals.TakeBackNewsOfRequestsAsync"/>.
     /// </summary>
     public static IQueryable<UserNotification> Of(TennisDbContext db, ClaimsPrincipal user, TimeProvider clock)
     {
@@ -46,7 +47,7 @@ internal static class NotificationInbox
         var standIns = standing.SelectMany(
             g => ClubMembers.Active(db).Where(m => m.Player.UserId == userId && m.ClubId == g.Stage.League.ClubId),
             (g, m) => new { GameId = g.Id, m.PlayerId });
-        return db.UserNotifications.Where(n => n.UserId == userId
+        return db.UserNotifications.Where(n => n.UserId == userId && !n.TakenBack
             && ((n.PlayerId == null && games.Any(g => g.Id == n.GameId))
                 || standIns.Any(x => x.GameId == n.GameId && x.PlayerId == n.PlayerId)
                 || (n.Membership != null && n.Membership.Status == ClubMembershipStatus.Pending
@@ -102,6 +103,38 @@ internal static class NotificationInbox
                     && members.Any(m => m.PlayerId == n.TakenOffPlayerId && m.ClubId == n.Week.Social.ClubId)
                     && !weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate && r.PlayerId == n.TakenOffPlayerId))));
     }
+
+    /// <summary>
+    /// What no longer holds, for a while after it was sent. What a manager was told is theirs only while they run it, and
+    /// the rest is a member's only while they're in the Club.
+    /// </summary>
+    public static IQueryable<UserNotification> PastOf(
+        TennisDbContext db, ClaimsPrincipal user, TimeProvider clock, IReadOnlyCollection<Guid> stillHolding)
+    {
+        var userId = user.UserId();
+        var isAdmin = user.IsInRole(SessionRoles.Admin);
+        var since = clock.GetUtcNow().AddDays(-UserNotification.DaysShownPast);
+        var managed = ClubManagers.ManagedBy(db, userId);
+        var leagues = LeagueRunners.Given(db).Where(m => m.UserId == userId);
+        var socials = SocialRunners.Given(db).Where(m => m.UserId == userId);
+        var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
+        return db.UserNotifications.Where(n => n.UserId == userId && n.SentAt >= since && !stillHolding.Contains(n.Id)
+            && ((n.Game != null && members.Any(m => m.ClubId == n.Game.Stage.League.ClubId))
+                || (n.SocialId != null && n.ClubId == null
+                    && db.Socials.Any(s => s.Id == n.SocialId && members.Any(m => m.ClubId == s.ClubId)))
+                || (n.SocialId != null && n.ClubId != null
+                    && (managed.Contains(n.ClubId.Value) || socials.Any(m => m.SocialId == n.SocialId)))
+                || (n.CoachingWeek != null && members.Any(m => m.ClubId == n.CoachingWeek.Session.ClubId))
+                || (n.League != null
+                    && (members.Any(m => m.ClubId == n.League.ClubId && (n.PlayerId == null || m.PlayerId == n.PlayerId))
+                        || (n.PlayerId != null && (managed.Contains(n.League.ClubId) || leagues.Any(m => m.LeagueId == n.LeagueId)))))
+                || (n.Membership != null
+                    && (isAdmin || managed.Contains(n.Membership.ClubId) || members.Any(m => m.ClubId == n.ClubId && m.PlayerId == n.PlayerId)))
+                || (n.SocialId == null && n.TakenOffPlayerId != null)));
+    }
+
+    public static Task<int> TakeBackAsync(this IQueryable<UserNotification> untrue, CancellationToken cancellationToken) =>
+        untrue.ExecuteUpdateAsync(set => set.SetProperty(n => n.TakenBack, true), cancellationToken);
 
     /// <summary>
     /// After the draw, while a place is empty; before it, while the list fills fewer courts than it did, by the rule of

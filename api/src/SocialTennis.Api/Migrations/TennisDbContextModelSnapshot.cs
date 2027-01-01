@@ -1900,6 +1900,11 @@ namespace SocialTennis.Api.Migrations
                     b.Property<Guid?>("SocialId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("TakenBack")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid?>("TakenOffPlayerId")
                         .HasColumnType("uuid");
 

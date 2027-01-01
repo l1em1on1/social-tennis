@@ -80,7 +80,7 @@ public static class ArrangeGame
             await db.UserNotifications
                 .Where(n => n.GameId == gameId
                     && (n.PlayerId == null || db.GameSubstitutes.Any(s => s.GameId == gameId && s.SubstitutePlayerId == n.PlayerId)))
-                .ExecuteDeleteAsync(cancellationToken);
+                .TakeBackAsync(cancellationToken);
         }
         await game.CommitAsync(cancellationToken);
 

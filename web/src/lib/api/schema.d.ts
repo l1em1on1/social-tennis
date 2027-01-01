@@ -3279,6 +3279,7 @@ export interface components {
             /** Format: date-time */
             sentAt: string;
             read: boolean;
+            past: boolean;
         };
         NotificationSummaryLink: {
             text: string;

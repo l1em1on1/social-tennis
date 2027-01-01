@@ -332,12 +332,14 @@ public partial class NotificationsTests
     /// <summary>
     /// Waited for: they're kept after the request that raised them has answered, and a stopped host can't be asked.
     /// </summary>
+    /// <summary>What still holds: what's past is <see cref="PastAsync"/>'s.</summary>
     private static async Task<GetNotificationsResponse> InboxAsync(HttpClient client, Func<GetNotificationsResponse, bool> until)
     {
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         while (true)
         {
-            var inbox = (await client.GetFromJsonAsync<GetNotificationsResponse>("/notifications"))!;
+            var all = (await client.GetFromJsonAsync<GetNotificationsResponse>("/notifications"))!;
+            var inbox = all with { Notifications = [.. all.Notifications.Where(n => !n.Past)] };
             if (until(inbox))
             {
                 return inbox;
@@ -346,6 +348,9 @@ public partial class NotificationsTests
             await Task.Delay(TimeSpan.FromMilliseconds(20));
         }
     }
+
+    private static async Task<List<NotificationSummary>> PastAsync(HttpClient client) =>
+        [.. (await client.GetFromJsonAsync<GetNotificationsResponse>("/notifications"))!.Notifications.Where(n => n.Past)];
 
     private static Guid[] UsersOf(IEnumerable<NotificationRecipient> recipients) => [.. recipients.Select(r => r.UserId).Order()];
 

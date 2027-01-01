@@ -195,6 +195,44 @@ public partial class NotificationsTests
     }
 
     [Fact]
+    public async Task A_date_moved_is_past_for_7_days_after_it_was_sent_or_until_theres_news_of_the_same_game()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await AgreeAsync(una, game.GameId, 20);
+        var sent = Assert.Single((await InboxAsync(vic.Client, i => i.Notifications.Count == 1)).Notifications);
+        await AgreeAsync(vic, game.GameId, 21);
+
+        Assert.Equal(sent.Id, Assert.Single(await PastAsync(vic.Client)).Id);
+        Assert.Equal(0, await UnreadAsync(vic));
+        factory.Clock.Now = sent.SentAt + TimeSpan.FromDays(UserNotification.DaysShownPast);
+        Assert.Single(await PastAsync(vic.Client));
+        factory.Clock.Now += TimeSpan.FromMinutes(1);
+        Assert.Empty(await PastAsync(vic.Client));
+
+        await AgreeAsync(una, game.GameId, 22);
+        var told = Assert.Single((await InboxAsync(vic.Client, i => i.Notifications.Count == 1)).Notifications);
+        Assert.Equal((Title(7, 22, "18:30"), false), (told.Title, told.Read));
+        Assert.Empty(await PastAsync(vic.Client));
+    }
+
+    [Fact]
+    public async Task What_happened_in_a_Club_they_left_isnt_past_news_either()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await AgreeAsync(una, game.GameId, 20);
+        await InboxAsync(vic.Client, i => i.Notifications.Count == 1);
+
+        (await game.Manager.DeleteAsync($"/clubs/{game.ClubId}/members/{vic.PlayerId}")).EnsureSuccessStatusCode();
+
+        Assert.Empty((await InboxAsync(vic.Client, _ => true)).Notifications);
+        Assert.Empty(await PastAsync(vic.Client));
+    }
+
+    [Fact]
     public async Task Leaving_the_Club_hides_what_happened_there()
     {
         await using var factory = new Factory();

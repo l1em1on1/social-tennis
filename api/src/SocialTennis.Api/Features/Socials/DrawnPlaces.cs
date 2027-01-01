@@ -104,7 +104,7 @@ internal sealed class DrawnPlaces
             List<Guid> playerIds = [.. week];
             await db.UserNotifications
                 .Where(n => n.SocialId == schedule.Social.Id && n.WeekDate == week.Key && n.PlacePlayerIds!.Any(id => playerIds.Contains(id)))
-                .ExecuteDeleteAsync(cancellationToken);
+                .TakeBackAsync(cancellationToken);
         }
 
         return after;

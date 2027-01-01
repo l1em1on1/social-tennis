@@ -1545,6 +1545,7 @@ export const fixtureNotifications: Record<string, Schemas["NotificationSummary"]
       link: { text: "See the social", path: `/socials/${FIXTURE_SOCIAL_ID}` },
       sentAt: "2026-11-20T09:15:00+00:00",
       read: false,
+      past: false,
     },
     {
       id: id("7", 2),
@@ -1558,6 +1559,7 @@ export const fixtureNotifications: Record<string, Schemas["NotificationSummary"]
       link: { text: "See the game", path: `/games/${G.chrisAlex}` },
       sentAt: "2026-11-16T20:40:00+00:00",
       read: true,
+      past: false,
     },
   ],
 };

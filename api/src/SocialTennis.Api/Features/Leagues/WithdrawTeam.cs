@@ -63,7 +63,7 @@ public static class WithdrawTeam
         }
         team.WithdrawnAt = now;
         await db.SaveChangesAsync(cancellationToken);
-        await Withdrawals.DeleteNewsOfRequestsAsync(db, teamId, cancellationToken);
+        await Withdrawals.TakeBackNewsOfRequestsAsync(db, teamId, cancellationToken);
         var teamsHolders = await Withdrawals.TeamsHoldersAsync(db, teamId, user.UserId(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         if (asked is not null)

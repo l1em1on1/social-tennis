@@ -51,7 +51,7 @@ internal static class CoachingCancellation
         // Whoever made the change hears nothing new, so nothing would replace the news of theirs.
         await db.UserNotifications
             .Where(n => n.CoachingSessionId == sessionId && n.WeekDate == date)
-            .ExecuteDeleteAsync(cancellationToken);
+            .TakeBackAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         notifier.Raise(
             new CoachingWeekCancelled(sessionId, date, BackOn: !cancelled),

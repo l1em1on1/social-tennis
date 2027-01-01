@@ -44,6 +44,8 @@ export const notificationWords = {
     description: "News of your games, socials, clubs and leagues shows up here. Pick which ones you get in Profiles.",
   },
   new: "New",
+  /** Dealt with, or out of date. */
+  past: "Past",
   switches: {
     all: {
       label: "All notifications",
