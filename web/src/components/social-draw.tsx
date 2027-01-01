@@ -9,7 +9,7 @@ import { PickBar } from "@/components/ui/pick-bar";
 import { Section } from "@/components/ui/section";
 import { useSocialDraw, type WaitingTaps } from "@/components/use-social-draw";
 import { cx } from "@/lib/cx";
-import type { SocialDraw as Draw } from "@/lib/social";
+import { roundFinished, type SocialDraw as Draw } from "@/lib/social";
 
 const waitingToggleClasses = cx(
   "min-h-11 w-full min-w-0 rounded-md border border-border px-2 py-1 text-left font-medium transition-colors hover:bg-surface-muted",
@@ -44,10 +44,24 @@ function NotInTheDraw({ date, waiting, taps }: { date: string; waiting: Entry[];
  * Starts folded once every court has its score, but for the last round. One
  * open stays open when its last score goes in.
  */
-function FoldingRound({ last, round, ...drawn }: { last: boolean } & ComponentProps<typeof SocialDrawRound>): ReactNode {
-  const finished = !last && round.games.length > 0 && round.games.every((game) => game.score);
+function FoldingRound({
+  last,
+  round,
+  manager,
+  date,
+}: { last: boolean } & Pick<ComponentProps<typeof SocialDrawRound>, "round" | "date"> & {
+    manager: NonNullable<ComponentProps<typeof SocialDrawRound>["manager"]>;
+  }): ReactNode {
+  const finished = !last && roundFinished(manager.draw, round);
   const [folded, setFolded] = useState(finished);
-  return <SocialDrawRound round={round} fold={finished ? { folded, toggle: () => setFolded(!folded) } : undefined} {...drawn} />;
+  return (
+    <SocialDrawRound
+      round={round}
+      fold={finished ? { folded, toggle: () => setFolded(!folded) } : undefined}
+      date={date}
+      manager={manager}
+    />
+  );
 }
 
 /**

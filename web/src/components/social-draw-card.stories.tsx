@@ -53,7 +53,7 @@ type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 function game(canvas: Canvas, round: number, court = 1): string {
   const courts = within(canvas.getByRole("list", { name: socialDrawWords.courts(round) })).getAllByRole("listitem");
-  const sides = [...courts[court - 1].querySelectorAll(":scope > div:not(.mt-2)")].map((side) =>
+  const sides = [...courts[court - 1].querySelectorAll(":scope > .grid > div")].map((side) =>
     [...side.children]
       .filter((child) => !child.classList.contains("sr-only"))
       .map((child) => (child.firstElementChild?.textContent ?? child.textContent ?? "").replace(/\s+/g, " ").trim())
@@ -65,7 +65,7 @@ function game(canvas: Canvas, round: number, court = 1): string {
 function court(canvas: Canvas, round: number, n = 1): { row: DOMRect; card: DOMRect; abreast: boolean } {
   const list = canvas.getByRole("list", { name: socialDrawWords.courts(round) });
   const card = within(list).getAllByRole("listitem")[n - 1];
-  const [first, second] = [...card.querySelectorAll(":scope > div:not(.mt-2)")].map((side) => side.getBoundingClientRect());
+  const [first, second] = [...card.querySelectorAll(":scope > .grid > div")].map((side) => side.getBoundingClientRect());
   return { row: list.getBoundingClientRect(), card: card.getBoundingClientRect(), abreast: Math.abs(first.top - second.top) < 1 };
 }
 
@@ -100,12 +100,6 @@ export const ForMembers: Story = {
     await expect(canvas.getByText("Full redraw · 4 rounds · 1 doubles court")).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(4);
     await expect(canvas.queryByRole("heading", { name: "Sam Morgan's night" })).toBeNull();
-    const board = canvas.getByRole("table", { name: socialDrawWords.caption });
-    await expect(
-      within(board)
-        .getAllByRole("rowheader")
-        .map((name) => name.textContent),
-    ).toEqual(["Alex Morgan (yours)", "Jo Bennett", "Nia Brooks", "Pat Visitor"]);
     await expect(within(canvas.getByRole("region", { name: socialScoreWords.fullDraw })).getAllByRole("list")).toHaveLength(4);
     await expect(canvas.queryAllByRole("button")).toEqual([]);
     await expect(canvas.queryByText(/Tap two names/)).toBeNull();
@@ -116,7 +110,7 @@ export const ForMembersNotInIt: Story = {
   args: { manage: false, week: weekOf({ draw: CLUB_NIGHT_DRAW, yourPlayers: [yours(PLAYERS.ella, "In", { singles: true })] }) },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("heading", { name: /night$/ })).toBeNull();
-    await expect(canvas.getByRole("table", { name: socialDrawWords.caption })).toBeVisible();
+    await expect(canvas.getByRole("region", { name: socialScoreWords.fullDraw })).toBeVisible();
   },
 };
 
@@ -136,7 +130,6 @@ export const RiverForMembers: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText(formatWords.UpAndDownTheRiver.rule)).toBeVisible();
     await expect(within(canvas.getByRole("list", { name: "Alex Morgan's night" })).getAllByRole("listitem")).toHaveLength(1);
-    await expect(within(canvas.getByRole("table", { name: socialDrawWords.caption })).getAllByRole("columnheader")).toHaveLength(2);
     await expect(within(canvas.getByRole("region", { name: socialScoreWords.fullDraw })).getByRole("list")).toHaveAccessibleName(
       socialDrawWords.courts(1),
     );
@@ -290,7 +283,7 @@ export const EmptyPlaceForMembers: Story = {
   args: { ...EmptyPlace.args, manage: false },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(emptyPlaces({ empty: 1, reader: "member", someoneWaiting: false }))).toBeVisible();
-    await expect(canvas.getByRole("rowheader", { name: socialDrawWords.empty })).toBeVisible();
+    await expect(within(canvas.getByRole("list", { name: socialDrawWords.courts(1) })).getByText(socialDrawWords.empty)).toBeVisible();
     await expect(canvas.queryAllByRole("button")).toEqual([]);
   },
 };

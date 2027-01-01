@@ -2,15 +2,6 @@ const roundPrefix = "Round ";
 
 export const socialDrawWords = {
   night: (name: string) => `${name}'s night`,
-  notPlaying: "Not playing",
-  board: "The board",
-  caption: "The board: everyone's court, round by round",
-  name: "Name",
-  yours: " (yours)",
-  singlesMark: "S",
-  singlesLabel: ", singles",
-  boardKey: ({ singles, missing }: { singles: boolean; missing: boolean }) =>
-    `Numbers are courts.${singles ? " S is a singles court." : ""}${missing ? " ? has no court now." : ""}`,
   title: "The draw",
   making: "Making the draw…",
   remakeTitle: "Make the draw again?",

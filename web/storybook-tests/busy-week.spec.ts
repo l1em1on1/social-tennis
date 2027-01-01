@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { socialDrawWords } from "../src/words/social-draw";
+import { courtName } from "../src/words/courts";
+import { drawFillWords, socialDrawWords } from "../src/words/social-draw";
 
 /** A busy week's draw on a computer, which the stories' own plays never see: they run at a phone's width. */
 const open = (page: Page, story: string): Promise<unknown> =>
@@ -43,6 +44,42 @@ test("a manager's finished rounds start folded, and open from the keyboard", asy
 
   await page.keyboard.press("Enter");
   await expect(courts(page, 2)).toBeHidden();
+});
+
+test("a round stays open when its last score comes in", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "last-score-comes-in");
+  await expect(fold(page, 4)).toHaveCount(0);
+  await page.getByRole("button", { name: "Another score comes in" }).click();
+  await expect(fold(page, 4)).toHaveAttribute("aria-expanded", "true");
+  await expect(courts(page, 4)).toBeVisible();
+});
+
+test("a round's score buttons are in line, whatever the names above them take", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await open(page, "for-managers");
+  const buttons = courts(page, 4).getByRole("button", { name: /^Score/ });
+  await expect(buttons).toHaveCount(6);
+  const bottoms = await buttons.evaluateAll((all) => all.map((button) => Math.round(button.getBoundingClientRect().bottom)));
+  expect(new Set(bottoms).size).toBe(1);
+});
+
+test("with every round scored, the last stays open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "every-round-scored");
+  await expect(courts(page, 5)).toBeHidden();
+  await expect(courts(page, 6)).toBeVisible();
+  await expect(fold(page, 6)).toHaveCount(0);
+});
+
+test("filling an empty place in an open round takes focus there, with the first round folded", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await open(page, "one-place-empty");
+  const place = (name: string): Locator =>
+    page.getByRole("button", { name: socialDrawWords.place({ name, round: 4, court: courtName(1) }), exact: true });
+  await place(socialDrawWords.emptyHint(drawFillWords.tap)).press("Enter");
+  await page.getByRole("button", { name: socialDrawWords.waitingName("Vera Lund") }).press("Enter");
+  await expect(place("Vera Lund")).toBeFocused();
 });
 
 test("a manager's phone shows every round", async ({ page }) => {

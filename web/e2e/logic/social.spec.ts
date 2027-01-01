@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { describeCourtsFilled } from "../../src/words/social-courts";
-import { drawTapWords, emptyPlaces, socialDrawWords } from "../../src/words/social-draw";
+import { drawTapWords, emptyPlaces } from "../../src/words/social-draw";
 import { describeMove, listPlannerWords, whatTakingOffDoes } from "../../src/words/social-list-planner";
 import { socialRunningWords, weekNow, weekPillWords } from "../../src/words/social-running";
 import { gameCount, nextSocialWords } from "../../src/words/socials";
@@ -16,6 +16,7 @@ import {
   describePlace,
   describeWhoFor,
   inTheRiver,
+  roundFinished,
   isWeekDate,
   keptOutLabel,
   pastWeeksPager,
@@ -485,6 +486,14 @@ test.describe("Social stats for one week", () => {
     ],
   });
 
+  test("a round is finished once every court has its game and its score", () => {
+    const scored = round(1, [alex, sam], [jo, pat], [6, 4]);
+    expect(roundFinished({ doublesCourts: 1, singlesCourts: 0 }, scored)).toBe(true);
+    expect(roundFinished({ doublesCourts: 1, singlesCourts: 0 }, round(1, [alex, sam], [jo, pat], null))).toBe(false);
+    // The river's other court has no game yet.
+    expect(roundFinished({ doublesCourts: 2, singlesCourts: 0 }, scored)).toBe(false);
+  });
+
   test("a partner change, a level score and a correction count only the scores now shown", () => {
     const rounds = [
       round(1, [alex, sam], [jo, pat], [6, 4]),
@@ -593,14 +602,6 @@ test("a tap in the draw says what happened, or what to tap next", () => {
   expect(scored.waitingPicked("Ella")).toBe(
     "Ella picked. Now tap a name in the draw, and Ella takes that place in every round without a score.",
   );
-});
-
-test("the board's key explains only the marks it shows", () => {
-  const { boardKey } = socialDrawWords;
-  expect(boardKey({ singles: false, missing: false })).toBe("Numbers are courts.");
-  expect(boardKey({ singles: true, missing: false })).toBe("Numbers are courts. S is a singles court.");
-  expect(boardKey({ singles: false, missing: true })).toBe("Numbers are courts. ? has no court now.");
-  expect(boardKey({ singles: true, missing: true })).toBe("Numbers are courts. S is a singles court. ? has no court now.");
 });
 
 test("a week that plays on a closed court asks for another, one or more", () => {

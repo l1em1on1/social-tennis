@@ -391,27 +391,30 @@ const BUSY_NAMES = [
   "Will Turner",
 ];
 
-/** Six courts and 24 players: three rounds of six scored. */
+/** Six courts and 24 players, with one waiting: three rounds of six scored. */
 export const BUSY_LIST: Schemas["SocialSessionList"] = {
   playing: BUSY_NAMES.map((name, index) => named(101 + index, index === 0 ? PLAYERS.alex : { id: id("71", index), name })),
-  waiting: [],
+  waiting: [named(125, { id: id("71", 50), name: "Vera Lund" })],
   maybes: [],
   doublesCourts: 6,
   singlesCourts: 0,
 };
 
-export const BUSY_DRAW = drawOf(
-  BUSY_LIST.playing,
-  // Each step shares no factor with 24, so every round has each place once.
-  [1, 5, 7, 11, 13, 17].map((step, round) =>
-    [0, 1, 2, 3, 4, 5].map((court) => {
-      const [a, b, c, d] = [0, 1, 2, 3].map((seat) => (((court * 4 + seat) * step) % 24) + 1);
-      return { court: court + 1, side1: [a, b], side2: [c, d], score: round < 3 ? ([6, court % 5] as [number, number]) : undefined };
-    }),
-  ),
-  {},
-  { roundMinutes: 20, canScore: true },
-);
+export const busyDraw = (holders: Parameters<typeof drawOf>[0]): Schemas["SocialSessionDraw"] =>
+  drawOf(
+    holders,
+    // Each step shares no factor with 24, so every round has each place once.
+    [1, 5, 7, 11, 13, 17].map((step, round) =>
+      [0, 1, 2, 3, 4, 5].map((court) => {
+        const [a, b, c, d] = [0, 1, 2, 3].map((seat) => (((court * 4 + seat) * step) % 24) + 1);
+        return { court: court + 1, side1: [a, b], side2: [c, d], score: round < 3 ? ([6, court % 5] as [number, number]) : undefined };
+      }),
+    ),
+    {},
+    { roundMinutes: 20, canScore: true },
+  );
+
+export const BUSY_DRAW = busyDraw(BUSY_LIST.playing);
 
 /**
  * After round 1, Pat, the guest, couldn't stay: Ella, first waiting, took Pat's

@@ -686,7 +686,7 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   await expect.poll(() => namesInRound(page, 1)).toEqual(given);
 
   // Ben reads his night: a card a round, with its time, court, partner and opponents, as round 1 has them now,
-  // and the board, with his row marked and nothing to tap.
+  // with nothing to tap.
   const at = given.indexOf(ben.name);
   const partner = given[at ^ 1];
   const opponents = at < 2 ? given.slice(2) : given.slice(0, 2);
@@ -696,9 +696,6 @@ test("a Social manager makes the draw, swaps two names in a round, gives someone
   for (const words of ["19:00", socialDrawWords.round(1), courtName(1), `with ${partner}`, `${opponents[0]} & ${opponents[1]}`]) {
     await expect(night.first()).toContainText(words);
   }
-  const board = ben.page.getByRole("table", { name: socialDrawWords.caption });
-  await expect(board.getByRole("rowheader", { name: `${ben.name} (yours)` })).toBeVisible();
-  await expect(board.getByRole("rowheader")).toHaveCount(4);
   await expect(ben.page.getByRole("main").getByRole("button", { name: /round \d/ })).toHaveCount(0);
   await expectNoSeriousA11yViolations(ben.page);
   await expectPhoneWidth(ben.page, "a week's page with its draw, as a member");
@@ -746,9 +743,7 @@ test("a week of eight is drawn, one drops out with nobody waiting, and the other
   await expect(namesIn(rae.page, "Playing")).toHaveCount(7);
   await expect(rae.page.getByRole("list", { name: "Waiting" })).toHaveCount(0);
   await expect(rae.page.getByText(emptyPlaces({ empty: 1, reader: "member", someoneWaiting: false }))).toBeVisible();
-  await expect(
-    rae.page.getByRole("table", { name: socialDrawWords.caption }).getByRole("rowheader", { name: socialDrawWords.empty }),
-  ).toHaveCount(1);
+  await expect(rae.page.getByRole("list", { name: socialDrawWords.courts(1) }).getByText(socialDrawWords.empty)).toBeVisible();
   await expectNoSeriousA11yViolations(rae.page);
   await expectPhoneWidth(rae.page, "a week's page with a place empty, as a member");
   // Home says so too.
@@ -1060,7 +1055,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
   await expect(page.getByRole("list", { name: socialDrawWords.courts(1) }).getByText(courtName(7), { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: `${gil.name}, round 1, Court 7`, exact: true })).toBeVisible();
 
-  // Gil reads it on his night's cards, the board, and on Home.
+  // Gil reads it on his night's cards, in the full draw, and on Home.
   await gil.page.goto(`/socials/${socialId}/weeks/${date}`);
   await expect(
     gil.page
@@ -1068,13 +1063,7 @@ test("its manager picks a week's courts in its own order, and the draw, a member
       .getByRole("listitem")
       .first(),
   ).toContainText(courtName(7));
-  await expect(
-    gil.page
-      .getByRole("table", { name: socialDrawWords.caption })
-      .getByRole("cell", { name: courtName(7) })
-      .first(),
-  ).toBeVisible();
-  await expect(gil.page.getByText(socialDrawWords.boardKey({ singles: false, missing: false }), { exact: true })).toBeVisible();
+  await expect(gil.page.getByRole("list", { name: socialDrawWords.courts(1) }).getByText(courtName(7), { exact: true })).toBeVisible();
   await mainNav(gil.page).getByRole("link", { name: navigationWords.home }).click();
   await expect(gil.page.getByRole("region", { name: nextSocialWords.title })).toContainText(
     nextSocialWords.first({ court: 7, time: "19:00" }),

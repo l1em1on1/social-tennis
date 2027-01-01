@@ -115,7 +115,7 @@ export function useSocialDraw({ socialId, date, draw }: { socialId: string; date
     if (waitingPicked(entry.id)) {
       pick.unpick();
     } else if (picked?.kind === "place") {
-      give(entry, { round: shown.rounds[0]?.round ?? 1, place: picked.place, name: picked.name });
+      give(entry, { round: picked.round, place: picked.place, name: picked.name });
     } else {
       pick.pick({ kind: "waiting", entry });
       setAnnouncement(words.waitingPicked(entry.name));

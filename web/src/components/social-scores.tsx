@@ -8,7 +8,7 @@ export function SocialScores({
   date,
   draw,
 }: {
-  /** The section's ids are by it, as the board's are. */
+  /** The section's ids are by it, as the draw's are. */
   date: string;
   draw: SocialDraw;
 }): ReactNode {

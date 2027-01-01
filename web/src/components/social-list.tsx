@@ -103,7 +103,7 @@ export function SocialList({
           {waiting.length > 0 && (
             <Section id={`waiting-${date}`} title={words.waiting} count={waiting.length} note={drawn ? words.manual : words.automatic}>
               {/* The line counts from its first, as a member's own place says it ("Waiting: 2nd"). */}
-              <ol aria-label={words.waiting} className="divide-y divide-border">
+              <ol aria-label={words.waiting} className={COLUMNS}>
                 {waiting.map((entry, offset) => row(entry, offset + 1))}
               </ol>
             </Section>
@@ -113,7 +113,7 @@ export function SocialList({
 
       {maybes.length > 0 && (
         <Section id={`maybes-${date}`} title={words.maybes} count={maybes.length} note={words.noPlace}>
-          <ul aria-label={words.maybes} className="divide-y divide-border">
+          <ul aria-label={words.maybes} className={COLUMNS}>
             {maybes.map((entry) => row(entry, null))}
           </ul>
         </Section>

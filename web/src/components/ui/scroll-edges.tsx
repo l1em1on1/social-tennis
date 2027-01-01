@@ -1,7 +1,6 @@
 "use client";
 
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { cx } from "@/lib/cx";
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 export type ScrollEdges = { before: boolean; after: boolean };
 
@@ -48,39 +47,4 @@ export function useScrollEdges<T extends HTMLElement>(): [RefObject<T | null>, S
     };
   }, []);
   return [ref, edges];
-}
-
-/**
- * It takes focus so a keyboard scrolls it too (axe,
- * scrollable-region-focusable). Its start never fades: the board keeps its
- * names there. `className` places it, and its ring's colour, on the wrapper
- * that shows its ring (`RING_FOR_ROW`); `scrollerClassName` is for what
- * scrolls. It's a stacking context of its own (`isolate`), so the board's
- * raised names stay under the page's sticky header and its tab bar.
- */
-export function ScrollRegion({
-  labelledBy,
-  className,
-  scrollerClassName,
-  children,
-}: {
-  labelledBy: string;
-  className?: string;
-  scrollerClassName?: string;
-  children: ReactNode;
-}): ReactNode {
-  const [region, edges] = useScrollEdges<HTMLDivElement>();
-  return (
-    <div className={cx(RING_FOR_ROW, className)}>
-      <div
-        ref={region}
-        role="region"
-        aria-labelledby={labelledBy}
-        tabIndex={0}
-        className={cx("relative isolate overflow-x-auto", scrollerClassName, edges.after && FADE_AFTER)}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
