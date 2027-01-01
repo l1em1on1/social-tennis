@@ -1,14 +1,11 @@
-import { ROLE_NAMES } from "@/words/club-roles";
 import { addAccountWords } from "@/words/add-account";
 import { TextLink } from "@/components/ui/text-link";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LevelButton, LevelSheet } from "@/components/level-sheet";
-import { MemberSheets, RemoveButton, RoleButton } from "@/components/member-sheets";
+import { MemberLogins } from "@/components/member-logins";
 import { guestNotices, guestWords } from "@/words/guest-results";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
@@ -135,8 +132,9 @@ function MemberSearch({ club, view }: { club: Club; view: MembersView }): ReactN
       hint={words.hint}
       defaultValue={view.search}
       maxLength={100}
+      oneRow
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:contents">
         <Field id="member-level" label={words.level}>
           {(control) => (
             <Select {...control} name="level" defaultValue={view.level ?? ""}>
@@ -183,16 +181,7 @@ function MemberResults({ club, view, members, total }: { club: Club; view: Membe
           </>
         )}
       </p>
-      {/* One sheet of each kind for them all, which each member's buttons open. */}
-      <LevelSheet view={membersQuery(view)}>
-        <MemberSheets club={{ id: club.id, name: club.name }}>
-          <ul className="divide-y divide-border">
-            {groupByEmail(members).map(([email, held]) => (
-              <Login key={email} clubId={club.id} email={email} held={held} />
-            ))}
-          </ul>
-        </MemberSheets>
-      </LevelSheet>
+      <MemberLogins club={club} view={membersQuery(view)} members={members} />
       <div className="mt-4">
         <Pager label={memberWords.pager} previousHref={pageAt(previous)} nextHref={pageAt(next)} />
       </div>
@@ -208,62 +197,6 @@ function describeResults(view: MembersView, count: number, total: number): strin
   if (count > 0) return words.results({ range: pageRange(view.offset, count, total), matching });
   if (total > 0) return words.emptyPage;
   return matching ? words.noMatch(matching) : words.empty;
-}
-
-/** In the order the logins first appear. */
-function groupByEmail(members: Member[]): [string, Member[]][] {
-  const groups = new Map<string, Member[]>();
-  for (const member of members) {
-    groups.set(member.email, [...(groups.get(member.email) ?? []), member]);
-  }
-  return [...groups];
-}
-
-function Login({ clubId, email, held }: { clubId: string; email: string; held: Member[] }): ReactNode {
-  const [{ userId, signedIn, roles }] = held;
-  return (
-    <li className="flex flex-col py-2">
-      <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 truncate text-sm text-fg-muted">{email}</p>
-        {/* Up to three badges don't fit in a row beside an email on a phone: they stack, at the right. */}
-        {(!signedIn || roles.length > 0) && (
-          <div className="flex min-w-0 flex-wrap justify-end gap-1">
-            {!signedIn && <Badge>{memberWords.notSignedIn}</Badge>}
-            {roles.map((role) => (
-              <Badge key={role} tone={role === "Manager" ? "accent" : undefined}>
-                {ROLE_NAMES[role]}
-              </Badge>
-            ))}
-          </div>
-        )}
-        <RoleButton login={{ email, userId, roles, names: held.map((member) => member.name) }} />
-      </div>
-      <ul aria-label={memberWords.playersOf(email)} className="flex flex-col">
-        {held.map((member) => (
-          <li key={member.playerId} className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 break-words">
-              <span className="font-medium">{member.name}</span>
-              <span className="text-sm text-fg-muted">
-                {" · "}
-                {[member.level === null ? null : clubRatingsWords.level(member.level), member.gender].filter(Boolean).join(" · ") ||
-                  memberWords.unset}
-              </span>
-              <Link
-                prefetch={false}
-                className="flex min-h-11 w-fit items-center text-sm text-accent underline"
-                href={guestResultsHref(clubId, member.playerId)}
-                aria-label={guestWords.open(member.name)}
-              >
-                {guestWords.title}
-              </Link>
-            </p>
-            <LevelButton member={{ ...member, clubId }} />
-            <RemoveButton member={member} />
-          </li>
-        ))}
-      </ul>
-    </li>
-  );
 }
 
 /** For its managers alone. */

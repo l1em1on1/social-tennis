@@ -12,6 +12,7 @@ import { homeWords } from "@/words/home";
 import { leagueManagerWords } from "@/words/league-management";
 import { leagueStartWords } from "@/words/league-start";
 import { clubEventWords } from "@/words/club-events";
+import { memberActionWords } from "@/words/club-roles";
 import { manageWords } from "@/words/manage";
 import { standingsWords } from "@/words/standings";
 import { leagueWords } from "@/words/leagues";
@@ -184,6 +185,49 @@ test("a Club's members, from fixed data", async ({ page }, testInfo) => {
   await expectButtonsApart(page, "a Club's members");
   await expectPhoneWidth(page, "a Club's members");
   await expectNoSeriousA11yViolations(page);
+});
+
+test.describe("on a laptop", () => {
+  test.use({ viewport: { width: 1280, height: 720 }, isMobile: false, hasTouch: false });
+
+  test("four members show at once, and Tab goes along each one's row", async ({ page }, testInfo) => {
+    await logIn(page, testInfo, FIXTURE_MANAGER);
+    await page.goto("/manage");
+    await page.getByRole("link", { name: `6 ${manageWords.members}` }).click();
+    await expect(page.getByRole("heading", { name: memberWords.title, level: 1 })).toBeVisible();
+
+    for (const name of ["Alex Morgan", "Sam Morgan", "Chris Lee", "Ella Grant"]) {
+      await expect(page.getByRole("button", { name: memberActionWords.removePlayer(name) })).toBeInViewport({ ratio: 1 });
+    }
+
+    const along = [
+      page.getByRole("button", { name: memberActionWords.roleFor("chris.lee@example.com") }),
+      page.getByRole("link", { name: guestWords.open("Chris Lee") }),
+      page.getByRole("button", { name: levelWords.open("Chris Lee") }),
+      page.getByRole("button", { name: memberActionWords.removePlayer("Chris Lee") }),
+    ];
+    await along[0].focus();
+    let right = 0;
+    for (const control of along) {
+      await expect(control).toBeFocused();
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      right = box.x + box.width;
+      await page.keyboard.press("Tab");
+    }
+
+    await along[0].click();
+    const roles = page.getByRole("dialog", { name: memberActionWords.roleFor("Chris Lee") });
+    await expect(roles).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(along[0]).toBeFocused();
+
+    for (const width of [1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await expectNoSeriousA11yViolations(page);
+  });
 });
 
 test.describe("more than one Club", () => {
