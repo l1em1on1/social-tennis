@@ -274,7 +274,7 @@ test.describe("a browser that allows notifications", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("a push shows its one line, and a tap brings an open page up to date", async ({ page, context, baseURL }, testInfo) => {
+  test("a push shows its one line, and it and a tap each bring an open page up to date", async ({ page, context, baseURL }, testInfo) => {
     await logIn(page, testInfo, personaEmail(testInfo, "player"));
     await turnOn(page);
 
@@ -300,12 +300,16 @@ test.describe("a browser that allows notifications", () => {
         };
       });
     });
+    const readAgain = (): Promise<unknown> =>
+      page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));
+    const broughtUpToDate = readAgain();
     await devtools.send("ServiceWorker.deliverPushMessage", {
       origin: baseURL!,
       registrationId: await registration,
       data: JSON.stringify({ title: "A game date has been agreed", path: "/profiles", tag: "the-game" }),
     });
     await worker!.evaluate(() => (globalThis as unknown as { hasShown: Promise<void> }).hasShown);
+    await broughtUpToDate;
 
     const shown = (): Promise<{ title: string; tag: string; data: unknown }[]> =>
       page.evaluate(async () => {
@@ -316,7 +320,7 @@ test.describe("a browser that allows notifications", () => {
     expect(await shown()).toEqual([{ title: "A game date has been agreed", tag: "the-game", data: { path: "/profiles" } }]);
 
     // A tap, as the browser tells the worker of one. No test can give it the right to focus or open a window.
-    const refreshed = page.waitForRequest((request) => request.headers()["rsc"] === "1" && request.url().includes("/profiles"));
+    const refreshed = readAgain();
     await worker!.evaluate(async () => {
       const scope = globalThis as unknown as { registration: ServiceWorkerRegistration } & EventTarget;
       const [notification] = await scope.registration.getNotifications();

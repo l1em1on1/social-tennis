@@ -6,13 +6,19 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("push", (event) => {
   const { title, path, tag } = event.data.json();
   event.waitUntil(
-    self.registration.showNotification(title, {
-      icon: "/icons/icon-192.png",
-      // Later news of the same thing takes the place of the one before, and still makes itself heard.
-      tag: tag ?? path ?? "/",
-      renotify: true,
-      data: { path: path ?? "/" },
-    }),
+    Promise.all([
+      self.registration.showNotification(title, {
+        icon: "/icons/icon-192.png",
+        // Later news of the same thing takes the place of the one before, and still makes itself heard.
+        tag: tag ?? path ?? "/",
+        renotify: true,
+        data: { path: path ?? "/" },
+      }),
+      // What's open was read before this news, its bell included: push-device-keeper.tsx reads it again.
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((windows) => windows.forEach((one) => one.postMessage("refresh"))),
+    ]),
   );
 });
 
