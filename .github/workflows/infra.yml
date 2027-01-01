@@ -44,11 +44,16 @@ jobs:
           fetch-depth: 0
       - id: filter
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.before }}
           # Check shared image pins and the worktree reset guard when their inputs change. All three check workflows,
           # because scripts/check.sh reads their patterns, and its test covers that.
           PATTERN: '^(infra/|\.github/workflows/(api|infra|web)\.yml$|docker-compose(\.guide)?\.yml$|\.claude/hooks/worktree-(create|project)\.sh$|scripts/(check|test-check|e2e|test-e2e-reset|check-pins|restore-drill)\.sh$)'
         run: |
+          # A PR is checked out merged into main: its own changes are those since that merge's main. The event's
+          # base.sha can be an older main, and would count what other PRs have merged since.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            BASE=$(git rev-parse --verify --quiet HEAD^2 >/dev/null && git rev-parse HEAD^1 || true)
+          fi
           # No usable base (a branch's first push): run everything.
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"

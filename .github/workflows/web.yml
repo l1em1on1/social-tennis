@@ -90,13 +90,17 @@ jobs:
           fetch-depth: 0
       - id: filter
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           PATTERN: '^(web/|api/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$|scripts/(check|scan-image)\.sh$|\.trivyignore\.yaml$)'
           # What can change a picture: the stories, and the screens, which the mock API (web/mock-api/) feeds, never
           # the real one. A part of PATTERN, so the stories never run when the rest doesn't.
           PICTURES_PATTERN: '^(web/|docker-compose(\.dev)?\.yml$|\.github/workflows/web\.yml$)'
           GH_TOKEN: ${{ github.token }}
         run: |
+          # A PR is checked out merged into main: its own changes are those since that merge's main. The event's
+          # base.sha can be an older main, and would count what other PRs have merged since.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            BASE=$(git rev-parse --verify --quiet HEAD^2 >/dev/null && git rev-parse HEAD^1 || true)
+          fi
           # On main, a newer merge cancels the run still going (concurrency above), so the commits since the
           # previous push may not be the only ones untested: compare against the last commit whose run tested and
           # published (its chromatic job passed), or a merge after a cancelled, failed or skipped one would miss
