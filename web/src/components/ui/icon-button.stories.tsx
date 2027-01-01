@@ -11,7 +11,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const icons: IconName[] = ["trash", "more", "up", "down", "next", "pencil", "leave", "personMinus", "personPlus", "unlink", "calendar"];
+const icons: IconName[] = [
+  "trash",
+  "more",
+  "up",
+  "down",
+  "next",
+  "pencil",
+  "leave",
+  "personMinus",
+  "personPlus",
+  "unlink",
+  "calendar",
+  "refresh",
+  "table",
+];
 const tones: { tone: IconButtonTone; icon: IconName; label: string }[] = [
   { tone: "neutral", icon: "more", label: "Actions for anna@example.com" },
   { tone: "accent", icon: "personPlus", label: "Add Anna Smith" },

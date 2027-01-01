@@ -23,6 +23,9 @@ const paths = {
   unlink: "M10 14l-2 2a3.5 3.5 0 0 1-5-5l3-3M14 10l2-2a3.5 3.5 0 0 1 5 5l-3 3M9 3v3M3 8h3M15 21v-3M21 16h-3",
   // Two arrows passing: a partner swapped.
   swap: "M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7",
+  refresh: "M19.4 9A8 8 0 1 0 20 12M20 4v5h-5",
+  // A spreadsheet.
+  table: "M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14",
   bell: "M6 16V10.5a6 6 0 0 1 12 0V16l2 2H4zM10 21h4M12 4.5V3",
   // A month page, its two rings and its heading's line.
   calendar: "M4 6h16v14H4zM4 10.5h16M8 3v5M16 3v5",

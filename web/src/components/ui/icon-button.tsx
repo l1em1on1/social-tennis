@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { cx } from "@/lib/cx";
 import { Icon, type IconName } from "./icons";
+import { LinkPending } from "./link-pending";
 import { Spinner } from "./spinner";
 
 export type IconButtonTone = "neutral" | "danger" | "accent";
@@ -88,6 +90,17 @@ export function IconLink({
     <a {...props} aria-label={label} title={label} className={iconButtonClasses(tone)}>
       <IconButtonContent icon={icon} />
     </a>
+  );
+}
+
+/** For one of the app's own pages. */
+export function IconPageLink({ icon, label, tone, href }: Pick<IconButtonProps, "icon" | "label" | "tone"> & { href: string }): ReactNode {
+  return (
+    <Link href={href} aria-label={label} title={label} className={iconButtonClasses(tone)}>
+      <LinkPending>
+        <IconButtonContent icon={icon} />
+      </LinkPending>
+    </Link>
   );
 }
 
