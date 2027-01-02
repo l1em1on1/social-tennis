@@ -20,6 +20,14 @@ internal static class ChallengeQueries
                 || c.Date >= DateOnly.FromDateTime(TennisDbContext.ClockIn(c.Club.TimeZone, utcNow))));
     }
 
+    /// <summary>Dated today or later: one that was on and whose date has passed was played.</summary>
+    public static IQueryable<Challenge> StillToPlay(TennisDbContext db, DateTimeOffset now)
+    {
+        var utcNow = now.UtcDateTime;
+        return db.Challenges.Where(c => c.Ending == null
+            && c.Date >= DateOnly.FromDateTime(TennisDbContext.ClockIn(c.Club.TimeZone, utcNow)));
+    }
+
     /// <summary>
     /// Those with a Player of the User's in them, while that Player is in the Club. A Manager or an Admin sees no others
     /// (ADR-0003).

@@ -343,6 +343,20 @@ public sealed class ChallengesTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
+    public async Task Leaving_the_club_keeps_what_was_already_played()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var (ann, leaver) = (await MemberAsync(manager, clubId, "Ann"), await MemberAsync(manager, clubId, "Lee"));
+        var played = await MadeAsync(ann, clubId, Singles(leaver));
+        await DoneAsync(leaver, played, "accepted");
+        factory.Clock.Now = ClockedTestFactory.Start.AddDays(2);
+
+        (await leaver.Client.DeleteAsync($"/players/{leaver.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
+
+        Assert.Equal(ChallengeState.On, (await SeenAsync(ann, played)).State);
+    }
+
+    [Fact]
     public async Task Members_find_each_other_by_name_with_levels_and_no_email()
     {
         var (clubId, manager) = await ClubAsync();

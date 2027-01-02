@@ -15,7 +15,7 @@ internal sealed record LeftChallenge(Guid Id, Guid ClubId, IReadOnlyList<Guid> P
     public static async Task<IReadOnlyList<LeftChallenge>> CancelAsync(
         TennisDbContext db, IReadOnlyCollection<Guid> playerIds, Guid? clubId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var ids = await ChallengeQueries.Live(db, now)
+        var ids = await ChallengeQueries.StillToPlay(db, now)
             .Where(c => (clubId == null || c.ClubId == clubId) && c.Players.Any(p => playerIds.Contains(p.PlayerId)))
             .Select(c => c.Id)
             .OrderBy(id => id)
@@ -26,7 +26,7 @@ internal sealed record LeftChallenge(Guid Id, Guid ClubId, IReadOnlyList<Guid> P
         }
 
         // One may have ended while this waited for its lock.
-        var left = await ChallengeQueries.Live(db, now)
+        var left = await ChallengeQueries.StillToPlay(db, now)
             .Where(c => ids.Contains(c.Id))
             .Select(c => new LeftChallenge(c.Id, c.ClubId, c.Players.Select(p => p.PlayerId).ToList()))
             .ToListAsync(cancellationToken);
