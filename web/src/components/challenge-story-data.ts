@@ -41,6 +41,7 @@ export const ASKED: Challenge = {
   endedById: null,
   players: [on(1, JO), on(2, ALEX, { isYours: true, hasAccepted: false })],
   today: "2026-11-20",
+  timeZone: "Europe/London",
   score: null,
 };
 

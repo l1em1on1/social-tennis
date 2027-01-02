@@ -103,6 +103,7 @@ public sealed partial class ChallengesTests
 
         factory.Clock.Now = ClockedTestFactory.Start.AddDays(20);
         Assert.Empty(await ResultsAsync(ann));
+        Assert.Equal([id], await ListedAsync(ann));
         Assert.Equal(HttpStatusCode.NoContent, (await ConfirmAsync(bob, id, corrected.Version)).StatusCode);
         Assert.Equal([id], await ResultsAsync(ann));
     }
@@ -203,9 +204,12 @@ public sealed partial class ChallengesTests
     public async Task The_nightly_job_keeps_an_approved_score_and_deletes_one_never_agreed()
     {
         var (clubId, _, ann, bob) = await PairAsync();
-        var (approved, queried, unscored) = (await OnAsync(ann, clubId, bob), await OnAsync(ann, clubId, bob), await OnAsync(ann, clubId, bob));
-        await ScoredAsync(ann, approved, Games(10, 8));
+        var (unanswered, queried, unscored) = (await OnAsync(ann, clubId, bob), await OnAsync(ann, clubId, bob), await OnAsync(ann, clubId, bob));
+        var agreed = await OnAsync(ann, clubId, bob);
+        await ScoredAsync(ann, unanswered, Games(10, 8));
         await ScoredAsync(bob, queried, Games(8, 10), (await ScoredAsync(ann, queried, Games(10, 8))).Version);
+        var bobs = await ScoredAsync(bob, agreed, Games(8, 10), (await ScoredAsync(ann, agreed, Games(10, 8))).Version);
+        await ConfirmAsync(ann, agreed, bobs.Version);
 
         factory.Clock.Now = ClockedTestFactory.Start.AddDays(Challenge.DaysKept).AddMinutes(-1);
         await PurgeAsync();
@@ -213,7 +217,7 @@ public sealed partial class ChallengesTests
         factory.Clock.Now = ClockedTestFactory.Start.AddDays(Challenge.DaysKept + 2);
         await PurgeAsync();
 
-        Assert.True(await IsKeptAsync(approved));
+        Assert.True(await IsKeptAsync(unanswered) && await IsKeptAsync(agreed));
         Assert.False(await IsKeptAsync(queried) || await IsKeptAsync(unscored));
     }
 }
