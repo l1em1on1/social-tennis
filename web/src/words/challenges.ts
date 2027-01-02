@@ -130,7 +130,7 @@ export const challengeWords = {
     title: "Challenges",
     results: "Challenge results",
     back: "Back to Manage",
-    off: "Members can challenge each other to a game. None of them counts towards ratings, unless you switch it on.",
+    off: "Members can challenge each other to a game. New ones don't count towards ratings, unless you switch it on.",
     on: "Members can challenge each other to a game, and pick whether it counts towards their ratings.",
     switchOn: "Let them count towards ratings",
     switchOff: "Stop new ones counting",
