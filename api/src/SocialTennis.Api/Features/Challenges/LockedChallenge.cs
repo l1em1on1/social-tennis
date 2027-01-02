@@ -18,7 +18,11 @@ internal sealed class LockedChallenge(
 
     public ChallengeState State => challenge.StateOn(today);
 
-    public bool IsLive => State is ChallengeState.Waiting or ChallengeState.On;
+    /// <summary>
+    /// The same rule as <see cref="ChallengeQueries.StillToPlay"/>: change one with the other. Once its date has passed
+    /// nobody answers, moves or cancels it, so it can't come back for someone who has left the Club since.
+    /// </summary>
+    public bool IsStillToPlay => challenge.Ending is null && challenge.Date >= today;
 
     /// <summary>A parent answers for each of theirs at once.</summary>
     public IEnumerable<ChallengePlayer> Held => challenge.Players.Where(p => p.Player.UserId == userId);
@@ -66,7 +70,7 @@ internal sealed class LockedChallenge(
     }
 
     public static ProblemHttpResult Over() =>
-        Refusals.Conflict(RefusalCode.ChallengeOver, "The Challenge was declined or cancelled, or its date passed unanswered.");
+        Refusals.Conflict(RefusalCode.ChallengeOver, "The Challenge was declined or cancelled, or its date has passed.");
 
     public ValueTask DisposeAsync() => transaction.DisposeAsync();
 }

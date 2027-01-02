@@ -26,7 +26,7 @@ public static class AcceptChallenge
             return TypedResults.NotFound();
         }
 
-        if (!locked.IsLive)
+        if (!locked.IsStillToPlay)
         {
             return LockedChallenge.Over();
         }

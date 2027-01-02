@@ -28,7 +28,7 @@ public static class ArrangeChallenge
             return TypedResults.NotFound();
         }
 
-        if (!locked.IsLive)
+        if (!locked.IsStillToPlay)
         {
             return LockedChallenge.Over();
         }

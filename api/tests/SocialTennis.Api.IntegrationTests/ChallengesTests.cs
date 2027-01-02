@@ -268,7 +268,7 @@ public sealed class ChallengesTests : PeopleArrangements, IAsyncDisposable
         }
 
         Assert.Equal("challenge-over", await ConflictTypeAsync(await ArrangeAsync(ann, unanswered, Today.AddDays(1))));
-        Assert.Equal(HttpStatusCode.NoContent, (await ArrangeAsync(ann, on, Today.AddDays(1))).StatusCode);
+        Assert.Equal("challenge-over", await ConflictTypeAsync(await ArrangeAsync(ann, on, Today.AddDays(1))));
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public sealed class ChallengesTests : PeopleArrangements, IAsyncDisposable
     }
 
     [Fact]
-    public async Task Leaving_the_club_keeps_what_was_already_played()
+    public async Task Once_its_date_has_passed_a_challenge_stays_as_it_was()
     {
         var (clubId, manager) = await ClubAsync();
         var (ann, leaver) = (await MemberAsync(manager, clubId, "Ann"), await MemberAsync(manager, clubId, "Lee"));
@@ -353,7 +353,9 @@ public sealed class ChallengesTests : PeopleArrangements, IAsyncDisposable
 
         (await leaver.Client.DeleteAsync($"/players/{leaver.PlayerId}/clubs/{clubId}")).EnsureSuccessStatusCode();
 
-        Assert.Equal(ChallengeState.On, (await SeenAsync(ann, played)).State);
+        Assert.Equal("challenge-over", await ConflictTypeAsync(await ArrangeAsync(ann, played, Today.AddDays(5))));
+        Assert.Equal("challenge-over", await ConflictTypeAsync(await PutAsync(ann, played, "cancelled")));
+        Assert.Equal((ChallengeState.On, Today), ((await SeenAsync(ann, played)).State, (await SeenAsync(ann, played)).Date));
     }
 
     [Fact]

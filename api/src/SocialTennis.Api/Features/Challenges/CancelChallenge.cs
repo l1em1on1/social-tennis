@@ -31,7 +31,7 @@ public static class CancelChallenge
             return TypedResults.NoContent();
         }
 
-        if (!locked.IsLive)
+        if (!locked.IsStillToPlay)
         {
             return LockedChallenge.Over();
         }

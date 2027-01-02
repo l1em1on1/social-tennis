@@ -62,7 +62,7 @@ public static class CreateChallenge
             return FieldErrors.Problem("date", problem);
         }
 
-        if (await ChallengeQueries.Live(db, now).CountAsync(c => c.CreatedById == playerId && c.Date >= today, cancellationToken)
+        if (await ChallengeQueries.StillToPlay(db, now).CountAsync(c => c.CreatedById == playerId, cancellationToken)
             >= Challenge.MaxToCome)
         {
             return Refusals.Conflict(

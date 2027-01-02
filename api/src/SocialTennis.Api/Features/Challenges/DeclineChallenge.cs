@@ -33,7 +33,7 @@ public static class DeclineChallenge
             return TypedResults.NoContent();
         }
 
-        if (!locked.IsLive)
+        if (!locked.IsStillToPlay)
         {
             return LockedChallenge.Over();
         }
