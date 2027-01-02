@@ -1,4 +1,4 @@
-// For `ScoreEntryForm` alone, so not an entry of its own ("use client").
+// For the score forms alone, so not an entry of its own ("use client").
 import type { ReactNode } from "react";
 import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";

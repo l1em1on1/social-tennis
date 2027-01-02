@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { challengeWords as words } from "@/words/challenges";
+import { gameStatusWords } from "@/words/game";
 import { gameListWords } from "@/words/game-lists";
-import { ACCEPTED, ALEX, ASKED, CHALLENGE_ID, WAITING } from "./challenge-story-data";
+import { ACCEPTED, ALEX, ASKED, CHALLENGE_ID, QUERIED, SCORED, TO_CONFIRM, TO_SCORE, WAITING } from "./challenge-story-data";
 import { ChallengesCard } from "./challenges-card";
 
 const meta = {
@@ -30,6 +31,26 @@ export const ToAnswer: Story = {
       `v Jo Bennett${words.state.On}Wed 25 NovRiverside Tennis Club · ${words.kind.Private}`,
     ]);
     await expect(within(rows[0]).getByRole("link")).toHaveAttribute("href", `/challenges/${CHALLENGE_ID}`);
+  },
+};
+
+export const Scores: Story = {
+  args: {
+    challenges: [TO_CONFIRM, QUERIED, TO_SCORE, SCORED].map((challenge, index) => ({
+      ...challenge,
+      id: `00000000-0000-4000-8000-0000000000f${index}`,
+    })),
+  },
+  play: async ({ canvas }) => {
+    const rows = within(canvas.getByRole("list", { name: words.card.label })).getAllByRole("listitem");
+    for (const [index, badge] of [
+      gameStatusWords.confirm,
+      gameStatusWords.queried,
+      gameStatusWords.pending,
+      words.state.Waiting,
+    ].entries()) {
+      await expect(within(rows[index]).getByText(badge)).toBeVisible();
+    }
   },
 };
 

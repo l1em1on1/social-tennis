@@ -46,7 +46,7 @@ export const resultWords = {
     closed: (stage: string) => `🔒 ${stage} is closed.`,
     closedHint: "This score can't be changed any more. If it's wrong, ask the manager to fix it.",
   },
-  table: { caption: "Score, set by set", side: "Side", won: "won" },
+  table: { caption: "Score, set by set", games: "Games won", side: "Side", won: "won" },
   notPlayed: {
     title: "Not played",
     hint: "A manager marked this game as not played, so it doesn't count for either side.",

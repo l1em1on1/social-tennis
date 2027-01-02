@@ -1,24 +1,13 @@
 "use client";
 
 import { useActionState, useState, type ReactNode } from "react";
-import { DatePlayed, Retirement, SaveScore, SetFields } from "@/components/score-entry-sections";
-import { DecidingSetToCome, SetCard } from "@/components/score-set";
+import { DatePlayed, SaveScore } from "@/components/score-entry-sections";
+import { readSets, SetsEntry, startSets } from "@/components/sets-entry";
 import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
 import { submitScore, type SubmitScoreState } from "@/lib/actions/games";
 import { keepEntries } from "@/lib/keep-entries";
-import {
-  checkScore,
-  emptySet,
-  formatSet,
-  isMatchTiebreak,
-  setsToSend,
-  shownSets,
-  type ScoreFormat,
-  type SetEntry,
-  type Side,
-} from "@/lib/score";
-import { describeFieldError } from "@/words/field-errors";
+import type { ScoreFormat, SetEntry, Side } from "@/lib/score";
 import { didntSave } from "@/words/writes";
 import { scoreFormWords } from "@/words/score-entry";
 
@@ -54,35 +43,6 @@ export interface ScoreEntryFormProps {
 /** `ScoreConfirmation.NoteMaxLength`, which the API holds to. */
 const NOTE_MAX_LENGTH = 200;
 
-const threeSets = (score?: StartingScore): SetEntry[] => [0, 1, 2].map((index) => score?.sets?.[index] ?? emptySet());
-
-/** To tell a change from none. */
-const entryKey = (format: ScoreFormat, entries: SetEntry[], playedOn: string, retirementWinner: Side | null): string =>
-  JSON.stringify({ sets: setsToSend(format, entries), playedOn, retirementWinner });
-
-function describeVerdict({
-  mode,
-  sides,
-  retired,
-  needsWinner,
-  unchanged,
-  check,
-}: {
-  mode: ScoreEntryMode;
-  sides: [string, string];
-  retired: boolean;
-  needsWinner: boolean;
-  unchanged: boolean;
-  check: ReturnType<typeof checkScore>;
-}): string {
-  const words = scoreFormWords.verdict;
-  if (needsWinner) return words.needsWinner;
-  if (unchanged) return words.unchanged[mode === "query" || mode === "override" ? mode : "correct"];
-  if (!check.ok) return describeFieldError(check.error);
-  const winner = sides[check.winner - 1];
-  return retired ? words.winsByRetirement(winner) : words.wins(winner);
-}
-
 /**
  * A finished tiebreak at 5–5 is saved as 6–5 to its winner. The hints are the
  * API's own rules (`lib/score.ts`); the API still decides, and anything it
@@ -102,35 +62,23 @@ export function ScoreEntryForm({
   mayKeep = false,
 }: ScoreEntryFormProps): ReactNode {
   const [state, action] = useActionState<SubmitScoreState, FormData>(submitScore, { errors: {} });
-  const [entries, setEntries] = useState<SetEntry[]>(() => threeSets(initial));
+  const [score, setScore] = useState(() => startSets(initial));
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
-  const [retired, setRetired] = useState(initial?.retirementWinner !== undefined);
-  const [retirementWinner, setRetirementWinner] = useState<Side | null>(initial?.retirementWinner ?? null);
   const [note, setNote] = useState(initial?.note ?? "");
-  const standing =
-    mode === "enter" || mode === "record"
-      ? null
-      : entryKey(format, threeSets(changing), changing?.playedOn ?? today, changing?.retirementWinner ?? null);
 
-  const shown = shownSets(format, entries);
-  const sets = setsToSend(format, entries);
-  const check = checkScore(format, sets, retired ? retirementWinner : null);
-  const same = standing === entryKey(format, entries, playedOn, retired ? retirementWinner : null);
+  const entered = readSets(format, sides, score);
+  /** To tell a change from none. */
+  const keyOf = ({ sets, retirementWinner }: typeof entered, day: string): string => JSON.stringify({ sets, retirementWinner, day });
+  const same =
+    mode !== "enter" &&
+    mode !== "record" &&
+    entered.complete &&
+    keyOf(entered, playedOn) === keyOf(readSets(format, sides, startSets(changing)), changing?.playedOn ?? today);
   const keeping = same && mayKeep;
   const unchanged = same && !mayKeep;
   const saving = keeping ? "keep" : mode;
   const dateOk = playedOn >= stageStart && playedOn <= today;
-  const summary = sets
-    .map((set, index) => ({ set, index }))
-    .filter(({ set }) => set.first > 0 || set.second > 0)
-    .map(({ set, index }) => formatSet({ ...set, matchTiebreak: isMatchTiebreak(format, index) }))
-    .join(" ");
-
-  const change = (index: number, patch: Partial<SetEntry>): void =>
-    setEntries((current) => current.map((entry, at) => (at === index ? { ...entry, ...patch } : entry)));
-
-  const needsWinner = retired && retirementWinner === null;
-  const complete = check.ok && !unchanged && !needsWinner;
+  const complete = entered.complete && !unchanged;
   const errorOf = (field: string): string | undefined => state.errors[field]?.join(" ");
   const formError = errorOf("form");
 
@@ -141,7 +89,6 @@ export function ScoreEntryForm({
       {keeping && <input type="hidden" name="keep" value="true" />}
       {playerId && <input type="hidden" name="playerId" value={playerId} />}
       {version !== undefined && <input type="hidden" name="version" value={version} />}
-      <SetFields sets={sets} />
 
       {formError && <ErrorState {...didntSave(formError)} />}
 
@@ -153,20 +100,7 @@ export function ScoreEntryForm({
         onChange={setPlayedOn}
       />
 
-      {entries.slice(0, shown).map((entry, index) => (
-        <SetCard
-          key={index}
-          index={index}
-          format={format}
-          sides={sides}
-          entry={entry}
-          serverError={errorOf(`sets[${index}]`)}
-          onChange={(patch) => change(index, patch)}
-        />
-      ))}
-      {format.setsPerGame === 3 && shown === 2 && <DecidingSetToCome format={format} />}
-
-      <Retirement sides={sides} retired={retired} winner={retirementWinner} onRetired={setRetired} onWinner={setRetirementWinner} />
+      <SetsEntry format={format} sides={sides} value={score} onChange={setScore} errorOf={errorOf} />
 
       {mode === "query" && (
         <Field id="note" label={scoreFormWords.note} error={errorOf("note")}>
@@ -184,8 +118,8 @@ export function ScoreEntryForm({
       )}
 
       <SaveScore
-        summary={summary}
-        verdict={describeVerdict({ mode, sides, retired, needsWinner, unchanged, check })}
+        summary={entered.summary}
+        verdict={unchanged ? scoreFormWords.verdict.unchanged[mode === "query" || mode === "override" ? mode : "correct"] : entered.verdict}
         complete={complete}
         error={errorOf("sets") ?? errorOf("retirementWinner")}
         about={scoreFormWords.about[saving]}
