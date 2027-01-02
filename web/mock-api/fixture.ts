@@ -1658,7 +1658,14 @@ const challenged = (member: FixtureMember, side: 1 | 2, hasAccepted = true): Omi
 /** In Riverside: one Alex is asked to, and one that's on. */
 export const FIXTURE_CHALLENGE_IDS = { asked: id("3", 1), on: id("3", 2) } as const;
 type FixtureChallenge = Omit<Schemas["ChallengeView"], "players"> & { players: Omit<Schemas["ChallengePlayerView"], "isYours">[] };
-const CHALLENGE = { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, endedById: null, today: FIXTURE_TODAY, timeZone: TIME_ZONE, score: null };
+const CHALLENGE = {
+  clubId: RIVERSIDE.id,
+  clubName: RIVERSIDE.name,
+  endedById: null,
+  today: FIXTURE_TODAY,
+  timeZone: TIME_ZONE,
+  score: null,
+};
 export const fixtureChallenges: FixtureChallenge[] = [
   {
     ...CHALLENGE,
