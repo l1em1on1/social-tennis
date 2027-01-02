@@ -233,6 +233,16 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         // The handler answers 404 for a Player who isn't the User's, or isn't in the Club.
         ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/weeks/{date}/players/{playerId}"] = SignedIn,
         ["PUT /clubs/{clubId}/coaching/sessions/{sessionId}/followers/{playerId}"] = SignedIn,
+
+        // Challenges: the handler answers 404 to anyone without a Player in it, a manager or an Admin too.
+        ["GET /clubs/{clubId}/players/{playerId}/challenge-candidates"] = SignedIn,
+        ["POST /clubs/{clubId}/players/{playerId}/challenges"] = SignedIn,
+        ["GET /players/{playerId}/challenges"] = SignedIn,
+        ["GET /challenges/{challengeId}"] = SignedIn,
+        ["PUT /challenges/{challengeId}/players/{playerId}/accepted"] = SignedIn,
+        ["PUT /challenges/{challengeId}/players/{playerId}/declined"] = SignedIn,
+        ["PUT /challenges/{challengeId}/players/{playerId}/date"] = SignedIn,
+        ["PUT /challenges/{challengeId}/players/{playerId}/cancelled"] = SignedIn,
     };
 
     [Fact]

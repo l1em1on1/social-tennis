@@ -10,7 +10,7 @@ namespace SocialTennis.Api.Jobs;
 
 /// <summary>
 /// ADR-0024. Someone who has never signed in stays: a Manager can add a member and record their scores, so a regular
-/// player may never sign in. Guests' names, coaching weeks and Notifications are here since it's the same daily schedule. Running it
+/// player may never sign in. Guests' names, coaching weeks, Challenges and Notifications are here since it's the same daily schedule. Running it
 /// twice, or late, does the same.
 /// </summary>
 public sealed class PurgeInactiveAccountsJob(
@@ -74,6 +74,14 @@ public sealed class PurgeInactiveAccountsJob(
         var coached = await db.CoachingWeeks.Where(w => w.Date < coachedBeforeDay).ExecuteDeleteAsync(cancellationToken);
         await db.CoachingSessions.Where(s => s.RemovedAt < coachedBefore).ExecuteDeleteAsync(cancellationToken);
         logger.LogInformation("Deleted {Coached} coaching weeks before {Before}.", coached, coachedBeforeDay);
+
+        // By its date where it never ended: nobody finished answering it, or it was on and has no score.
+        var challengedBefore = clock.GetUtcNow().AddDays(-Challenge.DaysKept);
+        var challengedBeforeDay = DateOnly.FromDateTime(challengedBefore.UtcDateTime);
+        var challenged = await db.Challenges
+            .Where(c => c.Ending == null ? c.Date < challengedBeforeDay : c.EndedAt < challengedBefore)
+            .ExecuteDeleteAsync(cancellationToken);
+        logger.LogInformation("Deleted {Challenged} Challenges over before {Before}.", challenged, challengedBefore);
 
         var sentBefore = clock.GetUtcNow().AddDays(-UserNotification.DaysKept);
         var expired = await db.UserNotifications.Where(n => n.SentAt < sentBefore).ExecuteDeleteAsync(cancellationToken);

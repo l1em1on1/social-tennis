@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Membership;
 using SocialTennis.Api.Notifications;
 
@@ -22,6 +23,7 @@ public static class RemoveClubMember
         ClaimsPrincipal user,
         TennisDbContext db,
         Notifier notifier,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (!await db.Clubs.AnyAsync(c => c.Id == clubId, cancellationToken))
@@ -48,11 +50,13 @@ public static class RemoveClubMember
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
         var waited = await db.ClubMemberships.AnyAsync(
             m => m.ClubId == clubId && m.PlayerId == playerId && m.Status == ClubMembershipStatus.Pending, cancellationToken);
+        var challenges = await LeftChallenge.CancelAsync(db, [playerId], clubId, clock.GetUtcNow(), cancellationToken);
         await ClubMembers.RemoveAsync(db, clubId, playerId, cancellationToken);
         await db.ClubInvites
             .Where(i => i.ClubId == clubId && i.Email == email)
             .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        LeftChallenge.Raise(notifier, challenges, user.UserId());
         // A member removed isn't told: only a request is waiting for an answer.
         if (waited && player.UserId is { } asker)
         {

@@ -8,8 +8,8 @@ namespace SocialTennis.Api.Data;
 /// Its number keeps a lock's keys apart from every other's, so a new lock takes the next one, and none is changed or
 /// used again: an API still running the version before may hold it. 1 160 008 was a court's.
 /// Several taken together go in this order, so none can deadlock: a Club's Past results, roles, sign-in links,
-/// admission, a Club's ratings, a League's entry then its results, a Social, a coaching session, default times. Several of one kind go by id, and emails in
-/// ordinal order.
+/// admission, a Club's ratings, a League's entry then its results, a Social, a coaching session, default times, a Challenge. Several of one kind go by id,
+/// and emails in ordinal order.
 /// </summary>
 public enum AdvisoryLock
 {
@@ -35,6 +35,8 @@ public enum AdvisoryLock
     Coaching = 1_160_010,
 
     ClubRatings = 1_160_011,
+
+    Challenge = 1_160_012,
 }
 
 /// <summary>

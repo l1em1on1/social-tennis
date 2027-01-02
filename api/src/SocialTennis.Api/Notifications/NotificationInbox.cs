@@ -3,6 +3,7 @@ using SocialTennis.Api.Access;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Membership;
@@ -18,6 +19,7 @@ internal static class NotificationInbox
     /// <see cref="GameScores.ChangeAsync"/>, <see cref="ScoreConfirmations.TakeBackNewsAsync"/>,
     /// <see cref="ScoreConfirmations.TakeBackNewsOfStageAsync"/>, <see cref="Substitutions.TakeBackNewsAsync"/>,
     /// <see cref="Features.Socials.WeekNews.TakeBackAsync"/>, <see cref="Features.Coaching.CoachingCancellation"/>,
+    /// <see cref="LockedChallenge"/>, <see cref="LeftChallenge.CancelAsync"/>,
     /// <see cref="Features.Socials.WeekTimes"/>,
     /// <see cref="Features.Socials.DrawnPlaces"/>, <see cref="Features.Socials.SocialList.AnswerAsync"/>,
     /// <see cref="ClubMembers.RemoveAsync"/>, <see cref="LeagueEntry.ForgetEntryAsync"/> and
@@ -38,6 +40,8 @@ internal static class NotificationInbox
             && r.Session.Social.EndedAt == null
             && ClubMembers.Active(db).Any(m => m.PlayerId == r.PlayerId && m.Player.UserId == userId && m.ClubId == r.Session.Social.ClubId));
         var members = ClubMembers.Active(db).Where(m => m.Player.UserId == userId);
+        var seen = ChallengeQueries.SeenBy(db, userId);
+        var live = ChallengeQueries.Live(db, clock.GetUtcNow());
         var ended = LeagueEnd.Ended(db);
         var withdrawals = Withdrawals.AnswersStillTrue(db);
         // In a League still: one whose Team withdrew keeps their row, and one not paired yet has no Team.
@@ -90,6 +94,9 @@ internal static class NotificationInbox
                         && members.Any(m => m.ClubId == n.League.ClubId
                             && db.LeagueParticipants.Any(p => p.TeamId == r.TeamId && p.PlayerId == m.PlayerId))))
                 || (n.CoachingWeek != null && n.CoachingWeek.Replies.Any(r => r.Answer != SocialAnswer.Out && r.Membership.Player.UserId == userId))
+                // One nobody finished answering goes once its date has passed.
+                || (n.Challenge != null && seen.Any(c => c.Id == n.ChallengeId)
+                    && (n.Challenge.Ending != null || live.Any(c => c.Id == n.ChallengeId)))
                 || (n.Invitation != null && n.Invitation.Social.EndedAt == null)
                 || gaps.Any(g => g.Id == n.Id)
                 || (n.ClubId == null && n.TakenOffPlayerId == null && !n.Opening && weeks.Any(r => r.SocialId == n.SocialId && r.Date == n.WeekDate))

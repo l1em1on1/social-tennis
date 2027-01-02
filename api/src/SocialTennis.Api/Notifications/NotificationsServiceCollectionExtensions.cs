@@ -41,6 +41,11 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, SocialListTakenOffComposer>();
         services.AddScoped<INotificationComposer, SocialGapComposer>();
         services.AddScoped<INotificationComposer, CoachingWeekCancelledComposer>();
+        services.AddScoped<INotificationComposer, ChallengeMadeComposer>();
+        services.AddScoped<INotificationComposer, ChallengeOnComposer>();
+        services.AddScoped<INotificationComposer, ChallengeChangedComposer>();
+        services.AddScoped<INotificationComposer, ChallengeDeclinedComposer>();
+        services.AddScoped<INotificationComposer, ChallengeCancelledComposer>();
 
         services.AddScoped<INotificationChannel, InAppChannel>();
         services.AddScoped<INotificationChannel, EmailChannel>();

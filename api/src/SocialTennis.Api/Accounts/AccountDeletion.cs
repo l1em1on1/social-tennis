@@ -3,6 +3,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Auth;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Features.Games;
 using SocialTennis.Api.Features.Leagues;
 using SocialTennis.Api.Features.Players;
@@ -19,7 +20,7 @@ namespace SocialTennis.Api.Accounts;
 /// as well as an endpoint (docs/agents/api-endpoints.md).
 /// Locks in this order, so it can't deadlock with anything taking a subset of them: roles, the email's sign-in links,
 /// its admission, then for each League by id its entry lock and its results lock, then each Social by id, then each
-/// Player's default times by id.
+/// Player's default times by id, then each Challenge by id.
 /// </summary>
 public static class AccountDeletion
 {
@@ -97,6 +98,7 @@ public static class AccountDeletion
 
         var players = await db.Players.Where(p => p.UserId == userId).Select(p => p.Id).ToListAsync(cancellationToken);
         var socials = await TakeLocksAsync(db, userId, players, cancellationToken);
+        var challenges = await LeftChallenge.CancelAsync(db, players, null, now, cancellationToken);
         await ForgetPlayersAsync(db, userId, players, cancellationToken);
         await ForgetWhoActedAsync(db, userId, cancellationToken);
         var gaps = await LeaveSocialsAsync(db, socials, players, now, cancellationToken);
@@ -107,6 +109,7 @@ public static class AccountDeletion
         await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        LeftChallenge.Raise(notifier, challenges, byUserId);
         foreach (var (clubId, made) in gaps)
         {
             SocialGaps.Raise(notifier, made, clubId, byUserId);

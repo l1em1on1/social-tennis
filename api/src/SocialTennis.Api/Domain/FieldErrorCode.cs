@@ -88,6 +88,12 @@ public enum FieldErrorCode
     /// <summary>Min: a round's minutes.</summary>
     ShorterThanRound,
 
+    // A Challenge's date.
+    DateGone,
+
+    /// <summary>Limit: the most days ahead.</summary>
+    DateTooFarAhead,
+
     // Closing a Stage: the next one's dates.
     LastStage,
     NextStageUndated,

@@ -76,6 +76,9 @@ const fieldErrorWords: Record<FieldError["code"], string | ((values: Values) => 
   "start-time-gone": "That time has gone already. Pick one still to come.",
   "shorter-than-round": ({ min }) => `A social lasts a round at least: ${min} minutes.`,
 
+  "date-gone": "That day has gone already. Pick one still to come.",
+  "date-too-far-ahead": ({ limit }) => `Pick a day in the next ${limit} days.`,
+
   "last-stage": "This is the League's last Stage: closing it ends the League.",
   "next-stage-undated": "Give the next Stage its dates.",
   "next-stage-half-dated": "Give the next Stage both its dates.",
