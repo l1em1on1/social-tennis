@@ -1033,10 +1033,10 @@ export const handlers = [
     return response(200).json({ challenges, page: wholeList(challenges.length) });
   }),
 
-  http.get("/players/{playerId}/challenge-results", ({ params, request, response }) => {
+  http.get("/players/{playerId}/challenge-results", ({ params, query, request, response }) => {
     if (!isFixturePlayer(params.playerId)) return response(404).empty();
     const challenges = challengesOf(emailOf(request) ?? "", params.playerId).filter(({ score }) => score?.status === "Approved");
-    return response(200).json({ challenges, page: wholeList(challenges.length) });
+    return response(200).json({ challenges: challenges.slice(Number(query.get("offset") ?? 0)), page: wholeList(challenges.length) });
   }),
 
   http.get("/challenges/{challengeId}", ({ params, request, response }) => {

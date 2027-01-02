@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChallengeResults } from "@/components/challenge-results";
 import { PageColumn } from "@/components/shell/page-column";
@@ -30,6 +31,8 @@ export default async function ChallengeResultsPage({ searchParams }: PageProps<"
   }
   const { challenges, page } = answer?.data ?? { challenges: [], page: { total: 0 } };
   const { previous, next } = pagesBeside({ start: offset, total: page.total, size: PAGE_SIZE });
+  const last = hrefAt(previous);
+  if (challenges.length === 0 && last) redirect(last);
   return (
     <PageColumn>
       <BackLink href="/">{challengeWords.back}</BackLink>

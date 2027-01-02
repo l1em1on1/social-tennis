@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { challengeWords } from "@/words/challenges";
+import { versusWord } from "@/words/controls";
+import { gameListWords } from "@/words/game-lists";
 import { ChallengeResults } from "./challenge-results";
 import { ALEX, JO, LEVEL, WON } from "./challenge-story-data";
 
@@ -24,8 +26,8 @@ export const Played: Story = {
   parameters: { chromatic: { disableSnapshot: false } },
   play: async (context) => {
     await expect(rows(context)).toEqual([
-      expect.stringMatching(/^v Jo BennettWon6–4 3–6 \[10–7\] · Wed 25 Nov/),
-      expect.stringMatching(/^v Jo BennettLevel8–8 · Wed 25 Nov/),
+      expect.stringContaining(`${versusWord} Jo Bennett${gameListWords.won}6–4 3–6 [10–7] · Wed 25 Nov`),
+      expect.stringContaining(`${versusWord} Jo Bennett${words.level}8–8 · Wed 25 Nov`),
     ]);
   },
 };
@@ -33,7 +35,7 @@ export const Played: Story = {
 export const FromTheOtherSide: Story = {
   args: { playerId: JO.playerId },
   play: async (context) => {
-    await expect(rows(context)[0]).toMatch(/^v Alex MorganLost4–6 6–3 \[7–10\]/);
+    await expect(rows(context)[0]).toContain(`${versusWord} Alex Morgan${gameListWords.lost}4–6 6–3 [7–10]`);
   },
 };
 

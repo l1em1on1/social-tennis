@@ -300,9 +300,11 @@ test.describe("a member, with a child on the same login", () => {
     await expect(h1(page, scorePageWords.heading.query)).toBeVisible();
     await expectPhoneWidth(page, "a challenge's score form");
     await expectNoSeriousA11yViolations(page);
-    await page.goto("/challenges");
+    // From past the end, as when some have gone since.
+    await page.goto("/challenges?offset=20");
+    await expect(page).toHaveURL("/challenges");
     await expect(page.getByRole("list", { name: challengeWords.results.title }).getByRole("listitem")).toHaveText(
-      /^v Jo Bennett.*6–3 · Thu 12 Nov/,
+      /Jo Bennett.*6–3 · Thu 12 Nov/,
     );
     await expectPhoneWidth(page, "the challenge results");
     await expectNoSeriousA11yViolations(page);
