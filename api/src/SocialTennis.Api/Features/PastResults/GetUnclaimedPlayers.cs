@@ -4,6 +4,7 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.PastResults.Contracts;
+using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.PastResults;
 
@@ -25,6 +26,14 @@ public static class GetUnclaimedPlayers
             .ThenBy(m => m.PlayerId)
             .Select(m => new UnclaimedPlayer(m.PlayerId, m.Player.Name, m.Level, m.DoublesRating, m.SinglesRating))
             .ToListAsync(cancellationToken);
-        return TypedResults.Ok(new GetUnclaimedPlayersResponse(players, new PageInfo(players.Count)));
+        var members = players.Count == 0
+            ? []
+            : await ClubMembers.Active(db)
+                .Where(m => m.ClubId == clubId)
+                .OrderBy(m => m.Player.Name)
+                .ThenBy(m => m.PlayerId)
+                .Select(m => new PastResultNamePlayer(m.PlayerId, m.Player.Name, m.Player.User != null ? m.Player.User.Email : null, m.Level))
+                .ToListAsync(cancellationToken);
+        return TypedResults.Ok(new GetUnclaimedPlayersResponse(players, members, new PageInfo(players.Count)));
     }
 }

@@ -25,7 +25,8 @@ export const claimNotices = notices("claim", {
     email: { title: "That email address didn't work", description: "Check it for typos, then try again." },
     "name-already-held": {
       title: "That player wasn't given",
-      description: "That address already has a player with this name. Check it's the right person, or ask an Admin.",
+      description:
+        "That address already has a player with this name. If they're in the club, tap “They're already a member”. If not, check the address, or ask an Admin.",
     },
     // Removed with the club's past results, or given to someone by another manager, while the page was open.
     gone: { title: "That player wasn't given", description: "They're not waiting to be given any more. Have a look at the list again." },
@@ -35,6 +36,29 @@ export const claimNotices = notices("claim", {
       <>
         Done! <strong>{name}</strong> is in the club, with their level and past results. They&apos;re theirs as soon as they sign in with
         that address. We don&apos;t email them, so let them know.
+      </>
+    ),
+  },
+});
+
+export const linkNotices = notices("link", {
+  refused: {
+    "not-a-club-member": { title: "Nothing's changed", description: "That member isn't in the club any more. Pick someone else." },
+    "same-player-twice": {
+      title: "They can't be the same person",
+      description: "They're both in one of the past games, so they're two people. Check who you picked.",
+    },
+    "past-results-overlap": {
+      title: "Some games look familiar",
+      description:
+        "Nothing's changed. One of their past games is already down for that member, in another file or a Social, so it would count twice.",
+    },
+    gone: { title: "Nothing's changed", description: "That player isn't waiting to be given any more. Have a look at the list again." },
+  },
+  done: {
+    linked: (name: string) => (
+      <>
+        Got it! <strong>{name}</strong>&apos;s past games are now that member&apos;s. Ratings catch up tonight.
       </>
     ),
   },
@@ -59,7 +83,10 @@ export const memberWords = {
   withdraw: "Withdraw",
   withdrawLabel: (email: string) => `Withdraw pre-approval for ${email}`,
   pastHint:
-    "Players in the club's earlier results who weren't members. They count in the ratings, but can't join a league or a social until you give them to the person, with the address they'll sign in with.",
+    "Players in the club's earlier results who weren't members. They count in the ratings, but can't join a league or a social until you give them to the person, with the address they'll sign in with. If they're already a member under another name, say who.",
+  linkHint: (name: string) =>
+    `${name}'s past games go to the member you pick, who keeps their own name and level. ${name} then comes off this list. You can't undo this here.`,
+  linking: "Saving…",
 };
 export const levelWords = {
   open: (name: string) => `Level for ${name}`,

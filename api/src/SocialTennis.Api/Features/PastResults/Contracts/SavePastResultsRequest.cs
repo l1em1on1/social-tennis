@@ -3,7 +3,10 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.PastResults.Contracts;
 
-/// <summary>Levels are for new names, and one left out has none. Picks says whose each shared name is.</summary>
+/// <summary>
+/// Picks says whose a shared name is, or who a new one is. Levels are the new names that are someone new, with a Level if
+/// it's known. One left out of both refuses the save: the Admin hasn't been asked about it.
+/// </summary>
 public record SavePastResultsRequest(IReadOnlyList<PastResultNameLevel> Levels, IReadOnlyList<PastResultNamePick> Picks)
 {
     public sealed class Validator : AbstractValidator<SavePastResultsRequest>
@@ -13,7 +16,7 @@ public record SavePastResultsRequest(IReadOnlyList<PastResultNameLevel> Levels, 
             RuleFor(request => request.Levels)
                 .Cascade(CascadeMode.Stop)
                 .NotNull()
-                .Must(levels => levels.All(l => l is { Level: >= Player.MinLevel and <= Player.MaxLevel }))
+                .Must(levels => levels.All(l => l is { Level: null or (>= Player.MinLevel and <= Player.MaxLevel) }))
                 .WithMessage($"A level is between {Player.MinLevel} and {Player.MaxLevel}.")
                 .Must(levels => levels.All(l => l is not null && Named(l.Name)))
                 .WithMessage("Each level is for a name from the file.")

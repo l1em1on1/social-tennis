@@ -6,7 +6,7 @@ namespace SocialTennis.Api.Features.PastResults;
 /// <summary>
 /// Two uploads, or two saves, at once would both find none to replace, and one would fail on the index that allows one
 /// saved upload and one preview. A removal takes it too, so a save never marks an upload removed meanwhile. So does
-/// giving an unclaimed Player to someone, since saving and removing change them.
+/// giving an unclaimed Player to someone or linking it to a member, since saving and removing change them.
 /// </summary>
 internal static class PastResultsLock
 {

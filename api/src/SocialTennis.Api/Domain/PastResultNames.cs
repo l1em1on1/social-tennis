@@ -36,6 +36,18 @@ public sealed partial class PastResultNames
         }
     }
 
+    /// <summary>
+    /// For asking about a new file: a name another Player has now is shared with whoever the last file gave it to, so that
+    /// choice is asked about again rather than lost. A name no one has stays new.
+    /// </summary>
+    public static PastResultNames Asking(IReadOnlyCollection<(Guid PlayerId, string Name)> players, IEnumerable<(string Name, Guid PlayerId)> earlier)
+    {
+        var today = new PastResultNames(players, []);
+        var given = earlier.Where(e =>
+            today.PlayersNamed(e.Name) is { Count: > 0 } named && !named.Contains(e.PlayerId) && players.Any(p => p.PlayerId == e.PlayerId));
+        return new PastResultNames(players.Concat(given.Select(e => (e.PlayerId, e.Name))), []);
+    }
+
     /// <summary>Capitals are ignored by the lookup.</summary>
     public static string KeyOf(string name) => Spaces().Replace(name, " ").Trim();
 
@@ -48,6 +60,12 @@ public sealed partial class PastResultNames
 
     /// <summary>Several Players have it, and it isn't bound to one of them.</summary>
     public bool IsShared(string name) => PlayerOf(name) is null && PlayersNamed(name).Count > 1;
+
+    public bool HasOnePlayerTwice(PastResult game)
+    {
+        var matched = game.Home.Concat(game.Away).Select(PlayerOf).OfType<Guid>().ToList();
+        return matched.Distinct().Count() < matched.Count;
+    }
 
     /// <summary>The Player it matches, or else the same new id for it each time.</summary>
     public Guid IdOf(string name)

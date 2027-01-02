@@ -28,7 +28,8 @@ public static class PastResultsEndpoints
         group.MapPut("/{uploadId:guid}", SavePastResults.HandleAsync)
             .RequireAuthorization(Policies.Admin)
             .ValidatesBody<SavePastResultsRequest, SavePastResultsRequest.Validator>()
-            .ProducesRefusal(RefusalCode.SharedNameNotPicked, RefusalCode.PastResultsOverlap)
+            .ProducesRefusal(
+                RefusalCode.SharedNameNotPicked, RefusalCode.NotAClubMember, RefusalCode.SamePlayerTwice, RefusalCode.PastResultsOverlap)
             .WithName(nameof(SavePastResults));
 
         group.MapDelete("/{uploadId:guid}", RemovePastResults.HandleAsync)
@@ -46,6 +47,12 @@ public static class PastResultsEndpoints
             .ValidatesBody<ClaimUnclaimedPlayerRequest, ClaimUnclaimedPlayerRequest.Validator>()
             .ProducesRefusal(RefusalCode.NameAlreadyHeld)
             .WithName(nameof(ClaimUnclaimedPlayer));
+
+        unclaimed.MapPost("/{playerId:guid}/link", LinkUnclaimedPlayer.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<LinkUnclaimedPlayerRequest, LinkUnclaimedPlayerRequest.Validator>()
+            .ProducesRefusal(RefusalCode.NotAClubMember, RefusalCode.SamePlayerTwice, RefusalCode.PastResultsOverlap)
+            .WithName(nameof(LinkUnclaimedPlayer));
 
         return app;
     }

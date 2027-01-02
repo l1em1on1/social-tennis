@@ -46,8 +46,22 @@ public partial class SocialsTests
 
     private static readonly SavePastResultsRequest NoChoices = new([], []);
 
-    private async Task<HttpResponseMessage> SaveAsync(Guid clubId, Guid uploadId, SavePastResultsRequest? choices = null) =>
-        await (await factory.AdminClientAsync()).PutAsJsonAsync($"/clubs/{clubId}/past-results/{uploadId}", choices ?? NoChoices);
+    /// <summary>As the page does: a new name the choices leave out is someone new, with no Level.</summary>
+    private async Task<HttpResponseMessage> SaveAsync(Guid clubId, Guid uploadId, SavePastResultsRequest? choices = null, Guid? socialId = null)
+    {
+        var query = socialId is null ? "" : $"?socialId={socialId}";
+        var page = await (await factory.AdminClientAsync()).GetFromJsonAsync<GetPastResultsResponse>($"/clubs/{clubId}/past-results{query}");
+        var said = choices ?? NoChoices;
+        var decided = said.Levels.Select(l => l.Name).Concat(said.Picks.Select(p => p.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var others = (page!.Preview?.NewNames ?? []).Where(name => !decided.Contains(name)).Select(name => new PastResultNameLevel(name, null));
+        return await SaveExactlyAsync(clubId, uploadId, said with { Levels = [.. said.Levels, .. others] }, socialId);
+    }
+
+    /// <summary>Just these choices, whatever the page would ask now.</summary>
+    private async Task<HttpResponseMessage> SaveExactlyAsync(Guid clubId, Guid uploadId, SavePastResultsRequest choices, Guid? socialId = null) =>
+        await (await factory.AdminClientAsync()).PutAsJsonAsync(
+            $"/clubs/{clubId}/past-results/{uploadId}" + (socialId is null ? "" : $"?socialId={socialId}"),
+            choices);
 
     private async Task<Guid> SavedAsync(Guid clubId, TestWorkbook workbook, SavePastResultsRequest? choices = null)
     {
@@ -298,7 +312,7 @@ public partial class SocialsTests
 
         foreach (var choices in refused)
         {
-            Assert.Equal(HttpStatusCode.BadRequest, (await SaveAsync(clubId, id, choices)).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await SaveExactlyAsync(clubId, id, choices)).StatusCode);
         }
 
         Assert.Null((await PastResultsAsync(clubId)).Saved);

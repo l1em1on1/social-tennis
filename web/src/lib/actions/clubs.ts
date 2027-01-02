@@ -6,7 +6,7 @@ import { isDay } from "@/lib/dates";
 import { COURT_NUMBERS, COURT_SURFACES } from "@/lib/social";
 import { ids, refuse, write, type Triage } from "@/lib/writes";
 import type { Fallback } from "@/lib/writes/core";
-import { claimNotices, levelNotices } from "@/words/members";
+import { claimNotices, linkNotices, levelNotices } from "@/words/members";
 import { addNotices, closureNotices, courtNotices } from "@/words/manage-notices";
 
 type Schemas = components["schemas"];
@@ -153,6 +153,20 @@ export async function claimUnclaimedPlayer(formData: FormData): Promise<void> {
     refresh: page,
     refused: [badEmail, claim.on(409), claim.on(404, "gone")],
     land: claimNotices.at(`${page}?name=${encodeURIComponent(name)}`).done("claimed"),
+  });
+}
+
+export async function linkUnclaimedPlayer(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId", "playerId");
+  const member = ids(formData, "memberId");
+  const name = formData.get("name");
+  if (!path || !member || typeof name !== "string") return;
+  const page = membersHref(path.clubId);
+  const link = linkNotices.at(page);
+  await write((api) => api.POST("/clubs/{clubId}/unclaimed-players/{playerId}/link", { params: { path }, body: member }), {
+    refresh: page,
+    refused: [link.on(409), link.on(404, "gone")],
+    land: linkNotices.at(`${page}?name=${encodeURIComponent(name)}`).done("linked"),
   });
 }
 

@@ -5,16 +5,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MemberLogins } from "@/components/member-logins";
+import { UnclaimedPlayers } from "@/components/unclaimed-players";
 import { guestNotices, guestWords } from "@/words/guest-results";
 import { Card } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/field";
+import { Field } from "@/components/ui/field";
 import { SubmitIconButton } from "@/components/ui/icon-button";
 import { Pager, pageRange } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { Select } from "@/components/ui/select";
 import { DoneState, ErrorState } from "@/components/ui/states";
-import { SubmitButton } from "@/components/ui/submit-button";
-import { claimUnclaimedPlayer, withdrawClubInvite } from "@/lib/actions/clubs";
+import { withdrawClubInvite } from "@/lib/actions/clubs";
 import type { components } from "@/lib/api/schema";
 import { apiWithSession } from "@/lib/api/server";
 import {
@@ -34,7 +34,6 @@ import { pagesBeside } from "@/lib/paging";
 import { getViewer } from "@/lib/viewer";
 import { memberSearchWords as words } from "@/words/member-search";
 import { memberWords } from "@/words/members";
-import { clubRatingsWords } from "@/words/club-ratings";
 import { MembersNotice } from "./notices";
 import { PageTitle } from "@/components/shell/page-title";
 import { BackLink } from "@/components/ui/back-link";
@@ -116,7 +115,9 @@ export default async function MembersPage({ params, searchParams }: PageProps<"/
           ))}
         </Card>
       )}
-      {unclaimedList.players.length > 0 && <FromPastResults clubId={club.id} players={unclaimedList.players} />}
+      {unclaimedList.players.length > 0 && (
+        <UnclaimedPlayers clubId={club.id} players={unclaimedList.players} members={unclaimedList.members} />
+      )}
 
       {inviteList.invites.length > 0 && <PreApproved clubId={club.id} invites={inviteList.invites} />}
     </>
@@ -197,47 +198,6 @@ function describeResults(view: MembersView, count: number, total: number): strin
   if (count > 0) return words.results({ range: pageRange(view.offset, count, total), matching });
   if (total > 0) return words.emptyPage;
   return matching ? words.noMatch(matching) : words.empty;
-}
-
-/** For its managers alone. */
-function FromPastResults({ clubId, players }: { clubId: string; players: Schemas["UnclaimedPlayer"][] }): ReactNode {
-  return (
-    <Card title={memberWords.unclaimed}>
-      <p className="mb-3 text-sm text-fg-muted">{memberWords.pastHint}</p>
-      <ul aria-label={memberWords.pastPlayers} className="-my-2 divide-y divide-border">
-        {players.map((player) => (
-          <li key={player.playerId} className="flex flex-col gap-2 py-3">
-            <p>
-              <span className="font-medium">{player.name}</span>
-              <span className="text-sm text-fg-muted">
-                {" · "}
-                {[
-                  clubRatingsWords.level(player.level),
-                  player.doublesRating === null ? null : memberWords.ratings.doubles(player.doublesRating),
-                  player.singlesRating === null ? null : memberWords.ratings.singles(player.singlesRating),
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </p>
-            <form action={claimUnclaimedPlayer} className="flex flex-col gap-2 md:flex-row md:items-end">
-              <input type="hidden" name="clubId" value={clubId} />
-              <input type="hidden" name="playerId" value={player.playerId} />
-              <input type="hidden" name="name" value={player.name} />
-              <div className="md:flex-1">
-                <Field id={`claim-${player.playerId}`} label={memberWords.email(player.name)}>
-                  {(control) => <Input {...control} type="email" name="email" required autoComplete="off" />}
-                </Field>
-              </div>
-              <SubmitButton variant="secondary" pendingLabel={memberWords.giving}>
-                {memberWords.give}
-              </SubmitButton>
-            </form>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
 }
 
 function PreApproved({ clubId, invites }: { clubId: string; invites: Schemas["ClubInviteSummary"][] }): ReactNode {

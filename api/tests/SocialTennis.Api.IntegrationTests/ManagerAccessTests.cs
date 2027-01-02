@@ -216,6 +216,7 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         // The unclaimed Players saving them makes: its managers' only, to see and give to the person.
         ["GET /clubs/{clubId}/unclaimed-players"] = Policies.ClubManager,
         ["POST /clubs/{clubId}/unclaimed-players/{playerId}/claim"] = Policies.ClubManager,
+        ["POST /clubs/{clubId}/unclaimed-players/{playerId}/link"] = Policies.ClubManager,
 
         // A Club's coaching: its members', who see how many are in, and its coaching managers', who see who.
         ["GET /coaching"] = SignedIn,

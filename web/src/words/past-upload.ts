@@ -19,9 +19,17 @@ export const pastResultsNotices = notices("past-results", {
     },
     "shared-name-not-picked": {
       title: "Those results weren't saved",
-      description: "Pick whose results each shared name is. If a new one's shown up, someone with that name has joined the club since.",
+      description: "Something's changed since you opened this page. Check whose results each name is, then save again.",
     },
-    invalid: { title: "Those results weren't saved", description: "Pick each level from the list, then save again." },
+    "not-a-club-member": {
+      title: "Those results weren't saved",
+      description: "Someone you picked isn't in the club any more. Pick who that name is again.",
+    },
+    "same-player-twice": {
+      title: "Those results weren't saved",
+      description: "Two names in the same game are down as one person. Check who you picked for each name.",
+    },
+    invalid: { title: "Those results weren't saved", description: "Pick each player and level from the lists, then save again." },
   },
   done: {
     saved: "All set! Results saved. They'll count tonight, or sooner if you tap the club's round arrow on Admin to recalculate ratings.",
@@ -46,7 +54,7 @@ export const uploadWords = {
   back: "Back to Admin",
   uploadNew: "Upload new results",
   upload: "Upload results",
-  help: "Results from before the club used the app count towards its ratings, in full, matched to members by name. Anyone who isn't a member counts as someone new.",
+  help: "Results from before the club used the app count towards its ratings, in full, matched to members by name. You say who anyone else is before saving.",
   file: "The club's spreadsheet",
   fileHint:
     "An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them, up to 1 MB. We'll show you what we read before anything's saved.",
@@ -55,13 +63,18 @@ export const uploadWords = {
   unreadable: "No results we could read.",
   unclaimed: "not given to anyone yet",
   noLevel: "no level",
-  players: "New players",
+  players: "Names we don't know",
   playerHelp:
-    "Give each a level if you know it, and their rating starts there. Left blank, they start where level 3 does. Only the club's managers see them, and they can give each to the person by email.",
+    "Say if any of them is already a member, and the results are theirs. Anyone new is added as a player only the club's managers see, who can give them to the person later. Give a new player a level if you know it, and their rating starts there. Left blank, they start where level 3 does.",
+  whoHint: (name: string) => `${name}'s results go to the player you pick, who keeps their own name and level.`,
+  is: (player: string) => `is ${player}`,
+  change: "Change",
+  changeLabel: (name: string) => `Change who ${name} is`,
+  someoneNew: "They're someone new",
   levelEmpty: "No level",
   checkTitle: "Check before saving",
-  newNames: "new: saving adds each as a player of the club",
-  shared: "More than one player has each of these names. Pick whose results they are.",
+  newNames: "new to us: say who they are below",
+  shared: "More than one player could be each of these. Pick whose results they are.",
   countHint: "Once saved, tonight's ratings count these, in date order with the club's own games.",
   saving: "Saving…",
   saveResults: "Save these results",
@@ -77,6 +90,21 @@ export const uploadWords = {
   removing: "Removing…",
   none: "None yet. Upload the club's spreadsheet to count results from before it used the app.",
 } as const;
+/** Who a name from a file is, as it's asked before saving and on Members. */
+export const nameMatchWords = {
+  who: (name: string) => `Who is ${name}?`,
+  already: "They're already a member",
+  alreadyLabel: (name: string) => `They're already a member: ${name}`,
+  member: "Member",
+  pick: "Pick a member",
+  same: "They're the same person",
+  levelOf: (name: string) => `${name}'s level`,
+  similar: "Similar names",
+  others: "Everyone else",
+  everyone: "Everyone",
+  player: ({ name, email }: Schemas["PastResultNamePlayer"]) => `${name} (${email ?? "from past results"})`,
+} as const;
+
 /** As it ends "Doubles results, row 14: …". */
 const REASONS: Record<Schemas["PastResultRefusalReason"], string> = {
   PlayerMissing: "a player's missing",

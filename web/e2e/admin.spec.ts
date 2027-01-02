@@ -3,7 +3,7 @@ import { adminWords, clubNotices } from "@/words/admin";
 import { ROLE_NAMES, grantRole, roleAccount } from "@/words/club-roles";
 import { homeWords } from "@/words/home";
 import { pageErrorWords } from "@/words/page-errors";
-import { pastResultsNotices, uploadWords } from "@/words/past-upload";
+import { pastResultsNotices, nameMatchWords, uploadWords } from "@/words/past-upload";
 import { manageWords } from "@/words/manage";
 import { addAccountWords } from "@/words/add-account";
 import { clubRatingsWords } from "@/words/club-ratings";
@@ -235,7 +235,7 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   });
   await page.getByRole("button", { name: uploadWords.check }).click();
   await expect(page.getByText(/2 names are new/)).toBeVisible();
-  await page.getByRole("combobox", { name: "Nell Oak" }).selectOption("3");
+  await page.getByRole("combobox", { name: nameMatchWords.levelOf("Nell Oak") }).selectOption("3");
   await page.getByRole("button", { name: uploadWords.saveResults }).click();
   await expect(page.getByText(pastResultsNotices.words.done.saved)).toBeVisible();
 
@@ -284,6 +284,15 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   await expect(managerPage.getByRole("list", { name: memberWords.playersOf(email) })).toContainText(
     `Nell Oak · ${clubRatingsWords.level(3)}`,
   );
+
+  // Pip turns out to be Rae, already in the club.
+  await managerPage.getByRole("button", { name: nameMatchWords.alreadyLabel("Pip Quill") }).click();
+  const who = managerPage.getByRole("dialog", { name: nameMatchWords.who("Pip Quill") });
+  await who.getByLabel(nameMatchWords.member).selectOption(existing.playerId);
+  await expectNoSeriousA11yViolations(managerPage);
+  await who.getByRole("button", { name: nameMatchWords.same }).click();
+  await expect(managerPage.getByRole("status").getByText("Pip Quill", { exact: true })).toBeVisible();
+  await expect(fromPast).toBeHidden();
   await managerContext.close();
 
   // Signed in with that address, Nell is theirs.

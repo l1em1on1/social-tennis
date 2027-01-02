@@ -74,21 +74,19 @@ export async function savePastResults(formData: FormData): Promise<void> {
   );
 }
 
+/** A name given to no one is someone new, with a level or none. */
 function namesDecided(formData: FormData): components["schemas"]["SavePastResultsRequest"] {
-  const levels = formData.getAll("level");
-  const newNames = formData.getAll("newName").map((name, i) => [name, levels[i]] as const);
   const picks = [];
-  for (let i = 0; formData.has(`pickName-${i}`); i++) {
-    const name = formData.get(`pickName-${i}`);
+  const levels = [];
+  for (let i = 0; formData.has(`name-${i}`); i++) {
+    const name = formData.get(`name-${i}`);
     const playerId = formData.get(`pick-${i}`);
-    if (typeof name === "string" && typeof playerId === "string") picks.push({ name, playerId });
+    const level = formData.get(`level-${i}`);
+    if (typeof name !== "string") continue;
+    if (typeof playerId === "string" && playerId !== "") picks.push({ name, playerId });
+    else if (typeof level === "string") levels.push({ name, level: /^[1-5]$/.test(level) ? Number(level) : null });
   }
-  return {
-    levels: newNames.flatMap(([name, level]) =>
-      typeof name === "string" && typeof level === "string" && /^[1-5]$/.test(level) ? [{ name, level: Number(level) }] : [],
-    ),
-    picks,
-  };
+  return { levels, picks };
 }
 
 export async function removePastResults(formData: FormData): Promise<void> {

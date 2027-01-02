@@ -1071,8 +1071,14 @@ export const fixturePastResults: Record<string, Schemas["GetPastResultsResponse"
       newNames: ["Dee Hart", "Fin Hollis", "Gus Reid"],
       refused: [{ sheet: "Doubles", row: 52, reason: "SamePersonTwice" }],
     },
+    players: [
+      { playerId: sam.playerId, name: sam.name, email: sam.email, level: sam.level },
+      { playerId: id("4", 1), name: "Ruth Lane", email: null, level: 2 },
+      { playerId: id("4", 2), name: "Sam Morgan", email: null, level: null },
+    ],
+    earlierPicks: [{ name: "gus reid", playerId: id("4", 1) }],
   },
-  [HILLSIDE.id]: { saved: null, preview: null },
+  [HILLSIDE.id]: { saved: null, preview: null, players: [], earlierPicks: [] },
 };
 
 const clubCourt = (
