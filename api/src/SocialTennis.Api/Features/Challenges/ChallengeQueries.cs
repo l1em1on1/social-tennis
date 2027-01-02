@@ -41,8 +41,8 @@ internal static class ChallengeQueries
     }
 
     /// <summary>
-    /// Those with a Player of the User's in them, while that Player is in the Club. A Manager or an Admin sees no others
-    /// (ADR-0003).
+    /// Those with a Player of the User's in them, while that Player is in the Club. Being a Manager or an Admin adds
+    /// none here (ADR-0003): what a Club's Managers see is <see cref="SeenByClub"/>.
     /// </summary>
     public static IQueryable<Challenge> SeenBy(TennisDbContext db, Guid userId)
     {

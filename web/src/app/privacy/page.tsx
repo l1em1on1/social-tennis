@@ -253,8 +253,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           social is, and an invitation counts only while that player is a member of the club. Replies to a week of coaching go after 30
           days. A challenge goes 30 days after someone says no or cancels it, or else 30 days after its date, or after the last score the
           two sides couldn&apos;t agree on. One whose score the other side said yes to, or didn&apos;t answer within 3 days, is kept as a
-          league&apos;s results are, so its players can look back at it. A coach&apos;s details go when the club takes them off. Backups of
-          the database are kept for up to three weeks.
+          league&apos;s results are, so its players can look back at it. Unless it&apos;s private, it&apos;s also kept for the club&apos;s
+          stats and its managers&apos; list, and for ratings if it counts towards them. A coach&apos;s details go when the club takes them
+          off. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 
