@@ -1,4 +1,7 @@
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Challenges.Contracts;
 using SocialTennis.Api.Notifications;
 
@@ -26,6 +29,34 @@ public partial class NotificationsTests
     private static async Task MoveAsync(Member member, Guid challengeId, int day, string court) =>
         (await member.Client.PutAsJsonAsync(
             $"/challenges/{challengeId}/players/{member.PlayerId}/date", new { date = Day(7, day), startTime = "18:30", court })).EnsureSuccessStatusCode();
+
+    /// <summary>Its upsert as it was, which runs on this schema while a release swaps the two.</summary>
+    [Fact]
+    public async Task The_version_before_challenges_still_replaces_its_own_news()
+    {
+        await using var factory = new Factory();
+        var game = await GameAsync(factory);
+        var (una, vic) = (game.Members[0], game.Members[1]);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        Task TellAsync(string title) => db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "UserNotifications" ("Id", "UserId", "GameId", "Opening", "Title", "Lines", "SentAt")
+            SELECT gen_random_uuid(), u."Id", {game.GameId}::uuid, false, {title}, {Array.Empty<string>()}, {factory.Clock.Now}
+            FROM "Users" u
+            WHERE u."Id" IN ({una.UserId}, {vic.UserId})
+            ON CONFLICT ("UserId", "GameId", "SocialId", "PlayerId", "WeekDate", "ClubId", "TakenOffPlayerId", "LeagueId", "CoachingSessionId") DO UPDATE SET
+                "Title" = EXCLUDED."Title", "ReadAt" = NULL
+            """);
+
+        await TellAsync("First");
+        await db.UserNotifications.Where(n => n.GameId == game.GameId).ExecuteUpdateAsync(set => set.SetProperty(n => n.ReadAt, factory.Clock.Now));
+        await TellAsync("Second");
+
+        var kept = await db.UserNotifications.Where(n => n.GameId == game.GameId).Select(n => new { n.Title, n.ReadAt }).ToListAsync();
+        Assert.Equal(2, kept.Count);
+        Assert.All(kept, n => Assert.Equal(("Second", null), (n.Title, n.ReadAt)));
+    }
 
     [Fact]
     public async Task A_challenge_tells_the_others_of_it_of_a_change_of_the_last_yes_and_of_its_end()

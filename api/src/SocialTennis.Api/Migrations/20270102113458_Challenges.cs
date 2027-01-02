@@ -136,11 +136,49 @@ namespace SocialTennis.Api.Migrations
                 principalTable: "Challenges",
                 principalColumn: "Id",
                 onDelete: ReferentialAction.Cascade);
+
+            // The version before this one still runs for a moment on this schema (docs/architecture.md, "Release flow"). Its
+            // upsert names the nine columns, and the index on them has to take two Challenges for one User, so it finds no
+            // conflict and the index on ten refuses the row. This makes its update for it. A later release drops this with that index.
+            migrationBuilder.Sql("""
+                CREATE FUNCTION "UpdateSameNotification"() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    UPDATE "UserNotifications" SET
+                        "PlacePlayerIds" = NEW."PlacePlayerIds",
+                        "CourtsToFill" = NEW."CourtsToFill",
+                        "Opening" = NEW."Opening",
+                        "Title" = NEW."Title",
+                        "Lines" = NEW."Lines",
+                        "LinkText" = NEW."LinkText",
+                        "LinkPath" = NEW."LinkPath",
+                        "SentAt" = NEW."SentAt",
+                        "ReadAt" = NULL
+                    WHERE "UserId" = NEW."UserId"
+                        AND "GameId" IS NOT DISTINCT FROM NEW."GameId"
+                        AND "SocialId" IS NOT DISTINCT FROM NEW."SocialId"
+                        AND "PlayerId" IS NOT DISTINCT FROM NEW."PlayerId"
+                        AND "WeekDate" IS NOT DISTINCT FROM NEW."WeekDate"
+                        AND "ClubId" IS NOT DISTINCT FROM NEW."ClubId"
+                        AND "TakenOffPlayerId" IS NOT DISTINCT FROM NEW."TakenOffPlayerId"
+                        AND "LeagueId" IS NOT DISTINCT FROM NEW."LeagueId"
+                        AND "CoachingSessionId" IS NOT DISTINCT FROM NEW."CoachingSessionId"
+                        AND "ChallengeId" IS NULL;
+                    RETURN CASE WHEN FOUND THEN NULL ELSE NEW END;
+                END $$;
+
+                CREATE TRIGGER "UpdateSameNotification" BEFORE INSERT ON "UserNotifications"
+                FOR EACH ROW WHEN (NEW."ChallengeId" IS NULL) EXECUTE FUNCTION "UpdateSameNotification"();
+                """);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                DROP TRIGGER "UpdateSameNotification" ON "UserNotifications";
+                DROP FUNCTION "UpdateSameNotification"();
+                """);
+
             migrationBuilder.DropForeignKey(
                 name: "FK_UserNotifications_Challenges_ChallengeId",
                 table: "UserNotifications");

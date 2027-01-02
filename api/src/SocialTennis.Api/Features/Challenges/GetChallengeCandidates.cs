@@ -47,16 +47,15 @@ public static class GetChallengeCandidates
             return TypedResults.NotFound();
         }
 
-        var matching = members.Where(m => m.PlayerId != playerId);
-        if (q?.Trim() is { Length: > 0 } search)
-        {
-            var pattern = LikePattern.Containing(search);
-            matching = matching.Where(m => EF.Functions.ILike(m.Player.Name, pattern, LikePattern.Escape));
-        }
-
+        var search = q?.Trim() ?? "";
+        var named = LikePattern.Exactly(search);
+        var matching = members.Where(m => m.PlayerId != playerId
+            && EF.Functions.ILike(m.Player.Name, LikePattern.Containing(search), LikePattern.Escape));
         var total = await matching.CountAsync(cancellationToken);
+        // Whoever has just that name comes first: a page can't show one of them as the only one.
         var candidates = await matching
-            .OrderBy(m => m.Player.Name)
+            .OrderByDescending(m => EF.Functions.ILike(m.Player.Name, named, LikePattern.Escape))
+            .ThenBy(m => m.Player.Name)
             .ThenBy(m => m.PlayerId)
             .Skip(offset)
             .Take(limit)

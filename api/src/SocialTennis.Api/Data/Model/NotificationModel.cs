@@ -13,7 +13,8 @@ public static class NotificationModel
             // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId, n.ChallengeId }).IsUnique().AreNullsDistinct(false);
             // Holds nothing to a rule of its own. The upsert of the version before Challenges names these columns, and that
-            // version still runs for a moment on this schema (docs/architecture.md, "Release flow"). A later release drops it.
+            // version still runs for a moment on this schema (docs/architecture.md, "Release flow"). A later release drops it,
+            // with the "UpdateSameNotification" trigger its migration adds.
             notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId }).IsUnique();
             // The version before it came writes none, and still runs for a moment on this schema.
             notification.Property(n => n.Opening).HasDefaultValue(false);

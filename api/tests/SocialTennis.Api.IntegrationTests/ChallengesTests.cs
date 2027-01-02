@@ -377,6 +377,11 @@ public sealed class ChallengesTests : PeopleArrangements, IAsyncDisposable
         var paged = (await ann.Client.GetFromJsonAsync<GetChallengeCandidatesResponse>($"{path}?q=bob&offset=1&limit=1"))!;
         Assert.Equal((2, "Bobbie"), (paged.Page.Total, Assert.Single(paged.Candidates).Name));
 
+        await MemberAsync(manager, clubId, "Abob");
+        await MemberAsync(manager, clubId, "Bob");
+        var named = (await ann.Client.GetFromJsonAsync<GetChallengeCandidatesResponse>($"{path}?q=bob&limit=3"))!;
+        Assert.Equal(["Bob", "Bob", "Abob"], named.Candidates.Select(c => c.Name));
+
         var outsider = await Host.CreateSignedInClientAsync();
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(outsider, path));
         Assert.Equal(HttpStatusCode.NotFound, await StatusAsync(manager, path));
