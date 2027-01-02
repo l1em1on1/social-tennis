@@ -43,7 +43,6 @@ internal static class ChallengeQueries
     {
         var read = await challenges
             .AsNoTracking()
-            .AsSplitQuery()
             .Include(c => c.Club)
             .Include(c => c.Players).ThenInclude(p => p.Player)
             .OrderBy(c => c.Date)
