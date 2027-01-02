@@ -29,6 +29,7 @@ export const challengeWords = {
     Expired: "Out of time",
   } satisfies Record<Schemas["ChallengeState"] | "yours", string>,
   kind: {
+    Counts: "Counts",
     Friendly: "Friendly",
     Private: "Private",
   } satisfies Record<Schemas["ChallengeKind"], string>,
@@ -55,7 +56,8 @@ export const challengeWords = {
     gamesHint: "Play for as long as you like, then put in how many games each side won.",
     kind: "What kind of game is it?",
     kindHint: {
-      Friendly: "Just for fun: it never counts towards anyone's rating.",
+      Counts: "It counts towards your ratings. Its score goes in the club's stats, and the club's managers can see it.",
+      Friendly: "It doesn't count towards anyone's rating. Its score goes in the club's stats, and the club's managers can see it.",
       Private: "Only the players in it ever see it.",
     } satisfies Record<Schemas["ChallengeKind"], string>,
     send: "Send the challenge",
@@ -124,6 +126,18 @@ export const challengeWords = {
     level: "Level",
     pages: "results",
   },
+  manage: {
+    title: "Challenges",
+    results: "Challenge results",
+    back: "Back to Manage",
+    off: "Members can challenge each other to a game. None of them counts towards ratings, unless you switch it on.",
+    on: "Members can challenge each other to a game, and pick whether it counts towards their ratings.",
+    switchOn: "Let them count towards ratings",
+    switchOff: "Stop new ones counting",
+    guide: "The ones with a settled score, latest first. Private ones aren't here: only their players see those.",
+    none: "None played yet.",
+    won: (side: string) => `${side} won`,
+  },
   scoring: "Scoring",
   gamesWon: "Games won by each side",
 };
@@ -132,6 +146,7 @@ export const challengeWords = {
 export const challengeRefusals = {
   "same-player-twice": "You've picked the same person twice. Everyone plays once.",
   "not-a-club-member": "Someone you picked isn't in the club any more. Pick someone else.",
+  "challenges-dont-count": "The club doesn't count challenges towards ratings any more. Pick Friendly or Private.",
   "too-many-challenges": "You've sent 10 challenges still to come. Call one of those off, or wait until one's day has passed.",
 };
 

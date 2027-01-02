@@ -24,6 +24,7 @@ public static class GetClub
                 Members = members.Count(m => m.ClubId == c.Id),
                 Invites = db.ClubInvites.Count(i => i.ClubId == c.Id),
                 c.UsesWorkedOutRating,
+                c.LetsChallengesCount,
             })
             .SingleOrDefaultAsync(cancellationToken);
         if (club is null)
@@ -49,7 +50,7 @@ public static class GetClub
 
         var gone = await LeaguesWithPlayersGoneAsync(db, clubId, cancellationToken);
         return TypedResults.Ok(new GetClubResponse(
-            club.Id, club.Name, club.Members, club.Invites, pending, roles, gone, club.UsesWorkedOutRating));
+            club.Id, club.Name, club.Members, club.Invites, pending, roles, gone, club.UsesWorkedOutRating, club.LetsChallengesCount));
     }
 
     /// <summary>

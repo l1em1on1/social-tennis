@@ -25,6 +25,7 @@ public enum RefusalCode
     ChallengeAccepted,
     ChallengeNotYet,
     ChallengeOver,
+    ChallengesDontCount,
     CoachingPlayersIn,
     CourtNumberTaken,
     DivisionTooSmall,

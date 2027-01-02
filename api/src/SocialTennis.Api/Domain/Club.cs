@@ -24,4 +24,7 @@ public class Club
     /// Off until its managers trust it: its draws and proposed ladders go by each member's Level till then.
     /// </summary>
     public bool UsesWorkedOutRating { get; set; }
+
+    /// <summary>Whether a new Challenge can be one that counts toward Ratings. Those made while it was on still do.</summary>
+    public bool LetsChallengesCount { get; set; }
 }

@@ -41,8 +41,8 @@ public static class GetChallengeCandidates
         var members = ClubMembers.Active(db).Where(m => m.ClubId == clubId);
         if (await members
             .Where(m => m.PlayerId == playerId && m.Player.UserId == userId)
-            .Select(m => m.Club.TimeZone)
-            .SingleOrDefaultAsync(cancellationToken) is not { } timeZone)
+            .Select(m => new { m.Club.TimeZone, m.Club.LetsChallengesCount })
+            .SingleOrDefaultAsync(cancellationToken) is not { } club)
         {
             return TypedResults.NotFound();
         }
@@ -62,8 +62,8 @@ public static class GetChallengeCandidates
             .Take(limit)
             .Select(m => new ChallengeCandidate(m.PlayerId, m.Player.Name, m.Level))
             .ToListAsync(cancellationToken);
-        var today = ClubCalendar.Today(timeZone, clock);
+        var today = ClubCalendar.Today(club.TimeZone, clock);
         return TypedResults.Ok(new GetChallengeCandidatesResponse(
-            candidates, new PageInfo(total, offset, limit), today, ChallengeDates.LastDay(today)));
+            candidates, new PageInfo(total, offset, limit), today, ChallengeDates.LastDay(today), club.LetsChallengesCount));
     }
 }

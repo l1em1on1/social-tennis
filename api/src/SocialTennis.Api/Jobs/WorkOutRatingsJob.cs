@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Membership;
 
@@ -13,7 +14,7 @@ namespace SocialTennis.Api.Jobs;
 /// A date's games are weighed together. They're still read in a fixed order, so the same results always add up to the
 /// same Ratings. A Social that stopped keeping scores still counts its scored games, by the weight it kept.
 /// </summary>
-public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatingsJob> logger) : IJob
+public sealed class WorkOutRatingsJob(TennisDbContext db, TimeProvider clock, ILogger<WorkOutRatingsJob> logger) : IJob
 {
     public string Name => "work-out-ratings";
 
@@ -44,6 +45,7 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
         var socials = await SocialGamesAsync(clubId, cancellationToken);
         var games = past.Select(p => p.Game)
             .Concat(await LeagueGamesAsync(clubId, cancellationToken))
+            .Concat(await ChallengesAsync(clubId, cancellationToken))
             .Concat(socials.Select(s => s.Game)).ToList();
         var given = await LevelsAsync(clubId, timeZone, cancellationToken);
         // A Social with no Club weight can change its own rating, but contributes nothing to these.
@@ -169,6 +171,30 @@ public sealed class WorkOutRatingsJob(TennisDbContext db, ILogger<WorkOutRatings
                 var (first, second) = Standings.GamesOf(s.ScoreFormat, s.Sets);
                 return new RatingGame(
                     s.PlayedOn, [.. played[(s.GameId, 1)]], [.. played[(s.GameId, 2)]], s.Winner, first, second, s.Retired, RatingReplay.LeagueGameWeight);
+            }),
+        ];
+    }
+
+    /// <summary>Those made to count, whether or not the Club still lets new ones.</summary>
+    private async Task<List<RatingGame>> ChallengesAsync(Guid clubId, CancellationToken cancellationToken)
+    {
+        var challenges = await ChallengeQueries.SeenByClub(db, clubId, clock.GetUtcNow())
+            .Where(c => c.Kind == ChallengeKind.Counts)
+            .AsNoTracking()
+            .Include(c => c.Players)
+            .Include(c => c.Score)
+            .OrderBy(c => c.Date)
+            .ThenBy(c => c.Id)
+            .ToListAsync(cancellationToken);
+        return
+        [
+            .. challenges.Select(c =>
+            {
+                IReadOnlyList<Guid> Played(int side) => [.. c.Players.Where(p => p.Side == side).Select(p => p.PlayerId).Order()];
+
+                var score = c.Score!;
+                var (first, second) = score.GamesOf(c.ScoreFormat);
+                return new RatingGame(c.Date, Played(1), Played(2), score.Winner ?? 0, first, second, score.Retired, RatingReplay.ChallengeWeight);
             }),
         ];
     }

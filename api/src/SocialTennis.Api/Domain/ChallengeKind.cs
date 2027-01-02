@@ -8,4 +8,7 @@ public enum ChallengeKind
 {
     Friendly,
     Private,
+
+    /// <summary>Toward its Players' Ratings too. Made only while the Club lets challenges count.</summary>
+    Counts,
 }

@@ -14,7 +14,7 @@ const FAR = { playerId: "00000000-0000-4000-8000-0000000000e9", name: "Zoe Far",
 const meta = {
   title: "Challenges/ChallengeForm",
   component: ChallengeForm,
-  args: { clubId: CLUB_ID, playerId: ALEX.playerId, first: CANDIDATES, today: "2026-11-20", lastDay: "2026-12-20" },
+  args: { clubId: CLUB_ID, playerId: ALEX.playerId, first: CANDIDATES, today: "2026-11-20", lastDay: "2026-12-20", canCount: false },
 } satisfies Meta<typeof ChallengeForm>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -44,6 +44,7 @@ export const Singles: Story = {
   },
   play: async (context) => {
     const { canvas, userEvent } = context;
+    await expect(canvas.queryByRole("radio", { name: challengeWords.kind.Counts })).toBeNull();
     // Not among those the page came with.
     await pick(context, words.opponent, FAR.name);
     await expect(canvas.getByRole("combobox", { name: words.opponent })).toHaveValue(FAR.name);
@@ -99,6 +100,30 @@ export const DoublesRefused: Story = {
     await expect(canvas.getByRole("radio", { name: words.doubles })).toBeChecked();
     await expect(canvas.getByRole("combobox", { name: words.partner })).toHaveValue(SAM.name);
     await expect(canvas.getByLabelText(challengeWords.when.date)).toHaveValue("2026-11-25");
+  },
+};
+
+/** The switch went off after the form opened. */
+export const CountsNoLonger: Story = {
+  args: { canCount: true },
+  beforeEach: () => {
+    const undo = [searching(members), scriptApi({ [`POST ${MAKE}`]: { status: 409, body: { type: "challenges-dont-count" } } })];
+    return () => undo.forEach((each) => each());
+  },
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    await expect(canvas.getByRole("radio", { name: challengeWords.kind.Friendly })).toBeChecked();
+    await userEvent.click(canvas.getByRole("radio", { name: challengeWords.kind.Counts }));
+    await expect(canvas.getByText(words.kindHint.Counts)).toBeVisible();
+    await pick(context, words.opponent, JO.name);
+    await userEvent.type(canvas.getByLabelText(challengeWords.when.date), "2026-11-25");
+    await userEvent.click(canvas.getByRole("button", { name: words.send }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(challengeRefusals["challenges-dont-count"]);
+    await expect(mocked(apiCall)).toHaveBeenCalledWith(
+      "POST",
+      MAKE,
+      expect.objectContaining({ body: expect.objectContaining({ kind: "Counts" }) }),
+    );
   },
 };
 

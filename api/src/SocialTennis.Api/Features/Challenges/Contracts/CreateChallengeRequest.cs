@@ -22,7 +22,7 @@ public record CreateChallengeRequest(
         public Validator()
         {
             RuleFor(request => request.Kind).IsInEnum()
-                .WithMessage("Choose Friendly or Private.")
+                .WithMessage("Choose Counts, Friendly or Private.")
                 .OverridePropertyName("kind");
             RuleFor(request => request.OpponentIds)
                 .Must((request, opponents) => opponents?.Count == (request.PartnerId is null ? 1 : 2))

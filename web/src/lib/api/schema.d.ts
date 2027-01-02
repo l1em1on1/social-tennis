@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clubs/{clubId}/challenge-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetClubChallengeResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -333,6 +349,22 @@ export interface paths {
         };
         get?: never;
         put: operations["SetClubRatingSwitch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clubs/{clubId}/challenge-switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetClubChallengeSwitch"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2352,7 +2384,7 @@ export interface components {
             level: null | number;
         };
         /** @enum {unknown} */
-        ChallengeKind: "Friendly" | "Private";
+        ChallengeKind: "Friendly" | "Private" | "Counts";
         ChallengePlayerView: {
             /** Format: uuid */
             playerId: string;
@@ -2433,6 +2465,20 @@ export interface components {
             /** Format: uuid */
             teamId: string;
             players: components["schemas"]["LadderPlayer"][];
+        };
+        ClubChallengeResult: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["ChallengeKind"];
+            /** Format: date */
+            date: string;
+            side1: string[];
+            side2: string[];
+            scoreFormat: null | components["schemas"]["ScoreFormat"];
+            sets: components["schemas"]["ScoreSet"][];
+            /** Format: int32 */
+            winner: null | number;
+            retired: boolean;
         };
         ClubCourt: {
             /** Format: uuid */
@@ -2839,11 +2885,16 @@ export interface components {
             today: string;
             /** Format: date */
             lastDay: string;
+            canCount: boolean;
         };
         GetChallengeResponse: {
             challenge: components["schemas"]["ChallengeView"];
             /** Format: date */
             lastDay: string;
+        };
+        GetClubChallengeResultsResponse: {
+            results: components["schemas"]["ClubChallengeResult"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetClubCoachingResponse: {
             sessions: components["schemas"]["ManagedCoachingSession"][];
@@ -2885,6 +2936,7 @@ export interface components {
             roles: components["schemas"]["ClubRoleSummary"][];
             leaguesWithPlayersGone: components["schemas"]["LeagueWithPlayersGone"][];
             usesWorkedOutRating: boolean;
+            letsChallengesCount: boolean;
         };
         GetClubSocialsResponse: {
             socials: components["schemas"]["ClubSocial"][];
@@ -3896,7 +3948,7 @@ export interface components {
             code: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "challenge-accepted" | "challenge-not-yet" | "challenge-over" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "same-player-twice" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "past-results-overlap" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "too-many-challenges" | "week-full";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "challenge-accepted" | "challenge-not-yet" | "challenge-over" | "challenges-dont-count" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "same-player-twice" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "past-results-overlap" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "too-many-challenges" | "week-full";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -3976,6 +4028,9 @@ export interface components {
         ScoreTurn: "Answer" | "Reconsider" | "Decide" | null;
         SetAvailabilityRequest: {
             days: components["schemas"]["AvailabilityDaySetting"][];
+        };
+        SetClubChallengeSwitchRequest: {
+            letsChallengesCount: null | boolean;
         };
         SetClubMemberLevelRequest: {
             /** Format: int32 */
@@ -4712,6 +4767,67 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    GetClubChallengeResults: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetClubChallengeResultsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
         };
     };
@@ -5791,6 +5907,64 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetClubRatingSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SetClubChallengeSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clubId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetClubChallengeSwitchRequest"];
             };
         };
         responses: {
@@ -13775,7 +13949,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: same-player-twice, not-a-club-member, too-many-challenges */
+            /** @description Conflict: same-player-twice, not-a-club-member, too-many-challenges, challenges-dont-count */
             409: {
                 headers: {
                     [name: string]: unknown;

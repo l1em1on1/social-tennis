@@ -38,6 +38,10 @@ public class ChallengeScore
 
     public int AskedSide => 3 - EnteredSide;
 
+    /// <summary>With no format, its one Set is the games each side won.</summary>
+    public (int First, int Second) GamesOf(ScoreFormat? format) =>
+        format is null ? (Sets[0].First, Sets[0].Second) : Standings.GamesOf(format, Sets);
+
     /// <summary>ChallengeQueries.Approved is the same rule for a query: change one with the other.</summary>
     public ChallengeScoreStatus StatusAt(DateTimeOffset now) =>
         ConfirmedAt is not null || AnswerBy <= now ? ChallengeScoreStatus.Approved

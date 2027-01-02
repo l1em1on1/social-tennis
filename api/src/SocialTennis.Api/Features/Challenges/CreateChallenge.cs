@@ -38,7 +38,7 @@ public static class CreateChallenge
 
         var members = await ClubMembers.Active(db)
             .Where(m => m.ClubId == clubId && named.Contains(m.PlayerId))
-            .Select(m => new { m.PlayerId, m.Player.UserId, m.Club.TimeZone })
+            .Select(m => new { m.PlayerId, m.Player.UserId, m.Club.TimeZone, m.Club.LetsChallengesCount })
             .ToListAsync(cancellationToken);
         if (members.SingleOrDefault(m => m.PlayerId == playerId && m.UserId == userId) is not { } maker)
         {
@@ -60,6 +60,11 @@ public static class CreateChallenge
         if (ChallengeDates.Problem(request.Date, today) is { } problem)
         {
             return FieldErrors.Problem("date", problem);
+        }
+
+        if (request.Kind is ChallengeKind.Counts && !maker.LetsChallengesCount)
+        {
+            return Refusals.Conflict(RefusalCode.ChallengesDontCount, "The Club doesn't let its Challenges count toward Ratings.");
         }
 
         if (await ChallengeQueries.StillToPlay(db, now).CountAsync(c => c.CreatedById == playerId, cancellationToken)

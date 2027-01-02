@@ -59,6 +59,27 @@ internal sealed class ClubStats
         }
     }
 
+    public async Task AddChallengesAsync(IQueryable<Challenge> approved, Guid userId, CancellationToken cancellationToken)
+    {
+        var challenges = await approved
+            .AsNoTracking()
+            .Include(c => c.Players).ThenInclude(p => p.Player)
+            .Include(c => c.Score)
+            .ToListAsync(cancellationToken);
+        foreach (var challenge in challenges)
+        {
+            var score = challenge.Score!;
+            var (first, second) = score.GamesOf(challenge.ScoreFormat);
+            CountResult(first, second);
+            foreach (var player in challenge.Players)
+            {
+                var (won, lost) = player.Side == 1 ? (first, second) : (second, first);
+                var outcome = score.Winner is null ? 0 : score.Winner == player.Side ? 1 : -1;
+                Played(player.PlayerId, player.Player.Name, player.Player.UserId == userId, outcome, won, lost);
+            }
+        }
+    }
+
     public StatsResponse Summary(string name) => new(
         name, results, games,
         [.. players.OrderByDescending(p => p.Value.Wins)

@@ -895,6 +895,7 @@ export const handlers = [
       roles,
       leaguesWithPlayersGone: [],
       usesWorkedOutRating: false,
+      letsChallengesCount: true,
     });
   }),
 
@@ -1039,6 +1040,23 @@ export const handlers = [
     return response(200).json({ challenges, page: wholeList(challenges.length) });
   }),
 
+  http.get("/clubs/{clubId}/challenge-results", ({ params, response }) => {
+    const results = fixtureChallenges
+      .filter(({ clubId, kind, score }) => clubId === params.clubId && kind !== "Private" && score?.status === "Approved")
+      .map(({ id, kind, date, players, scoreFormat, score }) => ({
+        id,
+        kind,
+        date,
+        side1: players.filter(({ side }) => side === 1).map(({ name }) => name),
+        side2: players.filter(({ side }) => side === 2).map(({ name }) => name),
+        scoreFormat,
+        sets: score!.sets,
+        winner: score!.winner,
+        retired: score!.retired,
+      }));
+    return response(200).json({ results, page: wholeList(results.length) });
+  }),
+
   http.get("/challenges/{challengeId}", ({ params, request, response }) => {
     const challenge = challengesOf(emailOf(request) ?? "").find(({ id }) => id === params.challengeId);
     return challenge ? response(200).json({ challenge, lastDay: FIXTURE_CHALLENGE_LAST_DAY }) : response(404).empty();
@@ -1055,6 +1073,7 @@ export const handlers = [
       page: wholeList(candidates.length),
       today: FIXTURE_TODAY,
       lastDay: FIXTURE_CHALLENGE_LAST_DAY,
+      canCount: true,
     });
   }),
 

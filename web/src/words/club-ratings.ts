@@ -9,7 +9,7 @@ export const clubRatingsWords = {
   back: "Back to Manage",
   guide: `Highest doubles rating first. Everyone has one rating for doubles and one for singles, and both start at their level. Provisional means fewer than ${SETTLED_RESULTS} results of that kind, so that starting level still has a big effect.`,
   counted:
-    "Each rating counts its own kind of game in full and the other kind for half. Results and dates are for its own kind, from the last calculation. They include past results and social games that count towards this club’s ratings.",
+    "Each rating counts its own kind of game in full and the other kind for half. Results and dates are for its own kind, from the last calculation. They include past results, and the social games and challenges that count towards this club’s ratings.",
   pending: "Not worked out yet",
   empty: "No players to rate yet.",
   name: "Player",

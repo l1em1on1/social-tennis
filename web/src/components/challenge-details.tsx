@@ -68,6 +68,9 @@ export function ChallengeDetails({
           <p className="text-fg-muted">
             {words.scoring}: {challenge.scoreFormat ? describeScoreFormat(challenge.scoreFormat) : words.gamesWon}
           </p>
+          <p className="text-fg-muted">
+            {words.kind[challenge.kind]}: {words.form.kindHint[challenge.kind]}
+          </p>
         </div>
       </Card>
 

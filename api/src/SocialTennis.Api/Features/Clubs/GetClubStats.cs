@@ -5,6 +5,7 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Membership;
 
@@ -48,6 +49,9 @@ public static class GetClubStats
 
         await stats.AddMatchesAsync(db.GamesPlayed.Where(p => p.Game.Stage.League.ClubId == clubId
             && p.Game.Score!.PlayedOn >= start && p.Game.Score.PlayedOn <= today), userId, cancellationToken);
+
+        await stats.AddChallengesAsync(
+            ChallengeQueries.SeenByClub(db, clubId, clock.GetUtcNow()).Where(c => c.Date >= start && c.Date <= today), userId, cancellationToken);
 
         return TypedResults.Ok(stats.Summary(club.Name));
     }

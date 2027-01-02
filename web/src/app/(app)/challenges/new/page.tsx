@@ -67,6 +67,7 @@ async function InClub({ clubId, playerId }: { clubId: string; playerId: string }
         first={data.candidates}
         today={data.today}
         lastDay={data.lastDay}
+        canCount={data.canCount}
       />
     </Card>
   );
