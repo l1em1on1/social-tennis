@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/players/{playerId}/challenge-results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetPlayerChallengeResults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clubs": {
         parameters: {
             query?: never;
@@ -2180,6 +2196,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/challenges/{challengeId}/players/{playerId}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["EnterChallengeScore"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/challenges/{challengeId}/players/{playerId}/score/confirmed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ConfirmChallengeScore"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2315,6 +2363,23 @@ export interface components {
             isYours: boolean;
         };
         /** @enum {unknown} */
+        ChallengeScoreStatus: "Waiting" | "Queried" | "Approved";
+        ChallengeScoreView: {
+            sets: components["schemas"]["ScoreSet"][];
+            /** Format: int32 */
+            winner: null | number;
+            retired: boolean;
+            /** Format: int32 */
+            enteredSide: number;
+            /** Format: uuid */
+            enteredById: null | string;
+            status: components["schemas"]["ChallengeScoreStatus"];
+            /** Format: date-time */
+            answerBy: null | string;
+            /** Format: uint32 */
+            version: number;
+        };
+        /** @enum {unknown} */
         ChallengeState: "Waiting" | "On" | "Declined" | "Cancelled" | "Expired";
         ChallengeView: {
             /** Format: uuid */
@@ -2337,6 +2402,7 @@ export interface components {
             players: components["schemas"]["ChallengePlayerView"][];
             /** Format: date */
             today: string;
+            score: null | components["schemas"]["ChallengeScoreView"];
         };
         ClaimUnclaimedPlayerRequest: {
             email: string;
@@ -2501,6 +2567,10 @@ export interface components {
             email: string;
             about: null | string;
         };
+        ConfirmChallengeScoreRequest: {
+            /** Format: uint32 */
+            version: number;
+        };
         ConfirmScoreRequest: {
             /** Format: uint32 */
             version: number;
@@ -2635,6 +2705,13 @@ export interface components {
         };
         DefaultTimes: {
             days: components["schemas"]["WeekdayTimes"][];
+        };
+        EnterChallengeScoreRequest: {
+            sets: components["schemas"]["ScoreSet"][];
+            /** Format: int32 */
+            retirementWinner: null | number;
+            /** Format: uint32 */
+            version?: null | number;
         };
         FieldError: {
             /** @enum {unknown} */
@@ -2963,6 +3040,10 @@ export interface components {
             preview: null | components["schemas"]["PastResultsSummary"];
             players: components["schemas"]["PastResultNamePlayer"][];
             earlierPicks: components["schemas"]["PastResultNamePick"][];
+        };
+        GetPlayerChallengeResultsResponse: {
+            challenges: components["schemas"]["ChallengeView"][];
+            page: components["schemas"]["PageInfo"];
         };
         GetPlayerChallengesResponse: {
             challenges: components["schemas"]["ChallengeView"][];
@@ -3814,7 +3895,7 @@ export interface components {
             code: string;
         };
         /** @enum {unknown} */
-        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "challenge-accepted" | "challenge-over" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "same-player-twice" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "past-results-overlap" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "too-many-challenges" | "week-full";
+        RefusalCode: "admin-by-setting" | "already-asked" | "already-decided" | "already-in-a-team" | "already-in-game" | "already-in-league" | "already-leaving" | "already-scored" | "already-started" | "already-withdrawn" | "called-lately" | "challenge-accepted" | "challenge-not-yet" | "challenge-over" | "coaching-players-in" | "court-number-taken" | "division-too-small" | "draw-changed" | "foursomes-fixed" | "game-scored" | "in-a-request" | "in-a-team" | "join-request-decided" | "knockout-not-yet" | "last-admin" | "last-stage" | "league-changed" | "league-ended" | "list-changed" | "name-already-held" | "named-as-partner" | "no-draw" | "no-level" | "no-player-in-club" | "no-scores" | "no-tie-to-mark" | "not-a-club-member" | "not-a-doubles-league" | "not-a-league-manager" | "not-a-social-manager" | "not-doubles" | "not-in-division" | "not-in-game" | "not-in-the-draw" | "not-invited" | "not-on-side" | "not-on-the-ladder" | "not-played" | "not-scored" | "not-the-asker" | "not-the-river" | "not-unpaired" | "not-waiting" | "nothing-to-answer" | "on-the-ladder" | "other-gender" | "outside-levels" | "own-account" | "partner-in-a-request" | "partner-in-a-team" | "partner-leaving" | "partner-not-a-club-member" | "player-limit" | "replies-off" | "same-player-twice" | "score-changed" | "score-to-answer" | "self-removal" | "session-cancelled" | "session-ended" | "session-not-open" | "session-not-started" | "session-off" | "session-started" | "past-results-overlap" | "shared-name-not-picked" | "side-withdrawn" | "social-ended" | "stage-closed" | "stage-queue-not-empty" | "standings-changed" | "substitutes-off" | "team-has-results" | "team-withdrawn" | "too-few-to-draw" | "too-many-challenges" | "week-full";
         RefusalProblem: {
             type: components["schemas"]["RefusalCode"];
             title: string;
@@ -4563,6 +4644,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetPlayerChallengesResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetPlayerChallengeResults: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetPlayerChallengeResultsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
@@ -13727,7 +13858,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: challenge-over */
+            /** @description Conflict: challenge-over, game-scored */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13773,7 +13904,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: challenge-over, challenge-accepted */
+            /** @description Conflict: challenge-over, game-scored, challenge-accepted */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13832,7 +13963,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: challenge-over */
+            /** @description Conflict: challenge-over, game-scored */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13878,7 +14009,116 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: challenge-over */
+            /** @description Conflict: challenge-over, game-scored */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    EnterChallengeScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challengeId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnterChallengeScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict: challenge-over, challenge-not-yet, game-scored, score-changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["RefusalProblem"];
+                };
+            };
+        };
+    };
+    ConfirmChallengeScore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challengeId: string;
+                playerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmChallengeScoreRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict: nothing-to-answer, score-changed */
             409: {
                 headers: {
                     [name: string]: unknown;
