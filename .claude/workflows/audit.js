@@ -9,8 +9,9 @@ const FLAGS_PER_CHECK = 8;
 
 const flagsSchema = {
   type: "object",
-  required: ["flags"],
+  required: ["flags", "unread"],
   properties: {
+    unread: { type: "array", items: { type: "string" }, description: "each file you were given and couldn't read in full" },
     flags: {
       type: "array",
       items: {
@@ -58,11 +59,11 @@ phase("Flag");
 const batches = inGroupsOf(filesPerAgent, files);
 const answers = await pipeline(batches, (batch) =>
   agent(
-    `${question}\n\nAsk it of these files, each read in full:\n${batch.map((file) => `- ${file}`).join("\n")}\n\nFlag each problem you find. None is a fine answer. Someone else checks your flags, so give the place and the evidence for each.`,
+    `${question}\n\nAsk it of these files, each read in full:\n${batch.map((file) => `- ${file}`).join("\n")}\n\nFlag each problem you find. None is a fine answer, but list any file you couldn't read in full. Someone else checks your flags, so give the place and the evidence for each.`,
     { label: batch.join(", "), phase: "Flag", agentType: "auditor", model: "haiku", schema: flagsSchema },
   ),
 );
-const unread = batches.filter((_, batch) => !answers[batch]).flat();
+const unread = batches.flatMap((batch, index) => answers[index]?.unread ?? batch);
 const flags = answers.flatMap((answer) => answer?.flags ?? []).map((flag, index) => ({ number: index + 1, ...flag }));
 log(`${flags.length} flags from ${files.length - unread.length} of ${files.length} files`);
 
@@ -86,7 +87,7 @@ return {
   real: checked.filter(({ verdict }) => verdict === "real"),
   notReal: checked.filter(({ verdict }) => verdict === "notReal"),
   unsure: checked.filter(({ verdict }) => verdict === "unsure"),
-  // Neither of these is a pass: an agent stopped or failed, so nobody answered for these.
+  // Neither of these is a pass: nobody answered for them.
   unchecked: flags.filter(({ number }) => !verdicts.has(number)),
   unread,
 };
