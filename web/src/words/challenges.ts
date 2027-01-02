@@ -100,6 +100,30 @@ export const challengeWords = {
     hint: "That calls it off for everyone. You can always send a new one.",
     confirm: "Yes, call it off",
   },
+  score: {
+    back: "Back to the challenge",
+    none: "Played it? Either side can put the score in, and the other side confirms it.",
+    games: "Games won",
+    gamesToPlay: "Put in how many games each side won.",
+    level: "It's level",
+    final: "✓ That's the final score.",
+    waitingQueried: (side: string) => `Waiting for ${side}. It doesn't count until one side says yes to the other's score.`,
+    queriedHint: "It doesn't count until one side says yes to the other's score.",
+    about: {
+      enter: "The other side has 3 days to say if it's right. With no answer, it stands.",
+      correct: "The other side is asked about this one instead.",
+      query: "The other side is asked if yours is right. It doesn't count until one side says yes.",
+    },
+  },
+  results: {
+    title: "Challenge results",
+    open: "Past results",
+    back: "Back to your results",
+    whose: (name: string) => `The ones ${name} has played.`,
+    none: "No results yet. A challenge shows up here once its score is settled.",
+    level: "Level",
+    pages: "results",
+  },
   scoring: "Scoring",
   gamesWon: "Games won by each side",
 };
@@ -115,6 +139,10 @@ export const challengeNotices = notices("challenge", {
   refused: {
     "challenge-over": over,
     "challenge-accepted": didntSave("You've said yes to this one already. To get out of it, call it off."),
+    "challenge-not-yet": didntSave("It can't have a score yet: everyone has to say yes first, and its day has to come."),
+    "game-scored": didntSave("This challenge has its score already, so that can't change any more."),
+    "score-changed": didntSave("The score changed while you were looking. Here it is now: have another look."),
+    "nothing-to-answer": didntSave("There's nothing left to answer: this score's settled."),
   },
   done: {
     made: "Sent! It's on once everyone says yes.",
@@ -122,5 +150,7 @@ export const challengeNotices = notices("challenge", {
     declined: "Got it. It's off.",
     changed: "All set! Your change is saved.",
     cancelled: "Done! It's off.",
+    scored: "Saved! The other side's been asked if it's right.",
+    confirmed: "Done! That's the final score.",
   },
 });

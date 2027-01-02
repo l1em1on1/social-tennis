@@ -3,6 +3,7 @@
 import { isDay } from "@/lib/dates";
 import { isId } from "@/lib/ids";
 import { holdsPlayer } from "@/lib/viewer";
+import { scoreFrom, versionFrom } from "@/lib/score-fields";
 import { hhmm, isTime } from "@/lib/times";
 import { ids, refuse, write, writeForm } from "@/lib/writes";
 import { arrangementNotices, scoreNotices, subNotices } from "@/words/game";
@@ -11,10 +12,6 @@ import { scoreFormNotices, scoreFormWords } from "@/words/score-entry";
 /** The score form's last refusal, by the API's field names ("playedOn", "sets", "sets[1]"…); "form" is the form's own. */
 export interface SubmitScoreState {
   errors: Record<string, string[]>;
-}
-
-function wholeNumber(value: FormDataEntryValue | null | undefined, digits = 3): number | null {
-  return typeof value === "string" && new RegExp(`^\\d{1,${digits}}$`).test(value) ? Number(value) : null;
 }
 
 /**
@@ -26,45 +23,26 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
   const gameId = formData.get("gameId");
   const mode = formData.get("mode") ?? "enter";
   const playerId = formData.get("playerId");
-  const version = wholeNumber(formData.get("version"), 10);
+  const version = versionFrom(formData);
+  const score = scoreFrom(formData);
   const playedOn = formData.get("playedOn");
-  const firsts = formData.getAll("first").map((value) => wholeNumber(value));
-  const seconds = formData.getAll("second").map((value) => wholeNumber(value));
-  const firstTiebreaks = formData.getAll("firstTiebreak");
-  const secondTiebreaks = formData.getAll("secondTiebreak");
-  const winner = formData.get("retirementWinner");
   const note = formData.get("note");
   const invalid = { errors: { form: [scoreFormWords.invalid] } };
-  if (!isId(gameId) || typeof playedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) {
+  if (!isId(gameId) || !score || typeof playedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) {
     return invalid;
   }
   if (
     (mode !== "enter" && mode !== "correct" && mode !== "override" && mode !== "record" && mode !== "query") ||
     ((mode === "enter" || mode === "correct" || mode === "query") && !isId(playerId)) ||
-    ((mode === "correct" || mode === "override" || mode === "query") && version === null) ||
-    firsts.length !== seconds.length ||
-    firstTiebreaks.length !== firsts.length ||
-    secondTiebreaks.length !== firsts.length ||
-    firsts.some((value) => value === null) ||
-    seconds.some((value) => value === null) ||
-    (winner !== null && winner !== "1" && winner !== "2")
+    ((mode === "correct" || mode === "override" || mode === "query") && version === null)
   ) {
     return invalid;
   }
 
-  const entry = {
-    playedOn,
-    sets: firsts.map((first, index) => ({
-      first: first!,
-      second: seconds[index]!,
-      firstTiebreak: wholeNumber(firstTiebreaks[index]),
-      secondTiebreak: wholeNumber(secondTiebreaks[index]),
-    })),
-    retirementWinner: winner === null ? null : Number(winner),
-  };
+  const entry = { playedOn, ...score };
   const path = { params: { path: { gameId } } };
   const asPlayer = { params: { path: { gameId, playerId: playerId as string } } };
-  const score = scoreNotices.at(`/games/${gameId}`);
+  const page = scoreNotices.at(`/games/${gameId}`);
   return writeForm(
     async (api) =>
       mode === "enter"
@@ -80,16 +58,16 @@ export async function submitScore(_previous: SubmitScoreState, formData: FormDat
               ? api.PUT("/games/{gameId}/score/override", { ...path, body: { ...entry, version: version! } })
               : api.POST("/games/{gameId}/score/record", { ...path, body: entry }),
     {
-      refused: [scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]), score.on(403, "not-in-game"), score.on(409)],
+      refused: [scoreFormNotices.at(`/games/${gameId}/score`).on(409, ["score-changed"]), page.on(403, "not-in-game"), page.on(409)],
       // The ladder, the Leagues list and the Match screen all show it.
-      land: score.done(mode === "override" && formData.has("keep") ? "keep" : mode),
+      land: page.done(mode === "override" && formData.has("keep") ? "keep" : mode),
     },
   );
 }
 
 async function answerScore(formData: FormData, answer: "confirm" | "accept"): Promise<void> {
   const path = ids(formData, "gameId", "playerId");
-  const version = wholeNumber(formData.get("version"), 10);
+  const version = versionFrom(formData);
   if (!path || version === null) return;
   const score = scoreNotices.at(`/games/${path.gameId}`);
   const asked = { params: { path }, body: { version } };

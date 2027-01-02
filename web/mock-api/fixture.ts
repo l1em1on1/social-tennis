@@ -1655,8 +1655,8 @@ const challenged = (member: FixtureMember, side: 1 | 2, hasAccepted = true): Omi
   hasAccepted,
 });
 
-/** In Riverside: one Alex is asked to, and one that's on. */
-export const FIXTURE_CHALLENGE_IDS = { asked: id("3", 1), on: id("3", 2) } as const;
+/** In Riverside: one Alex is asked to, one that's on, one with Chris's score to confirm, and one that's settled. */
+export const FIXTURE_CHALLENGE_IDS = { asked: id("3", 1), on: id("3", 2), scored: id("3", 3), settled: id("3", 4) } as const;
 type FixtureChallenge = Omit<Schemas["ChallengeView"], "players"> & { players: Omit<Schemas["ChallengePlayerView"], "isYours">[] };
 const CHALLENGE = {
   clubId: RIVERSIDE.id,
@@ -1690,6 +1690,50 @@ export const fixtureChallenges: FixtureChallenge[] = [
     scoreFormat: null,
     createdById: alex.playerId,
     players: [challenged(alex, 1), challenged(nia, 1), challenged(chris, 2), challenged(ella, 2)],
+  },
+  {
+    ...CHALLENGE,
+    id: FIXTURE_CHALLENGE_IDS.scored,
+    kind: "Friendly",
+    state: "On",
+    date: "2026-11-19",
+    startTime: "19:00:00",
+    court: null,
+    scoreFormat: null,
+    createdById: alex.playerId,
+    players: [challenged(alex, 1), challenged(chris, 2)],
+    score: {
+      sets: [{ first: 9, second: 12, firstTiebreak: null, secondTiebreak: null }],
+      winner: 2,
+      retired: false,
+      enteredSide: 2,
+      enteredById: chris.playerId,
+      status: "Waiting",
+      answerBy: "2026-11-22T21:10:00Z",
+      version: 1,
+    },
+  },
+  {
+    ...CHALLENGE,
+    id: FIXTURE_CHALLENGE_IDS.settled,
+    kind: "Private",
+    state: "On",
+    date: "2026-11-12",
+    startTime: null,
+    court: null,
+    scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+    createdById: alex.playerId,
+    players: [challenged(alex, 1), challenged(jo, 2)],
+    score: {
+      sets: [{ first: 6, second: 3, firstTiebreak: null, secondTiebreak: null }],
+      winner: 1,
+      retired: false,
+      enteredSide: 1,
+      enteredById: alex.playerId,
+      status: "Approved",
+      answerBy: null,
+      version: 2,
+    },
   },
 ];
 export const FIXTURE_CHALLENGE_LAST_DAY = "2026-12-20";

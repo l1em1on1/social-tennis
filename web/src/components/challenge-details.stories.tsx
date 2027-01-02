@@ -4,8 +4,9 @@ import { expect, mocked, screen, waitFor, within } from "storybook/test";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
 import { withNotice } from "@/lib/writes/core";
 import { challengeWords as words } from "@/words/challenges";
+import { resultWords } from "@/words/game";
 import { ChallengeDetails } from "./challenge-details";
-import { ACCEPTED, ALEX, ASKED, CHALLENGE_ID, FAMILY_ASKED, JO, WAITING } from "./challenge-story-data";
+import { ACCEPTED, ALEX, ASKED, CHALLENGE_ID, FAMILY_ASKED, JO, SCORED, WAITING } from "./challenge-story-data";
 
 const meta = {
   title: "Challenges/ChallengeDetails",
@@ -106,10 +107,21 @@ export const CallingItOff: Story = {
   },
 };
 
-/** Its day has passed: nothing to change any more. */
+/** Its day has passed: nothing to change any more, only its score to put in. */
 export const Played: Story = {
   args: { challenge: { ...ACCEPTED, today: "2026-11-26" } },
   play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvas.queryByText(words.on)).toBeNull();
+    await expect(canvas.getByRole("link", { name: resultWords.none.enter })).toBeVisible();
+  },
+};
+
+/** On its day, a scored one can't be moved or called off. */
+export const Scored: Story = {
+  args: { challenge: SCORED },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("region", { name: resultWords.score.title })).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

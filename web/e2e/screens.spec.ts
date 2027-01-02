@@ -72,8 +72,17 @@ import { replyWords } from "@/words/replies";
 import { notificationWords } from "@/words/notifications";
 import { profileWords, usualWeekWords } from "@/words/profiles";
 import { gamesOf } from "./support/score";
-import { scoreFormWords } from "@/words/score-entry";
-import { arrangeWords, arrangementNotices, gameStatusWords, gameWords, resultWords, scoreFormClosedNotices, subWords } from "@/words/game";
+import { scoreFormWords, scorePageWords } from "@/words/score-entry";
+import {
+  arrangeWords,
+  arrangementNotices,
+  confirmScoreWords,
+  gameStatusWords,
+  gameWords,
+  resultWords,
+  scoreFormClosedNotices,
+  subWords,
+} from "@/words/game";
 import { conflictWords } from "@/words/writes";
 
 /**
@@ -267,10 +276,11 @@ test.describe("a member, with a child on the same login", () => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
     const rows = page.getByRole("list", { name: challengeWords.card.label }).getByRole("listitem");
     await expect(rows).toHaveText([
+      new RegExp(`^v Chris Lee${gameStatusWords.confirm}Thu 19 Nov, 19:00`),
       new RegExp(`^v Jo Bennett${challengeWords.state.yours}Wed 25 Nov, 18:30 · 6 - astro`),
       new RegExp(`^${gameListWords.withPartners(["Nia Brooks"])} v Chris Lee & Ella Grant${challengeWords.state.On}Sat 28 Nov`),
     ]);
-    await rows.first().getByRole("link").click();
+    await rows.nth(1).getByRole("link").click();
     await expect(page.getByRole("button", { name: challengeWords.answer.yes.one })).toBeVisible();
     await expectPhoneWidth(page, "a challenge");
     await expectNoSeriousA11yViolations(page);
@@ -279,6 +289,23 @@ test.describe("a member, with a child on the same login", () => {
   test("a challenge that's on", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, `/challenges/${FIXTURE_CHALLENGE_IDS.on}`);
     await expect(page.getByText(challengeWords.on)).toBeVisible();
+  });
+
+  test("a challenge's score to confirm, a different one, and the results", PICTURED, async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/challenges/${FIXTURE_CHALLENGE_IDS.scored}`);
+    await expect(page.getByRole("button", { name: confirmScoreWords.asked.confirm })).toBeVisible();
+    await expectPhoneWidth(page, "a challenge's score");
+    await expectNoSeriousA11yViolations(page);
+    await page.getByRole("link", { name: confirmScoreWords.asked.query }).click();
+    await expect(h1(page, scorePageWords.heading.query)).toBeVisible();
+    await expectPhoneWidth(page, "a challenge's score form");
+    await expectNoSeriousA11yViolations(page);
+    await page.goto("/challenges");
+    await expect(page.getByRole("list", { name: challengeWords.results.title }).getByRole("listitem")).toHaveText(
+      /^v Jo Bennett.*6–3 · Thu 12 Nov/,
+    );
+    await expectPhoneWidth(page, "the challenge results");
+    await expectNoSeriousA11yViolations(page);
   });
 
   test("challenging someone, found by name", PICTURED, async ({ page }, testInfo) => {
