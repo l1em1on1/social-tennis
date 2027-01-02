@@ -9,6 +9,8 @@ import { controlClasses } from "./field";
 interface ComboboxOption {
   value: string;
   label: string;
+  /** Shown beside the label in the list. Never in the box, nor matched. */
+  detail?: string;
 }
 
 interface ComboboxProps extends FieldControlProps {
@@ -21,6 +23,10 @@ interface ComboboxProps extends FieldControlProps {
   placeholder?: string;
   /** The suggestions list's accessible name, e.g. "Players". */
   listLabel?: string;
+  /** For a list too long to hold: `options` are then whatever the text so far finds. */
+  onType?: (text: string) => void;
+  /** While `options` still answer an earlier text: a typed name isn't taken from them. */
+  looking?: boolean;
   /** When the typed text matches nothing. */
   noMatches?: string;
   /** Asked of the browser on submit when text is typed but nothing is chosen. */
@@ -41,6 +47,8 @@ export function Combobox({
   id,
   name,
   options,
+  onType,
+  looking = false,
   placeholder,
   listLabel = words.list,
   noMatches = words.noMatches,
@@ -52,12 +60,17 @@ export function Combobox({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [text, setText] = useState("");
-  const [chosen, setChosen] = useState<ComboboxOption | null>(null);
+  const [picked, setPicked] = useState<ComboboxOption | null>(null);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
 
+  const exact = looking ? [] : options.filter((option) => option.label.toLowerCase() === text.trim().toLowerCase());
+  const chosen = picked ?? (exact.length === 1 ? exact[0] : null);
   const shown = options.filter((option) => matches(option, text));
   const expanded = open && shown.length > 0;
+  // By its value, since a search can put another option in its row.
+  const active = shown.findIndex(({ value }) => value === highlighted);
+  const highlight = (index: number): void => setHighlighted(shown[index].value);
 
   useEffect(() => {
     input.current?.setCustomValidity(text.trim() !== "" && !chosen ? pickMessage : "");
@@ -75,18 +88,18 @@ export function Combobox({
   }, [expanded]);
 
   function choose(option: ComboboxOption): void {
-    setChosen(option);
+    setPicked(option);
     setText(option.label);
     setOpen(false);
-    setActive(-1);
+    setHighlighted(null);
   }
 
   function type(value: string): void {
     setText(value);
+    onType?.(value);
     setOpen(true);
-    setActive(-1);
-    const exact = options.filter((option) => option.label.toLowerCase() === value.trim().toLowerCase());
-    setChosen(exact.length === 1 ? exact[0] : null);
+    setHighlighted(null);
+    setPicked(null);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
@@ -94,16 +107,16 @@ export function Combobox({
       case "ArrowDown":
         event.preventDefault();
         setOpen(true);
-        if (!event.altKey && shown.length > 0) setActive((index) => Math.min(index + 1, shown.length - 1));
+        if (!event.altKey && shown.length > 0) highlight(Math.min(active + 1, shown.length - 1));
         break;
       case "ArrowUp":
         event.preventDefault();
         if (event.altKey) {
           setOpen(false);
-          setActive(-1);
+          setHighlighted(null);
         } else if (shown.length > 0) {
           setOpen(true);
-          setActive((index) => (index <= 0 ? shown.length - 1 : index - 1));
+          highlight(active <= 0 ? shown.length - 1 : active - 1);
         }
         break;
       case "Enter":
@@ -116,7 +129,7 @@ export function Combobox({
         if (expanded) {
           event.preventDefault();
           setOpen(false);
-          setActive(-1);
+          setHighlighted(null);
         } else if (text !== "") {
           event.preventDefault();
           type("");
@@ -148,7 +161,7 @@ export function Combobox({
         onKeyDown={onKeyDown}
         onBlur={() => {
           setOpen(false);
-          setActive(-1);
+          setHighlighted(null);
         }}
         className={controlClasses}
       />
@@ -174,7 +187,10 @@ export function Combobox({
               index === active ? "bg-accent-muted text-fg" : "hover:bg-surface-muted",
             )}
           >
-            {option.label}
+            <span>
+              {option.label}
+              {option.detail && <span className="text-fg-muted"> · {option.detail}</span>}
+            </span>
           </li>
         ))}
       </ul>

@@ -31,6 +31,7 @@ import { standingsWords } from "@/words/standings";
 import { ladderWords } from "@/words/ladder";
 import {
   FIXTURE_ADMIN,
+  FIXTURE_CHALLENGE_IDS,
   FIXTURE_UNANSWERED,
   FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
@@ -65,6 +66,7 @@ import {
 } from "../mock-api/fixture";
 import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { challengeWords } from "@/words/challenges";
 import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { replyWords } from "@/words/replies";
 import { notificationWords } from "@/words/notifications";
@@ -91,6 +93,17 @@ const h1 = (page: Page, name: string | RegExp): Locator => page.getByRole("headi
 async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
+}
+
+/** Keeps the page's scripts from running until the function it returns is called. */
+async function holdScripts(page: Page): Promise<() => void> {
+  let run = (): void => {};
+  const held = new Promise<void>((resolve) => (run = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return run;
 }
 
 async function as(page: Page, testInfo: TestInfo, email: string, path: string): Promise<void> {
@@ -250,6 +263,48 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("Home's challenges, and the one to answer", PICTURED, async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/");
+    const rows = page.getByRole("list", { name: challengeWords.card.label }).getByRole("listitem");
+    await expect(rows).toHaveText([
+      new RegExp(`^v Jo Bennett${challengeWords.state.yours}Wed 25 Nov, 18:30 · 6 - astro`),
+      new RegExp(`^${gameListWords.withPartners(["Nia Brooks"])} v Chris Lee & Ella Grant${challengeWords.state.On}Sat 28 Nov`),
+    ]);
+    await rows.first().getByRole("link").click();
+    await expect(page.getByRole("button", { name: challengeWords.answer.yes.one })).toBeVisible();
+    await expectPhoneWidth(page, "a challenge");
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a challenge that's on", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/challenges/${FIXTURE_CHALLENGE_IDS.on}`);
+    await expect(page.getByText(challengeWords.on)).toBeVisible();
+  });
+
+  test("challenging someone, found by name", PICTURED, async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/challenges/new");
+    await page.getByRole("combobox", { name: challengeWords.form.opponent }).pressSequentially("benn");
+    await page.getByRole("option", { name: `Jo Bennett · ${challengeWords.form.level(4)}` }).click();
+    await expectPhoneWidth(page, "the challenge form");
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("what's chosen for a challenge before the page's scripts run stays chosen", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/");
+    const runScripts = await holdScripts(page);
+    await page.goto("/challenges/new", { waitUntil: "commit" });
+    const { form, kind } = challengeWords;
+    for (const name of [form.doubles, form.games, kind.Private]) await page.locator("label", { hasText: name }).click();
+    // Nothing has run yet: the form is still the singles one.
+    await expect(page.getByRole("combobox", { name: form.partner })).toHaveCount(0);
+
+    runScripts();
+    await expect(page.getByRole("combobox", { name: form.partner })).toBeVisible();
+    await expect(page.getByText(form.gamesHint)).toBeVisible();
+    await expect(page.getByText(form.kindHint.Private)).toBeVisible();
+    for (const name of [form.doubles, form.games, kind.Private]) await expect(page.getByRole("radio", { name })).toBeChecked();
+  });
+
   test("the Leagues page: Leagues joined, and one to join with a partner", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/leagues");
     await expect(page.getByRole("region", { name: "You can join" })).toBeVisible();
@@ -321,12 +376,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Game's Date and time typed before the page's scripts run stay as typed", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    let runScripts = (): void => {};
-    const held = new Promise<void>((resolve) => (runScripts = resolve));
-    await page.route("**/_next/static/**/*.js*", async (route) => {
-      await held;
-      await route.continue();
-    });
+    const runScripts = await holdScripts(page);
     await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`, { waitUntil: "commit" });
     const when = page.getByRole("region", { name: arrangeWords.title });
     const date = when.getByLabel(arrangeWords.date.label);
