@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { arrangeChallenge } from "@/lib/actions/challenges";
 import { keepEntries } from "@/lib/keep-entries";
 import { challengeWords } from "@/words/challenges";
+import { didntSave } from "@/words/writes";
 
 /** Give it a `key` of what's saved, so a change starts it again. */
 export function ChallengeChangeForm({
@@ -29,9 +30,7 @@ export function ChallengeChangeForm({
   return (
     <form action={formAction} onReset={keepEntries} className="flex flex-col gap-3">
       <HiddenFields fields={{ challengeId, playerId }} />
-      {Object.keys(state.errors).length > 0 && (
-        <ErrorState title={challengeWords.form.failed} description={error("form") ?? challengeWords.form.fix} />
-      )}
+      {Object.keys(state.errors).length > 0 && <ErrorState {...didntSave(error("form") ?? challengeWords.form.fix)} />}
       <ChallengeWhenFields from={from} firstDay={today} lastDay={lastDay} error={error} />
       <p className="text-sm text-fg-muted">{words.hint}</p>
       <div>
