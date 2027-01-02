@@ -1,5 +1,6 @@
 import { nameMatchWords, uploadWords } from "@/words/past-upload";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, fn, waitFor, within } from "storybook/test";
@@ -269,6 +270,34 @@ export const SomeoneNewAfterAll: Story = {
     await expect(sheet.getByRole("combobox", { name: nameMatchWords.member })).toHaveValue(DEIRDRE);
     await userEvent.click(sheet.getByRole("button", { name: uploadWords.someoneNew }));
     await expect(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") })).toBeVisible();
+  },
+};
+
+function LinkedMeanwhile(args: ComponentProps<typeof PastResultsPreview>): ReactNode {
+  const [linked, setLinked] = useState(false);
+  return (
+    <>
+      <PastResultsPreview
+        {...args}
+        preview={{ ...READ, newNames: linked ? READ.newNames : ["Fin Hollis"] }}
+        earlierPicks={linked ? [{ name: "Dee Hart", playerId: DEIRDRE }] : []}
+      />
+      <button type="button" onClick={() => setLinked(true)}>
+        Link Dee Hart
+      </button>
+    </>
+  );
+}
+
+/** The refused save's fresh page, in the form still there from before. */
+export const LinkedSinceItWasRead: Story = {
+  render: (args) => <LinkedMeanwhile {...args} />,
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    await pickJoe(context, nameMatchWords.alreadyLabel("Fin Hollis"));
+    await userEvent.click(canvas.getByRole("button", { name: "Link Dee Hart" }));
+    await expect(canvas.getByText(uploadWords.is("Deirdre Hart (deirdre.hart@example.com)"))).toBeVisible();
+    await expect(canvas.getByText(uploadWords.is(JOE))).toBeVisible();
   },
 };
 

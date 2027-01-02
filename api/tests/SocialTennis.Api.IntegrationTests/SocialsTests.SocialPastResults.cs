@@ -25,7 +25,6 @@ public partial class SocialsTests
         var pat = await MemberAsync(manager, clubId, "Pat Ash");
         await MemberAsync(manager, clubId, "Sam Lee");
         var social = (await CreatedAsync(manager, clubId, Settings())).Id;
-        var admin = await factory.AdminClientAsync();
         var day = InWords(Today);
         object?[] win = [day, "Pat Ash", "Sam Lee", 6, 0];
         object?[] loss = [day, "Pat Ash", "Sam Lee", 0, 6];
@@ -43,7 +42,7 @@ public partial class SocialsTests
         for (var save = 0; save < 2; save++)
         {
             var upload = await SocialPreviewAsync(clubId, social, file);
-            (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{upload}?socialId={social}", NoChoices)).EnsureSuccessStatusCode();
+            (await SaveAsync(clubId, upload, socialId: social)).EnsureSuccessStatusCode();
             Assert.Equal(expected, await Rating());
         }
     }
@@ -86,8 +85,6 @@ public partial class SocialsTests
         factory.Clock.Now = London(Today, 19, 15);
         var file = ReversedGame("Lou Guest");
         var upload = eventFile ? await SocialPreviewAsync(clubId, destination, file) : await PreviewAsync(clubId, file);
-        var admin = await factory.AdminClientAsync();
-        var path = $"/clubs/{clubId}/past-results/{upload}" + (eventFile ? $"?socialId={destination}" : "");
 
         // Queue the score first, then the upload, on the same Social lock.
         using var scope = factory.Services.CreateScope();
@@ -97,7 +94,7 @@ public partial class SocialsTests
         var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
         var scoring = ScoredAsync(manager, social, Today, game, 6, 2);
         await factory.WaitingOnAsync(holder);
-        var saving = admin.PutAsJsonAsync(path, NoChoices);
+        var saving = SaveAsync(clubId, upload, socialId: eventFile ? destination : null);
         await factory.WaitingOnAsync(holder, waiters: 2);
         await holding.CommitAsync();
         await scoring;
@@ -120,8 +117,7 @@ public partial class SocialsTests
         Task<Guid> Preview(Guid socialId, string other, int score) =>
             SocialPreviewAsync(clubId, socialId, SinglesOnly([date, "Pat Ash", other, 6, score]));
 
-        Task<HttpResponseMessage> Save(Guid socialId, Guid id) =>
-            admin.PutAsJsonAsync($"{path}/{id}?socialId={socialId}", NoChoices);
+        Task<HttpResponseMessage> Save(Guid socialId, Guid id) => SaveAsync(clubId, id, socialId: socialId);
 
         async Task<StatsResponse> Stats() => (await pat.Client.GetFromJsonAsync<StatsResponse>($"/clubs/{clubId}/stats"))!;
         async Task<GetSocialStatsResponse> Event(Guid socialId) =>
@@ -183,14 +179,13 @@ public partial class SocialsTests
         var (clubId, manager) = await ClubAsync();
         var sam = await MemberAsync(manager, clubId, "Sam Lee");
         var other = await MemberAsync(manager, clubId, "Sam Lee");
-        var admin = await factory.AdminClientAsync();
 
         async Task Record(string name, Guid playerId, DateOnly day, int won, int lost)
         {
             var socialId = (await CreatedAsync(manager, clubId, Settings(name))).Id;
             var id = await SocialPreviewAsync(clubId, socialId, SinglesOnly([InWords(day), "Sam Lee", "Opponent", won, lost]));
             var pick = new SavePastResultsRequest([], [new("Sam Lee", playerId)]);
-            (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{id}?socialId={socialId}", pick)).EnsureSuccessStatusCode();
+            (await SaveAsync(clubId, id, pick, socialId)).EnsureSuccessStatusCode();
         }
 
         await Record("Autumn", sam.PlayerId, Today.AddDays(-120), 6, 1);

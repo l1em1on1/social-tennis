@@ -88,7 +88,7 @@ public partial class SocialsTests
         Assert.Equal("A -, B -, C -, Lou -", await SocialRatingsAsync(manager, social));
 
         var path = $"/clubs/{clubId}/past-results/{upload}?socialId={social}";
-        (await admin.PutAsJsonAsync(path, NoChoices)).EnsureSuccessStatusCode();
+        (await SaveAsync(clubId, upload, socialId: social)).EnsureSuccessStatusCode();
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         Assert.Equal("A 1620, B 1380, C 1620, Lou -", await SocialRatingsAsync(manager, social));
         Assert.Equal("A -", await SocialRatingsAsync(manager, other));

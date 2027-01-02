@@ -5,7 +5,7 @@ namespace SocialTennis.Api.Features.PastResults.Contracts;
 
 /// <summary>
 /// Picks says whose a shared name is, or who a new one is. Levels are the new names that are someone new, with a Level if
-/// it's known. One left out of both is too, unless the saved file gave it to a Player.
+/// it's known. One left out of both refuses the save: the Admin hasn't been asked about it.
 /// </summary>
 public record SavePastResultsRequest(IReadOnlyList<PastResultNameLevel> Levels, IReadOnlyList<PastResultNamePick> Picks)
 {

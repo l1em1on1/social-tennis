@@ -70,12 +70,15 @@ function SharedNamePick({
 /** Its fields are numbered: the shared names, then the new ones. */
 export function PastResultsSaveForm({ clubId, social, preview, players, earlierPicks, replaces }: PreviewToSave): ReactNode {
   const shared = preview.sharedNames;
-  // Kept here, apart from the sheet, which is one for every name.
-  const [picks, setPicks] = useState(() => new Map(earlierPicks.map((pick) => [keyOf(pick.name), pick.playerId])));
+  // Only what's changed here, apart from the sheet, which is one for every name. A refused save keeps this form and may
+  // bring new earlier picks.
+  const [changed, setChanged] = useState<ReadonlyMap<string, string>>(new Map());
+  const pickedId = (name: string): string | undefined =>
+    changed.get(keyOf(name)) ?? earlierPicks.find((pick) => keyOf(pick.name) === keyOf(name))?.playerId;
   const { dialogRef, chosen, open } = useSheetFor<string>();
   // Someone who has left the club since isn't there to pick.
-  const pickFor = (name: string): NamedPlayer | undefined => players.find(({ playerId }) => playerId === picks.get(keyOf(name)));
-  const setPick = (name: string, playerId: string): void => setPicks((before) => new Map(before).set(keyOf(name), playerId));
+  const pickFor = (name: string): NamedPlayer | undefined => players.find(({ playerId }) => playerId === pickedId(name));
+  const setPick = (name: string, playerId: string): void => setChanged((before) => new Map(before).set(keyOf(name), playerId));
   return (
     <>
       <form action={savePastResults} className="mt-4 flex flex-col gap-4">
@@ -89,7 +92,7 @@ export function PastResultsSaveForm({ clubId, social, preview, players, earlierP
                   key={name.name}
                   shared={name}
                   index={i}
-                  pick={picks.get(keyOf(name.name))}
+                  pick={pickedId(name.name)}
                   onPick={(playerId) => setPick(name.name, playerId)}
                 />
               ))}

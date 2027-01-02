@@ -11,7 +11,8 @@ namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
 /// By its id, so what's saved is the preview the Admin looked over, not one uploaded since. A shared name left unpicked
-/// refuses the save, and so does giving one Player two names in the same game. Unclaimed Players from the upload before are kept for a name they still have, with their Levels.
+/// refuses the save, and so does a new one not said to be, or one Player given two names in the same game. Unclaimed Players
+/// from the upload before are kept for a name they still have, with their Levels.
 /// </summary>
 public static class SavePastResults
 {
@@ -52,7 +53,6 @@ public static class SavePastResults
             .Select(p => new { p.Name, p.PlayerId })
             .ToListAsync(cancellationToken);
         var names = PastResultNames.Asking(named, earlier.Select(e => (e.Name, e.PlayerId)));
-        var given = earlier.Where(e => players.Exists(p => p.PlayerId == e.PlayerId)).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unclaimed = players.Where(p => p.Unclaimed).Select(p => p.PlayerId).ToHashSet();
         var picks = ByName(request.Picks.Select(p => (p.Name, p.PlayerId)));
         var levels = ByName(request.Levels.Select(l => (l.Name, l.Level)));
@@ -72,9 +72,9 @@ public static class SavePastResults
 
                     bound[name] = known;
                     break;
-                // Linked to a member since the page was read, say: adding someone new would undo it.
-                case [] when !levels.ContainsKey(name) && given.Contains(name):
-                    return Refusals.Conflict(RefusalCode.SharedNameNotPicked, "The saved file gave a new name to a Player, and it has no pick or level.");
+                // It matched someone when the page was read: a Player since linked to a member, say.
+                case [] when !levels.ContainsKey(name):
+                    return Refusals.Conflict(RefusalCode.SharedNameNotPicked, "A new name is in neither the picks nor the levels.");
                 case []:
                     added.Add(name);
                     break;

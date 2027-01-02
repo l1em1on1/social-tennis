@@ -47,8 +47,7 @@ public partial class SocialsTests
         await SavedAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]), new([], [new("Mo Sloe", mo.PlayerId)]));
         var social = await CreatedAsync(manager, clubId);
         var socialFile = await SocialPreviewAsync(clubId, social.Id, SinglesOnly([InWords(Today.AddDays(-1)), "Mo Sloe", "Pip Quill", 6, 1]));
-        var admin = await factory.AdminClientAsync();
-        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{socialFile}?socialId={social.Id}", NoChoices)).EnsureSuccessStatusCode();
+        (await SaveAsync(clubId, socialFile, socialId: social.Id)).EnsureSuccessStatusCode();
         var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
 
         var id = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0], [InWords(Today), "Mo Sloe", "Rex Sage", 6, 0]));
@@ -104,7 +103,7 @@ public partial class SocialsTests
         var file = await SavedAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]), new([new("Mo Sloe", 5)], []));
         var socialFile = await SocialPreviewAsync(clubId, social.Id, SinglesOnly([InWords(Today.AddDays(-1)), "Mo Sloe", "Pip Quill", 6, 1]));
         var admin = await factory.AdminClientAsync();
-        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{socialFile}?socialId={social.Id}", NoChoices)).EnsureSuccessStatusCode();
+        (await SaveAsync(clubId, socialFile, socialId: social.Id)).EnsureSuccessStatusCode();
         var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
         Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
         var before = (await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId];
@@ -144,12 +143,29 @@ public partial class SocialsTests
         var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
         Assert.Equal(HttpStatusCode.NoContent, (await LinkAsync(manager, clubId, unclaimed, mo.PlayerId)).StatusCode);
 
-        await AssertRefusedAsync(await SaveAsync(clubId, id, NoChoices), "shared-name-not-picked");
+        await AssertRefusedAsync(await SaveExactlyAsync(clubId, id, NoChoices), "shared-name-not-picked");
 
         Assert.Equal(mo.PlayerId, Assert.Single((await PastResultsAsync(clubId)).EarlierPicks).PlayerId);
         // Said to be someone new after all, they are.
         Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([new("Mo Sloe", null)], []))).StatusCode);
         Assert.Equal(["Mo Sloe", "Pip Quill"], (await UnclaimedAsync(manager, clubId)).Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task A_first_file_checked_before_a_link_asks_again_too()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
+        var social = await CreatedAsync(manager, clubId);
+        var socialFile = await SocialPreviewAsync(clubId, social.Id, SinglesOnly([InWords(Today.AddDays(-1)), "Mo Sloe", "Pip Quill", 6, 1]));
+        (await SaveAsync(clubId, socialFile, socialId: social.Id)).EnsureSuccessStatusCode();
+        var id = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]));
+        Assert.Empty((await PastResultsAsync(clubId)).Preview!.NewNames);
+        (await LinkAsync(manager, clubId, await UnclaimedIdAsync(manager, clubId, "Mo Sloe"), mo.PlayerId)).EnsureSuccessStatusCode();
+
+        await AssertRefusedAsync(await SaveExactlyAsync(clubId, id, NoChoices), "shared-name-not-picked");
+
+        Assert.Equal(["Mo Sloe"], (await PastResultsAsync(clubId)).Preview!.NewNames);
     }
 
     [Fact]
@@ -162,8 +178,7 @@ public partial class SocialsTests
         (await manager.DeleteAsync($"/clubs/{clubId}/members/{left.PlayerId}")).EnsureSuccessStatusCode();
         var social = await CreatedAsync(manager, clubId);
         var socialFile = await SocialPreviewAsync(clubId, social.Id, SinglesOnly([InWords(Today.AddDays(-1)), "Mo Sloe", "Pip Quill", 6, 1]));
-        var admin = await factory.AdminClientAsync();
-        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{socialFile}?socialId={social.Id}", NoChoices)).EnsureSuccessStatusCode();
+        (await SaveAsync(clubId, socialFile, socialId: social.Id)).EnsureSuccessStatusCode();
 
         var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
         Assert.Equal(HttpStatusCode.NoContent, (await LinkAsync(manager, clubId, unclaimed, mo.PlayerId)).StatusCode);
@@ -199,9 +214,8 @@ public partial class SocialsTests
         var (clubId, manager, social, _) = await DrawingAsync("ABC", "", ("keepScores", true));
         var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
         var other = (await CreatedAsync(manager, clubId, Settings("Second"))).Id;
-        var admin = await factory.AdminClientAsync();
         var inTheSocial = await SocialPreviewAsync(clubId, other, SinglesOnly([InWords(Today), "Pip Quill", "Maurice Sloe", 2, 6]));
-        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{inTheSocial}?socialId={other}", NoChoices)).EnsureSuccessStatusCode();
+        (await SaveAsync(clubId, inTheSocial, socialId: other)).EnsureSuccessStatusCode();
 
         // The same game the other way round: as someone new it's another, and as Maurice it's the same.
         var file = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 2]));
