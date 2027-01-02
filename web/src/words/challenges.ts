@@ -4,7 +4,7 @@ import { didntSave } from "@/words/writes";
 
 type Schemas = components["schemas"];
 
-const over = didntSave("This challenge is over: someone said no or called it off, or its day has passed.");
+const over = didntSave("This challenge is over.");
 
 export const challengeWords = {
   challenge: "Challenge someone",
@@ -108,7 +108,7 @@ export const challengeWords = {
 export const challengeRefusals = {
   "same-player-twice": "You've picked the same person twice. Everyone plays once.",
   "not-a-club-member": "Someone you picked isn't in the club any more. Pick someone else.",
-  "too-many-challenges": "You've got 10 challenges still to come. Play one or call one off first.",
+  "too-many-challenges": "You've sent 10 challenges still to come. Call one of those off, or wait until one's day has passed.",
 };
 
 export const challengeNotices = notices("challenge", {

@@ -58,7 +58,10 @@ export function ChallengePlayerPick({
           setSearch("done");
         })
         .catch(() => {
-          if (!request.signal.aborted) setSearch("failed");
+          if (request.signal.aborted) return;
+          // The ones an earlier text found may leave out another member of the same name.
+          setCandidates([]);
+          setSearch("failed");
         });
     }, PAUSE_MS);
     asked.current = { timer, request };
