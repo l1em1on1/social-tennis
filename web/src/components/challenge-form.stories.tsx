@@ -125,6 +125,17 @@ export const PickChanged: Story = {
   },
 };
 
+/** A whole name typed counts as picked once the search finds the only one who has it. */
+export const NameTyped: Story = {
+  beforeEach: () => searching(members),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.type(canvas.getByRole("combobox", { name: words.opponent }), FAR.name);
+    await canvas.findByRole("option");
+    await expect(new FormData(canvasElement.querySelector("form")!).get("opponentId")).toBe(FAR.playerId);
+    await expect(canvas.getByRole("combobox", { name: words.opponent })).toBeValid();
+  },
+};
+
 export const SearchFails: Story = {
   beforeEach: () => searching(() => new Response(null, { status: 502 })),
   play: async ({ canvas, userEvent }) => {

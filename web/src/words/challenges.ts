@@ -97,7 +97,7 @@ export const challengeWords = {
   cancel: {
     open: "Call it off",
     title: "Call this challenge off?",
-    hint: "We'll tell the others. You can always send a new one.",
+    hint: "That calls it off for everyone. You can always send a new one.",
     confirm: "Yes, call it off",
   },
   scoring: "Scoring",
@@ -119,8 +119,8 @@ export const challengeNotices = notices("challenge", {
   done: {
     made: "Sent! It's on once everyone says yes.",
     accepted: "Got it! You're in.",
-    declined: "Got it. We've told the others it's off.",
+    declined: "Got it. It's off.",
     changed: "All set! Your change is saved.",
-    cancelled: "Done! It's off, and we've told the others.",
+    cancelled: "Done! It's off.",
   },
 });
