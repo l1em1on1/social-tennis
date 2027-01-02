@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { ChallengeBadge } from "@/components/challenge-badge";
 import { ChallengeChangeForm } from "@/components/challenge-change-form";
+import { ChallengeScoreCard } from "@/components/challenge-score-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonRow } from "@/components/ui/button-stack";
@@ -11,18 +12,19 @@ import { ConfirmSheet } from "@/components/ui/confirm-sheet";
 import { HiddenFields } from "@/components/ui/hidden-fields";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { acceptChallenge, cancelChallenge, declineChallenge } from "@/lib/actions/challenges";
-import { describeWhen, isStillToPlay, yoursToAnswer, type Challenge } from "@/lib/challenges";
+import { canBeScored, describeWhen, isStillToPlay, yoursToAnswer, type Challenge } from "@/lib/challenges";
 import { andList } from "@/lib/list";
 import { challengeWords as words } from "@/words/challenges";
 import { describeScoreFormat } from "@/words/league-setup";
 
-function describeState({ state, players, endedById }: Challenge): string {
+function describeState({ state, players, endedById, score, date, today }: Challenge): string | null {
   const endedBy = players.find((player) => player.playerId === endedById)?.name ?? null;
   switch (state) {
     case "Waiting":
       return words.waitingFor(andList(players.filter((player) => !player.hasAccepted).map((player) => player.name)));
     case "On":
-      return words.on;
+      // After that the score's card says what's next.
+      return score || date < today ? null : words.on;
     case "Expired":
       return words.ended.Expired;
     case "Declined":
@@ -43,12 +45,14 @@ export function ChallengeDetails({
 }): ReactNode {
   const unanswered = yoursToAnswer(challenge);
   const toPlay = isStillToPlay(challenge);
+  const standing = describeState(challenge);
+  const showsScore = Boolean(challenge.score) || canBeScored(challenge);
   return (
     <>
-      <Card title={words.players.title} aria-label={words.players.title} aside={<ChallengeBadge challenge={challenge} />}>
+      <Card title={words.players.title} aria-label={words.players.title} aside={!showsScore && <ChallengeBadge challenge={challenge} />}>
         <div className="flex flex-col gap-3 text-sm">
           <p className="text-base font-semibold">{describeWhen(challenge)}</p>
-          <p>{describeState(challenge)}</p>
+          {standing && <p>{standing}</p>}
           {challenge.state === "Waiting" && (
             <ul aria-label={words.players.title} className="divide-y divide-border border-y border-border">
               {challenge.players.map((player) => (
@@ -66,6 +70,8 @@ export function ChallengeDetails({
           </p>
         </div>
       </Card>
+
+      <ChallengeScoreCard challenge={challenge} />
 
       {unanswered.length > 0 && (
         <Answer challengeId={challenge.id} playerId={unanswered[0].playerId} names={unanswered.map((player) => player.name)} />

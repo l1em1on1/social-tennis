@@ -139,11 +139,12 @@ function rolesOf(email: string): Roles {
   };
 }
 
-/** Those with one of the login's Players in, as that login sees them. */
-function challengesOf(email: string): Schemas["ChallengeView"][] {
+/** Those with one of the login's Players in, or that one, as the login sees them: soonest first. */
+function challengesOf(email: string, of?: string): Schemas["ChallengeView"][] {
   const yours = playerIdsOf(email);
   return fixtureChallenges
-    .filter(({ players }) => players.some(({ playerId }) => yours.has(playerId)))
+    .filter(({ players }) => players.some(({ playerId }) => (of ? playerId === of : yours.has(playerId))))
+    .sort((a, b) => a.date.localeCompare(b.date))
     .map((challenge) => ({
       ...challenge,
       players: challenge.players.map((player) => ({ ...player, isYours: yours.has(player.playerId) })),
@@ -1028,10 +1029,14 @@ export const handlers = [
 
   http.get("/players/{playerId}/challenges", ({ params, request, response }) => {
     if (!isFixturePlayer(params.playerId)) return response(404).empty();
-    const challenges = challengesOf(emailOf(request) ?? "").filter(({ players }) =>
-      players.some(({ playerId }) => playerId === params.playerId),
-    );
+    const challenges = challengesOf(emailOf(request) ?? "", params.playerId).filter(({ score }) => score?.status !== "Approved");
     return response(200).json({ challenges, page: wholeList(challenges.length) });
+  }),
+
+  http.get("/players/{playerId}/challenge-results", ({ params, query, request, response }) => {
+    if (!isFixturePlayer(params.playerId)) return response(404).empty();
+    const challenges = challengesOf(emailOf(request) ?? "", params.playerId).filter(({ score }) => score?.status === "Approved");
+    return response(200).json({ challenges: challenges.slice(Number(query.get("offset") ?? 0)), page: wholeList(challenges.length) });
   }),
 
   http.get("/challenges/{challengeId}", ({ params, request, response }) => {

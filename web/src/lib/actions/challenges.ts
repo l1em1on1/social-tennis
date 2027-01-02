@@ -3,6 +3,7 @@
 import type { components } from "@/lib/api/schema";
 import { isDay } from "@/lib/dates";
 import { isId } from "@/lib/ids";
+import { scoreFrom, versionFrom } from "@/lib/score-fields";
 import { hhmm, isTime } from "@/lib/times";
 import { ids, write, writeForm, type FormState } from "@/lib/writes";
 import { challengeNotices, challengeRefusals, challengeWords } from "@/words/challenges";
@@ -114,4 +115,31 @@ export async function declineChallenge(formData: FormData): Promise<void> {
 
 export async function cancelChallenge(formData: FormData): Promise<void> {
   await answer(formData, "cancelled");
+}
+
+export async function scoreChallenge(_previous: FormState, formData: FormData): Promise<FormState> {
+  const path = ids(formData, "challengeId", "playerId");
+  const score = scoreFrom(formData);
+  if (!path || !score) return { errors: { form: [NOT_OFFERED.values] } };
+  const page = challengeNotices.at(pageOf(path.challengeId));
+  return writeForm(
+    (api) =>
+      api.PUT("/challenges/{challengeId}/players/{playerId}/score", {
+        params: { path },
+        body: { ...score, version: versionFrom(formData) },
+      }),
+    { refused: page.on(409), refreshRefused: true, land: page.done("scored") },
+  );
+}
+
+export async function confirmChallengeScore(formData: FormData): Promise<void> {
+  const path = ids(formData, "challengeId", "playerId");
+  const version = versionFrom(formData);
+  if (!path || version === null) return;
+  const page = challengeNotices.at(pageOf(path.challengeId));
+  await write((api) => api.PUT("/challenges/{challengeId}/players/{playerId}/score/confirmed", { params: { path }, body: { version } }), {
+    refused: page.on(409),
+    refreshRefused: true,
+    land: page.done("confirmed"),
+  });
 }

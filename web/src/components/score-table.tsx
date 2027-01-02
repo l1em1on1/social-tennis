@@ -20,16 +20,32 @@ function cell(set: SetScore, side: 0 | 1): string {
  * The winner's row is in bold with a tick and named in words below, so colour
  * is never the only signal.
  */
-export function ScoreTable({ sides, sets, winner }: { sides: [string, string]; sets: SetScore[]; winner: number }): ReactNode {
+export function ScoreTable({
+  sides,
+  sets,
+  winner,
+  games = false,
+}: {
+  sides: [string, string];
+  sets: SetScore[];
+  /** Null when it was level. */
+  winner: number | null;
+  /** The one set is the games each side won. */
+  games?: boolean;
+}): ReactNode {
   return (
     <table className="w-full border-collapse text-left">
-      <caption className="sr-only">{resultWords.table.caption}</caption>
+      <caption className="sr-only">{games ? resultWords.table.games : resultWords.table.caption}</caption>
       <thead className="sr-only">
         <tr>
           <th scope="col">{resultWords.table.side}</th>
           {sets.map((set, index) => (
             <th key={index} scope="col">
-              {set.matchTiebreak ? scoreFormWords.set.matchTiebreak : scoreFormWords.set.numbered(index + 1)}
+              {games
+                ? resultWords.table.games
+                : set.matchTiebreak
+                  ? scoreFormWords.set.matchTiebreak
+                  : scoreFormWords.set.numbered(index + 1)}
             </th>
           ))}
         </tr>
