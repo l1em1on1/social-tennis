@@ -142,7 +142,7 @@ export const challengeNotices = notices("challenge", {
     "challenge-not-yet": didntSave("It can't have a score yet: everyone has to say yes first, and its day has to come."),
     "game-scored": didntSave("This challenge has its score already, so that can't change any more."),
     "score-changed": didntSave("The score changed while you were looking. Here it is now: have another look."),
-    "nothing-to-answer": didntSave("There's nothing left to answer: this score's settled."),
+    "nothing-to-answer": didntSave("There's nothing for you to answer now. Here's how it stands."),
   },
   done: {
     made: "Sent! It's on once everyone says yes.",
