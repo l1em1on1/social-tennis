@@ -121,22 +121,8 @@ public record CreateLeagueRequest(
 
             RuleFor(request => request.ScoreFormat).NotNull()
                 .WithMessage("A Score format is required.")
+                .SetValidator(new ScoreFormatValidator())
                 .OverridePropertyName("scoreFormat");
-            When(request => request.ScoreFormat is not null, () =>
-            {
-                RuleFor(request => request.ScoreFormat.GamesPerSet)
-                    .Must(games => ScoreFormat.AllowedGamesPerSet.Contains(games))
-                    .WithMessage("A Set is played to 6 or 9 games.")
-                    .OverridePropertyName("scoreFormat.gamesPerSet");
-                RuleFor(request => request.ScoreFormat.SetsPerGame)
-                    .Must(sets => ScoreFormat.AllowedSetsPerGame.Contains(sets))
-                    .WithMessage("A Game is one Set, or best of three.")
-                    .OverridePropertyName("scoreFormat.setsPerGame");
-                RuleFor(request => request.ScoreFormat.MatchTiebreakDecider)
-                    .Must((request, decider) => !decider || request.ScoreFormat.SetsPerGame == 3)
-                    .WithMessage("A Match Tiebreak can only decide a best-of-three Game. A one-Set Game has no decider.")
-                    .OverridePropertyName("scoreFormat.matchTiebreakDecider");
-            });
         }
     }
 }

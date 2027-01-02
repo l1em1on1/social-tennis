@@ -42,6 +42,8 @@ public sealed record NotificationSubject
     /// <summary>With <see cref="WeekDate"/>, its week.</summary>
     public Guid? CoachingSessionId { get; private init; }
 
+    public Guid? ChallengeId { get; private init; }
+
     public static NotificationSubject Game(Guid gameId) => new() { GameId = gameId };
 
     /// <summary>Apart from the Game's own news, which a parent may have for another of their Players in it.</summary>
@@ -74,6 +76,8 @@ public sealed record NotificationSubject
         new() { SocialId = socialId, WeekDate = date, TakenOffPlayerId = playerId };
 
     public static NotificationSubject Coaching(Guid sessionId, DateOnly date) => new() { CoachingSessionId = sessionId, WeekDate = date };
+
+    public static NotificationSubject Challenge(Guid challengeId) => new() { ChallengeId = challengeId };
 
     public static NotificationSubject Gap(Guid socialId, Guid clubId, DateOnly date, int? courtsToFill) =>
         new() { SocialId = socialId, ClubId = clubId, WeekDate = date, CourtsToFill = courtsToFill };

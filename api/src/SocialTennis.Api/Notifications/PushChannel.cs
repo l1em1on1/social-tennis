@@ -70,6 +70,7 @@ public sealed class PushChannel(
         { SocialId: { } socialId, ClubId: { } clubId, WeekDate: { } date } => $"{socialId.ToString("N")[..12]}{clubId.ToString("N")[..12]}{date:yyyyMMdd}",
         { SocialId: { } socialId, WeekDate: { } date } => OfWeek(socialId, date),
         { CoachingSessionId: { } sessionId, WeekDate: { } date } => OfWeek(sessionId, date),
+        { ChallengeId: { } challengeId } => challengeId.ToString("N"),
         _ => null,
     };
 

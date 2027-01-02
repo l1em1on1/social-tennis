@@ -79,6 +79,10 @@ public class UserNotification
 
     public CoachingWeek? CoachingWeek { get; set; }
 
+    public Guid? ChallengeId { get; set; }
+
+    public Challenge? Challenge { get; set; }
+
     public required string Title { get; set; }
 
     public required string[] Lines { get; set; }

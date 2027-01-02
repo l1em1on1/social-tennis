@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Membership;
+using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Features.Players;
 
@@ -18,6 +20,8 @@ public static class LeaveClub
         Guid clubId,
         ClaimsPrincipal user,
         TennisDbContext db,
+        Notifier notifier,
+        TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var userId = user.UserId();
@@ -31,8 +35,10 @@ public static class LeaveClub
         }
 
         await using var transaction = await ClubAdmission.LockEmailAsync(db, email, cancellationToken);
+        var challenges = await LeftChallenge.CancelAsync(db, [playerId], clubId, clock.GetUtcNow(), cancellationToken);
         await ClubMembers.RemoveAsync(db, clubId, playerId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        LeftChallenge.Raise(notifier, challenges, userId);
         return TypedResults.NoContent();
     }
 }

@@ -58,6 +58,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             that asks the other side to confirm each score: who confirmed it, or the score they have instead and any note they add.
           </li>
           <li>
+            The games your players challenge others to, or are challenged to: who&apos;s on which side, who said yes, when and where, how
+            it&apos;s scored, whether it&apos;s friendly or private, and who said no or cancelled it.
+          </li>
+          <li>
             Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), each
             week&apos;s list, in order, and its draw: who plays with and against whom. Where a social keeps scores, each game&apos;s score,
             and who played it.
@@ -72,12 +76,12 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             whoever runs it who hasn&apos;t replied.
           </li>
           <li>
-            The updates we send you in the app, such as a game&apos;s date or an invitation to a social, and when you read them. They can
-            name the other players in the game or, for a club&apos;s managers and for Admins, whoever&apos;s asking to join a club. For a
-            league&apos;s managers and its club&apos;s, they can name whoever&apos;s asking to join the league, any partner they named, and
-            whoever&apos;s asking to withdraw. When a club or a league answers, whoever asked gets an update naming that player and saying
-            whether they&apos;re in. In doubles, a partner let in with them gets it too, and both partners get the answer when either asks
-            to withdraw. These name both, and who asked. Only you see yours. We also keep which kinds you&apos;ve turned off.
+            The updates we send you in the app, such as a game&apos;s date, a challenge or an invitation to a social, and when you read
+            them. They can name the other players in the game or, for a club&apos;s managers and for Admins, whoever&apos;s asking to join a
+            club. For a league&apos;s managers and its club&apos;s, they can name whoever&apos;s asking to join the league, any partner they
+            named, and whoever&apos;s asking to withdraw. When a club or a league answers, whoever asked gets an update naming that player
+            and saying whether they&apos;re in. In doubles, a partner let in with them gets it too, and both partners get the answer when
+            either asks to withdraw. These name both, and who asked. Only you see yours. We also keep which kinds you&apos;ve turned off.
           </li>
           <li>
             If you turn on notifications for a phone or browser: its address at its maker&apos;s notification service, and the keys that
@@ -199,6 +203,11 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             each coach&apos;s name, contact email and the few words about them.
           </li>
           <li>
+            Any member of the club, when they pick who to challenge to a game: the names and levels of the club&apos;s other players,
+            children&apos;s included. Never an email address.
+          </li>
+          <li>The players in a challenge: that challenge, and who&apos;s said yes. Nobody else sees it, managers and Admins included.</li>
+          <li>
             Whoever a social&apos;s manager sends a picture of a week&apos;s draw to, say in the club&apos;s group chat: the names in it,
             guests included, who plays with and against whom, and any scores. They don&apos;t need to be in the club or sign in to see it.
           </li>
@@ -236,7 +245,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           forgotten. It doesn’t give access to the social. A club&apos;s results from before it used the app are kept until an Admin removes
           them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a social is kept as long as the
           social is, and an invitation counts only while that player is a member of the club. Replies to a week of coaching go after 30
-          days, and a coach&apos;s details when the club takes them off. Backups of the database are kept for up to three weeks.
+          days. A challenge goes 30 days after someone says no or cancels it, or else 30 days after its date. A coach&apos;s details go when
+          the club takes them off. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 
@@ -244,8 +254,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         <p>
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, with any phone or browser it had notifications
           on for, and its players are kept as &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days they picked
-          and their usual week go, and so do their replies to coaching and to socials still to come; on socials already played they stay, as
-          &ldquo;Former player&rdquo;.
+          and their usual week go, and so do their replies to coaching and to socials still to come. Their replies to socials already played
+          stay, as &ldquo;Former player&rdquo;. Their challenges still to play are cancelled, and go after 30 days.
         </p>
       </Section>
 

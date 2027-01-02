@@ -22,6 +22,8 @@ public enum RefusalCode
     AlreadyStarted,
     AlreadyWithdrawn,
     CalledLately,
+    ChallengeAccepted,
+    ChallengeOver,
     CoachingPlayersIn,
     CourtNumberTaken,
     DivisionTooSmall,
@@ -93,6 +95,7 @@ public enum RefusalCode
     TeamHasResults,
     TeamWithdrawn,
     TooFewToDraw,
+    TooManyChallenges,
     WeekFull,
 }
 

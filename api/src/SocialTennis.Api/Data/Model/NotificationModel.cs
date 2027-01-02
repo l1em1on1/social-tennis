@@ -11,7 +11,11 @@ public static class NotificationModel
         {
             // One per User for each thing: InAppChannel's upsert relies on it. It also finds a User's own.
             // Nulls count as equal (Npgsql, "Treating nulls as non-distinct"): a Game's has no invitation, and the reverse.
-            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId }).IsUnique().AreNullsDistinct(false);
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId, n.ChallengeId }).IsUnique().AreNullsDistinct(false);
+            // Holds nothing to a rule of its own. The upsert of the version before Challenges names these columns, and that
+            // version still runs for a moment on this schema (docs/architecture.md, "Release flow"). A later release drops it,
+            // with the "UpdateSameNotification" trigger its migration adds.
+            notification.HasIndex(n => new { n.UserId, n.GameId, n.SocialId, n.PlayerId, n.WeekDate, n.ClubId, n.TakenOffPlayerId, n.LeagueId, n.CoachingSessionId }).IsUnique();
             // The version before it came writes none, and still runs for a moment on this schema.
             notification.Property(n => n.Opening).HasDefaultValue(false);
             notification.HasOne(n => n.User).WithMany().OnDelete(DeleteBehavior.Cascade);
@@ -22,6 +26,7 @@ public static class NotificationModel
             notification.HasOne(n => n.Club).WithMany().HasForeignKey(n => n.ClubId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.League).WithMany().HasForeignKey(n => n.LeagueId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.CoachingWeek).WithMany().HasForeignKey(n => new { n.CoachingSessionId, n.WeekDate }).OnDelete(DeleteBehavior.Cascade);
+            notification.HasOne(n => n.Challenge).WithMany().HasForeignKey(n => n.ChallengeId).OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Week).WithMany().HasForeignKey(n => new { n.SocialId, n.WeekDate }).OnDelete(DeleteBehavior.Cascade);
         });
 

@@ -102,6 +102,10 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<SocialRoundPlace> SocialRoundPlaces => Set<SocialRoundPlace>();
 
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+
+    public DbSet<ChallengePlayer> ChallengePlayers => Set<ChallengePlayer>();
+
     public DbSet<PastResultsUpload> PastResultsUploads => Set<PastResultsUpload>();
 
     public DbSet<PastResult> PastResults => Set<PastResult>();
@@ -125,6 +129,7 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
         GameModel.Configure(modelBuilder);
         SocialModel.Configure(modelBuilder);
         CoachingModel.Configure(modelBuilder);
+        ChallengeModel.Configure(modelBuilder);
         PastResultsModel.Configure(modelBuilder);
         NotificationModel.Configure(modelBuilder);
     }
