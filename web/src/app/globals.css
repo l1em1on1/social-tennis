@@ -159,6 +159,14 @@
 }
 
 @layer base {
+  /*
+   * A page too short to scroll keeps the scrollbar's place, or everything centred shifts sideways between it and a long
+   * one. Not scrollbar-gutter: the header's blue would stop short of an empty strip.
+   */
+  html {
+    @apply overflow-y-scroll;
+  }
+
   /* A name that is one long word breaks rather than widening the page. Inherited, so every line of text has it. */
   body {
     @apply bg-bg font-sans wrap-break-word text-fg;
