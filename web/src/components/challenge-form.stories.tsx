@@ -138,8 +138,10 @@ export const NameTyped: Story = {
 
 export const SearchFails: Story = {
   beforeEach: () => searching(() => new Response(null, { status: 502 })),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.type(canvas.getByRole("combobox", { name: words.opponent }), "zoe");
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // Among those the page came with, but there may be another of the same name.
+    await userEvent.type(canvas.getByRole("combobox", { name: words.opponent }), JO.name);
     await expect(await canvas.findByText(words.lookFailed)).toBeVisible();
+    await expect(new FormData(canvasElement.querySelector("form")!).get("opponentId")).toBe("");
   },
 };

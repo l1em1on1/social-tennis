@@ -95,6 +95,17 @@ async function expectPhoneWidth(page: Page, where: string): Promise<void> {
   expect(overflow, `sideways scroll on ${where} at 360px`).toBeLessThanOrEqual(0);
 }
 
+/** Keeps the page's scripts from running until the function it returns is called. */
+async function holdScripts(page: Page): Promise<() => void> {
+  let run = (): void => {};
+  const held = new Promise<void>((resolve) => (run = resolve));
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return run;
+}
+
 async function as(page: Page, testInfo: TestInfo, email: string, path: string): Promise<void> {
   await logIn(page, testInfo, email);
   if (path !== "/") await page.goto(path);
@@ -278,6 +289,22 @@ test.describe("a member, with a child on the same login", () => {
     await expectNoSeriousA11yViolations(page);
   });
 
+  test("what's chosen for a challenge before the page's scripts run stays chosen", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/");
+    const runScripts = await holdScripts(page);
+    await page.goto("/challenges/new", { waitUntil: "commit" });
+    const { form, kind } = challengeWords;
+    for (const name of [form.doubles, form.games, kind.Private]) await page.locator("label", { hasText: name }).click();
+    // Nothing has run yet: the form is still the singles one.
+    await expect(page.getByRole("combobox", { name: form.partner })).toHaveCount(0);
+
+    runScripts();
+    await expect(page.getByRole("combobox", { name: form.partner })).toBeVisible();
+    await expect(page.getByText(form.gamesHint)).toBeVisible();
+    await expect(page.getByText(form.kindHint.Private)).toBeVisible();
+    for (const name of [form.doubles, form.games, kind.Private]) await expect(page.getByRole("radio", { name })).toBeChecked();
+  });
+
   test("the Leagues page: Leagues joined, and one to join with a partner", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/leagues");
     await expect(page.getByRole("region", { name: "You can join" })).toBeVisible();
@@ -349,12 +376,7 @@ test.describe("a member, with a child on the same login", () => {
 
   test("a Game's Date and time typed before the page's scripts run stay as typed", async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/");
-    let runScripts = (): void => {};
-    const held = new Promise<void>((resolve) => (runScripts = resolve));
-    await page.route("**/_next/static/**/*.js*", async (route) => {
-      await held;
-      await route.continue();
-    });
+    const runScripts = await holdScripts(page);
     await page.goto(`/games/${FIXTURE_RUNNING_GAME_IDS.chrisAlex}`, { waitUntil: "commit" });
     const when = page.getByRole("region", { name: arrangeWords.title });
     const date = when.getByLabel(arrangeWords.date.label);
