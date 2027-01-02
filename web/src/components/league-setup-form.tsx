@@ -23,9 +23,7 @@ const initialState: CreateLeagueState = { errors: {} };
 /**
  * The rules the API enforces (`CreateLeagueRequest.Validator`) are mirrored in
  * its sections, so a Manager can't build a League it would refuse. Change one,
- * change the other. Every field is controlled: React resets a form's
- * uncontrolled fields when its action finishes, which would wipe them on a
- * refusal.
+ * change the other.
  */
 export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }): ReactNode {
   const [state, formAction] = useActionState(createLeague, initialState);

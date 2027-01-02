@@ -34,7 +34,6 @@ const NEW_SESSION: Details = {
 export function CoachingSessionForm({ clubId, session }: { clubId: string; session?: ManagedSession }): ReactNode {
   const [state, action] = useActionState(saveCoachingSession, { errors: {} });
   const start = session ?? NEW_SESSION;
-  // Controlled, every one: React resets a form's uncontrolled fields when its action finishes, which would wipe them on a refusal.
   const [name, setName] = useState(start.name);
   const [audience, setAudience] = useState<CoachingAudience>(start.audience);
   const [weekday, setWeekday] = useState<Weekday>(start.weekday);

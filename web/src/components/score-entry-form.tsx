@@ -106,7 +106,6 @@ export function ScoreEntryForm({
   const [playedOn, setPlayedOn] = useState(initial?.playedOn ?? today);
   const [retired, setRetired] = useState(initial?.retirementWinner !== undefined);
   const [retirementWinner, setRetirementWinner] = useState<Side | null>(initial?.retirementWinner ?? null);
-  // Controlled: React resets an uncontrolled field when the action finishes, which would wipe it on a refusal.
   const [note, setNote] = useState(initial?.note ?? "");
   const standing =
     mode === "enter" || mode === "record"

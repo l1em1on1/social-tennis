@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { getRouter, redirect } from "@storybook/nextjs-vite/navigation.mock";
-import { expect, mocked } from "storybook/test";
+import { expect, fn, mocked, waitFor } from "storybook/test";
 import { queryOf, refusalText } from "@/lib/__mocks__/landed";
 import { changePartner } from "@/lib/actions/league-withdrawals";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
@@ -171,6 +171,19 @@ export const SwapInvalid = swapRefused(
   "invalid",
   refusalText(partnerNotices.words.refused.invalid),
 );
+
+/** A bad id ends the action without a redirect, which would mount the story again. */
+export const ChoicesKeptUnsaved: Story = {
+  args: { leagueId: "none" },
+  play: async (context) => {
+    const { canvas } = context;
+    const reset = fn();
+    canvas.getByRole("button", { name: partnerWords.submit }).closest("form")!.addEventListener("reset", reset);
+    await swapInHal(context);
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+    await expect(canvas.getByRole("radio", { name: "Bob Ray" })).toBeChecked();
+  },
+};
 
 export const NoNewPartnerPicked: Story = {
   play: async () => {

@@ -102,7 +102,6 @@ export function SocialForm(props: SocialFormProps): ReactNode {
       : props.mode === "edit"
         ? props.social
         : { ...NEW_SOCIAL, ...props.week, roundMinutes: props.roundMinutes };
-  // Controlled, every one: React resets a form's uncontrolled fields when its action finishes, which would wipe them on a refusal.
   const [name, setName] = useState(start.name);
   const [weekday, setWeekday] = useState<Weekday | "">(start.weekday);
   const [startTime, setStartTime] = useState(hhmm(start.startTime));
