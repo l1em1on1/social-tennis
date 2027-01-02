@@ -62,12 +62,15 @@ export function Combobox({
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<ComboboxOption | null>(null);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
 
   const exact = looking ? [] : options.filter((option) => option.label.toLowerCase() === text.trim().toLowerCase());
   const chosen = picked ?? (exact.length === 1 ? exact[0] : null);
   const shown = options.filter((option) => matches(option, text));
   const expanded = open && shown.length > 0;
+  // By its value, since a search can put another option in its row.
+  const active = shown.findIndex(({ value }) => value === highlighted);
+  const highlight = (index: number): void => setHighlighted(shown[index].value);
 
   useEffect(() => {
     input.current?.setCustomValidity(text.trim() !== "" && !chosen ? pickMessage : "");
@@ -88,14 +91,14 @@ export function Combobox({
     setPicked(option);
     setText(option.label);
     setOpen(false);
-    setActive(-1);
+    setHighlighted(null);
   }
 
   function type(value: string): void {
     setText(value);
     onType?.(value);
     setOpen(true);
-    setActive(-1);
+    setHighlighted(null);
     setPicked(null);
   }
 
@@ -104,16 +107,16 @@ export function Combobox({
       case "ArrowDown":
         event.preventDefault();
         setOpen(true);
-        if (!event.altKey && shown.length > 0) setActive((index) => Math.min(index + 1, shown.length - 1));
+        if (!event.altKey && shown.length > 0) highlight(Math.min(active + 1, shown.length - 1));
         break;
       case "ArrowUp":
         event.preventDefault();
         if (event.altKey) {
           setOpen(false);
-          setActive(-1);
+          setHighlighted(null);
         } else if (shown.length > 0) {
           setOpen(true);
-          setActive((index) => (index <= 0 ? shown.length - 1 : index - 1));
+          highlight(active <= 0 ? shown.length - 1 : active - 1);
         }
         break;
       case "Enter":
@@ -126,7 +129,7 @@ export function Combobox({
         if (expanded) {
           event.preventDefault();
           setOpen(false);
-          setActive(-1);
+          setHighlighted(null);
         } else if (text !== "") {
           event.preventDefault();
           type("");
@@ -158,7 +161,7 @@ export function Combobox({
         onKeyDown={onKeyDown}
         onBlur={() => {
           setOpen(false);
-          setActive(-1);
+          setHighlighted(null);
         }}
         className={controlClasses}
       />

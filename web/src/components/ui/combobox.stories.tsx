@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { useState } from "react";
+import { expect, fireEvent, waitFor } from "storybook/test";
 import { Card } from "./card";
 import { Combobox } from "./combobox";
 import { Field } from "./field";
@@ -54,6 +55,36 @@ export const Chosen: Story = {
     await expect(box).toHaveAttribute("aria-expanded", "false");
     const form = canvasElement.querySelector("form")!;
     await expect(new FormData(form).get("partnerId")).toBe("00000000-0000-4000-8000-0000000000a2");
+  },
+};
+
+/** Jo Adams arrives above Jo Bennett, who's highlighted. */
+export const FoundWhileHighlighted: Story = {
+  render: function Searching(args) {
+    const [options, setOptions] = useState(args.options);
+    return (
+      <form>
+        <Field id={args.id} label="Partner">
+          {(control) => <Combobox {...args} {...control} options={options} />}
+        </Field>
+        <button
+          type="button"
+          onClick={() => setOptions([{ value: "00000000-0000-4000-8000-0000000000a5", label: "Jo Adams" }, ...args.options])}
+        >
+          Found
+        </button>
+      </form>
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const box = canvas.getByRole("combobox", { name: "Partner" });
+    await userEvent.type(box, "jo{ArrowDown}");
+    // Without leaving the box, as a search's answer does.
+    fireEvent.click(canvas.getByRole("button", { name: "Found" }));
+    await waitFor(() => expect(canvas.getAllByRole("option")).toHaveLength(2));
+    await expect(canvas.getByRole("option", { selected: true })).toHaveTextContent("Jo Bennett");
+    await userEvent.keyboard("{Enter}");
+    await expect(box).toHaveValue("Jo Bennett");
   },
 };
 
