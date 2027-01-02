@@ -23,9 +23,6 @@ import {
 /** What the API refused in a field, if anything. */
 export type FieldError = (field: string) => string | undefined;
 
-// Every field below is controlled: React resets a form's uncontrolled fields when its action finishes, which would wipe
-// them on a refusal.
-
 export function DrawFields({
   prefix,
   start,

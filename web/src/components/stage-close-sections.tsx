@@ -221,8 +221,6 @@ export function NextStageDates({
   leagueEnd: string;
   errors: CloseStageState["errors"];
 }): ReactNode {
-  // Controlled, so a refusal keeps what the Manager typed: React resets a form's uncontrolled fields when its action
-  // finishes, and the next close would otherwise use the proposal unseen.
   const [startDate, setStartDate] = useState(nextStage.startDate);
   const [endDate, setEndDate] = useState(nextStage.endDate);
   return (

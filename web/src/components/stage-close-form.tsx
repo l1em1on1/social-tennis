@@ -15,6 +15,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Note } from "@/components/ui/note";
 import { closeStage, type CloseStageState } from "@/lib/actions/league-stages";
 import { formatDate } from "@/lib/dates";
+import { keepEntries } from "@/lib/keep-entries";
 import { relegate } from "@/lib/league";
 
 export interface StageCloseFormProps {
@@ -91,7 +92,7 @@ export function StageCloseForm({
     );
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form action={action} onReset={keepEntries} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
       {orders.map((order, index) => (
         <input key={index} type="hidden" name="division" value={order.join(",")} />

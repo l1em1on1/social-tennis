@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { keepEntries, TimesChoice } from "@/components/times-choice";
+import { TimesChoice } from "@/components/times-choice";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { saveDefaultTimes } from "@/lib/actions/players";
 import type { components } from "@/lib/api/schema";
+import { keepEntries } from "@/lib/keep-entries";
 import { WEEKDAYS } from "@/lib/times";
 import { usualWeekWords } from "@/words/profiles";
 

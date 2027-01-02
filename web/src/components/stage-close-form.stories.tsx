@@ -234,12 +234,13 @@ export const Closed: Story = {
 };
 
 export const DatesRefused: Story = {
-  args: { ...SENT, nextStage: { startDate: "2026-11-30", endDate: "2026-12-31" } },
+  args: { ...SENT, waiting: [{ teamId: teamId(31), name: "Dev Shah" }], nextStage: { startDate: "2026-11-30", endDate: "2026-12-31" } },
   beforeEach: () =>
     scriptApi({
       [CLOSE]: { status: 400, body: { errors: {}, codes: { nextStartDate: [{ code: "next-stage-too-soon", date: "2026-12-01" }] } } },
     }),
   play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Dev Shah" }));
     await closeIt(canvas, userEvent);
     await waitFor(() =>
       expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveAccessibleDescription(
@@ -247,6 +248,7 @@ export const DatesRefused: Story = {
       ),
     );
     await expect(canvas.getByLabelText(stageCloseWords.starts)).toHaveValue("2026-11-30");
+    await expect(canvas.getByRole("checkbox", { name: "Dev Shah" })).toBeChecked();
     await expect(revalidatePath).not.toHaveBeenCalled();
     await expect(redirect).not.toHaveBeenCalled();
   },

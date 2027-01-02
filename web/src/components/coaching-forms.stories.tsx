@@ -83,6 +83,7 @@ export const WrongPlacesWithRepliesOff: Story = {
     const places = await canvas.findByLabelText(session.places.label);
     await expect(places).toHaveValue(150);
     await expect(places).toHaveAccessibleDescription(expect.stringContaining(session.errors.places));
+    await expect(canvas.getByRole("checkbox", { name: new RegExp(`^${session.takesReplies.label}`) })).not.toBeChecked();
   },
 };
 

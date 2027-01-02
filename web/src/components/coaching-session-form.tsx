@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { TextAreaField } from "@/components/ui/text-area-field";
 import { saveCoachingSession } from "@/lib/actions/coaching";
 import { COACHING_AUDIENCES, COACHING_LIMITS, type CoachingAudience, type ManagedSession } from "@/lib/coaching";
+import { keepEntries } from "@/lib/keep-entries";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 import { audienceWords, manageCoachingWords } from "@/words/coaching";
 
@@ -33,7 +34,6 @@ const NEW_SESSION: Details = {
 export function CoachingSessionForm({ clubId, session }: { clubId: string; session?: ManagedSession }): ReactNode {
   const [state, action] = useActionState(saveCoachingSession, { errors: {} });
   const start = session ?? NEW_SESSION;
-  // Controlled, every one: React resets a form's uncontrolled fields when its action finishes, which would wipe them on a refusal.
   const [name, setName] = useState(start.name);
   const [audience, setAudience] = useState<CoachingAudience>(start.audience);
   const [weekday, setWeekday] = useState<Weekday>(start.weekday);
@@ -46,7 +46,7 @@ export function CoachingSessionForm({ clubId, session }: { clubId: string; sessi
   const refused = Object.keys(state.errors).length > 0;
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onReset={keepEntries} className="flex flex-col gap-5">
       <input type="hidden" name="clubId" value={clubId} />
       {session && <input type="hidden" name="sessionId" value={session.id} />}
       {refused && <ErrorState title={words.refusedTitle} description={error("form") ?? words.refused} />}

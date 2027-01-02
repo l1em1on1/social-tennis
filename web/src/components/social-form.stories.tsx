@@ -104,11 +104,16 @@ export const Refused: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.type(canvas.getByLabelText("Name"), "Thursday Club Night");
     await userEvent.selectOptions(canvas.getByLabelText("Day"), "Thursday");
+    await userEvent.click(canvas.getByRole("radio", { name: "Women" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.invitationOnly) }));
     await userEvent.click(canvas.getByRole("button", { name: socialFormModeWords.create.save }));
     await canvas.findByText(socialFormModeWords.create.refused);
     await expect(canvas.getByLabelText(socialFormWords.round)).toHaveAccessibleDescription(/A round can't be longer than the social./);
     await expect(canvas.getByRole("group", { name: courtWords.title })).toHaveAccessibleDescription(/Pick a court at least./);
     await expect(canvas.getByLabelText("Name")).toHaveValue("Thursday Club Night");
+    await expect(canvas.getByLabelText("Day")).toHaveValue("Thursday");
+    await expect(canvas.getByRole("radio", { name: "Women" })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: new RegExp(socialFormWords.invitationOnly) })).toBeChecked();
   },
 };
 

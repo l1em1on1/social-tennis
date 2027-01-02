@@ -6,12 +6,6 @@ import { flushSync } from "react-dom";
 import { cx } from "@/lib/cx";
 import { hhmm, windowProblem } from "@/lib/times";
 
-/**
- * For a form's `onReset`: React resets a form once its action finishes (react.dev, "<form>"), a refused save's too,
- * which would lose every time typed. Key the form by what's saved, so a save starts it afresh.
- */
-export const keepEntries = (event: FormEvent<HTMLFormElement>): void => event.preventDefault();
-
 const box = "min-h-11 w-full min-w-0 rounded-md border border-border-strong bg-surface px-2 text-base text-fg aria-invalid:border-danger";
 
 /**

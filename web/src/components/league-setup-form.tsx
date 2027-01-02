@@ -15,6 +15,7 @@ import {
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createLeague, type CreateLeagueState } from "@/lib/actions/leagues";
+import { keepEntries } from "@/lib/keep-entries";
 import type { LeagueStructure, LeagueType } from "@/lib/league";
 
 const initialState: CreateLeagueState = { errors: {} };
@@ -22,9 +23,7 @@ const initialState: CreateLeagueState = { errors: {} };
 /**
  * The rules the API enforces (`CreateLeagueRequest.Validator`) are mirrored in
  * its sections, so a Manager can't build a League it would refuse. Change one,
- * change the other. Every field is controlled: React resets a form's
- * uncontrolled fields when its action finishes, which would wipe them on a
- * refusal.
+ * change the other.
  */
 export function LeagueSetupForm({ clubId, today }: { clubId: string; today: string }): ReactNode {
   const [state, formAction] = useActionState(createLeague, initialState);
@@ -35,7 +34,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
   const refused = Object.values(state.errors).some((messages) => messages.length > 0);
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onReset={keepEntries} className="flex flex-col gap-5">
       <input type="hidden" name="clubId" value={clubId} />
 
       {refused && <ErrorState title={leagueSetupWords.failed} description={error("form") ?? leagueSetupWords.fix} />}

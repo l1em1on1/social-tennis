@@ -298,7 +298,19 @@ export const ScoreNotTaken: Story = {
   },
 };
 
-/** React resets an uncontrolled field when the form's action finishes, which would lose the note. */
+export const RetirementNotTaken: Story = {
+  ...ScoreNotTaken,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("switch"));
+    await userEvent.click(canvas.getByRole("radio", { name: "Ann Lee" }));
+    await userEvent.click(canvas.getByRole("button", { name: scoreFormWords.save.enter }));
+    await expect(await canvas.findByText("A set ends at 6 games.")).toBeVisible();
+    await expect(canvas.getByRole("switch")).toBeChecked();
+    await expect(canvas.getByRole("radio", { name: "Ann Lee" })).toBeChecked();
+  },
+};
+
+/** A refused query keeps the note. */
 export const QueryNotTaken: Story = {
   render: () => onPage(scoreForm("query")),
   beforeEach: () =>
