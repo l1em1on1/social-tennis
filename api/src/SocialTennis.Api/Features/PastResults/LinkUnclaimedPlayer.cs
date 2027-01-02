@@ -40,6 +40,7 @@ public static class LinkUnclaimedPlayer
         await PastResultsOverlap.LockSocialsAsync(db, clubId, cancellationToken);
         var bound = db.PastResultPlayers.Where(b => b.PlayerId == playerId);
         await bound.ExecuteUpdateAsync(set => set.SetProperty(b => b.PlayerId, request.MemberId), cancellationToken);
+        await BindNamesakesAsync(db, clubId, playerId, request.MemberId, cancellationToken);
         // Checked as it will be: returning without a commit rolls the move back.
         if (await RefusalAsync(db, clubId, request.MemberId, cancellationToken) is { } refusal)
         {
@@ -51,6 +52,37 @@ public static class LinkUnclaimedPlayer
         return TypedResults.NoContent();
     }
 
+    /// <summary>A club file's name can match the unclaimed Player with no row of its own, and would match no one once they go.</summary>
+    private static async Task BindNamesakesAsync(TennisDbContext db, Guid clubId, Guid playerId, Guid memberId, CancellationToken cancellationToken)
+    {
+        var players = await PlayersAsync(db, clubId, cancellationToken);
+        var uploads = await db.PastResultsUploads
+            .Where(u => u.ClubId == clubId && u.SavedAt != null)
+            .Select(u => new { u.Id, Results = u.Results.ToList(), Bound = u.Players.Select(b => new { b.Name, b.PlayerId }).ToList() })
+            .AsSplitQuery()
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+        foreach (var upload in uploads)
+        {
+            var names = new PastResultNames(players, upload.Bound.Select(b => (b.Name, b.PlayerId)));
+            db.PastResultPlayers.AddRange(upload.Results
+                .SelectMany(row => row.Home.Concat(row.Away))
+                .Select(PastResultNames.KeyOf)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(name => names.PlayerOf(name) == playerId)
+                .Select(name => new PastResultPlayer { UploadId = upload.Id, Name = name, PlayerId = memberId }));
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task<List<(Guid PlayerId, string Name)>> PlayersAsync(TennisDbContext db, Guid clubId, CancellationToken cancellationToken) =>
+        (await ClubMembers.Rated(db)
+            .Where(m => m.ClubId == clubId)
+            .Select(m => new { m.PlayerId, m.Player.Name })
+            .ToListAsync(cancellationToken))
+        .ConvertAll(p => (p.PlayerId, p.Name));
+
     private static async Task<ProblemHttpResult?> RefusalAsync(TennisDbContext db, Guid clubId, Guid memberId, CancellationToken cancellationToken)
     {
         var uploads = await db.PastResultsUploads.AsNoTracking()
@@ -59,11 +91,7 @@ public static class LinkUnclaimedPlayer
             .Include(u => u.Players)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
-        var players = (await ClubMembers.Rated(db)
-                .Where(m => m.ClubId == clubId)
-                .Select(m => new { m.PlayerId, m.Player.Name })
-                .ToListAsync(cancellationToken))
-            .ConvertAll(p => (p.PlayerId, p.Name));
+        var players = await PlayersAsync(db, clubId, cancellationToken);
         foreach (var upload in uploads)
         {
             var names = new PastResultNames(players, upload.Players.Select(b => (b.Name, b.PlayerId)));

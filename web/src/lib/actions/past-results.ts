@@ -84,7 +84,7 @@ function namesDecided(formData: FormData): components["schemas"]["SavePastResult
     const level = formData.get(`level-${i}`);
     if (typeof name !== "string") continue;
     if (typeof playerId === "string" && playerId !== "") picks.push({ name, playerId });
-    else if (typeof level === "string" && /^[1-5]$/.test(level)) levels.push({ name, level: Number(level) });
+    else if (typeof level === "string") levels.push({ name, level: /^[1-5]$/.test(level) ? Number(level) : null });
   }
   return { levels, picks };
 }

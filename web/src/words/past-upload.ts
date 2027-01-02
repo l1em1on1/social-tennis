@@ -19,7 +19,7 @@ export const pastResultsNotices = notices("past-results", {
     },
     "shared-name-not-picked": {
       title: "Those results weren't saved",
-      description: "Pick whose results each shared name is. If a new one's shown up, someone with that name has joined the club since.",
+      description: "Something's changed since you opened this page. Check whose results each name is, then save again.",
     },
     "not-a-club-member": {
       title: "Those results weren't saved",

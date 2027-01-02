@@ -3344,7 +3344,7 @@ export interface components {
         PastResultNameLevel: {
             name: string;
             /** Format: int32 */
-            level: number;
+            level: null | number;
         };
         PastResultNamePick: {
             name: string;

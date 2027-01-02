@@ -52,6 +52,7 @@ public static class SavePastResults
             .Select(p => new { p.Name, p.PlayerId })
             .ToListAsync(cancellationToken);
         var names = PastResultNames.Asking(named, earlier.Select(e => (e.Name, e.PlayerId)));
+        var given = earlier.Where(e => players.Exists(p => p.PlayerId == e.PlayerId)).Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var unclaimed = players.Where(p => p.Unclaimed).Select(p => p.PlayerId).ToHashSet();
         var picks = ByName(request.Picks.Select(p => (p.Name, p.PlayerId)));
         var levels = ByName(request.Levels.Select(l => (l.Name, l.Level)));
@@ -71,6 +72,9 @@ public static class SavePastResults
 
                     bound[name] = known;
                     break;
+                // Linked to a member since the page was read, say: adding someone new would undo it.
+                case [] when !levels.ContainsKey(name) && given.Contains(name):
+                    return Refusals.Conflict(RefusalCode.SharedNameNotPicked, "The saved file gave a new name to a Player, and it has no pick or level.");
                 case []:
                     added.Add(name);
                     break;

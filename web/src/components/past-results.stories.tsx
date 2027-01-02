@@ -198,7 +198,13 @@ export const SavedIt: Story = {
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.saved`));
     await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/past-results/{uploadId}", {
       params: { path: { clubId: CLUB, uploadId: READ.id } },
-      body: { levels: [{ name: "Dee Hart", level: 3 }], picks: [{ name: "Chris Taylor", playerId: CHRIS }] },
+      body: {
+        levels: [
+          { name: "Dee Hart", level: 3 },
+          { name: "Fin Hollis", level: null },
+        ],
+        picks: [{ name: "Chris Taylor", playerId: CHRIS }],
+      },
     });
   },
 };
@@ -244,7 +250,7 @@ export const PickedBefore: Story = {
       "/clubs/{clubId}/past-results/{uploadId}",
       expect.objectContaining({
         body: {
-          levels: [],
+          levels: [{ name: "Fin Hollis", level: null }],
           picks: [
             { name: "Chris Taylor", playerId: CHRIS },
             { name: "Dee Hart", playerId: DEIRDRE },

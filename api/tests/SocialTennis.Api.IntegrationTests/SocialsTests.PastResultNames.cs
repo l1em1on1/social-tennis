@@ -134,6 +134,45 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_save_from_a_page_read_before_a_link_doesnt_undo_it()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
+        var workbook = SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]);
+        await SavedAsync(clubId, workbook);
+        var id = await PreviewAsync(clubId, workbook);
+        var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
+        Assert.Equal(HttpStatusCode.NoContent, (await LinkAsync(manager, clubId, unclaimed, mo.PlayerId)).StatusCode);
+
+        await AssertRefusedAsync(await SaveAsync(clubId, id, NoChoices), "shared-name-not-picked");
+
+        Assert.Equal(mo.PlayerId, Assert.Single((await PastResultsAsync(clubId)).EarlierPicks).PlayerId);
+        // Said to be someone new after all, they are.
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([new("Mo Sloe", null)], []))).StatusCode);
+        Assert.Equal(["Mo Sloe", "Pip Quill"], (await UnclaimedAsync(manager, clubId)).Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task Linking_takes_the_games_a_club_file_matched_by_name_alone_too()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
+        var left = await MemberAsync(manager, clubId, "Mo Sloe");
+        await SavedAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]));
+        (await manager.DeleteAsync($"/clubs/{clubId}/members/{left.PlayerId}")).EnsureSuccessStatusCode();
+        var social = await CreatedAsync(manager, clubId);
+        var socialFile = await SocialPreviewAsync(clubId, social.Id, SinglesOnly([InWords(Today.AddDays(-1)), "Mo Sloe", "Pip Quill", 6, 1]));
+        var admin = await factory.AdminClientAsync();
+        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{socialFile}?socialId={social.Id}", NoChoices)).EnsureSuccessStatusCode();
+
+        var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
+        Assert.Equal(HttpStatusCode.NoContent, (await LinkAsync(manager, clubId, unclaimed, mo.PlayerId)).StatusCode);
+
+        var saved = (await PastResultsAsync(clubId)).Saved!;
+        Assert.Equal((2, 2), (saved.Names, saved.Matched));
+    }
+
+    [Fact]
     public async Task An_unclaimed_Player_isnt_linked_outside_the_Club_nor_to_someone_they_played_and_nothing_moves()
     {
         var (clubId, manager) = await ClubAsync();
