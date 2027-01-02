@@ -49,6 +49,12 @@ public sealed partial class PastResultNames
     /// <summary>Several Players have it, and it isn't bound to one of them.</summary>
     public bool IsShared(string name) => PlayerOf(name) is null && PlayersNamed(name).Count > 1;
 
+    public bool HasOnePlayerTwice(PastResult game)
+    {
+        var matched = game.Home.Concat(game.Away).Select(PlayerOf).OfType<Guid>().ToList();
+        return matched.Distinct().Count() < matched.Count;
+    }
+
     /// <summary>The Player it matches, or else the same new id for it each time.</summary>
     public Guid IdOf(string name)
     {

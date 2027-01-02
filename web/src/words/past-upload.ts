@@ -21,7 +21,15 @@ export const pastResultsNotices = notices("past-results", {
       title: "Those results weren't saved",
       description: "Pick whose results each shared name is. If a new one's shown up, someone with that name has joined the club since.",
     },
-    invalid: { title: "Those results weren't saved", description: "Pick each level from the list, then save again." },
+    "not-a-club-member": {
+      title: "Those results weren't saved",
+      description: "Someone you picked isn't in the club any more. Pick who that name is again.",
+    },
+    "same-player-twice": {
+      title: "Those results weren't saved",
+      description: "Two names in the same game are down as one person. Check who you picked for each name.",
+    },
+    invalid: { title: "Those results weren't saved", description: "Pick each player and level from the lists, then save again." },
   },
   done: {
     saved: "All set! Results saved. They'll count tonight, or sooner if you tap the club's round arrow on Admin to recalculate ratings.",
@@ -46,7 +54,7 @@ export const uploadWords = {
   back: "Back to Admin",
   uploadNew: "Upload new results",
   upload: "Upload results",
-  help: "Results from before the club used the app count towards its ratings, in full, matched to members by name. Anyone who isn't a member counts as someone new.",
+  help: "Results from before the club used the app count towards its ratings, in full, matched to members by name. You say who anyone else is before saving.",
   file: "The club's spreadsheet",
   fileHint:
     "An Excel workbook (.xlsx) with a “Doubles results” sheet, a “Singles results” sheet, or both, as the club keeps them, up to 1 MB. We'll show you what we read before anything's saved.",
@@ -55,12 +63,12 @@ export const uploadWords = {
   unreadable: "No results we could read.",
   unclaimed: "not given to anyone yet",
   noLevel: "no level",
-  players: "New players",
+  players: "Names we don't know",
   playerHelp:
-    "Give each a level if you know it, and their rating starts there. Left blank, they start where level 3 does. Only the club's managers see them, and they can give each to the person by email.",
+    "If it's someone already in the club, pick them and the results are theirs. Anyone new is added as a player only the club's managers see, who can give them to the person later. Give a new player a level if you know it, and their rating starts there. Left blank, they start where level 3 does.",
   levelEmpty: "No level",
   checkTitle: "Check before saving",
-  newNames: "new: saving adds each as a player of the club",
+  newNames: "new to us: pick who each one is below",
   shared: "More than one player has each of these names. Pick whose results they are.",
   countHint: "Once saved, tonight's ratings count these, in date order with the club's own games.",
   saving: "Saving…",
@@ -77,6 +85,17 @@ export const uploadWords = {
   removing: "Removing…",
   none: "None yet. Upload the club's spreadsheet to count results from before it used the app.",
 } as const;
+/** Who a name from a file is, as it's asked before saving and on Members. */
+export const nameMatchWords = {
+  who: (name: string) => `Who is ${name}?`,
+  someoneNew: "Someone new",
+  levelOf: (name: string) => `${name}'s level`,
+  similar: "Similar names",
+  others: "Everyone else",
+  everyone: "Everyone",
+  player: ({ name, email }: Schemas["PastResultNamePlayer"]) => `${name} (${email ?? "from past results"})`,
+} as const;
+
 /** As it ends "Doubles results, row 14: …". */
 const REASONS: Record<Schemas["PastResultRefusalReason"], string> = {
   PlayerMissing: "a player's missing",

@@ -56,7 +56,25 @@ public static class GetPastResults
             return Summary(upload.Id, upload.UploadedAt, [.. upload.Results.Select(r => (r.PlayedOn, r.Home.Concat(r.Away)))], upload.Refused, names, players);
         }
 
-        return TypedResults.Ok(new GetPastResultsResponse(SummaryOf(saved: true), SummaryOf(saved: false)));
+        var preview = SummaryOf(saved: false);
+        return TypedResults.Ok(new GetPastResultsResponse(SummaryOf(saved: true), preview, preview is null ? [] : players, EarlierPicks(preview)));
+
+        List<PastResultNamePick> EarlierPicks(PastResultsSummary? asking)
+        {
+            if (asking is null)
+            {
+                return [];
+            }
+
+            var undecided = asking.NewNames.Concat(asking.SharedNames.Select(s => s.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return
+            [
+                .. uploads.Where(u => u.Saved)
+                    .SelectMany(u => u.Bound)
+                    .Where(b => undecided.Contains(b.Name) && players.Any(p => p.PlayerId == b.PlayerId))
+                    .Select(b => new PastResultNamePick(b.Name, b.PlayerId)),
+            ];
+        }
     }
 
     private static PastResultsSummary Summary(

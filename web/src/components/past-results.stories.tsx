@@ -1,4 +1,4 @@
-import { uploadWords } from "@/words/past-upload";
+import { nameMatchWords, uploadWords } from "@/words/past-upload";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
@@ -39,12 +39,21 @@ const READ: Summary = {
   ],
 };
 
+const DEIRDRE = "00000000-0000-4000-8000-0000000000b7";
+
+const PLAYERS = [
+  { playerId: "00000000-0000-4000-8000-0000000000b2", name: "Alex Morgan", email: "alex.morgan@example.com", level: 3 },
+  { playerId: DEIRDRE, name: "Deirdre Hart", email: "deirdre.hart@example.com", level: 2 },
+  { playerId: "00000000-0000-4000-8000-0000000000b8", name: "Finn Holis", email: null, level: null },
+  { playerId: "00000000-0000-4000-8000-0000000000ba", name: "Joe Hollis", email: "joe.hollis@example.com", level: 4 },
+];
+
 const SAVED: Summary = { ...READ, matched: 25, sharedNames: [], newNames: [] };
 
 const meta = {
   title: "Admin/PastResults",
   component: PastResultsPreview,
-  args: { clubId: CLUB, preview: READ, replaces: false },
+  args: { clubId: CLUB, preview: READ, players: PLAYERS, earlierPicks: [], replaces: false },
 } satisfies Meta<typeof PastResultsPreview>;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -52,16 +61,25 @@ type Story = StoryObj<typeof meta>;
 export const Preview: Story = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText("430 results, from 21 Nov 2025 to 13 Nov 2026.")).toBeVisible();
-    await expect(canvas.getByText(/22 names match a player of the club\. 2 names are new: saving adds each/)).toBeVisible();
+    await expect(canvas.getByText(/22 names match a player of the club\. 2 names are new to us/)).toBeVisible();
     const pick = canvas.getByRole("group", { name: "Which Chris Taylor?" });
     await expect(within(pick).getByRole("radio", { name: /chris\.taylor@example\.com · level 2/ })).toBeRequired();
     await expect(within(pick).getByRole("radio", { name: /not given to anyone yet · no level/ })).toBeVisible();
     for (const name of READ.newNames) {
-      const label = canvas.getByText(name);
+      const label = canvas.getByText(nameMatchWords.who(name));
       await expect(label.clientWidth).toBeGreaterThan(0);
       await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
     }
-    await expect(canvas.getByRole("combobox", { name: "Dee Hart" })).toHaveValue("");
+    await expect(canvas.getByRole("combobox", { name: nameMatchWords.who("Dee Hart") })).toHaveValue("");
+    await expect(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") })).toHaveValue("");
+    // Closest first: two words nearly the same, then one.
+    const fin = within(canvas.getByRole("combobox", { name: nameMatchWords.who("Fin Hollis") }));
+    const similar = within(fin.getByRole("group", { name: nameMatchWords.similar })).getAllByRole("option");
+    await expect(similar.map((option) => option.textContent)).toEqual([
+      "Finn Holis (from past results)",
+      "Joe Hollis (joe.hollis@example.com)",
+    ]);
+    await expect(within(fin.getByRole("group", { name: nameMatchWords.others })).getAllByRole("option")).toHaveLength(2);
     await userEvent.click(canvas.getByText("2 rows we couldn't read"));
     await expect(canvas.getByText("Doubles results, row 52: the same name's in twice")).toBeVisible();
     await expect(canvas.getByText("Singles results, row 9: the score's missing")).toBeVisible();
@@ -163,7 +181,7 @@ export const UploadRefused: Story = {
 
 async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]): Promise<void> {
   await userEvent.click(within(canvas.getByRole("group", { name: "Which Chris Taylor?" })).getByRole("radio", { name: /chris\.taylor@/ }));
-  await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Dee Hart" }), "3");
+  await userEvent.selectOptions(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") }), "3");
   await userEvent.click(canvas.getByRole("button", { name: uploadWords.saveResults }));
 }
 
@@ -176,6 +194,59 @@ export const SavedIt: Story = {
       params: { path: { clubId: CLUB, uploadId: READ.id } },
       body: { levels: [{ name: "Dee Hart", level: 3 }], picks: [{ name: "Chris Taylor", playerId: CHRIS }] },
     });
+  },
+};
+
+export const GivenToAMember: Story = {
+  beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    const fin = canvas.getByRole("combobox", { name: nameMatchWords.who("Fin Hollis") });
+    await userEvent.selectOptions(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Fin Hollis") }), "2");
+    await userEvent.selectOptions(fin, "Joe Hollis (joe.hollis@example.com)");
+    await expect(canvas.queryByRole("combobox", { name: nameMatchWords.levelOf("Fin Hollis") })).toBeNull();
+    await decide(context);
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.saved`));
+    await expect(apiCall).toHaveBeenCalledWith("PUT", "/clubs/{clubId}/past-results/{uploadId}", {
+      params: { path: { clubId: CLUB, uploadId: READ.id } },
+      body: {
+        levels: [{ name: "Dee Hart", level: 3 }],
+        picks: [
+          { name: "Chris Taylor", playerId: CHRIS },
+          { name: "Fin Hollis", playerId: PLAYERS[3].playerId },
+        ],
+      },
+    });
+  },
+};
+
+export const PickedBefore: Story = {
+  args: {
+    replaces: true,
+    earlierPicks: [
+      { name: "dee hart", playerId: DEIRDRE },
+      { name: "chris taylor", playerId: CHRIS },
+    ],
+  },
+  beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByRole("combobox", { name: nameMatchWords.who("Dee Hart") })).toHaveValue(DEIRDRE);
+    await expect(canvas.getByRole("radio", { name: /chris\.taylor@/ })).toBeChecked();
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.saveResults }));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.saved`));
+    await expect(apiCall).toHaveBeenCalledWith(
+      "PUT",
+      "/clubs/{clubId}/past-results/{uploadId}",
+      expect.objectContaining({
+        body: {
+          levels: [],
+          picks: [
+            { name: "Chris Taylor", playerId: CHRIS },
+            { name: "Dee Hart", playerId: DEIRDRE },
+          ],
+        },
+      }),
+    );
   },
 };
 

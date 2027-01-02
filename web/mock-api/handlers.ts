@@ -959,7 +959,13 @@ export const handlers = [
   // A Club's players from its past results, held by no one, for its managers.
   http.get("/clubs/{clubId}/unclaimed-players", ({ params, response }) => {
     const players = fixtureUnclaimedPlayers[params.clubId];
-    return players ? response(200).json({ players, page: wholeList(players.length) }) : response(404).empty();
+    return players
+      ? response(200).json({
+          players,
+          members: fixtureMembers[params.clubId].members.map(({ playerId, name, email, level }) => ({ playerId, name, email, level })),
+          page: wholeList(players.length),
+        })
+      : response(404).empty();
   }),
 
   // A Club's Leagues: all of them for its managers, the ones they run for a League manager. Those that still need their

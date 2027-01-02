@@ -72,6 +72,7 @@ public enum RefusalCode
     PartnerNotAClubMember,
     PlayerLimit,
     RepliesOff,
+    SamePlayerTwice,
     ScoreChanged,
     ScoreToAnswer,
     SelfRemoval,

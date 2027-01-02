@@ -40,6 +40,24 @@ export const claimNotices = notices("claim", {
   },
 });
 
+export const linkNotices = notices("link", {
+  refused: {
+    "not-a-club-member": { title: "Nothing's changed", description: "That member isn't in the club any more. Pick someone else." },
+    "same-player-twice": {
+      title: "They can't be the same person",
+      description: "They're both in one of the past games, so they're two people. Check who you picked.",
+    },
+    gone: { title: "Nothing's changed", description: "That player isn't waiting to be given any more. Have a look at the list again." },
+  },
+  done: {
+    linked: (name: string) => (
+      <>
+        Got it! <strong>{name}</strong>&apos;s past games are now that member&apos;s. Ratings catch up tonight.
+      </>
+    ),
+  },
+});
+
 export const memberWords = {
   title: "Members",
   back: "Back to Manage",
@@ -59,7 +77,15 @@ export const memberWords = {
   withdraw: "Withdraw",
   withdrawLabel: (email: string) => `Withdraw pre-approval for ${email}`,
   pastHint:
-    "Players in the club's earlier results who weren't members. They count in the ratings, but can't join a league or a social until you give them to the person, with the address they'll sign in with.",
+    "Players in the club's earlier results who weren't members. They count in the ratings, but can't join a league or a social until you give them to the person, with the address they'll sign in with. If they're already a member under another name, say who.",
+  link: "They're already a member",
+  linkLabel: (name: string) => `They're already a member: ${name}`,
+  linkHint: (name: string) =>
+    `${name}'s past games go to the member you pick, who keeps their own name and level. ${name} then comes off this list. You can't undo this here.`,
+  linkMember: "Member",
+  linkPick: "Pick a member",
+  linkSubmit: "They're the same person",
+  linking: "Saving…",
 };
 export const levelWords = {
   open: (name: string) => `Level for ${name}`,

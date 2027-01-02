@@ -68,7 +68,16 @@ export default async function PastResultsPage({
       {notice?.kind === "refused" && <ErrorState {...notice.words} />}
       {notice?.kind === "done" && <DoneState tone="success">{notice.words}</DoneState>}
 
-      {past.preview && <PastResultsPreview clubId={clubId} social={social} preview={past.preview} replaces={past.saved !== null} />}
+      {past.preview && (
+        <PastResultsPreview
+          clubId={clubId}
+          social={social}
+          preview={past.preview}
+          players={past.players}
+          earlierPicks={past.earlierPicks}
+          replaces={past.saved !== null}
+        />
+      )}
 
       <PastResultsSaved clubId={clubId} social={social} saved={past.saved} />
 

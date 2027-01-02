@@ -1,13 +1,12 @@
 import { uploadWords } from "@/words/past-upload";
 import type { ReactNode } from "react";
 import type { components } from "@/lib/api/schema";
+import { PastResultNewNames } from "@/components/past-result-new-names";
 import { Card } from "@/components/ui/card";
 import { Field, controlClasses } from "@/components/ui/field";
-import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { removePastResults, savePastResults, uploadPastResults } from "@/lib/actions/past-results";
-import { LEVELS } from "@/lib/club";
 import { formatDate } from "@/lib/dates";
 
 import { pastWords } from "@/words/past-results";
@@ -16,6 +15,7 @@ type Destination = { clubId: string; social?: { id: string; name: string } };
 
 type Schemas = components["schemas"];
 type Summary = Schemas["PastResultsSummary"];
+type Past = Schemas["GetPastResultsResponse"];
 
 export function PastResultsUploadForm({ clubId, social }: Destination): ReactNode {
   return (
@@ -72,19 +72,24 @@ function WhatWasRead({ summary, newNames }: { summary: Summary; newNames: string
 const describePlayer = ({ email, level }: Schemas["PastResultNamePlayer"]): string =>
   [email ?? uploadWords.unclaimed, level === null ? uploadWords.noLevel : uploadWords.rated(level)].join(" · ");
 
-function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][] }): ReactNode {
+/** Whom the file before gave a name to. */
+const earlierPick = (picks: Past["earlierPicks"], name: string): string | undefined =>
+  picks.find((pick) => pick.name.toLowerCase() === name.toLowerCase())?.playerId;
+
+function SharedNamePicks({ shared, earlierPicks }: { shared: Schemas["SharedPastResultName"][] } & Pick<Past, "earlierPicks">): ReactNode {
   return (
     <div className="flex flex-col gap-4">
       {shared.map((name, i) => (
         <fieldset key={name.name} className="flex flex-col gap-1">
           <legend className="mb-1 text-sm font-semibold">{uploadWords.which(name.name)}</legend>
-          <input type="hidden" name={`pickName-${i}`} value={name.name} />
+          <input type="hidden" name={`name-${i}`} value={name.name} />
           {name.players.map((player) => (
             <label key={player.playerId} className="flex min-h-11 items-center gap-3 text-sm">
               <input
                 type="radio"
                 name={`pick-${i}`}
                 value={player.playerId}
+                defaultChecked={player.playerId === earlierPick(earlierPicks, name.name)}
                 required
                 className="size-5 shrink-0 accent-[var(--color-accent)]"
               />
@@ -100,39 +105,14 @@ function SharedNamePicks({ shared }: { shared: Schemas["SharedPastResultName"][]
   );
 }
 
-function NewNameLevels({ names }: { names: string[] }): ReactNode {
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-sm font-semibold">{uploadWords.players}</legend>
-      <p className="text-sm text-fg-muted">{uploadWords.playerHelp}</p>
-      <ul className="flex flex-col divide-y divide-border">
-        {names.map((name, i) => (
-          <li key={name} className="flex flex-col gap-1 py-2">
-            <input type="hidden" name="newName" value={name} />
-            <label htmlFor={`new-level-${i}`} className="text-sm font-medium wrap-anywhere">
-              {name}
-            </label>
-            <Select id={`new-level-${i}`} name="level" defaultValue="">
-              <option value="">{uploadWords.levelEmpty}</option>
-              {LEVELS.map((level) => (
-                <option key={level} value={level}>
-                  {uploadWords.level(level)}
-                </option>
-              ))}
-            </Select>
-          </li>
-        ))}
-      </ul>
-    </fieldset>
-  );
-}
-
 export function PastResultsPreview({
   clubId,
   social,
   preview,
+  players,
+  earlierPicks,
   replaces,
-}: Destination & { preview: Summary; replaces: boolean }): ReactNode {
+}: Destination & Pick<Past, "players" | "earlierPicks"> & { preview: Summary; replaces: boolean }): ReactNode {
   return (
     <Card title={uploadWords.checkTitle}>
       <WhatWasRead summary={preview} newNames={uploadWords.newNames} />
@@ -143,10 +123,17 @@ export function PastResultsPreview({
         {preview.sharedNames.length > 0 && (
           <>
             <p className="text-sm text-fg-muted">{uploadWords.shared}</p>
-            <SharedNamePicks shared={preview.sharedNames} />
+            <SharedNamePicks shared={preview.sharedNames} earlierPicks={earlierPicks} />
           </>
         )}
-        {preview.newNames.length > 0 && <NewNameLevels names={preview.newNames} />}
+        {preview.newNames.length > 0 && (
+          <PastResultNewNames
+            key={preview.id}
+            names={preview.newNames.map((name) => ({ name, earlier: earlierPick(earlierPicks, name) }))}
+            players={players}
+            first={preview.sharedNames.length}
+          />
+        )}
         <p className="text-sm text-fg-muted">
           {social ? pastWords.save({ name: social.name, replaces }) : replaces ? pastWords.replaceClub : uploadWords.countHint}
         </p>

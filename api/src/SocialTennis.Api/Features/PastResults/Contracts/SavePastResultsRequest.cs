@@ -3,7 +3,10 @@ using SocialTennis.Api.Domain;
 
 namespace SocialTennis.Api.Features.PastResults.Contracts;
 
-/// <summary>Levels are for new names, and one left out has none. Picks says whose each shared name is.</summary>
+/// <summary>
+/// Picks says whose a shared name is, or who a new one is. A new name left out of them is someone new, with the Level it's
+/// given, if any.
+/// </summary>
 public record SavePastResultsRequest(IReadOnlyList<PastResultNameLevel> Levels, IReadOnlyList<PastResultNamePick> Picks)
 {
     public sealed class Validator : AbstractValidator<SavePastResultsRequest>

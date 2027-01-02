@@ -12,7 +12,7 @@ namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
 /// By its id, so what's saved is the preview the Admin looked over, not one uploaded since. A shared name left unpicked
-/// refuses the save. Unclaimed Players from the upload before are kept for a name they still have, with their Levels.
+/// refuses the save, and so does giving one Player two names in the same game. Unclaimed Players from the upload before are kept for a name they still have, with their Levels.
 /// </summary>
 public static class SavePastResults
 {
@@ -64,12 +64,20 @@ public static class SavePastResults
         var picks = ByName(request.Picks.Select(p => (p.Name, p.PlayerId)));
         var levels = ByName(request.Levels.Select(l => (l.Name, l.Level)));
 
-        var bound = new Dictionary<string, Guid>();
+        var bound = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
         var added = new List<string>();
         foreach (var name in upload.Results.SelectMany(r => r.Home.Concat(r.Away)).Select(PastResultNames.KeyOf).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             switch (names.PlayersNamed(name))
             {
+                case [] when picks.TryGetValue(name, out var known):
+                    if (!players.Exists(p => p.PlayerId == known))
+                    {
+                        return Refusals.Conflict(RefusalCode.NotAClubMember, "A new name's pick isn't a Player of the Club.");
+                    }
+
+                    bound[name] = known;
+                    break;
                 case []:
                     added.Add(name);
                     break;
@@ -89,6 +97,12 @@ public static class SavePastResults
                     bound[name] = picked;
                     break;
             }
+        }
+
+        var chosen = new PastResultNames(players.Select(p => (p.PlayerId, p.Name)), bound.Select(b => (b.Key, b.Value)));
+        if (upload.Results.Exists(chosen.HasOnePlayerTwice))
+        {
+            return Refusals.Conflict(RefusalCode.SamePlayerTwice, "A game has one Player under two names.");
         }
 
         await db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SocialId == socialId && u.SavedAt != null).ExecuteDeleteAsync(cancellationToken);
