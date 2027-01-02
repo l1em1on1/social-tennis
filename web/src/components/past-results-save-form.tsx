@@ -48,11 +48,8 @@ function SharedNamePick({
             type="radio"
             name={`pick-${index}`}
             value={player.playerId}
-            checked={player.playerId === pick}
-            // React resets a form once its action finishes, a refused save's too, and a radio goes back to its default.
-            ref={(radio) => {
-              if (radio) radio.defaultChecked = player.playerId === pick;
-            }}
+            // Uncontrolled, as the levels are, so one picked while JavaScript loads stays picked (ADR-0042).
+            defaultChecked={player.playerId === pick}
             onChange={() => onPick(player.playerId)}
             required
             className="size-5 shrink-0 accent-[var(--color-accent)]"
@@ -81,7 +78,8 @@ export function PastResultsSaveForm({ clubId, social, preview, players, earlierP
   const setPick = (name: string, playerId: string): void => setChanged((before) => new Map(before).set(keyOf(name), playerId));
   return (
     <>
-      <form action={savePastResults} className="mt-4 flex flex-col gap-4">
+      {/* React resets a form once its action finishes (react.dev, "<form>"), a refused save's too. */}
+      <form action={savePastResults} onReset={(event) => event.preventDefault()} className="mt-4 flex flex-col gap-4">
         <HiddenFields fields={{ clubId, uploadId: preview.id, ...(social && { socialId: social.id }) }} />
         {shared.length > 0 && (
           <>
@@ -171,7 +169,6 @@ function NewName({
   pick: NamedPlayer | undefined;
   onAsk: (() => void) | undefined;
 }): ReactNode {
-  const [level, setLevel] = useState("");
   return (
     <li className="flex flex-col gap-2 py-3">
       <input type="hidden" name={`name-${index}`} value={name} />
@@ -189,7 +186,7 @@ function NewName({
         <>
           <Field id={`new-level-${index}`} label={nameMatchWords.levelOf(name)}>
             {(control) => (
-              <Select {...control} name={`level-${index}`} value={level} onChange={(event) => setLevel(event.target.value)}>
+              <Select {...control} name={`level-${index}`} defaultValue="">
                 <option value="">{uploadWords.levelEmpty}</option>
                 {LEVELS.map((offered) => (
                   <option key={offered} value={offered}>

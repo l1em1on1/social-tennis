@@ -301,6 +301,21 @@ export const LinkedSinceItWasRead: Story = {
   },
 };
 
+/** Set without an event, as React sees a choice made before it has loaded. */
+export const ChosenWhileLoading: Story = {
+  args: { earlierPicks: [{ name: "Chris Taylor", playerId: CHRIS }] },
+  play: async (context) => {
+    const { canvas } = context;
+    const other = canvas.getByRole<HTMLInputElement>("radio", { name: /not given to anyone yet/ });
+    const level = canvas.getByRole<HTMLSelectElement>("combobox", { name: nameMatchWords.levelOf("Dee Hart") });
+    other.checked = true;
+    level.value = "4";
+    await pickJoe(context, nameMatchWords.alreadyLabel("Fin Hollis"));
+    await expect(other).toBeChecked();
+    await expect(level).toHaveValue("4");
+  },
+};
+
 export const PickedSomeoneWhoLeft: Story = {
   args: { earlierPicks: [{ name: "Dee Hart", playerId: "00000000-0000-4000-8000-0000000000bb" }] },
   play: async ({ canvas }) => {
