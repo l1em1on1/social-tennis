@@ -15,6 +15,8 @@ public static class RatingReplay
 
     public const double PastResultWeight = LeagueGameWeight;
 
+    public const double ChallengeWeight = LeagueGameWeight;
+
     /// <summary>
     /// What a singles game counts toward the doubles Rating, and the other way round, of what it counts toward its own.
     /// On a year of one club's results, ratings that left the other kind out forecast worse.

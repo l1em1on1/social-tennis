@@ -37,8 +37,10 @@ export function yoursIn({ players }: Challenge, actingId: string | undefined): C
 export const yoursToConfirm = ({ players, score }: Challenge): ChallengePlayer | undefined =>
   score && score.status !== "Approved" ? players.find((player) => player.isYours && player.side !== score.enteredSide) : undefined;
 
-export const setsOf = ({ score, scoreFormat }: Challenge): Schemas["SetScore"][] =>
-  (score?.sets ?? []).map((set, index) => ({ ...set, matchTiebreak: scoreFormat !== null && isMatchTiebreak(scoreFormat, index) }));
+export const shownSetsOf = (sets: Schemas["ScoreSet"][], format: Schemas["ScoreFormat"] | null): Schemas["SetScore"][] =>
+  sets.map((set, index) => ({ ...set, matchTiebreak: format !== null && isMatchTiebreak(format, index) }));
+
+export const setsOf = ({ score, scoreFormat }: Challenge): Schemas["SetScore"][] => shownSetsOf(score?.sets ?? [], scoreFormat);
 
 /** The signed-in User's Players who haven't answered: one yes is for all of them. */
 export const yoursToAnswer = ({ state, players }: Challenge): ChallengePlayer[] =>

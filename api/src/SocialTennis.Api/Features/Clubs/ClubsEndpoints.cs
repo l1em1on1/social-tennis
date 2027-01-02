@@ -111,6 +111,11 @@ public static class ClubsEndpoints
             .ValidatesBody<SetClubRatingSwitchRequest, SetClubRatingSwitchRequest.Validator>()
             .WithName(nameof(SetClubRatingSwitch));
 
+        group.MapPut("/{clubId:guid}/challenge-switch", SetClubChallengeSwitch.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .ValidatesBody<SetClubChallengeSwitchRequest, SetClubChallengeSwitchRequest.Validator>()
+            .WithName(nameof(SetClubChallengeSwitch));
+
         group.MapPost("/{clubId:guid}/players", AddClubPlayer.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<AddClubPlayerRequest, AddClubPlayerRequest.Validator>()

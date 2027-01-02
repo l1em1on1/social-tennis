@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { ClubChallenges } from "@/components/club-challenges";
 import { ClubCoaching } from "@/components/club-coaching";
 import { ClubCourts } from "@/components/club-courts";
 import { ClubLeagues } from "@/components/club-leagues";
@@ -118,6 +119,7 @@ async function ClubForItsManagers({ club }: { club: Club }): Promise<ReactNode> 
           <ClubCourts club={{ ...club, courts: courtList.courts }} />
           <JoinLink club={club} code={joinLink.code ?? null} />
           <ClubRatingSwitch clubId={club.id} usesWorkedOutRating={people.usesWorkedOutRating} />
+          <ClubChallenges clubId={club.id} letsThemCount={people.letsChallengesCount} />
         </div>
       </div>
     </div>

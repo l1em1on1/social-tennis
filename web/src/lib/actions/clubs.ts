@@ -38,6 +38,15 @@ export async function setClubRatingSwitch(formData: FormData): Promise<void> {
   });
 }
 
+export async function setClubChallengeSwitch(formData: FormData): Promise<void> {
+  const path = ids(formData, "clubId");
+  const lets = formData.get("letsChallengesCount");
+  if (!path || (lets !== "true" && lets !== "false")) return;
+  await write((api) => api.PUT("/clubs/{clubId}/challenge-switch", { params: { path }, body: { letsChallengesCount: lets === "true" } }), {
+    refresh: clubHref(path.clubId),
+  });
+}
+
 export async function approveClubMember(formData: FormData): Promise<void> {
   const path = ids(formData, "clubId", "playerId");
   if (!path) return;

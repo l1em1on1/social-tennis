@@ -59,7 +59,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             The games your players challenge others to, or are challenged to: who&apos;s on which side, who said yes, when and where, how
-            it&apos;s scored, whether it&apos;s friendly or private, who said no or cancelled it, its score and who entered it.
+            it&apos;s scored, whether it counts towards ratings, is friendly or is private, who said no or cancelled it, its score and who
+            entered it.
           </li>
           <li>
             Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), each
@@ -122,11 +123,12 @@ export default async function PrivacyPage(): Promise<ReactNode> {
         </p>
         <p>
           Both start at the level your club&apos;s managers give you. Then your results move them: scored league games, games at socials
-          that keep scores, and past results the club gives us. Each counts doubles or singles in full, and the other for half. A win moves
-          a rating up and a loss moves it down. How big the win was doesn&apos;t matter. A surprise moves it further, like beating stronger
-          players, and it moves more while you&apos;ve few results or haven&apos;t played for a while. A social&apos;s games count for half,
-          unless its managers pick full or none. We work them out afresh every night. Club managers and Admins can see the number of results
-          used and the date of the latest one, for each. Social managers can see the number too, for players on their lists.
+          that keep scores, challenges made to count once the score is settled, and past results the club gives us. Each counts doubles or
+          singles in full, and the other for half. A win moves a rating up and a loss moves it down. How big the win was doesn&apos;t
+          matter. A surprise moves it further, like beating stronger players, and it moves more while you&apos;ve few results or
+          haven&apos;t played for a while. A social&apos;s games count for half, unless its managers pick full or none. We work them out
+          afresh every night. Club managers and Admins can see the number of results used and the date of the latest one, for each. Social
+          managers can see the number too, for players on their lists.
         </p>
         <p>
           Club managers and Admins can see all club ratings. League managers can see ratings for players in their league or asking to join.
@@ -198,17 +200,18 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             instead. Each week of a social shows its list, its draw and its scores by name, guests included, to the club, and where it keeps
             scores and its managers choose to show them, each player&apos;s rating in it, which gives a rough idea of their level. A social
             only those invited can see is shown to them, to whoever runs it, and to Admins. All approved club members can see club stats by
-            player, including results from invitation-only socials and past results added to a Social. Names from a spreadsheet stay private
-            until matched to a member. These stats leave out event and guest names. For coaching, members see how many are in, not who, and
-            each coach&apos;s name, contact email and the few words about them.
+            player, including results from invitation-only socials, challenges that aren&apos;t private and past results added to a Social.
+            Names from a spreadsheet stay private until matched to a member. These stats leave out event and guest names. For coaching,
+            members see how many are in, not who, and each coach&apos;s name, contact email and the few words about them.
           </li>
           <li>
             Any member of the club, when they pick who to challenge to a game: the names and levels of the club&apos;s other players,
             children&apos;s included. Never an email address.
           </li>
           <li>
-            The players in a challenge: that challenge, who&apos;s said yes, and its score. Nobody else sees it, managers and Admins
-            included.
+            The players in a challenge: that challenge, who&apos;s said yes, and its score. Once its score is settled, the club sees it too,
+            unless it&apos;s private: it goes in the club&apos;s stats, and the club&apos;s managers and Admins see who played, when, the
+            score, and whether it counts towards ratings. Nobody but its players ever sees a private one.
           </li>
           <li>
             Whoever a social&apos;s manager sends a picture of a week&apos;s draw to, say in the club&apos;s group chat: the names in it,
@@ -250,8 +253,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           social is, and an invitation counts only while that player is a member of the club. Replies to a week of coaching go after 30
           days. A challenge goes 30 days after someone says no or cancels it, or else 30 days after its date, or after the last score the
           two sides couldn&apos;t agree on. One whose score the other side said yes to, or didn&apos;t answer within 3 days, is kept as a
-          league&apos;s results are, so its players can look back at it. A coach&apos;s details go when the club takes them off. Backups of
-          the database are kept for up to three weeks.
+          league&apos;s results are, so its players can look back at it. Unless it&apos;s private, it&apos;s also kept for the club&apos;s
+          stats and its managers&apos; list, and for ratings if it counts towards them. A coach&apos;s details go when the club takes them
+          off. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 

@@ -27,6 +27,10 @@ internal static class ChallengeQueries
     public static Expression<Func<Challenge, bool>> Approved(DateTimeOffset now) =>
         c => c.Score != null && (c.Score.ConfirmedAt != null || c.Score.AnswerBy <= now);
 
+    /// <summary>Approved, and not Private: the only ones the Club sees, its Managers included.</summary>
+    public static IQueryable<Challenge> SeenByClub(TennisDbContext db, Guid clubId, DateTimeOffset now) =>
+        db.Challenges.Where(c => c.ClubId == clubId && c.Kind != ChallengeKind.Private).Where(Approved(now));
+
     /// <summary>Dated today or later, with no score: one that was on and whose date has passed was played.</summary>
     public static IQueryable<Challenge> StillToPlay(TennisDbContext db, DateTimeOffset now)
     {
@@ -37,8 +41,8 @@ internal static class ChallengeQueries
     }
 
     /// <summary>
-    /// Those with a Player of the User's in them, while that Player is in the Club. A Manager or an Admin sees no others
-    /// (ADR-0003).
+    /// Those with a Player of the User's in them, while that Player is in the Club. Being a Manager or an Admin adds
+    /// none here (ADR-0003): what a Club's Managers see is <see cref="SeenByClub"/>.
     /// </summary>
     public static IQueryable<Challenge> SeenBy(TennisDbContext db, Guid userId)
     {

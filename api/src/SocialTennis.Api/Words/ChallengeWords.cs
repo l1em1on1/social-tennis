@@ -14,7 +14,12 @@ public static class ChallengeWords
         [
             challenge.Match,
             challenge.WhenAndWhere,
-            challenge.Kind is ChallengeKind.Private ? "It's private: only its players see it." : "It's a friendly.",
+            challenge.Kind switch
+            {
+                ChallengeKind.Counts => "It counts towards your ratings.",
+                ChallengeKind.Private => "It's private: only its players see it.",
+                _ => "It's a friendly.",
+            },
             "Are you in? It's on once everyone says yes.",
             challenge.Club,
         ],

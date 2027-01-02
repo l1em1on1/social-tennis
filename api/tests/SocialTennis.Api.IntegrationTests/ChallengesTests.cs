@@ -13,7 +13,12 @@ namespace SocialTennis.Api.IntegrationTests;
 
 public sealed partial class ChallengesTests : PeopleArrangements, IAsyncDisposable
 {
-    private readonly ClockedTestFactory factory = new();
+    private sealed class Factory : ClockedTestFactory
+    {
+        protected override string? OwnDatabase => "tennis_test_challenges";
+    }
+
+    private readonly Factory factory = new();
 
     public ValueTask DisposeAsync() => factory.DisposeAsync();
 

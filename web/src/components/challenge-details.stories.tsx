@@ -33,6 +33,7 @@ export const Asked: Story = {
   beforeEach: () => scriptApi({ "PUT /challenges/{challengeId}/players/{playerId}/accepted": { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getByText(words.waitingFor("Alex Morgan"))).toBeVisible();
+    await expect(canvas.getByText(words.form.kindHint.Friendly, { exact: false })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: words.cancel.open })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: words.answer.yes.one }));
     await landed("accepted");

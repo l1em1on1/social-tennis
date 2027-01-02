@@ -44,7 +44,7 @@ const refusedInForm = (type: string | undefined): FormState["errors"] | undefine
 export async function createChallenge(_previous: FormState, formData: FormData): Promise<FormState> {
   const path = ids(formData, "clubId", "playerId");
   const kind = formData.get("kind");
-  if (!path || (kind !== "Friendly" && kind !== "Private")) return { errors: { form: [NOT_OFFERED.choices] } };
+  if (!path || (kind !== "Counts" && kind !== "Friendly" && kind !== "Private")) return { errors: { form: [NOT_OFFERED.choices] } };
 
   const doubles = formData.get("format") === "Doubles";
   const picked = Object.fromEntries(

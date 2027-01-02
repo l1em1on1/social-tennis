@@ -11,4 +11,5 @@ public record GetClubResponse(
     IReadOnlyList<PendingClubMember> PendingMembers,
     IReadOnlyList<ClubRoleSummary> Roles,
     IReadOnlyList<LeagueWithPlayersGone> LeaguesWithPlayersGone,
-    bool UsesWorkedOutRating);
+    bool UsesWorkedOutRating,
+    bool LetsChallengesCount);

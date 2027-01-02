@@ -21,6 +21,7 @@ export function ChallengeForm({
   first,
   today,
   lastDay,
+  canCount,
 }: {
   clubId: string;
   playerId: string;
@@ -28,6 +29,8 @@ export function ChallengeForm({
   first: Schemas["ChallengeCandidate"][];
   today: string;
   lastDay: string;
+  /** Whether the Club lets challenges count towards ratings. */
+  canCount: boolean;
 }): ReactNode {
   const words = challengeWords.form;
   const [state, formAction] = useActionState(createChallenge, { errors: {} });
@@ -79,9 +82,10 @@ export function ChallengeForm({
         value={kind}
         onChange={setKind}
         choices={[
-          { value: "Friendly", label: challengeWords.kind.Friendly },
-          { value: "Private", label: challengeWords.kind.Private },
-        ]}
+          { value: "Counts" as const, label: challengeWords.kind.Counts },
+          { value: "Friendly" as const, label: challengeWords.kind.Friendly },
+          { value: "Private" as const, label: challengeWords.kind.Private },
+        ].filter(({ value }) => canCount || value !== "Counts")}
         hint={words.kindHint[kind]}
       />
 

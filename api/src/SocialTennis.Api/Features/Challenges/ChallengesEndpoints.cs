@@ -1,3 +1,4 @@
+using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Challenges.Contracts;
 using SocialTennis.Api.OpenApi;
@@ -7,7 +8,10 @@ namespace SocialTennis.Api.Features.Challenges;
 
 public static class ChallengesEndpoints
 {
-    /// <summary>No route has a policy: each asks in its handler, a 404 to anyone without a Player in it.</summary>
+    /// <summary>
+    /// A Player's routes have no policy: each asks in its handler, a 404 to anyone without a Player in it. The Club's
+    /// list has its Managers'.
+    /// </summary>
     public static IEndpointRouteBuilder MapChallengesEndpoints(this IEndpointRouteBuilder app)
     {
         var inClub = app.MapGroup("/clubs/{clubId:guid}/players/{playerId:guid}");
@@ -17,7 +21,7 @@ public static class ChallengesEndpoints
 
         inClub.MapPost("/challenges", CreateChallenge.HandleAsync)
             .ValidatesBody<CreateChallengeRequest, CreateChallengeRequest.Validator>()
-            .ProducesRefusal(RefusalCode.SamePlayerTwice, RefusalCode.NotAClubMember, RefusalCode.TooManyChallenges)
+            .ProducesRefusal(RefusalCode.SamePlayerTwice, RefusalCode.NotAClubMember, RefusalCode.TooManyChallenges, RefusalCode.ChallengesDontCount)
             .WithName(nameof(CreateChallenge));
 
         app.MapGet("/players/{playerId:guid}/challenges", GetPlayerChallenges.HandleAsync)
@@ -25,6 +29,10 @@ public static class ChallengesEndpoints
 
         app.MapGet("/players/{playerId:guid}/challenge-results", GetPlayerChallengeResults.HandleAsync)
             .WithName(nameof(GetPlayerChallengeResults));
+
+        app.MapGet("/clubs/{clubId:guid}/challenge-results", GetClubChallengeResults.HandleAsync)
+            .RequireAuthorization(Policies.ClubManager)
+            .WithName(nameof(GetClubChallengeResults));
 
         var challenge = app.MapGroup("/challenges/{challengeId:guid}");
 

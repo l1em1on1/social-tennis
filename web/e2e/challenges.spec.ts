@@ -5,7 +5,7 @@ import { confirmScoreWords, resultWords } from "@/words/game";
 import { scoreFormWords } from "@/words/score-entry";
 import { expect, test } from "./support/chromatic";
 import { expectNoSeriousA11yViolations } from "./support/axe";
-import { clubManager, clubPlayer, type Player, today } from "./support/scenarios";
+import { club, clubManager, clubPlayer, type Player, suiteClub, today } from "./support/scenarios";
 
 test.use({ disableAutoSnapshot: true });
 
@@ -14,17 +14,43 @@ async function pick(page: Page, label: string, { name }: Player): Promise<void> 
   await page.getByRole("option", { name }).click();
 }
 
+/** By its label, as a tap does: the radio itself is hidden, and a forced click on it can land on the bar over it. */
+const choose = (page: Page, name: string): Promise<void> =>
+  page
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name }) })
+    .click();
+
 const said = (page: Page, text: string): Promise<void> => expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
 
 /** Asked through the API, for the games each wins today. Gives its page. */
-async function challenged(from: Player, to: Player): Promise<string> {
+async function challenged(from: Player, to: Player, clubId = suiteClub()): Promise<string> {
   const made = await (
     await from.api()
   ).POST("/clubs/{clubId}/players/{playerId}/challenges", {
-    params: { path: { clubId: process.env.E2E_CLUB_ID!, playerId: from.playerId } },
+    params: { path: { clubId, playerId: from.playerId } },
     body: { kind: "Private", partnerId: null, opponentIds: [to.playerId], date: today(), startTime: null, court: null, scoreFormat: null },
   });
   return `/challenges/${made.data!.id}`;
+}
+
+/** Through the API: the other says yes, the first side wins 6–4, and the other confirms it. */
+async function settled(url: string, from: Player, to: Player): Promise<void> {
+  const of = ({ playerId }: Player): { path: { challengeId: string; playerId: string } } => ({
+    path: { challengeId: url.split("/").at(-1)!, playerId },
+  });
+  const [first, second] = [await from.api(), await to.api()];
+  const set = { first: 6, second: 4, firstTiebreak: null, secondTiebreak: null };
+  await second.PUT("/challenges/{challengeId}/players/{playerId}/accepted", { params: of(to) });
+  await first.PUT("/challenges/{challengeId}/players/{playerId}/score", {
+    params: of(from),
+    body: { sets: [set], retirementWinner: null, version: null },
+  });
+  const { data } = await second.GET("/challenges/{challengeId}", { params: { path: { challengeId: of(to).path.challengeId } } });
+  await second.PUT("/challenges/{challengeId}/players/{playerId}/score/confirmed", {
+    params: of(to),
+    body: { version: data!.challenge.score!.version },
+  });
 }
 
 async function addGames(page: Page, { name }: Player, games: number): Promise<void> {
@@ -47,12 +73,12 @@ test("doubles: everyone says yes, one of them moves it, then another calls it of
   await ann.signIn(page);
   await page.goto("/");
   await page.getByRole("link", { name: words.challenge }).click();
-  await page.getByRole("radio", { name: words.form.doubles }).click({ force: true });
+  await choose(page, words.form.doubles);
   await pick(page, words.form.partner, bea);
   await pick(page, words.form.firstOpponent, cal);
   await pick(page, words.form.secondOpponent, dee);
   await page.getByLabel(words.when.date).fill(today());
-  await page.getByRole("radio", { name: words.form.games }).click({ force: true });
+  await choose(page, words.form.games);
   await expectNoSeriousA11yViolations(page);
   await page.getByRole("button", { name: words.form.send }).click();
   await said(page, challengeNotices.words.done.made);
@@ -151,4 +177,36 @@ test("one enters the score, the other has a different one, and a yes settles it"
   await said(page, challengeNotices.words.done.confirmed);
   await page.getByRole("link", { name: words.results.back }).click();
   await expect(page.getByRole("list", { name: words.results.title }).getByRole("listitem")).toContainText("3–3");
+});
+
+test("a manager lets challenges count, and sees one that did but never a private one", async ({ page, browser }) => {
+  test.slow();
+  const { id: clubId } = await club("Counting");
+  const manager = await clubManager(clubId);
+  const [ann, bob] = [
+    await clubPlayer(manager, "Ann Asks", undefined, clubId),
+    await clubPlayer(manager, "Bob Answers", undefined, clubId),
+  ];
+  const clubPage = `/manage/clubs/${clubId}`;
+  await manager.signIn(page);
+  await page.goto(clubPage);
+  await page.getByRole("button", { name: words.manage.switchOn }).click();
+  await expect(page.getByRole("button", { name: words.manage.switchOff })).toBeVisible();
+
+  const other = await (await browser.newContext()).newPage();
+  await ann.signIn(other);
+  await other.goto("/challenges/new");
+  await pick(other, words.form.opponent, bob);
+  await other.getByLabel(words.when.date).fill(today());
+  await choose(other, words.form.games);
+  await choose(other, words.kind.Counts);
+  await other.getByRole("button", { name: words.form.send }).click();
+  await said(other, challengeNotices.words.done.made);
+  for (const url of [new URL(other.url()).pathname, await challenged(ann, bob, clubId)]) await settled(url, ann, bob);
+
+  await page.getByRole("link", { name: words.manage.results }).click();
+  const results = page.getByRole("list", { name: words.manage.results }).getByRole("listitem");
+  await expect(results).toHaveCount(1);
+  await expect(results).toContainText(words.manage.won(ann.name));
+  await expectNoSeriousA11yViolations(page);
 });
