@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Note } from "@/components/ui/note";
 import { createSocial, type SocialFormState, updateSocial, updateSocialWeek } from "@/lib/actions/socials";
+import { keepEntries } from "@/lib/keep-entries";
 import {
   SOCIAL_LIMITS,
   roundsIn,
@@ -124,7 +125,7 @@ export function SocialForm(props: SocialFormProps): ReactNode {
   const places = courts * (singles === "Only" ? 2 : 4);
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onReset={keepEntries} className="flex flex-col gap-5">
       {props.mode === "create" && <input type="hidden" name="clubId" value={props.clubId} />}
       {props.mode !== "create" && <input type="hidden" name="socialId" value={props.socialId} />}
       {props.mode === "week" && <input type="hidden" name="date" value={props.date} />}

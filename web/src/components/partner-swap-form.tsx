@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { NewPartner, type When, WhenTheyLeave, WhoLeaves } from "@/components/partner-swap-sections";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { changePartner } from "@/lib/actions/league-withdrawals";
+import { keepEntries } from "@/lib/keep-entries";
 
 export interface SwapPlayer {
   playerId: string;
@@ -62,7 +63,7 @@ export function PartnerSwapForm({
   const sameGender = mixed && leaver && newPartner?.gender != null && newPartner.gender === stayer?.gender;
 
   return (
-    <form action={changePartner} className="flex flex-col gap-4">
+    <form action={changePartner} onReset={keepEntries} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="teamId" value={teamId} />
       <input type="hidden" name="when" value={when} />

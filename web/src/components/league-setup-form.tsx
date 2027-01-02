@@ -15,6 +15,7 @@ import {
 import { ErrorState } from "@/components/ui/states";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { createLeague, type CreateLeagueState } from "@/lib/actions/leagues";
+import { keepEntries } from "@/lib/keep-entries";
 import type { LeagueStructure, LeagueType } from "@/lib/league";
 
 const initialState: CreateLeagueState = { errors: {} };
@@ -35,7 +36,7 @@ export function LeagueSetupForm({ clubId, today }: { clubId: string; today: stri
   const refused = Object.values(state.errors).some((messages) => messages.length > 0);
 
   return (
-    <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} onReset={keepEntries} className="flex flex-col gap-5">
       <input type="hidden" name="clubId" value={clubId} />
 
       {refused && <ErrorState title={leagueSetupWords.failed} description={error("form") ?? leagueSetupWords.fix} />}

@@ -40,9 +40,13 @@ export const Refused: Story = {
     await userEvent.type(canvas.getByLabelText(leagueSetupWords.name), "Winter Ladder");
     // The browser's own check needs every required field before the action runs.
     await userEvent.type(canvas.getByLabelText(leagueSetupWords.ends), "2027-03-31");
+    await userEvent.click(canvas.getByRole("radio", { name: leagueSetupWords.bestOfThree }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(leagueSetupWords.subs) }));
     await userEvent.click(canvas.getByRole("button", { name: leagueSetupWords.create }));
     await canvas.findByText(leagueSetupWords.failed);
     await expect(canvas.getByLabelText(leagueSetupWords.name)).toHaveAccessibleDescription(/A name can be at most 200 characters\./);
+    await expect(canvas.getByRole("radio", { name: leagueSetupWords.bestOfThree })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: new RegExp(leagueSetupWords.subs) })).not.toBeChecked();
   },
 };
 

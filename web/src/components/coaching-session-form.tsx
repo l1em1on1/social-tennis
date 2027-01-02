@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { TextAreaField } from "@/components/ui/text-area-field";
 import { saveCoachingSession } from "@/lib/actions/coaching";
 import { COACHING_AUDIENCES, COACHING_LIMITS, type CoachingAudience, type ManagedSession } from "@/lib/coaching";
+import { keepEntries } from "@/lib/keep-entries";
 import { WEEKDAYS, hhmm, type Weekday } from "@/lib/times";
 import { audienceWords, manageCoachingWords } from "@/words/coaching";
 
@@ -46,7 +47,7 @@ export function CoachingSessionForm({ clubId, session }: { clubId: string; sessi
   const refused = Object.keys(state.errors).length > 0;
 
   return (
-    <form action={action} className="flex flex-col gap-5">
+    <form action={action} onReset={keepEntries} className="flex flex-col gap-5">
       <input type="hidden" name="clubId" value={clubId} />
       {session && <input type="hidden" name="sessionId" value={session.id} />}
       {refused && <ErrorState title={words.refusedTitle} description={error("form") ?? words.refused} />}

@@ -6,6 +6,7 @@ import { DecidingSetToCome, SetCard } from "@/components/score-set";
 import { Field, Input } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
 import { submitScore, type SubmitScoreState } from "@/lib/actions/games";
+import { keepEntries } from "@/lib/keep-entries";
 import {
   checkScore,
   emptySet,
@@ -135,7 +136,7 @@ export function ScoreEntryForm({
   const formError = errorOf("form");
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form action={action} onReset={keepEntries} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="gameId" value={gameId} />
       <input type="hidden" name="mode" value={mode} />
       {keeping && <input type="hidden" name="keep" value="true" />}
