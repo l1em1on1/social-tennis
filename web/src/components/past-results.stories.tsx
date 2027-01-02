@@ -2,7 +2,7 @@ import { nameMatchWords, uploadWords } from "@/words/past-upload";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { revalidatePath } from "@storybook/nextjs-vite/cache.mock";
 import { redirect } from "@storybook/nextjs-vite/navigation.mock";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import type { components } from "@/lib/api/schema";
 import { pastWords } from "@/words/past-results";
 import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
@@ -66,20 +66,11 @@ export const Preview: Story = {
     await expect(within(pick).getByRole("radio", { name: /chris\.taylor@example\.com · level 2/ })).toBeRequired();
     await expect(within(pick).getByRole("radio", { name: /not given to anyone yet · no level/ })).toBeVisible();
     for (const name of READ.newNames) {
-      const label = canvas.getByText(nameMatchWords.who(name));
+      const label = canvas.getByText(nameMatchWords.levelOf(name));
       await expect(label.clientWidth).toBeGreaterThan(0);
       await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
     }
-    await expect(canvas.getByRole("combobox", { name: nameMatchWords.who("Dee Hart") })).toHaveValue("");
     await expect(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") })).toHaveValue("");
-    // Closest first: two words nearly the same, then one.
-    const fin = within(canvas.getByRole("combobox", { name: nameMatchWords.who("Fin Hollis") }));
-    const similar = within(fin.getByRole("group", { name: nameMatchWords.similar })).getAllByRole("option");
-    await expect(similar.map((option) => option.textContent)).toEqual([
-      "Finn Holis (from past results)",
-      "Joe Hollis (joe.hollis@example.com)",
-    ]);
-    await expect(within(fin.getByRole("group", { name: nameMatchWords.others })).getAllByRole("option")).toHaveLength(2);
     await userEvent.click(canvas.getByText("2 rows we couldn't read"));
     await expect(canvas.getByText("Doubles results, row 52: the same name's in twice")).toBeVisible();
     await expect(canvas.getByText("Singles results, row 9: the score's missing")).toBeVisible();
@@ -179,6 +170,21 @@ export const UploadRefused: Story = {
   },
 };
 
+const JOE = "Joe Hollis (joe.hollis@example.com)";
+
+async function pickJoe({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0], button: string): Promise<void> {
+  await userEvent.click(canvas.getByRole("button", { name: button }));
+  const sheet = within(await canvas.findByRole("dialog", { name: nameMatchWords.who("Fin Hollis") }));
+  // Closest first: two words nearly the same, then one. Everyone's in the page once, however many names there are.
+  const member = sheet.getByRole("combobox", { name: nameMatchWords.member });
+  const similar = within(within(member).getByRole("group", { name: nameMatchWords.similar })).getAllByRole("option");
+  await expect(similar.map((option) => option.textContent)).toEqual(["Finn Holis (from past results)", JOE]);
+  await expect(canvas.getAllByRole("option", { name: JOE, hidden: true })).toHaveLength(1);
+  await userEvent.selectOptions(member, JOE);
+  await userEvent.click(sheet.getByRole("button", { name: nameMatchWords.same }));
+  await expect(canvas.getByText(uploadWords.is(JOE))).toBeVisible();
+}
+
 async function decide({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]): Promise<void> {
   await userEvent.click(within(canvas.getByRole("group", { name: "Which Chris Taylor?" })).getByRole("radio", { name: /chris\.taylor@/ }));
   await userEvent.selectOptions(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") }), "3");
@@ -201,9 +207,8 @@ export const GivenToAMember: Story = {
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
   play: async (context) => {
     const { canvas, userEvent } = context;
-    const fin = canvas.getByRole("combobox", { name: nameMatchWords.who("Fin Hollis") });
     await userEvent.selectOptions(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Fin Hollis") }), "2");
-    await userEvent.selectOptions(fin, "Joe Hollis (joe.hollis@example.com)");
+    await pickJoe(context, nameMatchWords.alreadyLabel("Fin Hollis"));
     await expect(canvas.queryByRole("combobox", { name: nameMatchWords.levelOf("Fin Hollis") })).toBeNull();
     await decide(context);
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.saved`));
@@ -230,7 +235,7 @@ export const PickedBefore: Story = {
   },
   beforeEach: () => scriptApi({ [SAVE]: { status: 204 } }),
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.getByRole("combobox", { name: nameMatchWords.who("Dee Hart") })).toHaveValue(DEIRDRE);
+    await expect(canvas.getByText(uploadWords.is("Deirdre Hart (deirdre.hart@example.com)"))).toBeVisible();
     await expect(canvas.getByRole("radio", { name: /chris\.taylor@/ })).toBeChecked();
     await userEvent.click(canvas.getByRole("button", { name: uploadWords.saveResults }));
     await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.saved`));
@@ -247,6 +252,24 @@ export const PickedBefore: Story = {
         },
       }),
     );
+  },
+};
+
+export const SomeoneNewAfterAll: Story = {
+  args: { earlierPicks: [{ name: "Dee Hart", playerId: DEIRDRE }] },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: uploadWords.changeLabel("Dee Hart") }));
+    const sheet = within(await canvas.findByRole("dialog", { name: nameMatchWords.who("Dee Hart") }));
+    await expect(sheet.getByRole("combobox", { name: nameMatchWords.member })).toHaveValue(DEIRDRE);
+    await userEvent.click(sheet.getByRole("button", { name: uploadWords.someoneNew }));
+    await expect(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") })).toBeVisible();
+  },
+};
+
+export const PickedSomeoneWhoLeft: Story = {
+  args: { earlierPicks: [{ name: "Dee Hart", playerId: "00000000-0000-4000-8000-0000000000bb" }] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") })).toBeVisible();
   },
 };
 
@@ -270,10 +293,37 @@ export const SocialOverlap: Story = {
 };
 
 export const SaveRefused: Story = {
-  beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "shared-name-not-picked" } } }),
+  beforeEach: () => scriptApi({ [SAVE]: { status: 409, body: { type: "same-player-twice" } } }),
   play: async (context) => {
     await decide(context);
-    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.shared-name-not-picked`));
+    await waitFor(() => expect(redirect).toHaveBeenCalledWith(`${PAGE}?notice=past-results.same-player-twice`));
+  },
+};
+
+/**
+ * React resets a form once its action finishes, a refused save's too. Storybook mounts a story again on a redirect, so
+ * here the action finishes without one: there's no such club.
+ */
+export const PicksKeptUnsaved: Story = {
+  args: {
+    clubId: "none",
+    earlierPicks: [
+      { name: "Chris Taylor", playerId: "00000000-0000-4000-8000-0000000000b9" },
+      { name: "Fin Hollis", playerId: DEIRDRE },
+    ],
+  },
+  play: async (context) => {
+    const { canvas } = context;
+    const reset = fn();
+    await expect(canvas.getByRole("radio", { name: /not given to anyone yet/ })).toBeChecked();
+    await pickJoe(context, uploadWords.changeLabel("Fin Hollis"));
+    const form = canvas.getByRole("button", { name: uploadWords.saveResults }).closest("form")!;
+    form.addEventListener("reset", reset);
+    await decide(context);
+    await waitFor(() => expect(reset).toHaveBeenCalled());
+    await expect(canvas.getByRole("radio", { name: /chris\.taylor@/ })).toBeChecked();
+    await expect(new FormData(form).get("pick-2")).toBe(PLAYERS[3].playerId);
+    await expect(canvas.getByRole("combobox", { name: nameMatchWords.levelOf("Dee Hart") })).toHaveValue("3");
   },
 };
 

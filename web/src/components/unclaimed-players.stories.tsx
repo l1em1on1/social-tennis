@@ -31,13 +31,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 async function linkMike({ canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0]): Promise<void> {
-  await userEvent.click(canvas.getByRole("button", { name: memberWords.linkLabel("Mike Smith") }));
+  await userEvent.click(canvas.getByRole("button", { name: nameMatchWords.alreadyLabel("Mike Smith") }));
   const sheet = within(await canvas.findByRole("dialog", { name: nameMatchWords.who("Mike Smith") }));
-  const member = sheet.getByRole("combobox", { name: memberWords.linkMember });
+  const member = sheet.getByRole("combobox", { name: nameMatchWords.member });
   await expect(member).toBeRequired();
   await expect(within(within(member).getByRole("group", { name: nameMatchWords.similar })).getByRole("option")).toHaveValue(MICHAEL);
   await userEvent.selectOptions(member, MICHAEL);
-  await userEvent.click(sheet.getByRole("button", { name: memberWords.linkSubmit }));
+  await userEvent.click(sheet.getByRole("button", { name: nameMatchWords.same }));
 }
 
 export const Linked: Story = {
@@ -64,6 +64,6 @@ export const NoMembersYet: Story = {
   args: { members: [] },
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText(memberWords.email("Mike Smith"))).toBeVisible();
-    await expect(canvas.queryByRole("button", { name: memberWords.linkLabel("Mike Smith") })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: nameMatchWords.alreadyLabel("Mike Smith") })).toBeNull();
   },
 };

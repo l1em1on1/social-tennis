@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Clubs.Contracts;
 using SocialTennis.Api.Features.PastResults.Contracts;
 using SocialTennis.Api.Jobs;
 
@@ -111,5 +112,35 @@ public partial class SocialsTests
         Assert.Contains(await UnclaimedAsync(manager, clubId), p => p.PlayerId == unclaimed);
         var saved = (await PastResultsAsync(clubId)).Saved!;
         Assert.Equal((3, 3), (saved.Names, saved.Matched));
+    }
+
+    [Fact]
+    public async Task A_game_already_in_another_file_or_a_Social_isnt_counted_twice_under_another_name()
+    {
+        var (clubId, manager, social, _) = await DrawingAsync("ABC", "", ("keepScores", true));
+        var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
+        var other = (await CreatedAsync(manager, clubId, Settings("Second"))).Id;
+        var admin = await factory.AdminClientAsync();
+        var inTheSocial = await SocialPreviewAsync(clubId, other, SinglesOnly([InWords(Today), "Pip Quill", "Maurice Sloe", 2, 6]));
+        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{inTheSocial}?socialId={other}", NoChoices)).EnsureSuccessStatusCode();
+
+        // The same game the other way round: as someone new it's another, and as Maurice it's the same.
+        var file = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 2]));
+        await AssertRefusedAsync(await SaveAsync(clubId, file, new([], [new("Mo Sloe", mo.PlayerId)])), "past-results-overlap");
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, file)).StatusCode);
+        var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
+        await AssertRefusedAsync(await LinkAsync(manager, clubId, unclaimed, mo.PlayerId), "past-results-overlap");
+        Assert.Contains(await UnclaimedAsync(manager, clubId), p => p.PlayerId == unclaimed);
+
+        // A game scored in a Social, by the guest credited to a member the file has under a third name.
+        var game = await DrawnWithLouAsync(manager, social);
+        factory.Clock.Now = London(Today, 19, 15);
+        await ScoredAsync(manager, social, Today, game, 6, 2);
+        var path = $"/clubs/{clubId}/members/{mo.PlayerId}/guest-results";
+        var guest = Assert.Single((await manager.GetFromJsonAsync<GetGuestResultsResponse>($"{path}?q=Lou"))!.Results);
+        (await manager.PutAsJsonAsync(path, new SetGuestCreditRequest(true, [new(game, guest.Place)]))).EnsureSuccessStatusCode();
+        var scored = await PreviewAsync(clubId, ReversedGame("Big Mo"));
+        await AssertRefusedAsync(await SaveAsync(clubId, scored, new([], [new("Big Mo", mo.PlayerId)])), "past-results-overlap");
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, scored)).StatusCode);
     }
 }

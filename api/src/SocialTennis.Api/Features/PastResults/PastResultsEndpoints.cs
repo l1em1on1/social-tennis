@@ -51,7 +51,7 @@ public static class PastResultsEndpoints
         unclaimed.MapPost("/{playerId:guid}/link", LinkUnclaimedPlayer.HandleAsync)
             .RequireAuthorization(Policies.ClubManager)
             .ValidatesBody<LinkUnclaimedPlayerRequest, LinkUnclaimedPlayerRequest.Validator>()
-            .ProducesRefusal(RefusalCode.NotAClubMember, RefusalCode.SamePlayerTwice)
+            .ProducesRefusal(RefusalCode.NotAClubMember, RefusalCode.SamePlayerTwice, RefusalCode.PastResultsOverlap)
             .WithName(nameof(LinkUnclaimedPlayer));
 
         return app;

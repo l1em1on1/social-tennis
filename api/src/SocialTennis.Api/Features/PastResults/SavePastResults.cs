@@ -4,7 +4,6 @@ using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.PastResults.Contracts;
-using SocialTennis.Api.Features.Socials;
 using SocialTennis.Api.Jobs;
 using SocialTennis.Api.Membership;
 
@@ -41,25 +40,13 @@ public static class SavePastResults
             return TypedResults.NoContent();
         }
 
-        // A matching score can come from any Social in the club. Keep the same lock order as
-        // account deletion and guest credit, from before the overlap check until the save commits.
-        var socials = await db.Socials.Where(s => s.ClubId == clubId).OrderBy(s => s.Id)
-            .Select(s => s.Id).ToListAsync(cancellationToken);
-        foreach (var id in socials)
-        {
-            await SocialLock.TakeAsync(db, id, cancellationToken);
-        }
-
-        if (await PastResultsOverlap.FoundAsync(db, clubId, socialId, upload.Results, cancellationToken))
-        {
-            return Refusals.Conflict(RefusalCode.PastResultsOverlap, "The results overlap games already recorded.");
-        }
-
+        await PastResultsOverlap.LockSocialsAsync(db, clubId, cancellationToken);
         var players = await ClubMembers.Rated(db)
             .Where(m => m.ClubId == clubId)
             .Select(m => new { m.PlayerId, m.Player.Name, Unclaimed = m.Status == ClubMembershipStatus.Unclaimed })
             .ToListAsync(cancellationToken);
-        var names = new PastResultNames(players.Select(p => (p.PlayerId, p.Name)), []);
+        var named = players.ConvertAll(p => (p.PlayerId, p.Name));
+        var names = new PastResultNames(named, []);
         var unclaimed = players.Where(p => p.Unclaimed).Select(p => p.PlayerId).ToHashSet();
         var picks = ByName(request.Picks.Select(p => (p.Name, p.PlayerId)));
         var levels = ByName(request.Levels.Select(l => (l.Name, l.Level)));
@@ -99,10 +86,15 @@ public static class SavePastResults
             }
         }
 
-        var chosen = new PastResultNames(players.Select(p => (p.PlayerId, p.Name)), bound.Select(b => (b.Key, b.Value)));
+        var chosen = new PastResultNames(named, bound.Select(b => (b.Key, b.Value)));
         if (upload.Results.Exists(chosen.HasOnePlayerTwice))
         {
             return Refusals.Conflict(RefusalCode.SamePlayerTwice, "A game has one Player under two names.");
+        }
+
+        if (await PastResultsOverlap.FoundAsync(db, clubId, socialId, upload.Results, chosen, named, cancellationToken))
+        {
+            return Refusals.Conflict(RefusalCode.PastResultsOverlap, "The results overlap games already recorded.");
         }
 
         await db.PastResultsUploads.Where(u => u.ClubId == clubId && u.SocialId == socialId && u.SavedAt != null).ExecuteDeleteAsync(cancellationToken);

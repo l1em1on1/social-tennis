@@ -286,11 +286,11 @@ test("past results add a player for a new name, at the level the Admin picks, wh
   );
 
   // Pip turns out to be Rae, already in the club.
-  await managerPage.getByRole("button", { name: memberWords.linkLabel("Pip Quill") }).click();
+  await managerPage.getByRole("button", { name: nameMatchWords.alreadyLabel("Pip Quill") }).click();
   const who = managerPage.getByRole("dialog", { name: nameMatchWords.who("Pip Quill") });
-  await who.getByLabel(memberWords.linkMember).selectOption(existing.playerId);
+  await who.getByLabel(nameMatchWords.member).selectOption(existing.playerId);
   await expectNoSeriousA11yViolations(managerPage);
-  await who.getByRole("button", { name: memberWords.linkSubmit }).click();
+  await who.getByRole("button", { name: nameMatchWords.same }).click();
   await expect(managerPage.getByRole("status").getByText("Pip Quill", { exact: true })).toBeVisible();
   await expect(fromPast).toBeHidden();
   await managerContext.close();

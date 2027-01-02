@@ -12611,7 +12611,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Conflict: not-a-club-member, same-player-twice */
+            /** @description Conflict: not-a-club-member, same-player-twice, past-results-overlap */
             409: {
                 headers: {
                     [name: string]: unknown;

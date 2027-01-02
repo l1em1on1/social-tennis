@@ -37,12 +37,13 @@ public static class LinkUnclaimedPlayer
             return Refusals.Conflict(RefusalCode.NotAClubMember, "The Player isn't a member of the Club.");
         }
 
+        await PastResultsOverlap.LockSocialsAsync(db, clubId, cancellationToken);
         var bound = db.PastResultPlayers.Where(b => b.PlayerId == playerId);
         await bound.ExecuteUpdateAsync(set => set.SetProperty(b => b.PlayerId, request.MemberId), cancellationToken);
-        if (await PlaysThemselvesAsync(db, clubId, request.MemberId, cancellationToken))
+        // Checked as it will be: returning without a commit rolls the move back.
+        if (await RefusalAsync(db, clubId, request.MemberId, cancellationToken) is { } refusal)
         {
-            // Returning without a commit rolls the move back.
-            return Refusals.Conflict(RefusalCode.SamePlayerTwice, "A game has both of them in it.");
+            return refusal;
         }
 
         await unclaimed.ExecuteDeleteAsync(cancellationToken);
@@ -50,7 +51,7 @@ public static class LinkUnclaimedPlayer
         return TypedResults.NoContent();
     }
 
-    private static async Task<bool> PlaysThemselvesAsync(TennisDbContext db, Guid clubId, Guid memberId, CancellationToken cancellationToken)
+    private static async Task<ProblemHttpResult?> RefusalAsync(TennisDbContext db, Guid clubId, Guid memberId, CancellationToken cancellationToken)
     {
         var uploads = await db.PastResultsUploads.AsNoTracking()
             .Where(u => u.ClubId == clubId && u.SavedAt != null && u.Players.Any(b => b.PlayerId == memberId))
@@ -63,7 +64,21 @@ public static class LinkUnclaimedPlayer
                 .Select(m => new { m.PlayerId, m.Player.Name })
                 .ToListAsync(cancellationToken))
             .ConvertAll(p => (p.PlayerId, p.Name));
-        return uploads.Exists(upload =>
-            upload.Results.Exists(new PastResultNames(players, upload.Players.Select(b => (b.Name, b.PlayerId))).HasOnePlayerTwice));
+        foreach (var upload in uploads)
+        {
+            var names = new PastResultNames(players, upload.Players.Select(b => (b.Name, b.PlayerId)));
+            var theirs = upload.Results.FindAll(row => row.Home.Concat(row.Away).Any(name => names.PlayerOf(name) == memberId));
+            if (theirs.Exists(names.HasOnePlayerTwice))
+            {
+                return Refusals.Conflict(RefusalCode.SamePlayerTwice, "A game has both of them in it.");
+            }
+
+            if (await PastResultsOverlap.FoundAsync(db, clubId, upload.SocialId, theirs, names, players, cancellationToken))
+            {
+                return Refusals.Conflict(RefusalCode.PastResultsOverlap, "As one Player, they have a game recorded twice.");
+            }
+        }
+
+        return null;
     }
 }

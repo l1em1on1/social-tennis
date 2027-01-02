@@ -1,12 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { PlayerOptions } from "@/components/player-options";
-import { Button } from "@/components/ui/button";
+import { AlreadyAMember, MemberPick } from "@/components/member-pick";
 import { Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { HiddenFields } from "@/components/ui/hidden-fields";
-import { Select } from "@/components/ui/select";
 import { SheetDialog, useSheetFor } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { claimUnclaimedPlayer, linkUnclaimedPlayer } from "@/lib/actions/clubs";
@@ -53,17 +51,7 @@ export function UnclaimedPlayers({
                 {memberWords.give}
               </SubmitButton>
             </form>
-            {members.length > 0 && (
-              <Button
-                variant="ghost"
-                aria-haspopup="dialog"
-                aria-label={memberWords.linkLabel(player.name)}
-                className="self-start"
-                onClick={() => open(player)}
-              >
-                {memberWords.link}
-              </Button>
-            )}
+            {members.length > 0 && <AlreadyAMember name={player.name} onClick={() => open(player)} />}
           </li>
         ))}
       </ul>
@@ -72,18 +60,9 @@ export function UnclaimedPlayers({
           <p className="text-fg-muted">{memberWords.linkHint(chosen.name)}</p>
           <form key={chosen.playerId} action={linkUnclaimedPlayer} className="flex flex-col gap-4">
             <HiddenFields fields={{ clubId, playerId: chosen.playerId, name: chosen.name }} />
-            <Field id="link-member" label={memberWords.linkMember}>
-              {(control) => (
-                <Select {...control} name="memberId" required defaultValue="">
-                  <option value="" disabled>
-                    {memberWords.linkPick}
-                  </option>
-                  <PlayerOptions name={chosen.name} players={members} />
-                </Select>
-              )}
-            </Field>
+            <MemberPick name={chosen.name} players={members} />
             <SubmitButton fullWidth pendingLabel={memberWords.linking}>
-              {memberWords.linkSubmit}
+              {nameMatchWords.same}
             </SubmitButton>
           </form>
         </SheetDialog>

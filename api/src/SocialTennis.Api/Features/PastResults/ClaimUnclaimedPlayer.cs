@@ -12,8 +12,8 @@ using SocialTennis.Api.Notifications;
 namespace SocialTennis.Api.Features.PastResults;
 
 /// <summary>
-/// A login already holding a Player with that name (any case) is refused, rather than given a second: the two can't be
-/// made one.
+/// A login already holding a Player with that name (any case) is refused, rather than given a second. Where that one is a
+/// member, <see cref="LinkUnclaimedPlayer"/> makes the two one.
 /// </summary>
 public static class ClaimUnclaimedPlayer
 {
