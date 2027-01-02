@@ -1,0 +1,91 @@
+export const meta = {
+  name: "audit",
+  description:
+    "Read-only: asks one question of many files. Haiku flags problems, a few files an agent, then Opus checks each flag. Runs only at the owner's request. Input: {question, files, filesPerAgent?}",
+  phases: [{ title: "Flag" }, { title: "Check" }],
+};
+
+const FLAGS_PER_CHECK = 8;
+
+const flagsSchema = {
+  type: "object",
+  required: ["flags"],
+  properties: {
+    flags: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["place", "problem", "evidence"],
+        properties: {
+          place: { type: "string", description: "path:line in the file you were given" },
+          problem: { type: "string", description: "one sentence" },
+          evidence: { type: "string", description: "path:line of what shows it, and the words or code there" },
+        },
+      },
+    },
+  },
+};
+
+const verdictsSchema = {
+  type: "object",
+  required: ["verdicts"],
+  properties: {
+    verdicts: {
+      type: "array",
+      items: {
+        type: "object",
+        required: ["flag", "real", "reason"],
+        properties: {
+          flag: { type: "integer", description: "the flag's number" },
+          real: { type: "boolean" },
+          reason: { type: "string", description: "what you read that settles it, with path:line" },
+          fix: { type: "string", description: "for a real one, the smallest change that puts it right" },
+        },
+      },
+    },
+  },
+};
+
+const inGroupsOf = (size, items) =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, group) => items.slice(group * size, (group + 1) * size));
+
+const { question, files, filesPerAgent = 3 } = args ?? {};
+if (!question || !Array.isArray(files) || files.length === 0 || !(filesPerAgent >= 1)) {
+  throw new Error('Say what to ask and of which files: {"question": "...", "files": ["docs/architecture.md"]}');
+}
+
+phase("Flag");
+const batches = inGroupsOf(filesPerAgent, files);
+const answers = await pipeline(batches, (batch) =>
+  agent(
+    `${question}\n\nAsk it of these files, each read in full:\n${batch.map((file) => `- ${file}`).join("\n")}\n\nFlag each problem you find. None is a fine answer. Someone else checks your flags, so give the place and the evidence for each.`,
+    { label: batch.join(", "), phase: "Flag", agentType: "auditor", model: "haiku", schema: flagsSchema },
+  ),
+);
+const unread = batches.filter((_, batch) => !answers[batch]).flat();
+const flags = answers.flatMap((answer) => answer?.flags ?? []).map((flag, index) => ({ number: index + 1, ...flag }));
+log(`${flags.length} flags from ${files.length - unread.length} of ${files.length} files`);
+
+phase("Check");
+const checks = await pipeline(inGroupsOf(FLAGS_PER_CHECK, flags), (group) =>
+  agent(
+    `The question was: ${question}\n\nA quicker reader flagged these. For each, read the place and the evidence yourself, then say whether it's real. Look for what would prove it wrong. Look for no other problems.\n\n${JSON.stringify(group, null, 2)}`,
+    {
+      label: `Flags ${group[0].number} to ${group.at(-1).number}`,
+      phase: "Check",
+      agentType: "auditor",
+      model: "opus",
+      schema: verdictsSchema,
+    },
+  ),
+);
+const verdicts = new Map(checks.flatMap((check) => check?.verdicts ?? []).map(({ flag, ...verdict }) => [flag, verdict]));
+const checked = flags.filter(({ number }) => verdicts.has(number)).map((flag) => ({ ...flag, ...verdicts.get(flag.number) }));
+
+return {
+  real: checked.filter(({ real }) => real),
+  notReal: checked.filter(({ real }) => !real),
+  // Neither list is a pass: an agent stopped or failed, so nobody answered for these.
+  unchecked: flags.filter(({ number }) => !verdicts.has(number)),
+  unread,
+};
