@@ -2402,6 +2402,7 @@ export interface components {
             players: components["schemas"]["ChallengePlayerView"][];
             /** Format: date */
             today: string;
+            timeZone: string;
             score: null | components["schemas"]["ChallengeScoreView"];
         };
         ClaimUnclaimedPlayerRequest: {

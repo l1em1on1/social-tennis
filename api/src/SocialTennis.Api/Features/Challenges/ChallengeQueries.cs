@@ -16,8 +16,9 @@ internal static class ChallengeQueries
     public static IQueryable<Challenge> Live(TennisDbContext db, DateTimeOffset now)
     {
         var utcNow = now.UtcDateTime;
+        var approved = db.Challenges.Where(Approved(now));
         return db.Challenges.Where(c => c.Ending == null
-            && !(c.Score != null && (c.Score.ConfirmedAt != null || c.Score.AnswerBy <= now))
+            && !approved.Any(a => a.Id == c.Id)
             && (c.Players.All(p => p.AcceptedAt != null)
                 || c.Date >= DateOnly.FromDateTime(TennisDbContext.ClockIn(c.Club.TimeZone, utcNow))));
     }

@@ -249,8 +249,9 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a social is kept as long as the
           social is, and an invitation counts only while that player is a member of the club. Replies to a week of coaching go after 30
           days. A challenge goes 30 days after someone says no or cancels it, or else 30 days after its date, or after the last score the
-          two sides couldn&apos;t agree on. One with an agreed score is kept as a league&apos;s results are, so its players can look back at
-          it. A coach&apos;s details go when the club takes them off. Backups of the database are kept for up to three weeks.
+          two sides couldn&apos;t agree on. One whose score the other side said yes to, or didn&apos;t answer within 3 days, is kept as a
+          league&apos;s results are, so its players can look back at it. A coach&apos;s details go when the club takes them off. Backups of
+          the database are kept for up to three weeks.
         </p>
       </Section>
 
@@ -259,8 +260,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, with any phone or browser it had notifications
           on for, and its players are kept as &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days they picked
           and their usual week go, and so do their replies to coaching and to socials still to come. Their replies to socials already played
-          stay, as &ldquo;Former player&rdquo;. Their challenges still to play are cancelled, and go after 30 days. Those played stay, as
-          &ldquo;Former player&rdquo;.
+          stay, as &ldquo;Former player&rdquo;. Their challenges still to play are cancelled, and go after 30 days. Those with a score
+          that&apos;s kept stay, as &ldquo;Former player&rdquo;.
         </p>
       </Section>
 
