@@ -273,7 +273,7 @@ test.describe("a member, with a child on the same login", () => {
   test("challenging someone, found by name", PICTURED, async ({ page }, testInfo) => {
     await as(page, testInfo, FIXTURE_MEMBER, "/challenges/new");
     await page.getByRole("combobox", { name: challengeWords.form.opponent }).pressSequentially("benn");
-    await page.getByRole("option", { name: challengeWords.form.player({ name: "Jo Bennett", level: 4 }) }).click();
+    await page.getByRole("option", { name: `Jo Bennett · ${challengeWords.form.level(4)}` }).click();
     await expectPhoneWidth(page, "the challenge form");
     await expectNoSeriousA11yViolations(page);
   });

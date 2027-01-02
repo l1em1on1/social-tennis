@@ -70,7 +70,11 @@ export function ChallengePlayerPick({
         <Combobox
           {...control}
           name={name}
-          options={candidates.map((candidate) => ({ value: candidate.playerId, label: words.player(candidate) }))}
+          options={candidates.map((found) => ({
+            value: found.playerId,
+            label: found.name,
+            detail: found.level ? words.level(found.level) : undefined,
+          }))}
           onType={look}
           placeholder={words.placeholder}
           listLabel={words.members}

@@ -48,7 +48,7 @@ export const challengeWords = {
     looking: "Looking…",
     lookFailed: "That search didn't work. Try again.",
     pick: "Pick someone from the list.",
-    player: ({ name, level }: { name: string; level?: number | null }) => (level ? `${name} · level ${level}` : name),
+    level: (level: number) => `level ${level}`,
     scoring: "How will you score it?",
     sets: "Sets",
     games: "Games won",
@@ -117,10 +117,10 @@ export const challengeNotices = notices("challenge", {
     "challenge-accepted": didntSave("You've said yes to this one already. To get out of it, call it off."),
   },
   done: {
-    made: "Sent! We'll tell you when everyone's in.",
+    made: "Sent! It's on once everyone says yes.",
     accepted: "Got it! You're in.",
     declined: "Got it. We've told the others it's off.",
-    changed: "All set! We've told the others.",
+    changed: "All set! Your change is saved.",
     cancelled: "Done! It's off, and we've told the others.",
   },
 });
