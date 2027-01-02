@@ -1,6 +1,6 @@
 import { ladderWords } from "@/words/ladder";
 import { leagueSetupWords } from "@/words/league-setup";
-// For `LeagueSetupForm` alone, so not an entry of its own ("use client").
+// For the league and challenge forms alone, so not an entry of its own ("use client").
 import { useState, type ReactNode } from "react";
 import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Checkbox, Field, Input } from "@/components/ui/field";
