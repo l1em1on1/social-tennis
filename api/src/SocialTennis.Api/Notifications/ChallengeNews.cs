@@ -18,6 +18,7 @@ internal sealed record ChallengeNews(Challenge Challenge, ChallengeState State, 
             .Include(c => c.CreatedBy)
             .Include(c => c.EndedBy)
             .Include(c => c.Players).ThenInclude(p => p.Player)
+            .Include(c => c.Score!.EnteredBy)
             .SingleOrDefaultAsync(c => c.Id == challengeId, cancellationToken);
         return challenge is null
             ? null
@@ -30,6 +31,8 @@ internal sealed record ChallengeNews(Challenge Challenge, ChallengeState State, 
     public NotificationMessage Message(MessageWords words) =>
         NotificationMessage.Of(words, NotificationSubject.Challenge(Challenge.Id), $"/challenges/{Challenge.Id}");
 
-    private static string Match(Challenge challenge) => string.Join(
-        " v ", ChallengeOrder.Of(challenge).GroupBy(p => p.Side).Select(side => string.Join(" & ", side.Select(p => p.Player.Name))));
+    public static string Side(Challenge challenge, int side) =>
+        string.Join(" & ", ChallengeOrder.Of(challenge).Where(p => p.Side == side).Select(p => p.Player.Name));
+
+    private static string Match(Challenge challenge) => $"{Side(challenge, 1)} v {Side(challenge, 2)}";
 }

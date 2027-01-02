@@ -23,6 +23,9 @@ public static class ChallengesEndpoints
         app.MapGet("/players/{playerId:guid}/challenges", GetPlayerChallenges.HandleAsync)
             .WithName(nameof(GetPlayerChallenges));
 
+        app.MapGet("/players/{playerId:guid}/challenge-results", GetPlayerChallengeResults.HandleAsync)
+            .WithName(nameof(GetPlayerChallengeResults));
+
         var challenge = app.MapGroup("/challenges/{challengeId:guid}");
 
         challenge.MapGet("", GetChallenge.HandleAsync)
@@ -31,21 +34,30 @@ public static class ChallengesEndpoints
         var asPlayer = challenge.MapGroup("/players/{playerId:guid}");
 
         asPlayer.MapPut("/accepted", AcceptChallenge.HandleAsync)
-            .ProducesRefusal(RefusalCode.ChallengeOver)
+            .ProducesRefusal(RefusalCode.ChallengeOver, RefusalCode.GameScored)
             .WithName(nameof(AcceptChallenge));
 
         asPlayer.MapPut("/declined", DeclineChallenge.HandleAsync)
-            .ProducesRefusal(RefusalCode.ChallengeOver, RefusalCode.ChallengeAccepted)
+            .ProducesRefusal(RefusalCode.ChallengeOver, RefusalCode.GameScored, RefusalCode.ChallengeAccepted)
             .WithName(nameof(DeclineChallenge));
 
         asPlayer.MapPut("/date", ArrangeChallenge.HandleAsync)
             .ValidatesBody<ArrangeChallengeRequest, ArrangeChallengeRequest.Validator>()
-            .ProducesRefusal(RefusalCode.ChallengeOver)
+            .ProducesRefusal(RefusalCode.ChallengeOver, RefusalCode.GameScored)
             .WithName(nameof(ArrangeChallenge));
 
         asPlayer.MapPut("/cancelled", CancelChallenge.HandleAsync)
-            .ProducesRefusal(RefusalCode.ChallengeOver)
+            .ProducesRefusal(RefusalCode.ChallengeOver, RefusalCode.GameScored)
             .WithName(nameof(CancelChallenge));
+
+        asPlayer.MapPut("/score", EnterChallengeScore.HandleAsync)
+            .ValidatesBody<EnterChallengeScoreRequest, EnterChallengeScoreRequest.Validator>()
+            .ProducesRefusal(RefusalCode.ChallengeOver, RefusalCode.ChallengeNotYet, RefusalCode.GameScored, RefusalCode.ScoreChanged)
+            .WithName(nameof(EnterChallengeScore));
+
+        asPlayer.MapPut("/score/confirmed", ConfirmChallengeScore.HandleAsync)
+            .ProducesRefusal(RefusalCode.NothingToAnswer, RefusalCode.ScoreChanged)
+            .WithName(nameof(ConfirmChallengeScore));
 
         return app;
     }

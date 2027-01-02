@@ -106,6 +106,8 @@ public class TennisDbContext(DbContextOptions<TennisDbContext> options) : DbCont
 
     public DbSet<ChallengePlayer> ChallengePlayers => Set<ChallengePlayer>();
 
+    public DbSet<ChallengeScore> ChallengeScores => Set<ChallengeScore>();
+
     public DbSet<PastResultsUpload> PastResultsUploads => Set<PastResultsUpload>();
 
     public DbSet<PastResult> PastResults => Set<PastResult>();

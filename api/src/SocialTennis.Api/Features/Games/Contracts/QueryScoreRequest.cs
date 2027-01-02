@@ -12,7 +12,7 @@ public record QueryScoreRequest(
     {
         public Validator()
         {
-            Include(new IScoreEntry.Validator());
+            Include(new ISetsEntry.Validator());
             RuleFor(request => request.Note)
                 .Must(note => (note?.Trim().Length ?? 0) <= ScoreConfirmation.NoteMaxLength)
                 .WithProblem(new FieldProblem(

@@ -7,6 +7,6 @@ public record SubmitScoreRequest(DateOnly PlayedOn, IReadOnlyList<ScoreSet> Sets
 {
     public sealed class Validator : AbstractValidator<SubmitScoreRequest>
     {
-        public Validator() => Include(new IScoreEntry.Validator());
+        public Validator() => Include(new ISetsEntry.Validator());
     }
 }

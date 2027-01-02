@@ -23,6 +23,7 @@ public enum RefusalCode
     AlreadyWithdrawn,
     CalledLately,
     ChallengeAccepted,
+    ChallengeNotYet,
     ChallengeOver,
     CoachingPlayersIn,
     CourtNumberTaken,
