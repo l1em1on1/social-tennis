@@ -6,7 +6,6 @@ import { LEVELS, type LevelRange } from "@/lib/club";
 
 type End = keyof LevelRange;
 
-/** Controlled: React resets a form's uncontrolled fields when its action finishes, which would wipe them on a refusal. */
 function LevelField({ id, end, start, error }: { id: string; end: End; start: number | null; error?: string }): ReactNode {
   const [level, setLevel] = useState(start === null ? "" : String(start));
   return (

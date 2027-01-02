@@ -310,7 +310,7 @@ export const RetirementNotTaken: Story = {
   },
 };
 
-/** React resets an uncontrolled field when the form's action finishes, which would lose the note. */
+/** A refused query keeps the note. */
 export const QueryNotTaken: Story = {
   render: () => onPage(scoreForm("query")),
   beforeEach: () =>
