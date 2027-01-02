@@ -31,6 +31,7 @@ import { standingsWords } from "@/words/standings";
 import { ladderWords } from "@/words/ladder";
 import {
   FIXTURE_ADMIN,
+  FIXTURE_CHALLENGE_IDS,
   FIXTURE_UNANSWERED,
   FIXTURE_PAST_CANCELLED_WEEK,
   FIXTURE_CHILD_PLAYER_ID,
@@ -65,6 +66,7 @@ import {
 } from "../mock-api/fixture";
 import { logIn, requestSignInLink } from "./support/auth";
 import { expectNoSeriousA11yViolations } from "./support/axe";
+import { challengeWords } from "@/words/challenges";
 import { coachingWords, manageCoachingWords } from "@/words/coaching";
 import { replyWords } from "@/words/replies";
 import { notificationWords } from "@/words/notifications";
@@ -247,6 +249,32 @@ test.describe("a member, with a child on the same login", () => {
       "href",
       `/games/${FIXTURE_RUNNING_GAME_IDS.ellaNia}`,
     );
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("Home's challenges, and the one to answer", PICTURED, async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/");
+    const rows = page.getByRole("list", { name: challengeWords.card.label }).getByRole("listitem");
+    await expect(rows).toHaveText([
+      new RegExp(`^v Jo Bennett${challengeWords.state.yours}Wed 25 Nov, 18:30 · 6 - astro`),
+      new RegExp(`^${gameListWords.withPartners(["Nia Brooks"])} v Chris Lee & Ella Grant${challengeWords.state.On}Sat 28 Nov`),
+    ]);
+    await rows.first().getByRole("link").click();
+    await expect(page.getByRole("button", { name: challengeWords.answer.yes.one })).toBeVisible();
+    await expectPhoneWidth(page, "a challenge");
+    await expectNoSeriousA11yViolations(page);
+  });
+
+  test("a challenge that's on", async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, `/challenges/${FIXTURE_CHALLENGE_IDS.on}`);
+    await expect(page.getByText(challengeWords.on)).toBeVisible();
+  });
+
+  test("challenging someone, found by name", PICTURED, async ({ page }, testInfo) => {
+    await as(page, testInfo, FIXTURE_MEMBER, "/challenges/new");
+    await page.getByRole("combobox", { name: challengeWords.form.opponent }).pressSequentially("benn");
+    await page.getByRole("option", { name: challengeWords.form.player({ name: "Jo Bennett", level: 4 }) }).click();
+    await expectPhoneWidth(page, "the challenge form");
     await expectNoSeriousA11yViolations(page);
   });
 

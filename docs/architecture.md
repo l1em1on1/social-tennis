@@ -229,10 +229,10 @@ A feature's routes and who may call them are in its `<Feature>Endpoints.cs`, its
 | Players and their default times | `Features/Players/` | `app/(app)/profiles/` |
 | Leagues: Teams, the start, the ladder and Standings, closing a Stage, moves, Withdrawal, the partner swap | `Features/Leagues/`; `Domain/Ladder.cs`, `Standings.cs`, `Relegation.cs` | `app/(app)/leagues/`, `app/(app)/manage/leagues/` |
 | Games: Scores, who plays, Substitutes, arranging, corrections, confirming, settling | `Features/Games/`; `Domain/GameRules.cs`, `ScoreRules.cs`, `GameLineup.cs` | `app/(app)/games/` |
-| Home | `Features/Leagues/GetPlayerGames.cs`, and the Socials and Coaching reads | `app/(app)/page.tsx` |
+| Home | `Features/Leagues/GetPlayerGames.cs`, and the Socials, Coaching and Challenges reads | `app/(app)/page.tsx` |
 | Socials: weeks, replies, the list, the draw, scores, invitations | `Features/Socials/`; `Domain/SocialWeeks.cs`, `SocialPlaces.cs`, `SocialDraw.cs`, `SocialRounds.cs` | `app/(app)/socials/`, `app/(app)/manage/socials/` |
 | Coaching: the timetable, the replies to each week, the coaches | `Features/Coaching/`; `Domain/CoachingWeeks.cs` | `app/(app)/coaching/`, `app/(app)/manage/clubs/[clubId]/coaching/`; its words are in `words/coaching.ts` |
-| Challenges: making one, the answers, moving and cancelling it, and what leaving a club does to them | `Features/Challenges/`; `Domain/Challenge.cs` | none yet |
+| Challenges: making one, the answers, moving and cancelling it, and what leaving a club does to them | `Features/Challenges/`; `Domain/Challenge.cs` | `app/(app)/challenges/`, `components/challenge*.tsx`; its words are in `words/challenges.ts` |
 | Roles and Admin | `Access/`, `Features/Users/`, the role routes in `Features/Clubs/` | `app/(app)/admin/`, `app/(app)/manage/` |
 
 What ties them together:
