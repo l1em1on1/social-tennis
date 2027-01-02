@@ -5,11 +5,10 @@ using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Contracts;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Features.Challenges.Contracts;
-using SocialTennis.Api.Membership;
 
 namespace SocialTennis.Api.Features.Challenges;
 
-/// <summary>Those waiting for answers, and those on, in every Club the Player is in.</summary>
+/// <summary>Those waiting for answers, and those on with no approved score yet, in every Club the Player is in.</summary>
 public static class GetPlayerChallenges
 {
     public static async Task<Results<Ok<GetPlayerChallengesResponse>, NotFound>> HandleAsync(
@@ -21,10 +20,13 @@ public static class GetPlayerChallenges
             return TypedResults.NotFound();
         }
 
-        var memberships = ClubMembers.Active(db).Where(m => m.PlayerId == playerId);
+        var live = ChallengeQueries.Live(db, clock.GetUtcNow());
         var challenges = await ChallengeQueries.ReadAsync(
-            ChallengeQueries.Live(db, clock.GetUtcNow())
-                .Where(c => c.Players.Any(p => p.PlayerId == playerId) && memberships.Any(m => m.ClubId == c.ClubId)),
+            ChallengeQueries.Of(db, playerId)
+                .Where(c => live.Any(l => l.Id == c.Id))
+                .OrderBy(c => c.Date)
+                .ThenBy(c => c.StartTime)
+                .ThenBy(c => c.Id),
             userId,
             clock,
             cancellationToken);

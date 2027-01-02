@@ -47,7 +47,12 @@ public class Challenge
 
     public List<ChallengePlayer> Players { get; set; } = [];
 
-    /// <summary>Today is the Club's. ChallengeQueries.Live is the same rule for a query: change one with the other.</summary>
+    public ChallengeScore? Score { get; set; }
+
+    /// <summary>
+    /// Today is the Club's. ChallengeQueries.Live is the same rule for a query, less those with an approved score: change
+    /// one with the other.
+    /// </summary>
     public ChallengeState StateOn(DateOnly today) => Ending switch
     {
         ChallengeEnding.Declined => ChallengeState.Declined,

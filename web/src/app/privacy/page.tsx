@@ -59,7 +59,7 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           </li>
           <li>
             The games your players challenge others to, or are challenged to: who&apos;s on which side, who said yes, when and where, how
-            it&apos;s scored, whether it&apos;s friendly or private, and who said no or cancelled it.
+            it&apos;s scored, whether it&apos;s friendly or private, who said no or cancelled it, its score and who entered it.
           </li>
           <li>
             Each player&apos;s replies to a social&apos;s weeks (in, maybe or out, and whether they&apos;re happy to play singles), each
@@ -206,7 +206,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
             Any member of the club, when they pick who to challenge to a game: the names and levels of the club&apos;s other players,
             children&apos;s included. Never an email address.
           </li>
-          <li>The players in a challenge: that challenge, and who&apos;s said yes. Nobody else sees it, managers and Admins included.</li>
+          <li>
+            The players in a challenge: that challenge, who&apos;s said yes, and its score. Nobody else sees it, managers and Admins
+            included.
+          </li>
           <li>
             Whoever a social&apos;s manager sends a picture of a week&apos;s draw to, say in the club&apos;s group chat: the names in it,
             guests included, who plays with and against whom, and any scores. They don&apos;t need to be in the club or sign in to see it.
@@ -245,8 +248,10 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           forgotten. It doesn’t give access to the social. A club&apos;s results from before it used the app are kept until an Admin removes
           them, and none goes back more than two years from when they were loaded. Who&apos;s invited to a social is kept as long as the
           social is, and an invitation counts only while that player is a member of the club. Replies to a week of coaching go after 30
-          days. A challenge goes 30 days after someone says no or cancels it, or else 30 days after its date. A coach&apos;s details go when
-          the club takes them off. Backups of the database are kept for up to three weeks.
+          days. A challenge goes 30 days after someone says no or cancels it, or else 30 days after its date, or after the last score the
+          two sides couldn&apos;t agree on. One whose score the other side said yes to is kept as a league&apos;s results are, so its
+          players can look back at it. So is one whose score they left unanswered for 3 days, unless the two sides had entered different
+          ones. A coach&apos;s details go when the club takes them off. Backups of the database are kept for up to three weeks.
         </p>
       </Section>
 
@@ -255,7 +260,8 @@ export default async function PrivacyPage(): Promise<ReactNode> {
           Email {contact}, and we&apos;ll do it. When an account is deleted, its login goes, with any phone or browser it had notifications
           on for, and its players are kept as &ldquo;Former player&rdquo;, so other members&apos; results stay correct. The days they picked
           and their usual week go, and so do their replies to coaching and to socials still to come. Their replies to socials already played
-          stay, as &ldquo;Former player&rdquo;. Their challenges still to play are cancelled, and go after 30 days.
+          stay, as &ldquo;Former player&rdquo;. Their challenges still to play are cancelled, and go after 30 days. Those with a score
+          that&apos;s kept stay, as &ldquo;Former player&rdquo;.
         </p>
       </Section>
 

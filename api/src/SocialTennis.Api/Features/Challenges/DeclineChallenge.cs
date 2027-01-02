@@ -35,7 +35,7 @@ public static class DeclineChallenge
 
         if (!locked.IsStillToPlay)
         {
-            return LockedChallenge.Over();
+            return locked.Settled();
         }
 
         if (challenge.Players.Single(p => p.PlayerId == playerId).AcceptedAt is not null)

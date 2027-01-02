@@ -142,6 +142,67 @@ namespace SocialTennis.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.ChallengeScore", b =>
+                {
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AnswerBy")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("EnteredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EnteredById")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("EnteredSide")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("Retired")
+                        .HasColumnType("boolean");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<int?>("Winner")
+                        .HasColumnType("integer");
+
+                    b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Sets", "SocialTennis.Api.Domain.ChallengeScore.Sets#ScoreSet", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<int>("First");
+
+                            b1.Property<int?>("FirstTiebreak");
+
+                            b1.Property<int>("Second");
+
+                            b1.Property<int?>("SecondTiebreak");
+
+                            b1
+                                .ToJson("Sets")
+                                .HasColumnType("jsonb");
+                        });
+
+                    b.HasKey("ChallengeId");
+
+                    b.HasIndex("EnteredById");
+
+                    b.ToTable("ChallengeScores", t =>
+                        {
+                            t.HasCheckConstraint("CK_ChallengeScores_EnteredSide", "\"EnteredSide\" IN (1, 2)");
+
+                            t.HasCheckConstraint("CK_ChallengeScores_Winner", "\"Winner\" IN (1, 2)");
+                        });
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.Club", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2141,6 +2202,24 @@ namespace SocialTennis.Api.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("SocialTennis.Api.Domain.ChallengeScore", b =>
+                {
+                    b.HasOne("SocialTennis.Api.Domain.Challenge", "Challenge")
+                        .WithOne("Score")
+                        .HasForeignKey("SocialTennis.Api.Domain.ChallengeScore", "ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SocialTennis.Api.Domain.Player", "EnteredBy")
+                        .WithMany()
+                        .HasForeignKey("EnteredById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Challenge");
+
+                    b.Navigation("EnteredBy");
+                });
+
             modelBuilder.Entity("SocialTennis.Api.Domain.ClubInvite", b =>
                 {
                     b.HasOne("SocialTennis.Api.Domain.Club", "Club")
@@ -3014,6 +3093,8 @@ namespace SocialTennis.Api.Migrations
             modelBuilder.Entity("SocialTennis.Api.Domain.Challenge", b =>
                 {
                     b.Navigation("Players");
+
+                    b.Navigation("Score");
                 });
 
             modelBuilder.Entity("SocialTennis.Api.Domain.CoachingWeek", b =>

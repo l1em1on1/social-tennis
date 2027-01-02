@@ -4,6 +4,7 @@ using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Jobs;
@@ -75,12 +76,29 @@ public sealed class PurgeInactiveAccountsJob(
         await db.CoachingSessions.Where(s => s.RemovedAt < coachedBefore).ExecuteDeleteAsync(cancellationToken);
         logger.LogInformation("Deleted {Coached} coaching weeks before {Before}.", coached, coachedBeforeDay);
 
-        // By its date where it never ended: nobody finished answering it, or it was on and has no score.
+        // By its date where it never ended and has no score. One the sides never agreed on goes too; an approved one stays.
         var challengedBefore = clock.GetUtcNow().AddDays(-Challenge.DaysKept);
         var challengedBeforeDay = DateOnly.FromDateTime(challengedBefore.UtcDateTime);
-        var challenged = await db.Challenges
-            .Where(c => c.Ending == null ? c.Date < challengedBeforeDay : c.EndedAt < challengedBefore)
-            .ExecuteDeleteAsync(cancellationToken);
+        var over = db.Challenges
+            .Where(c => c.Ending != null ? c.EndedAt < challengedBefore
+                : c.Score == null ? c.Date < challengedBeforeDay
+                : c.Score.ConfirmedAt == null && c.Score.AnswerBy == null && c.Score.EnteredAt < challengedBefore);
+        var challenged = 0;
+        foreach (var id in await over.Select(c => c.Id).ToListAsync(cancellationToken))
+        {
+            await items.RunAsync(
+                "Challenge",
+                id,
+                async () =>
+                {
+                    await using var transaction = await ChallengeLock.BeginAsync(db, id, cancellationToken);
+                    // Read again: its score may have been agreed while this waited for the lock.
+                    challenged += await over.Where(c => c.Id == id).ExecuteDeleteAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                },
+                cancellationToken);
+        }
+
         logger.LogInformation("Deleted {Challenged} Challenges over before {Before}.", challenged, challengedBefore);
 
         var sentBefore = clock.GetUtcNow().AddDays(-UserNotification.DaysKept);

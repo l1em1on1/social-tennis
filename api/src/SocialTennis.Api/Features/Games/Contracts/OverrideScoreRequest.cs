@@ -8,6 +8,6 @@ public record OverrideScoreRequest(DateOnly PlayedOn, IReadOnlyList<ScoreSet> Se
 {
     public sealed class Validator : AbstractValidator<OverrideScoreRequest>
     {
-        public Validator() => Include(new IScoreEntry.Validator());
+        public Validator() => Include(new ISetsEntry.Validator());
     }
 }

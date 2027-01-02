@@ -238,11 +238,14 @@ public partial class ManagerAccessTests(ManagerAccessTests.Factory factory) : Le
         ["GET /clubs/{clubId}/players/{playerId}/challenge-candidates"] = SignedIn,
         ["POST /clubs/{clubId}/players/{playerId}/challenges"] = SignedIn,
         ["GET /players/{playerId}/challenges"] = SignedIn,
+        ["GET /players/{playerId}/challenge-results"] = SignedIn,
         ["GET /challenges/{challengeId}"] = SignedIn,
         ["PUT /challenges/{challengeId}/players/{playerId}/accepted"] = SignedIn,
         ["PUT /challenges/{challengeId}/players/{playerId}/declined"] = SignedIn,
         ["PUT /challenges/{challengeId}/players/{playerId}/date"] = SignedIn,
         ["PUT /challenges/{challengeId}/players/{playerId}/cancelled"] = SignedIn,
+        ["PUT /challenges/{challengeId}/players/{playerId}/score"] = SignedIn,
+        ["PUT /challenges/{challengeId}/players/{playerId}/score/confirmed"] = SignedIn,
     };
 
     [Fact]

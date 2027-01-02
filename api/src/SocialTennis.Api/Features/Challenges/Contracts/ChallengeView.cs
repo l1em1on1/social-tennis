@@ -4,7 +4,8 @@ namespace SocialTennis.Api.Features.Challenges.Contracts;
 
 /// <summary>
 /// ScoreFormat is null when the score is the games each side won. EndedById is null while it's live, once it has
-/// expired, and when it was cancelled because a Player left the Club. Today is the Club's, and StartTime in its time zone.
+/// expired, and when it was cancelled because a Player left the Club. Today and StartTime are in TimeZone, the Club's.
+/// Score is null until one is entered: see its Status before counting it.
 /// </summary>
 public record ChallengeView(
     Guid Id,
@@ -19,9 +20,11 @@ public record ChallengeView(
     Guid CreatedById,
     Guid? EndedById,
     IReadOnlyList<ChallengePlayerView> Players,
-    DateOnly Today)
+    DateOnly Today,
+    string TimeZone,
+    ChallengeScoreView? Score)
 {
-    public static ChallengeView Of(Challenge challenge, DateOnly today, Guid userId) => new(
+    public static ChallengeView Of(Challenge challenge, DateOnly today, DateTimeOffset now, Guid userId) => new(
         challenge.Id,
         challenge.ClubId,
         challenge.Club.Name,
@@ -37,5 +40,7 @@ public record ChallengeView(
             .. ChallengeOrder.Of(challenge)
                 .Select(p => new ChallengePlayerView(p.PlayerId, p.Player.Name, p.Side, p.AcceptedAt is not null, p.Player.UserId == userId)),
         ],
-        today);
+        today,
+        challenge.Club.TimeZone,
+        challenge.Score is { } score ? ChallengeScoreView.Of(score, now) : null);
 }
