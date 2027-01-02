@@ -25,6 +25,8 @@ interface ComboboxProps extends FieldControlProps {
   listLabel?: string;
   /** For a list too long to hold: `options` are then whatever the text so far finds. */
   onType?: (text: string) => void;
+  /** While `options` still answer an earlier text: a typed name isn't taken from them. */
+  looking?: boolean;
   /** When the typed text matches nothing. */
   noMatches?: string;
   /** Asked of the browser on submit when text is typed but nothing is chosen. */
@@ -46,6 +48,7 @@ export function Combobox({
   name,
   options,
   onType,
+  looking = false,
   placeholder,
   listLabel = words.list,
   noMatches = words.noMatches,
@@ -57,10 +60,12 @@ export function Combobox({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [text, setText] = useState("");
-  const [chosen, setChosen] = useState<ComboboxOption | null>(null);
+  const [picked, setPicked] = useState<ComboboxOption | null>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
 
+  const exact = looking ? [] : options.filter((option) => option.label.toLowerCase() === text.trim().toLowerCase());
+  const chosen = picked ?? (exact.length === 1 ? exact[0] : null);
   const shown = options.filter((option) => matches(option, text));
   const expanded = open && shown.length > 0;
 
@@ -80,7 +85,7 @@ export function Combobox({
   }, [expanded]);
 
   function choose(option: ComboboxOption): void {
-    setChosen(option);
+    setPicked(option);
     setText(option.label);
     setOpen(false);
     setActive(-1);
@@ -91,8 +96,7 @@ export function Combobox({
     onType?.(value);
     setOpen(true);
     setActive(-1);
-    const exact = options.filter((option) => option.label.toLowerCase() === value.trim().toLowerCase());
-    setChosen(exact.length === 1 ? exact[0] : null);
+    setPicked(null);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {

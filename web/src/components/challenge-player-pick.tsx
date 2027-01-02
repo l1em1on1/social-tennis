@@ -76,6 +76,7 @@ export function ChallengePlayerPick({
             detail: found.level ? words.level(found.level) : undefined,
           }))}
           onType={look}
+          looking={search === "looking"}
           placeholder={words.placeholder}
           listLabel={words.members}
           noMatches={search === "looking" ? words.looking : search === "failed" ? words.lookFailed : undefined}
