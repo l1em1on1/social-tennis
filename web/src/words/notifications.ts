@@ -9,8 +9,8 @@ const groups: Record<NotificationGroup, SwitchWords> = {
   Games: {
     label: "Games",
     hint: {
-      on: "When your game's date is agreed, moved or cleared, its score goes in or changes, or you're picked as a sub or not needed.",
-      off: "You won't hear about game dates, scores or being a sub.",
+      on: "When your game's date is agreed, moved or cleared, its score goes in or changes, you're picked as a sub or not needed, or someone challenges you to a game.",
+      off: "You won't hear about game dates, scores, being a sub or challenges.",
     },
   },
   Socials: {

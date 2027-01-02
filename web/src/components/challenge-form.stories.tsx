@@ -1,0 +1,120 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { redirect } from "@storybook/nextjs-vite/navigation.mock";
+import { expect, fn, mocked, waitFor } from "storybook/test";
+import { apiCall, scriptApi } from "@/lib/api/__mocks__/scripted";
+import { withNotice } from "@/lib/writes/core";
+import { challengeRefusals, challengeWords } from "@/words/challenges";
+import { ChallengeForm } from "./challenge-form";
+import { ALEX, CANDIDATES, CHALLENGE_ID, CLUB_ID, JO, NIA, SAM } from "./challenge-story-data";
+
+const words = challengeWords.form;
+const MAKE = "/clubs/{clubId}/players/{playerId}/challenges";
+const FAR = { playerId: "00000000-0000-4000-8000-0000000000e9", name: "Zoe Far", level: 2 };
+
+const meta = {
+  title: "Challenges/ChallengeForm",
+  component: ChallengeForm,
+  args: { clubId: CLUB_ID, playerId: ALEX.playerId, first: CANDIDATES, today: "2026-11-20", lastDay: "2026-12-20" },
+} satisfies Meta<typeof ChallengeForm>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+type Play = Parameters<NonNullable<Story["play"]>>[0];
+
+async function pick({ canvas, userEvent }: Play, label: string, name: string): Promise<void> {
+  await userEvent.type(canvas.getByRole("combobox", { name: label }), name);
+  await userEvent.click(await canvas.findByRole("option", { name: new RegExp(name) }));
+}
+
+/** What the search route answers, by what's typed. */
+function searching(found: (q: string) => Response): () => void {
+  const real = window.fetch;
+  window.fetch = fn(async (url) => found(new URL(String(url), location.href).searchParams.get("q") ?? ""));
+  return () => {
+    window.fetch = real;
+  };
+}
+const members = (q: string): Response =>
+  Response.json([...CANDIDATES, FAR].filter(({ name }) => name.toLowerCase().includes(q.toLowerCase())));
+
+export const Singles: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  beforeEach: () => {
+    const undo = [searching(members), scriptApi({ [`POST ${MAKE}`]: { status: 201, body: { id: CHALLENGE_ID } } })];
+    return () => undo.forEach((each) => each());
+  },
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    // Not among those the page came with.
+    await pick(context, words.opponent, FAR.name);
+    await expect(canvas.getByRole("combobox", { name: words.opponent })).toHaveValue(words.player(FAR));
+    await userEvent.type(canvas.getByLabelText(challengeWords.when.date), "2026-11-25");
+    await userEvent.click(canvas.getByRole("radio", { name: words.games }));
+    await userEvent.click(canvas.getByRole("radio", { name: challengeWords.kind.Private }));
+    await userEvent.click(canvas.getByRole("button", { name: words.send }));
+    await waitFor(() => expect(mocked(redirect)).toHaveBeenCalledWith(withNotice(`/challenges/${CHALLENGE_ID}`, "challenge", "made")));
+    await expect(mocked(apiCall)).toHaveBeenCalledWith("POST", MAKE, {
+      params: { path: { clubId: CLUB_ID, playerId: ALEX.playerId } },
+      body: {
+        kind: "Private",
+        partnerId: null,
+        opponentIds: [FAR.playerId],
+        date: "2026-11-25",
+        startTime: null,
+        court: null,
+        scoreFormat: null,
+      },
+    });
+  },
+};
+
+/** Refused, it keeps everything picked. */
+export const DoublesRefused: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  beforeEach: () => {
+    const undo = [searching(members), scriptApi({ [`POST ${MAKE}`]: { status: 409, body: { type: "not-a-club-member" } } })];
+    return () => undo.forEach((each) => each());
+  },
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    await userEvent.click(canvas.getByRole("radio", { name: words.doubles }));
+    await pick(context, words.partner, SAM.name);
+    await pick(context, words.firstOpponent, JO.name);
+    await pick(context, words.secondOpponent, NIA.name);
+    await userEvent.type(canvas.getByLabelText(challengeWords.when.date), "2026-11-25");
+    await userEvent.type(canvas.getByLabelText(challengeWords.when.start), "18:30");
+    await userEvent.click(canvas.getByRole("button", { name: words.send }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(challengeRefusals["not-a-club-member"]);
+    await expect(mocked(apiCall)).toHaveBeenCalledWith(
+      "POST",
+      MAKE,
+      expect.objectContaining({
+        body: expect.objectContaining({
+          partnerId: SAM.playerId,
+          opponentIds: [JO.playerId, NIA.playerId],
+          startTime: "18:30",
+          scoreFormat: { gamesPerSet: 6, setsPerGame: 1, matchTiebreakDecider: false },
+        }),
+      }),
+    );
+    await expect(canvas.getByRole("radio", { name: words.doubles })).toBeChecked();
+    await expect(canvas.getByRole("combobox", { name: words.partner })).toHaveValue(words.player(CANDIDATES[2]));
+    await expect(canvas.getByLabelText(challengeWords.when.date)).toHaveValue("2026-11-25");
+  },
+};
+
+export const NobodyPicked: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByLabelText(challengeWords.when.date), "2026-11-25");
+    await userEvent.click(canvas.getByRole("button", { name: words.send }));
+    await expect(await canvas.findByText(words.pick)).toBeVisible();
+    await expect(mocked(apiCall)).not.toHaveBeenCalled();
+  },
+};
+
+export const SearchFails: Story = {
+  beforeEach: () => searching(() => new Response(null, { status: 502 })),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("combobox", { name: words.opponent }), "zoe");
+    await expect(await canvas.findByText(words.lookFailed)).toBeVisible();
+  },
+};

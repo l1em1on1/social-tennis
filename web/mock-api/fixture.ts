@@ -1647,3 +1647,42 @@ export const fixtureCoaching: Schemas["ManagedCoachingSession"][] = [
     ],
   },
 ];
+
+const challenged = (member: FixtureMember, side: 1 | 2, hasAccepted = true): Omit<Schemas["ChallengePlayerView"], "isYours"> => ({
+  playerId: member.playerId,
+  name: member.name,
+  side,
+  hasAccepted,
+});
+
+/** In Riverside: one Alex is asked to, and one that's on. */
+export const FIXTURE_CHALLENGE_IDS = { asked: id("3", 1), on: id("3", 2) } as const;
+type FixtureChallenge = Omit<Schemas["ChallengeView"], "players"> & { players: Omit<Schemas["ChallengePlayerView"], "isYours">[] };
+const CHALLENGE = { clubId: RIVERSIDE.id, clubName: RIVERSIDE.name, endedById: null, today: FIXTURE_TODAY };
+export const fixtureChallenges: FixtureChallenge[] = [
+  {
+    ...CHALLENGE,
+    id: FIXTURE_CHALLENGE_IDS.asked,
+    kind: "Friendly",
+    state: "Waiting",
+    date: "2026-11-25",
+    startTime: "18:30:00",
+    court: "6 - astro",
+    scoreFormat: { gamesPerSet: 6, setsPerGame: 3, matchTiebreakDecider: true },
+    createdById: jo.playerId,
+    players: [challenged(jo, 1), challenged(alex, 2, false)],
+  },
+  {
+    ...CHALLENGE,
+    id: FIXTURE_CHALLENGE_IDS.on,
+    kind: "Private",
+    state: "On",
+    date: "2026-11-28",
+    startTime: null,
+    court: null,
+    scoreFormat: null,
+    createdById: alex.playerId,
+    players: [challenged(alex, 1), challenged(nia, 1), challenged(chris, 2), challenged(ella, 2)],
+  },
+];
+export const FIXTURE_CHALLENGE_LAST_DAY = "2026-12-20";

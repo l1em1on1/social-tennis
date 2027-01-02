@@ -1,6 +1,7 @@
 import { profileWords } from "@/words/profiles";
 import { homeWords, welcomeNotices } from "@/words/home";
 import type { ReactNode } from "react";
+import { ChallengesCard } from "@/components/challenges-card";
 import { NextCoachingCard } from "@/components/next-coaching-card";
 import { NextSocialCard } from "@/components/next-social-card";
 import { PlayerForm } from "@/components/player-form";
@@ -31,14 +32,15 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
   const inAClub = clubs.length > 0;
   const waitingOn = actingPlayer?.clubs.filter((club) => !club.approved).map((club) => club.name) ?? [];
   // Switching the Acting Player switches all of it: their Games, and their next social and coaching.
-  const [{ data: games }, socials, { data: coaching }] =
+  const [{ data: games }, socials, { data: coaching }, { data: challenged }] =
     actingPlayer && inAClub
       ? await Promise.all([
           api.GET("/players/{playerId}/games", { params: { path: { playerId: actingPlayer.id } } }),
           readMemberSocials(api),
           api.GET("/coaching"),
+          api.GET("/players/{playerId}/challenges", { params: { path: { playerId: actingPlayer.id } } }),
         ])
-      : ([{ data: undefined }, null, { data: undefined }] as const);
+      : ([{ data: undefined }, null, { data: undefined }, { data: undefined }] as const);
   if (actingPlayer && inAClub && !games) {
     throw new Error(`GET /players/${actingPlayer.id}/games failed`);
   }
@@ -48,7 +50,7 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
     ? await Promise.all([api.GET("/notifications/preference"), api.GET("/notifications/device")])
     : [{ data: undefined }, { data: undefined }];
   const publicKey = notifications?.on ? device?.publicKey : null;
-  // Socials or coaching that didn't load leave their card out: Home is still about the Games.
+  // Socials, coaching or challenges that didn't load leave their card out: Home is still about the Games.
   const nextSocial = actingPlayer && socials ? nextAnswered(socials, actingPlayer.id) : null;
   const nextSession = actingPlayer && coaching ? nextCoaching(coaching.clubs, actingPlayer.id) : null;
   const owed =
@@ -59,6 +61,8 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
         ).length
       : 0) + owedStandingIn(games?.standingIn ?? []).length;
   const standingIn = games?.standingIn ?? [];
+  const anyChallenges = (challenged?.challenges.length ?? 0) > 0;
+  const challengesCard = actingPlayer && challenged && <ChallengesCard challenges={challenged.challenges} playerId={actingPlayer.id} />;
   const anyGames = standingIn.length > 0 || (games?.leagues ?? []).some((league) => league.games.length > 0);
 
   return (
@@ -134,18 +138,22 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
         </div>
       )}
 
+      {anyChallenges && challengesCard}
+
       {actingPlayer &&
         games &&
         (games.leagues.length === 0 && standingIn.length === 0 ? (
-          <EmptyState
-            title={homeWords.noGames}
-            description={homeWords.gamesHint(actingPlayer.name)}
-            action={
-              <ButtonLink href="/leagues" variant="secondary">
-                {homeWords.seeLeagues}
-              </ButtonLink>
-            }
-          />
+          !anyChallenges && (
+            <EmptyState
+              title={homeWords.noGames}
+              description={homeWords.gamesHint(actingPlayer.name)}
+              action={
+                <ButtonLink href="/leagues" variant="secondary">
+                  {homeWords.seeLeagues}
+                </ButtonLink>
+              }
+            />
+          )
         ) : (
           <>
             {/* The Games first: what to play or score next. A flex column below md: a bare grid would let a long word widen it. */}
@@ -166,6 +174,8 @@ export default async function Home({ searchParams }: PageProps<"/">): Promise<Re
             )}
           </>
         ))}
+
+      {!anyChallenges && challengesCard}
 
       <p className="text-sm text-fg-muted">{profileWords.account.signedInAs(viewer.email)}</p>
     </>

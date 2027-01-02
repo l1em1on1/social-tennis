@@ -21,6 +21,8 @@ interface ComboboxProps extends FieldControlProps {
   placeholder?: string;
   /** The suggestions list's accessible name, e.g. "Players". */
   listLabel?: string;
+  /** For a list too long to hold: `options` are then whatever the text so far finds. */
+  onType?: (text: string) => void;
   /** When the typed text matches nothing. */
   noMatches?: string;
   /** Asked of the browser on submit when text is typed but nothing is chosen. */
@@ -41,6 +43,7 @@ export function Combobox({
   id,
   name,
   options,
+  onType,
   placeholder,
   listLabel = words.list,
   noMatches = words.noMatches,
@@ -83,6 +86,7 @@ export function Combobox({
 
   function type(value: string): void {
     setText(value);
+    onType?.(value);
     setOpen(true);
     setActive(-1);
     const exact = options.filter((option) => option.label.toLowerCase() === value.trim().toLowerCase());

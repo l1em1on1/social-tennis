@@ -1,0 +1,41 @@
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
+import { challengeWords as words } from "@/words/challenges";
+import { ACCEPTED, ALEX, ASKED, CHALLENGE_ID, WAITING } from "./challenge-story-data";
+import { ChallengesCard } from "./challenges-card";
+
+const meta = {
+  title: "Challenges/ChallengesCard",
+  component: ChallengesCard,
+  args: {
+    playerId: ALEX.playerId,
+    challenges: [
+      ASKED,
+      { ...WAITING, id: "00000000-0000-4000-8000-0000000000e1" },
+      { ...ACCEPTED, id: "00000000-0000-4000-8000-0000000000e2" },
+    ],
+  },
+} satisfies Meta<typeof ChallengesCard>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const ToAnswer: Story = {
+  parameters: { chromatic: { disableSnapshot: false } },
+  play: async ({ canvas }) => {
+    const rows = within(canvas.getByRole("list", { name: words.card.label })).getAllByRole("listitem");
+    await expect(rows.map((row) => row.textContent)).toEqual([
+      `v Jo Bennett${words.state.yours}Wed 25 Nov, 18:30 · 6 - astroRiverside Tennis Club · ${words.kind.Friendly}`,
+      `v Jo Bennett${words.state.Waiting}Wed 25 NovRiverside Tennis Club · ${words.kind.Private}`,
+      `v Jo Bennett${words.state.On}Wed 25 NovRiverside Tennis Club · ${words.kind.Private}`,
+    ]);
+    await expect(within(rows[0]).getByRole("link")).toHaveAttribute("href", `/challenges/${CHALLENGE_ID}`);
+  },
+};
+
+export const None: Story = {
+  args: { challenges: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(words.card.none)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: words.challenge })).toHaveAttribute("href", "/challenges/new");
+  },
+};
