@@ -4,6 +4,7 @@ using SocialTennis.Api.Accounts;
 using SocialTennis.Api.Authentication;
 using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
+using SocialTennis.Api.Features.Challenges;
 using SocialTennis.Api.Notifications;
 
 namespace SocialTennis.Api.Jobs;
@@ -78,11 +79,26 @@ public sealed class PurgeInactiveAccountsJob(
         // By its date where it never ended and has no score. One the sides never agreed on goes too; an approved one stays.
         var challengedBefore = clock.GetUtcNow().AddDays(-Challenge.DaysKept);
         var challengedBeforeDay = DateOnly.FromDateTime(challengedBefore.UtcDateTime);
-        var challenged = await db.Challenges
+        var over = db.Challenges
             .Where(c => c.Ending != null ? c.EndedAt < challengedBefore
                 : c.Score == null ? c.Date < challengedBeforeDay
-                : c.Score.ConfirmedAt == null && c.Score.AnswerBy == null && c.Score.EnteredAt < challengedBefore)
-            .ExecuteDeleteAsync(cancellationToken);
+                : c.Score.ConfirmedAt == null && c.Score.AnswerBy == null && c.Score.EnteredAt < challengedBefore);
+        var challenged = 0;
+        foreach (var id in await over.Select(c => c.Id).ToListAsync(cancellationToken))
+        {
+            await items.RunAsync(
+                "Challenge",
+                id,
+                async () =>
+                {
+                    await using var transaction = await ChallengeLock.BeginAsync(db, id, cancellationToken);
+                    // Read again: its score may have been agreed while this waited for the lock.
+                    challenged += await over.Where(c => c.Id == id).ExecuteDeleteAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                },
+                cancellationToken);
+        }
+
         logger.LogInformation("Deleted {Challenged} Challenges over before {Before}.", challenged, challengedBefore);
 
         var sentBefore = clock.GetUtcNow().AddDays(-UserNotification.DaysKept);

@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SocialTennis.Api.Data;
 using SocialTennis.Api.Domain;
 using SocialTennis.Api.Features.Challenges.Contracts;
 
@@ -219,5 +222,27 @@ public sealed partial class ChallengesTests
 
         Assert.True(await IsKeptAsync(unanswered) && await IsKeptAsync(agreed));
         Assert.False(await IsKeptAsync(queried) || await IsKeptAsync(unscored));
+    }
+
+    [Fact]
+    public async Task A_score_agreed_as_the_nightly_job_reaches_it_is_kept()
+    {
+        var (clubId, _, ann, bob) = await PairAsync();
+        var id = await OnAsync(ann, clubId, bob);
+        await ScoredAsync(bob, id, Games(8, 10), (await ScoredAsync(ann, id, Games(10, 8))).Version);
+        factory.Clock.Now = ClockedTestFactory.Start.AddDays(Challenge.DaysKept + 2);
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<TennisDbContext>();
+        await using var confirming = await AdvisoryLocks.BeginAsync(db, AdvisoryLock.Challenge, id, CancellationToken.None);
+        var holder = await db.Database.SqlQuery<int>($"""SELECT pg_backend_pid() AS "Value" """).SingleAsync();
+        (await db.Challenges.Include(c => c.Score).SingleAsync(c => c.Id == id)).Score!.ConfirmedAt = factory.Clock.Now;
+        await db.SaveChangesAsync();
+        var purge = PurgeAsync();
+        await factory.WaitingOnAsync(holder);
+        await confirming.CommitAsync();
+        await purge;
+
+        Assert.True(await IsKeptAsync(id));
     }
 }
