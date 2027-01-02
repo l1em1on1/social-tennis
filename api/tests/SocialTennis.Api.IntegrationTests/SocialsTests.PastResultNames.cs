@@ -40,6 +40,46 @@ public partial class SocialsTests
     }
 
     [Fact]
+    public async Task A_name_given_to_a_member_is_asked_about_again_once_someone_else_has_it()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
+        await SavedAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]), new([], [new("Mo Sloe", mo.PlayerId)]));
+        var social = await CreatedAsync(manager, clubId);
+        var socialFile = await SocialPreviewAsync(clubId, social.Id, SinglesOnly([InWords(Today.AddDays(-1)), "Mo Sloe", "Pip Quill", 6, 1]));
+        var admin = await factory.AdminClientAsync();
+        (await admin.PutAsJsonAsync($"/clubs/{clubId}/past-results/{socialFile}?socialId={social.Id}", NoChoices)).EnsureSuccessStatusCode();
+        var unclaimed = await UnclaimedIdAsync(manager, clubId, "Mo Sloe");
+
+        var id = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0], [InWords(Today), "Mo Sloe", "Rex Sage", 6, 0]));
+
+        var asked = await PastResultsAsync(clubId);
+        var shared = Assert.Single(asked.Preview!.SharedNames);
+        Assert.Equal(new[] { mo.PlayerId, unclaimed }.Order(), shared.Players.Select(p => p.PlayerId).Order());
+        Assert.Equal(mo.PlayerId, Assert.Single(asked.EarlierPicks, p => p.Name == "Mo Sloe").PlayerId);
+        await AssertRefusedAsync(await SaveAsync(clubId, id, NoChoices), "shared-name-not-picked");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([], [new("Mo Sloe", mo.PlayerId)]))).StatusCode);
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        Assert.True((await WorkedOutAsync(manager, clubId, GameKind.Singles))[mo.PlayerId] > 1_300);
+    }
+
+    [Fact]
+    public async Task A_new_names_pick_stands_when_someone_of_that_name_joins_before_the_save()
+    {
+        var (clubId, manager) = await ClubAsync();
+        var mo = await MemberAsync(manager, clubId, "Maurice Sloe");
+        var id = await PreviewAsync(clubId, SinglesOnly([InWords(Today), "Mo Sloe", "Pip Quill", 6, 0]));
+        var joined = await MemberAsync(manager, clubId, "Mo Sloe");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await SaveAsync(clubId, id, new([], [new("Mo Sloe", mo.PlayerId)]))).StatusCode);
+
+        Assert.Equal(JobRunner.Succeeded, await WorkOutRatingsAsync());
+        var ratings = await WorkedOutAsync(manager, clubId, GameKind.Singles);
+        Assert.True(ratings[mo.PlayerId] > ratings[joined.PlayerId]);
+    }
+
+    [Fact]
     public async Task A_new_name_cant_be_given_to_someone_outside_the_Club_nor_to_someone_already_in_the_game()
     {
         var (clubId, manager) = await ClubAsync();

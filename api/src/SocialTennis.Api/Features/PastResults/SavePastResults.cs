@@ -46,7 +46,12 @@ public static class SavePastResults
             .Select(m => new { m.PlayerId, m.Player.Name, Unclaimed = m.Status == ClubMembershipStatus.Unclaimed })
             .ToListAsync(cancellationToken);
         var named = players.ConvertAll(p => (p.PlayerId, p.Name));
-        var names = new PastResultNames(named, []);
+        var earlier = await db.PastResultsUploads
+            .Where(u => u.ClubId == clubId && u.SocialId == socialId && u.SavedAt != null)
+            .SelectMany(u => u.Players)
+            .Select(p => new { p.Name, p.PlayerId })
+            .ToListAsync(cancellationToken);
+        var names = PastResultNames.Asking(named, earlier.Select(e => (e.Name, e.PlayerId)));
         var unclaimed = players.Where(p => p.Unclaimed).Select(p => p.PlayerId).ToHashSet();
         var picks = ByName(request.Picks.Select(p => (p.Name, p.PlayerId)));
         var levels = ByName(request.Levels.Select(l => (l.Name, l.Level)));
@@ -57,7 +62,8 @@ public static class SavePastResults
         {
             switch (names.PlayersNamed(name))
             {
-                case [] when picks.TryGetValue(name, out var known):
+                // Someone of that name may have joined since it was asked about: the pick still stands.
+                case [] or [_] when picks.TryGetValue(name, out var known):
                     if (!players.Exists(p => p.PlayerId == known))
                     {
                         return Refusals.Conflict(RefusalCode.NotAClubMember, "A new name's pick isn't a Player of the Club.");

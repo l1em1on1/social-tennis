@@ -36,6 +36,18 @@ public sealed partial class PastResultNames
         }
     }
 
+    /// <summary>
+    /// For asking about a new file: a name another Player has now is shared with whoever the last file gave it to, so that
+    /// choice is asked about again rather than lost. A name no one has stays new.
+    /// </summary>
+    public static PastResultNames Asking(IReadOnlyCollection<(Guid PlayerId, string Name)> players, IEnumerable<(string Name, Guid PlayerId)> earlier)
+    {
+        var today = new PastResultNames(players, []);
+        var given = earlier.Where(e =>
+            today.PlayersNamed(e.Name) is { Count: > 0 } named && !named.Contains(e.PlayerId) && players.Any(p => p.PlayerId == e.PlayerId));
+        return new PastResultNames(players.Concat(given.Select(e => (e.PlayerId, e.Name))), []);
+    }
+
     /// <summary>Capitals are ignored by the lookup.</summary>
     public static string KeyOf(string name) => Spaces().Replace(name, " ").Trim();
 

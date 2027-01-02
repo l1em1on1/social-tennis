@@ -45,6 +45,9 @@ public static class GetPastResults
             .Select(m => new PastResultNamePlayer(m.PlayerId, m.Player.Name, m.Player.User != null ? m.Player.User.Email : null, m.Level))
             .ToListAsync(cancellationToken);
 
+        var named = players.ConvertAll(p => (p.PlayerId, p.Name));
+        var earlier = uploads.Where(u => u.Saved).SelectMany(u => u.Bound).ToList();
+
         PastResultsSummary? SummaryOf(bool saved)
         {
             if (uploads.SingleOrDefault(u => u.Saved == saved) is not { } upload)
@@ -52,7 +55,9 @@ public static class GetPastResults
                 return null;
             }
 
-            var names = new PastResultNames(players.Select(p => (p.PlayerId, p.Name)), upload.Bound.Select(b => (b.Name, b.PlayerId)));
+            var names = saved
+                ? new PastResultNames(named, upload.Bound.Select(b => (b.Name, b.PlayerId)))
+                : PastResultNames.Asking(named, earlier.Select(b => (b.Name, b.PlayerId)));
             return Summary(upload.Id, upload.UploadedAt, [.. upload.Results.Select(r => (r.PlayedOn, r.Home.Concat(r.Away)))], upload.Refused, names, players);
         }
 
@@ -69,8 +74,7 @@ public static class GetPastResults
             var undecided = asking.NewNames.Concat(asking.SharedNames.Select(s => s.Name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return
             [
-                .. uploads.Where(u => u.Saved)
-                    .SelectMany(u => u.Bound)
+                .. earlier
                     .Where(b => undecided.Contains(b.Name) && players.Any(p => p.PlayerId == b.PlayerId))
                     .Select(b => new PastResultNamePick(b.Name, b.PlayerId)),
             ];

@@ -74,7 +74,7 @@ export const uploadWords = {
   levelEmpty: "No level",
   checkTitle: "Check before saving",
   newNames: "new to us: say who they are below",
-  shared: "More than one player has each of these names. Pick whose results they are.",
+  shared: "More than one player could be each of these. Pick whose results they are.",
   countHint: "Once saved, tonight's ratings count these, in date order with the club's own games.",
   saving: "Saving…",
   saveResults: "Save these results",
