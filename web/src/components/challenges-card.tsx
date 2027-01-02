@@ -11,9 +11,8 @@ import { challengeWords as words } from "@/words/challenges";
 import { gameListWords } from "@/words/game-lists";
 
 function ChallengeRow({ challenge, playerId }: { challenge: Challenge; playerId: string }): ReactNode {
-  const own = challenge.players.find((player) => player.playerId === playerId);
-  const side = own?.side === 2 ? 2 : 1;
-  const partners = namesOn(challenge, side).filter((name) => name !== own?.name);
+  const side = challenge.players.find((player) => player.playerId === playerId)?.side === 2 ? 2 : 1;
+  const partners = challenge.players.filter((player) => player.side === side && player.playerId !== playerId).map((player) => player.name);
   return (
     <LinkRow
       href={`/challenges/${challenge.id}`}

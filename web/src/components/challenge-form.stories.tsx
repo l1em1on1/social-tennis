@@ -46,7 +46,7 @@ export const Singles: Story = {
     const { canvas, userEvent } = context;
     // Not among those the page came with.
     await pick(context, words.opponent, FAR.name);
-    await expect(canvas.getByRole("combobox", { name: words.opponent })).toHaveValue(words.player(FAR));
+    await expect(canvas.getByRole("combobox", { name: words.opponent })).toHaveValue(FAR.name);
     await userEvent.type(canvas.getByLabelText(challengeWords.when.date), "2026-11-25");
     await userEvent.click(canvas.getByRole("radio", { name: words.games }));
     await userEvent.click(canvas.getByRole("radio", { name: challengeWords.kind.Private }));
@@ -97,7 +97,7 @@ export const DoublesRefused: Story = {
       }),
     );
     await expect(canvas.getByRole("radio", { name: words.doubles })).toBeChecked();
-    await expect(canvas.getByRole("combobox", { name: words.partner })).toHaveValue(words.player(CANDIDATES[2]));
+    await expect(canvas.getByRole("combobox", { name: words.partner })).toHaveValue(SAM.name);
     await expect(canvas.getByLabelText(challengeWords.when.date)).toHaveValue("2026-11-25");
   },
 };
@@ -108,6 +108,20 @@ export const NobodyPicked: Story = {
     await userEvent.click(canvas.getByRole("button", { name: words.send }));
     await expect(await canvas.findByText(words.pick)).toBeVisible();
     await expect(mocked(apiCall)).not.toHaveBeenCalled();
+  },
+};
+
+/** The box holds the name alone, so changing it looks for the name. */
+export const PickChanged: Story = {
+  beforeEach: () => searching(members),
+  play: async (context) => {
+    const { canvas, userEvent } = context;
+    await pick(context, words.opponent, JO.name);
+    const box = canvas.getByRole("combobox", { name: words.opponent });
+    await expect(box).toHaveValue(JO.name);
+    await userEvent.type(box, "{Backspace}");
+    await waitFor(() => expect(mocked(window.fetch)).toHaveBeenLastCalledWith(expect.stringContaining("q=Jo+Bennet"), expect.anything()));
+    await expect(await canvas.findByRole("option")).toHaveTextContent(`${JO.name} · ${words.level(4)}`);
   },
 };
 

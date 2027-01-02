@@ -9,6 +9,8 @@ import { controlClasses } from "./field";
 interface ComboboxOption {
   value: string;
   label: string;
+  /** Shown beside the label in the list. Never in the box, nor matched. */
+  detail?: string;
 }
 
 interface ComboboxProps extends FieldControlProps {
@@ -178,7 +180,10 @@ export function Combobox({
               index === active ? "bg-accent-muted text-fg" : "hover:bg-surface-muted",
             )}
           >
-            {option.label}
+            <span>
+              {option.label}
+              {option.detail && <span className="text-fg-muted"> · {option.detail}</span>}
+            </span>
           </li>
         ))}
       </ul>

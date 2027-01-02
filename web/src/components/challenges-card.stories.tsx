@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 import { challengeWords as words } from "@/words/challenges";
+import { gameListWords } from "@/words/game-lists";
 import { ACCEPTED, ALEX, ASKED, CHALLENGE_ID, WAITING } from "./challenge-story-data";
 import { ChallengesCard } from "./challenges-card";
 
@@ -29,6 +30,21 @@ export const ToAnswer: Story = {
       `v Jo Bennett${words.state.On}Wed 25 NovRiverside Tennis Club · ${words.kind.Private}`,
     ]);
     await expect(within(rows[0]).getByRole("link")).toHaveAttribute("href", `/challenges/${CHALLENGE_ID}`);
+  },
+};
+
+/** A parent and child with one name. */
+export const SameName: Story = {
+  args: {
+    challenges: [
+      {
+        ...ACCEPTED,
+        players: [...ACCEPTED.players, { ...ACCEPTED.players[0], playerId: "00000000-0000-4000-8000-0000000000e3" }],
+      },
+    ],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(gameListWords.withPartners([ALEX.name]), { exact: false })).toBeVisible();
   },
 };
 
