@@ -9,6 +9,6 @@ public record CorrectScoreRequest(
 {
     public sealed class Validator : AbstractValidator<CorrectScoreRequest>
     {
-        public Validator() => Include(new IScoreEntry.Validator());
+        public Validator() => Include(new ISetsEntry.Validator());
     }
 }

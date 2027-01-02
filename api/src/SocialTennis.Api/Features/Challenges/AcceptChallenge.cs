@@ -28,7 +28,7 @@ public static class AcceptChallenge
 
         if (!locked.IsStillToPlay)
         {
-            return LockedChallenge.Over();
+            return locked.Settled();
         }
 
         var unanswered = locked.Held.Where(p => p.AcceptedAt is null).ToList();

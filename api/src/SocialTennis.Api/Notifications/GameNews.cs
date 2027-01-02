@@ -26,17 +26,8 @@ internal sealed record GameNews(
     public DateTimeOffset InItsTimeZone(DateTimeOffset moment) => TimeZoneInfo.ConvertTime(moment, TimeZoneInfo.FindSystemTimeZoneById(TimeZone));
 
     /// <summary>As the app shows a Score (formatSet, web/src/lib/score.ts), the winners' games first.</summary>
-    public string Result(ScoreValue score)
-    {
-        var sets = score.Sets.Select((set, index) =>
-        {
-            var games = score.Winner == 1 ? $"{set.First}–{set.Second}" : $"{set.Second}–{set.First}";
-            return ScoreFormat.IsMatchTiebreak(index) ? $"[{games}]"
-                : set is { FirstTiebreak: { } first, SecondTiebreak: { } second } ? $"{games}({Math.Min(first, second)})"
-                : games;
-        });
-        return GameWords.Result(string.Join(" & ", Sides[score.Winner - 1]), sets, score.Retired);
-    }
+    public string Result(ScoreValue score) => GameWords.Result(
+        string.Join(" & ", Sides[score.Winner - 1]), ScoreLine.Of(ScoreFormat, score.Sets, score.Winner), score.Retired);
 
     public static string PathTo(Guid gameId) => $"/games/{gameId}";
 

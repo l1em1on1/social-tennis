@@ -43,6 +43,7 @@ public static class NotificationsServiceCollectionExtensions
         services.AddScoped<INotificationComposer, CoachingWeekCancelledComposer>();
         services.AddScoped<INotificationComposer, ChallengeMadeComposer>();
         services.AddScoped<INotificationComposer, ChallengeOnComposer>();
+        services.AddScoped<INotificationComposer, ChallengeScoreEnteredComposer>();
         services.AddScoped<INotificationComposer, ChallengeChangedComposer>();
         services.AddScoped<INotificationComposer, ChallengeDeclinedComposer>();
         services.AddScoped<INotificationComposer, ChallengeCancelledComposer>();

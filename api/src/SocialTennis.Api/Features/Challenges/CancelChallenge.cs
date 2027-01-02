@@ -33,7 +33,7 @@ public static class CancelChallenge
 
         if (!locked.IsStillToPlay)
         {
-            return LockedChallenge.Over();
+            return locked.Settled();
         }
 
         locked.End(ChallengeEnding.Cancelled, playerId, clock.GetUtcNow());

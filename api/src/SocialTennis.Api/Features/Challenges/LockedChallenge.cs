@@ -19,10 +19,10 @@ internal sealed class LockedChallenge(
     public ChallengeState State => challenge.StateOn(today);
 
     /// <summary>
-    /// The same rule as <see cref="ChallengeQueries.StillToPlay"/>: change one with the other. Once its date has passed
-    /// nobody answers, moves or cancels it, so it can't come back for someone who has left the Club since.
+    /// The same rule as <see cref="ChallengeQueries.StillToPlay"/>: change one with the other. Once its date has passed, or it has a
+    /// score, nobody answers, moves or cancels it, so it can't come back for someone who has left the Club since.
     /// </summary>
-    public bool IsStillToPlay => challenge.Ending is null && challenge.Date >= today;
+    public bool IsStillToPlay => challenge.Ending is null && challenge.Score is null && challenge.Date >= today;
 
     /// <summary>A parent answers for each of theirs at once.</summary>
     public IEnumerable<ChallengePlayer> Held => challenge.Players.Where(p => p.Player.UserId == userId);
@@ -35,6 +35,7 @@ internal sealed class LockedChallenge(
         var challenge = await ChallengeQueries.SeenBy(db, userId)
             .Include(c => c.Club)
             .Include(c => c.Players).ThenInclude(p => p.Player)
+            .Include(c => c.Score)
             .SingleOrDefaultAsync(
                 c => c.Id == challengeId && c.Players.Any(p => p.PlayerId == playerId && p.Player.UserId == userId), cancellationToken);
         if (challenge is null)
@@ -68,6 +69,11 @@ internal sealed class LockedChallenge(
             .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
+
+    /// <summary>Why it's not <see cref="IsStillToPlay"/>.</summary>
+    public ProblemHttpResult Settled() => challenge.Score is null ? Over() : Scored();
+
+    public static ProblemHttpResult Scored() => Refusals.Conflict(RefusalCode.GameScored, "The Challenge has a score.");
 
     public static ProblemHttpResult Over() =>
         Refusals.Conflict(RefusalCode.ChallengeOver, "The Challenge was declined or cancelled, or its date has passed.");

@@ -11,7 +11,7 @@ using SocialTennis.Api.Jobs;
 
 namespace SocialTennis.Api.IntegrationTests;
 
-public sealed class ChallengesTests : PeopleArrangements, IAsyncDisposable
+public sealed partial class ChallengesTests : PeopleArrangements, IAsyncDisposable
 {
     private readonly ClockedTestFactory factory = new();
 

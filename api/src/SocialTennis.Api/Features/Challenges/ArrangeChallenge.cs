@@ -30,7 +30,7 @@ public static class ArrangeChallenge
 
         if (!locked.IsStillToPlay)
         {
-            return LockedChallenge.Over();
+            return locked.Settled();
         }
 
         if (ChallengeDates.Problem(request.Date, locked.Today) is { } problem)

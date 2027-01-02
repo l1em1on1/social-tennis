@@ -75,11 +75,13 @@ public sealed class PurgeInactiveAccountsJob(
         await db.CoachingSessions.Where(s => s.RemovedAt < coachedBefore).ExecuteDeleteAsync(cancellationToken);
         logger.LogInformation("Deleted {Coached} coaching weeks before {Before}.", coached, coachedBeforeDay);
 
-        // By its date where it never ended: nobody finished answering it, or it was on and has no score.
+        // By its date where it never ended and has no score. One the sides never agreed on goes too; an approved one stays.
         var challengedBefore = clock.GetUtcNow().AddDays(-Challenge.DaysKept);
         var challengedBeforeDay = DateOnly.FromDateTime(challengedBefore.UtcDateTime);
         var challenged = await db.Challenges
-            .Where(c => c.Ending == null ? c.Date < challengedBeforeDay : c.EndedAt < challengedBefore)
+            .Where(c => c.Ending != null ? c.EndedAt < challengedBefore
+                : c.Score == null ? c.Date < challengedBeforeDay
+                : c.Score.ConfirmedAt == null && c.Score.AnswerBy == null && c.Score.EnteredAt < challengedBefore)
             .ExecuteDeleteAsync(cancellationToken);
         logger.LogInformation("Deleted {Challenged} Challenges over before {Before}.", challenged, challengedBefore);
 

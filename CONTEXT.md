@@ -36,8 +36,9 @@ What a member does, for each of their Players, to say they want a Social or a co
 _Avoid_: Subscribe, Mute
 
 **Challenge**:
-A game a Player asks others of their Club to, outside any League or Social: singles, or doubles with who's on which side. Everyone in it is a member of the Club, never a guest. It's **on** once all of them have said yes, whoever holds two of them answering for both. One no ends it, and so does its date passing with an answer missing. Any of its Players may move it or cancel it, until its date has passed. Whoever makes it picks how it's scored: sets, as a League's formats, or the games each side won, as a Social's. They pick its kind too, which the others see before they answer: **Friendly**, or **Private**, which only its Players ever see.
-The rules: `Domain/Challenge.cs` and `Features/Challenges/`.
+A game a Player asks others of their Club to, outside any League or Social: singles, or doubles with who's on which side. Everyone in it is a member of the Club, never a guest. It's **on** once all of them have said yes, whoever holds two of them answering for both. One no ends it, and so does its date passing with an answer missing. Any of its Players may move it or cancel it, until its date has passed or it has a score. Whoever makes it picks how it's scored: sets, as a League's formats, or the games each side won, as a Social's. They pick its kind too, which the others see before they answer: **Friendly**, or **Private**, which only its Players ever see.
+From its date, any of its Players enters the score. It counts for nothing until it's **approved**: a Player on the other side confirms it, or 3 days go by with no answer. The other side can put in what they have instead, which **queries** it: from then on each side's version asks the other, and only a yes approves one. No manager settles it, and an approved score is final. A League's score differs: it counts at once.
+The rules: `Domain/Challenge.cs`, `Domain/ChallengeScore.cs` and `Features/Challenges/`.
 _Avoid_: Private game (only one of its kinds), Match
 
 **Coaching**:

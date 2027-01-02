@@ -149,4 +149,64 @@ public partial class NotificationsTests
         Assert.Empty((await InboxAsync(bob.Client, _ => true)).Notifications);
         Assert.Single((await InboxAsync(ann.Client, _ => true)).Notifications);
     }
+
+    private static async Task ScoresAsync(Member member, Guid challengeId, int first, int second)
+    {
+        var before = (await member.Client.GetFromJsonAsync<GetChallengeResponse>($"/challenges/{challengeId}"))!.Challenge.Score?.Version;
+        (await member.Client.PutAsJsonAsync(
+            $"/challenges/{challengeId}/players/{member.PlayerId}/score",
+            new { sets = new[] { new { first, second } }, version = before })).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task A_challenges_score_asks_the_other_side_and_so_does_a_query()
+    {
+        var channel = new RecordingChannel();
+        await using var factory = new Factory(true, channel);
+        var clubId = await factory.NewClubAsync();
+        var manager = await factory.CreateManagerClientAsync(clubId);
+        var (ann, bob) = (await MemberAsync(factory, manager, clubId, "Ann"), await MemberAsync(factory, manager, clubId, "Bob"));
+        var (cat, dan) = (await MemberAsync(factory, manager, clubId, "Cat"), await MemberAsync(factory, manager, clubId, "Dan"));
+        var id = await ChallengeAsync(ann, clubId, bob, cat, dan);
+        await channel.WaitForAsync(1);
+        foreach (var player in new[] { bob, cat, dan })
+        {
+            await SaysAsync(player, id, "accepted");
+        }
+
+        await channel.WaitForAsync(2);
+        factory.Clock.Now = factory.Clock.Now.AddDays(10);
+        await ScoresAsync(ann, id, 12, 9);
+        await channel.WaitForAsync(3);
+        await ScoresAsync(cat, id, 10, 10);
+        await factory.DisposeAsync();
+
+        var (asked, queried) = (channel.Deliveries.ElementAt(2), channel.Deliveries.ElementAt(3));
+        Assert.Equal("Can you confirm your challenge's score?", asked.Message.Title);
+        Assert.Contains("Ann & Bob won 12–9", asked.Message.Lines);
+        Assert.Equal(new[] { cat.UserId, dan.UserId }.Order(), UsersOf(asked.Recipients).Order());
+        Assert.Equal("Your challenge's score has been queried", queried.Message.Title);
+        Assert.Contains("Cat has a different score.", queried.Message.Lines);
+        Assert.Contains("Level at 10–10", queried.Message.Lines);
+        Assert.Equal(new[] { ann.UserId, bob.UserId }.Order(), UsersOf(queried.Recipients).Order());
+    }
+
+    [Fact]
+    public async Task The_app_asks_about_a_challenges_score_until_it_is_approved()
+    {
+        await using var factory = new Factory();
+        var clubId = await factory.NewClubAsync();
+        var manager = await factory.CreateManagerClientAsync(clubId);
+        var (ann, bob) = (await MemberAsync(factory, manager, clubId, "Ann"), await MemberAsync(factory, manager, clubId, "Bob"));
+        var id = await ChallengeAsync(ann, clubId, bob);
+        await SaysAsync(bob, id, "accepted");
+        factory.Clock.Now = factory.Clock.Now.AddDays(10);
+
+        await ScoresAsync(ann, id, 12, 9);
+        await InboxAsync(
+            bob.Client, i => i.Notifications is [{ Title: var title }] && title.StartsWith("Can you confirm", StringComparison.Ordinal));
+
+        factory.Clock.Now = factory.Clock.Now.AddDays(3);
+        Assert.Empty((await InboxAsync(bob.Client, _ => true)).Notifications);
+    }
 }
