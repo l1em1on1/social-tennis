@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { savePastResults } from "@/lib/actions/past-results";
 import type { components } from "@/lib/api/schema";
 import { LEVELS } from "@/lib/club";
+import { keepEntries } from "@/lib/keep-entries";
 import { pastWords } from "@/words/past-results";
 import { nameMatchWords, uploadWords } from "@/words/past-upload";
 
@@ -79,7 +80,7 @@ export function PastResultsSaveForm({ clubId, social, preview, players, earlierP
   return (
     <>
       {/* React resets a form once its action finishes (react.dev, "<form>"), a refused save's too. */}
-      <form action={savePastResults} onReset={(event) => event.preventDefault()} className="mt-4 flex flex-col gap-4">
+      <form action={savePastResults} onReset={keepEntries} className="mt-4 flex flex-col gap-4">
         <HiddenFields fields={{ clubId, uploadId: preview.id, ...(social && { socialId: social.id }) }} />
         {shared.length > 0 && (
           <>

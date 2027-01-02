@@ -11,6 +11,8 @@ import {
   FIXTURE_COACHES,
   RIVERSIDE,
   FIXTURE_TODAY,
+  fixtureChallenges,
+  FIXTURE_CHALLENGE_LAST_DAY,
   fixtureCoaching,
   FIXTURE_MEMBER,
   FIXTURE_UNANSWERED,
@@ -135,6 +137,17 @@ function rolesOf(email: string): Roles {
     managesSocials: admin || CLUBS.some((club) => manages(club.id) || socialManagerIn(club.id)),
     managesCoaching: admin || CLUBS.some((club) => manages(club.id) || coachingManagerIn(club.id)),
   };
+}
+
+/** Those with one of the login's Players in, as that login sees them. */
+function challengesOf(email: string): Schemas["ChallengeView"][] {
+  const yours = playerIdsOf(email);
+  return fixtureChallenges
+    .filter(({ players }) => players.some(({ playerId }) => yours.has(playerId)))
+    .map((challenge) => ({
+      ...challenge,
+      players: challenge.players.map((player) => ({ ...player, isYours: yours.has(player.playerId) })),
+    }));
 }
 
 /**
@@ -1011,6 +1024,33 @@ export const handlers = [
         }),
       }));
     return response(200).json({ clubs, page: wholeList(clubs.length) });
+  }),
+
+  http.get("/players/{playerId}/challenges", ({ params, request, response }) => {
+    if (!isFixturePlayer(params.playerId)) return response(404).empty();
+    const challenges = challengesOf(emailOf(request) ?? "").filter(({ players }) =>
+      players.some(({ playerId }) => playerId === params.playerId),
+    );
+    return response(200).json({ challenges, page: wholeList(challenges.length) });
+  }),
+
+  http.get("/challenges/{challengeId}", ({ params, request, response }) => {
+    const challenge = challengesOf(emailOf(request) ?? "").find(({ id }) => id === params.challengeId);
+    return challenge ? response(200).json({ challenge, lastDay: FIXTURE_CHALLENGE_LAST_DAY }) : response(404).empty();
+  }),
+
+  http.get("/clubs/{clubId}/players/{playerId}/challenge-candidates", ({ params, query, response }) => {
+    if (!isMember(params.playerId, params.clubId)) return response(404).empty();
+    const q = (query.get("q") ?? "").trim().toLowerCase();
+    const candidates = fixtureMembers[params.clubId].members
+      .filter(({ playerId, name }) => playerId !== params.playerId && name.toLowerCase().includes(q))
+      .map(({ playerId, name, level }) => ({ playerId, name, level }));
+    return response(200).json({
+      candidates,
+      page: wholeList(candidates.length),
+      today: FIXTURE_TODAY,
+      lastDay: FIXTURE_CHALLENGE_LAST_DAY,
+    });
   }),
 
   http.get("/coaching", ({ request, response }) => {
