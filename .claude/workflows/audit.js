@@ -34,11 +34,11 @@ const verdictsSchema = {
       type: "array",
       items: {
         type: "object",
-        required: ["flag", "real", "reason"],
+        required: ["flag", "verdict", "reason"],
         properties: {
           flag: { type: "integer", description: "the flag's number" },
-          real: { type: "boolean" },
-          reason: { type: "string", description: "what you read that settles it, with path:line" },
+          verdict: { enum: ["real", "notReal", "unsure"] },
+          reason: { type: "string", description: "what you read that settles it, with path:line, or what you'd need to see" },
           fix: { type: "string", description: "for a real one, the smallest change that puts it right" },
         },
       },
@@ -69,7 +69,7 @@ log(`${flags.length} flags from ${files.length - unread.length} of ${files.lengt
 phase("Check");
 const checks = await pipeline(inGroupsOf(FLAGS_PER_CHECK, flags), (group) =>
   agent(
-    `The question was: ${question}\n\nA quicker reader flagged these. For each, read the place and the evidence yourself, then say whether it's real. Look for what would prove it wrong. Look for no other problems.\n\n${JSON.stringify(group, null, 2)}`,
+    `The question was: ${question}\n\nA quicker reader flagged these. For each, read the place and the evidence yourself, then say whether it's real, or that you're unsure. Look for what would prove it wrong. Look for no other problems.\n\n${JSON.stringify(group, null, 2)}`,
     {
       label: `Flags ${group[0].number} to ${group.at(-1).number}`,
       phase: "Check",
@@ -79,13 +79,14 @@ const checks = await pipeline(inGroupsOf(FLAGS_PER_CHECK, flags), (group) =>
     },
   ),
 );
-const verdicts = new Map(checks.flatMap((check) => check?.verdicts ?? []).map(({ flag, ...verdict }) => [flag, verdict]));
+const verdicts = new Map(checks.flatMap((check) => check?.verdicts ?? []).map(({ flag, ...answer }) => [flag, answer]));
 const checked = flags.filter(({ number }) => verdicts.has(number)).map((flag) => ({ ...flag, ...verdicts.get(flag.number) }));
 
 return {
-  real: checked.filter(({ real }) => real),
-  notReal: checked.filter(({ real }) => !real),
-  // Neither list is a pass: an agent stopped or failed, so nobody answered for these.
+  real: checked.filter(({ verdict }) => verdict === "real"),
+  notReal: checked.filter(({ verdict }) => verdict === "notReal"),
+  unsure: checked.filter(({ verdict }) => verdict === "unsure"),
+  // Neither of these is a pass: an agent stopped or failed, so nobody answered for these.
   unchecked: flags.filter(({ number }) => !verdicts.has(number)),
   unread,
 };
